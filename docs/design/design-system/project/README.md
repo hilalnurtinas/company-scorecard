@@ -9,8 +9,9 @@ bakışta okutan, sakin ve sayı odaklı bir arayüz. Kaynak: domain brief v1.0 
 - **Sayı önce gelir.** Bir ekranın ilk okunan şeyi tutardır; açıklama altında, `ink-muted` ile.
 - **Alan sözlüğü:** arayüzde yalnız `docs/domain.md` terimleri — "Tahsilat", "Teklif Hattı",
   "Gelir Planı", "Gerçekleşme". "Ödeme", "Fırsat", "Satış hunisi" kullanılmaz.
-- **Tutar biçimi:** `₺` önde, tr-TR, bin ayracı nokta, kuruşsuz varsayılan; özet kartlarda
-  kısaltma `₺4,50M`, `₺612K`. Tüm tutarlar KDV hariçtir ve sayfa başlığının altında bir kez
+- **Tutar biçimi:** kurumun para birimi (v1: `₺`) önde, tr-TR, bin ayracı nokta, kuruşsuz
+  varsayılan; tabloda ve formda tam tutar (`₺395.000`); yalnız kahraman kartlarda tr-TR kısaltma
+  (`₺4,5 Mn`, `₺612 B`). Tüm tutarlar KDV hariçtir ve sayfa başlığının altında bir kez
   söylenir ("Tüm tutarlar KDV hariç").
 - **Durumlar büyük harf ve Türkçe:** TASLAK, GÖNDERİLDİ, REVİZYONDA, KAZANILDI, KAYBEDİLDİ,
   BEKLİYOR, TAHSİL EDİLDİ, GECİKTİ (gecikmede gün sayısı rozetin içinde: "GECİKTİ · 24 g").
