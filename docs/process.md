@@ -221,7 +221,11 @@ Karar kaydı: [ADR-0004](decisions/0004-mockup-artifacts.md)
 (`docs/decisions/0004-mockup-artifacts.md`). Tasarım sistemi:
 `docs/design/design-system/project/README.md` (artifact: https://claude.ai/artifact/RrWw5vhGUeyvucUexRH6nu, özel). Mockup klasörü: `docs/design/mockups/`.
 
-**Arayüzlü spec.** "User experience" bölümü "none" ile başlamayan her spec.
+**Arayüzlü spec.** "User experience" bölümü "none" ile başlamayan her spec. CHANGE hattında
+(`specs/TEMPLATE-mini.md`) `- Design:` satırı bir arayüz değişikliği gösteren mini-spec de
+arayüzlüdür: mockup'ı mini-spec'in kendi numarasıyla `docs/design/mockups/<mini-spec no>/` altına
+yazılır ve Design satırı aşağıdaki `Mockup: … · kaynak: …` biçimini alır. Ship edilmiş bir spec'in
+mockup'ı değiştirilmez; değişiklik yeni mockup'ta yaşar.
 
 **Mockup (ANALYZE, Analyst).** Spec yazılırken, onay kapısından önce:
 1. Tasarım sistemini kullanan **tek** bir HTML mockup üretilir; spec'teki her ekran ve her durum
