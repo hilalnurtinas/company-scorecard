@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { api, type CustomerPage } from '../api/client';
+import { api, type Customer, type CustomerPage } from '../api/client';
 
 export interface CustomerListQuery {
   /** Sunucuya giden arama metni ('' = arama yok). */
@@ -52,4 +52,46 @@ export function useCustomers({ search, page, reloadKey }: CustomerListQuery) {
   }, []);
 
   return { state, allTotal, retry };
+}
+
+export type CustomerCardState =
+  | { status: 'loading' }
+  | { status: 'error' }
+  | { status: 'not-found' }
+  | { status: 'ready'; customer: Customer };
+
+/** GET /api/customers/{id}. 404 = kart yok ya da başka kurumun (sunucu ikisini ayırmaz). */
+export function useCustomer(id: string) {
+  const [attempt, setAttempt] = useState(0);
+  const [state, setState] = useState<CustomerCardState>({ status: 'loading' });
+
+  useEffect(() => {
+    let active = true;
+    api
+      .GET('/api/customers/{id}', { params: { path: { id } } })
+      .then(({ data, response }) => {
+        if (!active) return;
+        if (data !== undefined) setState({ status: 'ready', customer: data });
+        else setState({ status: response.status === 404 ? 'not-found' : 'error' });
+      })
+      .catch(() => {
+        if (active) setState({ status: 'error' });
+      });
+    return () => {
+      active = false;
+    };
+  }, [id, attempt]);
+
+  /** Kartı sunucudan yeniden yükler (çakışmada "Kartı yeniden aç", hatada "Yeniden dene"). */
+  const reload = useCallback(() => {
+    setState({ status: 'loading' });
+    setAttempt((n) => n + 1);
+  }, []);
+
+  /** Kaydedilen kartı (sunucu yanıtı) gösterir; yeni istek atmaz. */
+  const replace = useCallback((customer: Customer) => {
+    setState({ status: 'ready', customer });
+  }, []);
+
+  return { state, reload, replace };
 }

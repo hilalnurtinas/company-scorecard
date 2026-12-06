@@ -117,13 +117,24 @@ describe('CustomersPage', () => {
   });
 
   it('satır tıklandığında ya da Enter ile iken kartın adresine gider', async () => {
-    mockFetch(withOrganization('viewer', () => json(200, customerPage([CINAR, SELVI]))));
+    mockFetch(
+      withOrganization('viewer', (request) => {
+        const card = [CINAR, SELVI].find((c) => new URL(request.url).pathname.endsWith(c.id));
+        return json(200, card ?? customerPage([CINAR, SELVI]));
+      }),
+    );
     renderAt(LIST_PATH);
 
     const user = userEvent.setup();
     const cell = await screen.findByText('Selvi Yapı Ltd. Şti.');
     await user.click(cell);
     expect(window.location.pathname).toBe(`${LIST_PATH}/${SELVI.id}`);
+    expect(await screen.findByRole('region', { name: 'Müşteri kartı' })).toHaveTextContent(
+      'Selvi Yapı Ltd. Şti.',
+    );
+    expect(
+      screen.getByText('Selvi Yapı Ltd. Şti.', { selector: 'td *' }).closest('tr'),
+    ).toHaveClass('is-selected');
 
     const cinarRow = screen.getByText('Çınar Mimarlık').closest('tr') as HTMLElement;
     cinarRow.focus();

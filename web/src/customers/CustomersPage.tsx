@@ -1,8 +1,15 @@
 // Müşteriler listesi — spec 0005 Req 7–9, UX durumları (mockup #musteriler-*).
 // Sıralama, arama ve sayfalama sunucuda; önyüz yalnız gösterir (docs/architecture.md, yasak 7).
-import { useEffect, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import type { Customer, Role } from '../api/client';
-import { customerPath, NEW_CUSTOMER_PATH, navigate, type CustomerPanelRoute } from '../router';
+import {
+  customerPath,
+  CUSTOMERS_PATH,
+  NEW_CUSTOMER_PATH,
+  navigate,
+  type CustomerPanelRoute,
+} from '../router';
+import { CustomerPanel } from './CustomerPanel';
 import { canWriteCustomers } from './permissions';
 import { useCustomers } from './useCustomers';
 
@@ -31,7 +38,7 @@ export function CustomersPage({ role, panel }: CustomersPageProps) {
   const [query, setQuery] = useState('');
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
-  const [reloadKey] = useState(0);
+  const [reloadKey, setReloadKey] = useState(0);
   const { state, allTotal, retry } = useCustomers({ search, page, reloadKey });
 
   // Yazarken her tuşta istek atılmaz: son tuştan SEARCH_DEBOUNCE_MS sonra sunucuda aranır.
@@ -52,6 +59,15 @@ export function CustomersPage({ role, panel }: CustomersPageProps) {
     setSearch('');
     setPage(1);
   }
+
+  const closePanel = useCallback(() => {
+    navigate(CUSTOMERS_PATH);
+  }, []);
+  const handleSaved = useCallback((customer: Customer, created: boolean) => {
+    // Kart listede yerini alır: liste sunucudan yeniden yüklenir; yeni kartın paneli açılır.
+    setReloadKey((n) => n + 1);
+    if (created) navigate(customerPath(customer.id), { replace: true });
+  }, []);
 
   const selectedId = panel.kind === 'card' ? panel.id : undefined;
   const newButton = canWrite ? (
@@ -182,7 +198,21 @@ export function CustomersPage({ role, panel }: CustomersPageProps) {
     </>
   );
 
-  return <main className="ct">{list}</main>;
+  if (panel.kind === 'none') return <main className="ct">{list}</main>;
+  return (
+    <main className="ct">
+      <div className="cs-split">
+        <div className="cs-left">{list}</div>
+        <CustomerPanel
+          key={panel.kind === 'new' ? 'new' : panel.id}
+          route={panel}
+          role={role}
+          onClose={closePanel}
+          onSaved={handleSaved}
+        />
+      </div>
+    </main>
+  );
 }
 
 function CustomerRow({ customer, selected }: { customer: Customer; selected: boolean }) {
