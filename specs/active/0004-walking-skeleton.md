@@ -1,6 +1,6 @@
 # Spec 0004 — Walking skeleton (giriş → kurum → boş karne)
 
-- Status: Draft
+- Status: Approved
 - Mode: lite
 - Plan: `specs/plans/0004-plan.md`
 - Self-critique: done
