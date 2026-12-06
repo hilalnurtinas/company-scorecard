@@ -107,5 +107,6 @@ politikadadır: akış doğrudan VERIFY'a (veya one-pass review'da SHIP'e) geçe
 
 **Ship kapısı özeti.** Ship mesajı, bu spec'in tüm otomatik triyaj kararlarını (tur, bulgu,
 şiddet, karar, tek satır gerekçe) ve bu spec'ten `auto` ertelenen backlog kayıtlarını listeler;
-**Medium+ `noise` kararlarını ayrı bir başlıkta** gösterir; kapsamdan çıkarma önerisi varsa
-ayrıca sorar.
+**Medium+ `noise` kararlarını ayrı bir başlıkta** gösterir. Mesaj **tek karar** sorar: ship.
+Kapsamdan çıkarma önerisi varsa ayrı bir soru değil, bu kararın seçeneklerinden biridir
+(ör. "ship · AC-n'yi B-<n>'e taşıyarak ship · ship etme").
