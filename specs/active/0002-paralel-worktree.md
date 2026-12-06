@@ -14,8 +14,9 @@ birleştirmeden sonra tam doğrulama yeşildir. Yapılmayan: kapılar paylaşıl
 spec, plan ve ship onayı vardır; üretici yine kendi işini doğrulamaz.
 
 ## Requirements
-1. Plan, birbirinin dosyalarına dokunmayan adımları "paralel grup" olarak işaretler ve her grubun
-   dokunacağı dosya kümesini yazar; kümeleri kesişen adımlar aynı gruba konamaz.
+1. Plan, birbirinin dosyalarına dokunmayan adımları ayrı "paralel grup"lara ayırır ve her grubun
+   dokunacağı dosya kümesini yazar; farklı grupların dosya kümeleri ayrık olmalıdır (kümeleri
+   kesişen adımlar aynı grupta durur).
 2. Her paralel grup ayrı bir worktree'de ayrı bir builder tarafından yürütülür; sonuçlar özellik
    dalına plan sırasıyla birleştirilir; her birleştirmeden sonra hızlı doğrulama, tümü bitince tam
    doğrulama çalışır. Worktree'ler repo klasörünün **dışında**, kardeş bir klasörde açılır
@@ -44,8 +45,8 @@ none — no user interface
   ship kapısında tekrar üretilemeyen kanıt olarak gösterilir. ANEW çekirdeği değişmez.
 
 ## Acceptance criteria
-- [ ] AC-1 — Plan şablonu ekinde paralel grup ve dosya kümesi alanı vardır; kesişen kümeli iki
-  adımı aynı gruba koyan plan reddedilir.
+- [ ] AC-1 — Plan şablonu ekinde paralel grup ve dosya kümesi alanı vardır; iki farklı grubun
+  dosya kümesi kesişen plan onaya sunulmaz.
 - [ ] AC-2 — İki bağımsız gruplu bir planda gruplar ayrı worktree'lerde aynı anda yürür ve
   özellik dalına sırayla birleşir; tam doğrulama yeşildir.
 - [ ] AC-3 — Birleştirme çakışmasında yalnız o grup durur; insana tek karar sorusu gelir.
