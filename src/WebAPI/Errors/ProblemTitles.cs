@@ -1,3 +1,5 @@
+using CompanyScorecard.Application.Common.Errors;
+
 namespace CompanyScorecard.WebAPI.Errors;
 
 /// <summary>Kullanıcıya gösterilen Türkçe hata başlıkları.</summary>
@@ -8,4 +10,6 @@ public static class ProblemTitles
     public const string ValidationFailed = "İstek geçersiz.";
     public const string NotFound = "Kayıt bulunamadı.";
     public const string ServerError = "Beklenmeyen bir hata oluştu.";
+    public const string CustomerDuplicateTitle = DuplicateCustomerTitleException.UserMessage;
+    public const string CustomerConcurrencyConflict = ConcurrencyConflictException.UserMessage;
 }

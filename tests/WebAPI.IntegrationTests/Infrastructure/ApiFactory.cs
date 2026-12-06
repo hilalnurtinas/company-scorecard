@@ -9,6 +9,7 @@ using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Time.Testing;
 using Testcontainers.PostgreSql;
 
@@ -28,6 +29,8 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 
     private readonly string _signingKey = RandomSecret() + RandomSecret();
 
+    private readonly CapturingLoggerProvider _logs = new();
+
     /// <summary>Testin kendi ürettiği (eksik claim'li) token'ları imzalamak için.</summary>
     public string SigningKey => _signingKey;
 
@@ -40,6 +43,21 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
     public TestTenant TenantA { get; private set; } = null!;
 
     public TestTenant TenantB { get; private set; } = null!;
+
+    /// <summary>A kurumunun Satış kullanıcısı.</summary>
+    public TestTenant TenantASales { get; private set; } = null!;
+
+    /// <summary>A kurumunun Finans kullanıcısı.</summary>
+    public TestTenant TenantAFinance { get; private set; } = null!;
+
+    /// <summary>A kurumunun Görüntüleyici kullanıcısı.</summary>
+    public TestTenant TenantAViewer { get; private set; } = null!;
+
+    /// <summary>
+    /// Uygulamanın ürettiği tüm log satırları (her kategori, <c>Trace</c> düzeyinden): biçimlenmiş mesaj
+    /// ve varsa istisna metni. KVKK testleri (spec 0005, AC-9) bunun üzerinde çalışır.
+    /// </summary>
+    public IReadOnlyList<string> CapturedLogs => _logs.Messages;
 
     public async Task InitializeAsync()
     {
@@ -64,6 +82,30 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
             "Berna Kaya",
             UserRole.Sales
         );
+        TenantASales = AddUser(
+            db,
+            hasher,
+            TenantA,
+            "selin.sahin@a-test.example",
+            "Selin Şahin",
+            UserRole.Sales
+        );
+        TenantAFinance = AddUser(
+            db,
+            hasher,
+            TenantA,
+            "fatih.ozdemir@a-test.example",
+            "Fatih Özdemir",
+            UserRole.Finance
+        );
+        TenantAViewer = AddUser(
+            db,
+            hasher,
+            TenantA,
+            "gizem.cakir@a-test.example",
+            "Gizem Çakır",
+            UserRole.Viewer
+        );
         await db.SaveChangesAsync();
     }
 
@@ -79,6 +121,11 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         builder.UseSetting("ConnectionStrings:Default", _database.GetConnectionString());
         builder.UseSetting("Jwt:SigningKey", _signingKey);
         builder.UseSetting("Seed:Password", string.Empty);
+        builder.ConfigureLogging(logging =>
+        {
+            logging.AddProvider(_logs);
+            logging.AddFilter<CapturingLoggerProvider>(category: null, LogLevel.Trace);
+        });
         builder.ConfigureTestServices(services =>
         {
             services.RemoveAll<TimeProvider>();
@@ -108,6 +155,33 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
             role.ToName(),
             user.Id
         );
+    }
+
+    private TestTenant AddUser(
+        ScorecardDbContext db,
+        IPasswordHashService hasher,
+        TestTenant tenant,
+        string email,
+        string fullName,
+        UserRole role
+    )
+    {
+        var user = User.Create(
+            tenant.OrganizationId,
+            email,
+            fullName,
+            hasher.Hash(Password),
+            role,
+            Clock.GetUtcNow()
+        );
+        db.Users.Add(user);
+        return tenant with
+        {
+            Email = user.Email,
+            UserName = user.FullName,
+            Role = role.ToName(),
+            UserId = user.Id,
+        };
     }
 
     private static string RandomSecret() => Convert.ToHexString(RandomNumberGenerator.GetBytes(24));

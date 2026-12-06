@@ -12,7 +12,9 @@ public static class ApiProblemWriter
         int status,
         string code,
         string title,
-        IDictionary<string, string[]>? errors = null
+        IDictionary<string, string[]>? errors = null,
+        Guid? existingCustomerId = null,
+        string? existingTitle = null
     )
     {
         var problem = new ApiProblem
@@ -23,6 +25,8 @@ public static class ApiProblemWriter
             Code = code,
             TraceId = Activity.Current?.Id ?? context.TraceIdentifier,
             Errors = errors,
+            ExistingCustomerId = existingCustomerId,
+            ExistingTitle = existingTitle,
         };
         var jsonOptions = context.RequestServices.GetRequiredService<IOptions<JsonOptions>>().Value;
         context.Response.StatusCode = status;
