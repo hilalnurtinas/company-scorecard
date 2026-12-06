@@ -9,4 +9,5 @@ it instead of verifying again.
 
 Use prompts/verify.md: run tests to capture real output and produce the criterion ↔ evidence
 table; a claim without evidence is a gap, and gaps are findings. Do not write or modify any
-production code. Write the handoff, STOP. Do not ship, merge, or move files.
+production code. UI criteria are compared with the spec's mockup as docs/process.md ("Mockup ve arayüz kalitesi")
+defines. Write the handoff, STOP. Do not ship, merge, or move files.

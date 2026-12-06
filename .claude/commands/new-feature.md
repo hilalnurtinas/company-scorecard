@@ -22,6 +22,8 @@ reviewer's findings yourself by that policy, record them in the plan's ## Triage
 without waiting — stopping only where docs/process.md says to.
 A plan with "## Parallel groups" is built per docs/process.md ("Paralel yürütme"): one builder
 per group in its own worktree outside the repo, merged in plan order, at most 3 subagents at once.
+A spec with a user interface carries its mockup and is shipped with the mockup ↔ real gallery
+(docs/process.md, "Mockup ve arayüz kalitesi").
 If a matching spec already exists in specs/active/, report its status and the plan's approval
 line and resume from the next gate — never open a twin spec. For REVIEW, delegate to the
 `reviewer` subagent; bring its findings back for triage before any fixes. When the one-pass

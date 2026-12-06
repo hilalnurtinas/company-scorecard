@@ -27,3 +27,4 @@ request: $ARGUMENTS
      reviewer's findings yourself by that policy, record them in the plan's ## Triage, and go on
      without waiting — stopping only where docs/process.md says to.
      A plan with "## Parallel groups" is built per docs/process.md ("Paralel yürütme").
+     UI work carries its mockup and the mockup ↔ real gallery (docs/process.md, mockups).
