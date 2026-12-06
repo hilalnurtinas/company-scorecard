@@ -68,6 +68,9 @@ Hassas alanda her tur yeniden review'a gider (`workflows/README.md`, Sensitive a
 | F-1 [High] <özet> (<dosya:satır>) | real | fix-<k>; <seçilen öneri, gerekçe> |
 ```
 
+VERIFY turları aynı tabloyla, başlığı `### VERIFY round <n> — auto (ADR-0002), <YYYY-MM-DD>`
+olarak yazılır (`specs/plans/TEMPLATE.md`, Triage).
+
 Şiddet Finding sütununda köşeli parantezde yazılır: reviewer'ın verdiği haliyle, yükseltilmişse
 `[<yeni>; reviewer: <eski>]`. Temiz tur:
 yalnız başlık, satırsız. `scripts/status`'un "then TRIAGE — human" satırı bu politikada
