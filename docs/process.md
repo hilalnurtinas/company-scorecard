@@ -14,24 +14,25 @@
 
 ## Otomatik triyaj — ADR-0002 (spec 0001)
 
-Karar kaydı: [ADR-0002](decisions/0002-kalici-triyaj-politikasi.md) (`docs/decisions/0002-kalici-triyaj-politikasi.md`).
+Karar kaydı: [ADR-0002](decisions/0002-kalici-triyaj-politikasi.md)
+(`docs/decisions/0002-kalici-triyaj-politikasi.md`).
 
 Triage policy: auto
 
-`auto` → aşağıdaki kurallar. `human` → ANEW varsayılanı: her review/verify turundan sonra
-triyaj insana sorulur. Satırı değiştirmek politikayı açar/kapar; başka ayar yoktur.
+`auto` → aşağıdaki kurallar. `human` → ANEW varsayılanı: her review/verify turundan sonra triyaj
+insana sorulur. Satırı değiştirmek politikayı açar/kapar; başka ayar yoktur.
 
-**Kim, ne zaman.** Triyajı `/new-feature` ya da `/change` zinciri (ana oturum) yapar — reviewer alt ajanının
-raporu geldikten sonra, insan beklemeden. Reviewer salt okunur kalır; üretici yine kendi işini
-doğrulamaz (değişmez kural 3).
+**Kim, ne zaman.** Triyajı `/new-feature` ya da `/change` zinciri (ana oturum) yapar — reviewer
+alt ajanının raporu geldikten sonra, insan beklemeden. Reviewer salt okunur kalır; üretici yine
+kendi işini doğrulamaz (değişmez kural 3).
 
 **Şiddet.** Bulgunun şiddetini yalnız reviewer belirler (Critical / High / Medium / Low / Info,
 `prompts/review.md`). Ajan şiddeti **düşüremez**; yükseltebilir, yükseltirse gerekçesini Note
 sütununa yazar. Yönlendirmede (karar, tur hakkı, yeniden review) **yükseltilmiş şiddet**
 geçerlidir; Finding sütununda `[Medium; reviewer: Low]` biçiminde ikisi birlikte yazılır
-(`scripts/status` ilk şiddeti okur, reviewer'ınki görünür kalır).
-Yükseltme ölçütü: hassas alan kuralını (`docs/domain.md`, Sensitive areas) veya bir değişmez
-alan kuralını ihlal eden bulgu en az **Medium**; bir kabul kriterini bozan bulgu en az **High**.
+(`scripts/status` ilk şiddeti okur, reviewer'ınki görünür kalır). Yükseltme ölçütü: hassas alan
+kuralını (`docs/domain.md`, Sensitive areas) veya bir değişmez alan kuralını ihlal eden bulgu en
+az **Medium**; bir kabul kriterini bozan bulgu en az **High**.
 
 **Kararlar.**
 | Şiddet | Karar | Ne olur |
@@ -46,26 +47,27 @@ alan kuralını ihlal eden bulgu en az **Medium**; bir kabul kriterini bozan bul
 **bir sonraki bağımsız tur** karar verir: re-review (tur Medium+ içeriyorsa) ya da VERIFY (tur
 yalnız Low/Info içeriyorsa — VERIFY bu bulguları da kontrol eder ve açık olanı yeniden bulgu
 olarak yazar). Bağımsız tur bulguyu yeniden raporlarsa bir hak harcanmış olur; yalnız Low/Info
-içeren 2. fix turu da (hassas alan dışında) VERIFY'a gider; hassas alanda re-review'a gider. 2. denemeden sonra bağımsız tur bulguyu hâlâ raporluyorsa
-erteleme, **o turun** triyaj tablosuna yazılır:
+içeren 2. fix turu da (hassas alan dışında) VERIFY'a gider; hassas alanda re-review'a gider. 2.
+denemeden sonra bağımsız tur bulguyu hâlâ raporluyorsa erteleme, **o turun** triyaj tablosuna
+yazılır:
 `| F-n [Low] <özet> | defer | = review round 1 F-k; B-<n>; 2 turda çözülmedi |`.
 
 **`investigate`.** Bulgunun gerçek olup olmadığı yeniden üretmeden anlaşılamıyorsa (her şiddet)
 karar `investigate` olur → QA yeniden üretir (R-05). Zincir QA alt ajanını (bağımsız, üretici
 değil) **kendisi başlatır** ve yalnız sonucunu bekler; insana sorulmaz. QA sonucu (`real` ya da
-`noise` — Medium+ noise için reviewer onayıyla) yeni bir tur tablosuna, önceki satıra
-göndermeyle yazılır; eski `investigate` satırı değiştirilmez (karar görünür kalır,
-`scripts/status` yeni turu okur). Sonra akış kurallara göre devam eder.
+`noise` — Medium+ noise için reviewer onayıyla) yeni bir tur tablosuna, önceki satıra göndermeyle
+yazılır; eski `investigate` satırı değiştirilmez (karar görünür kalır, `scripts/status` yeni turu
+okur). Sonra akış kurallara göre devam eder.
 
 **Triyajdaki tek insan beklemesi (R-06).** Triyajda insana yalnız şu durumda sorulur: 3 fix
 turundan sonra hâlâ `real` bir bulgu açıksa 4. tur başlamaz, akış durur ve insana **tek** karar
 sorusu gelir (ANEW R-06, `prompts/recovery/`). Sınır ANEW'deki gibi **toplam** tur sayısıdır,
 bulgudan bağımsızdır: her turda yeni bir Medium+ bulgu çıksa da otomatik bir `fix-4` yoktur.
 R-06'nın "continue" seçeneği yalnız **insanın açtığı** ek bir turdur (plana Amendment olarak
-yazılır); ajan kendiliğinden açamaz. Durma yalnız
-açık bir **Medium+** bulgu varsa olur: 3. turdan sonra açık kalan Low/Info bulgu, tur hakkı
-dolmamış olsa bile beklemeden `defer` olur (Note: `R-06 sınırı`) ve akış durmaz. Diğer kurtarma
-rampaları (R-01…R-13) ve değişmez kural 8 aynen geçerlidir.
+yazılır); ajan kendiliğinden açamaz. Durma yalnız açık bir **Medium+** bulgu varsa olur: 3. turdan
+sonra açık kalan Low/Info bulgu, tur hakkı dolmamış olsa bile beklemeden `defer` olur (Note: `R-06
+sınırı`) ve akış durmaz. Diğer kurtarma rampaları (R-01…R-13) ve değişmez kural 8 aynen
+geçerlidir.
 
 R-06 durması triyaj tablosuna şöyle yazılır:
 `| F-n [Medium] <özet> | real | = review round 3 F-k; R-06 sınırı: 3 fix turu doldu, akış durdu |`.
@@ -73,13 +75,13 @@ Bu durumda `scripts/status` yine "FIX ROUND" gösterebilir (çekirdek metin); bu
 değildir — sonraki adım insanın R-06 kararıdır.
 
 **Aynı bulgu.** Re-review raporları bulguları her turda yeniden numaralar. Bir bulgu, önceki
-turdaki bir bulguyla aynı dosya:satır bölgesinde ve aynı konudaysa "aynı bulgu"dur; ajan bunu
-Note sütununda önceki turun türü ve numarasıyla (`= review round 1 F-3`, `= VERIFY round 1 F-2`) yazar; gönderme hep Note sütunundadır. Tur hakları (Low/Info için 2) bu
-zincir üzerinden sayılır.
+turdaki bir bulguyla aynı dosya:satır bölgesinde ve aynı konudaysa "aynı bulgu"dur; ajan bunu Note
+sütununda önceki turun türü ve numarasıyla (`= review round 1 F-3`, `= VERIFY round 1 F-2`) yazar;
+gönderme hep Note sütunundadır. Tur hakları (Low/Info için 2) bu zincir üzerinden sayılır.
 
-**Yeniden review.** ANEW kuralı aynen: Medium veya üstü bulgu içeren bir fix turu yeniden
-review'a gider; yalnız Low/Info içeren tur (veya yalnız belge değiştiren tur) VERIFY'a geçer.
-Hassas alanda her tur yeniden review'a gider (`workflows/README.md`, Sensitive areas).
+**Yeniden review.** ANEW kuralı aynen: Medium veya üstü bulgu içeren bir fix turu yeniden review'a
+gider; yalnız Low/Info içeren tur (veya yalnız belge değiştiren tur) VERIFY'a geçer. Hassas alanda
+her tur yeniden review'a gider (`workflows/README.md`, Sensitive areas).
 
 **Triyaj kaydı.** Planın `## Triage` bölümüne, ANEW biçiminde (`scripts/status` okur):
 
@@ -94,9 +96,8 @@ VERIFY turları aynı tabloyla, başlığı `### VERIFY round <n> — auto (ADR-
 olarak yazılır (`specs/plans/TEMPLATE.md`, Triage).
 
 Şiddet Finding sütununda köşeli parantezde yazılır: reviewer'ın verdiği haliyle, yükseltilmişse
-`[<yeni>; reviewer: <eski>]`. Temiz tur:
-yalnız başlık, satırsız. `scripts/status`'un "then TRIAGE — human" satırı bu politikada
-"ajan triyajı" demektir.
+`[<yeni>; reviewer: <eski>]`. Temiz tur: yalnız başlık, satırsız. `scripts/status`'un "then TRIAGE
+— human" satırı bu politikada "ajan triyajı" demektir.
 
 **Backlog kaydı (otomatik erteleme).**
 
@@ -106,15 +107,16 @@ yalnız başlık, satırsız. `scripts/status`'un "then TRIAGE — human" satır
 ```
 
 `Source` turu, bulgunun **ertelendiği** turdur (ilk raporlandığı tur Note'taki gönderme zincirinde
-durur). Gerekçe: tur hakkı dolduysa `2 turda çözülmedi`, toplam tur sınırı yüzündense `R-06 sınırı`.
+durur). Gerekçe: tur hakkı dolduysa `2 turda çözülmedi`, toplam tur sınırı yüzündense `R-06
+sınırı`.
 
 Proje sahibi `auto` kayıtlarına sonra toplu karar verir.
 
 **VERIFY.** Kanıtsız kalan bir kriter bulgudur ve aynı kurallarla işler: eksik kanıtı (test,
 gözlem) tamamlayan düzeltme otomatik yapılır. Bu bulgunun şiddetini **QA** yazar (VERIFY'da
 reviewer'ın yerini QA tutar; ajan şiddet atamaz). QA yazmamışsa şiddet **Medium**, kriter hassas
-alandaysa **High** sayılır. Bir kriteri kapsamdan çıkarmak (R-08,
-`→ moved to`) **otomatik yapılmaz**: ship kapısında insana öneri olarak sunulur (ANEW-0012).
+alandaysa **High** sayılır. Bir kriteri kapsamdan çıkarmak (R-08, `→ moved to`) **otomatik
+yapılmaz**: ship kapısında insana öneri olarak sunulur (ANEW-0012).
 
 **Kalan insan kapıları.** Spec onayı, plan onayı, ship. "Temiz" review'da triyaj onayı da bu
 politikadadır: akış doğrudan VERIFY'a (veya one-pass review'da SHIP'e) geçer.
@@ -122,5 +124,5 @@ politikadadır: akış doğrudan VERIFY'a (veya one-pass review'da SHIP'e) geçe
 **Ship kapısı özeti.** Ship mesajı, bu spec'in tüm otomatik triyaj kararlarını (tur, bulgu,
 şiddet, karar, tek satır gerekçe) ve bu spec'ten `auto` ertelenen backlog kayıtlarını listeler;
 **Medium+ `noise` kararlarını ayrı bir başlıkta** gösterir. Mesaj **tek karar** sorar: ship.
-Kapsamdan çıkarma önerisi varsa ayrı bir soru değil, bu kararın seçeneklerinden biridir
-(ör. "ship · AC-n'yi B-<n>'e taşıyarak ship · ship etme").
+Kapsamdan çıkarma önerisi varsa ayrı bir soru değil, bu kararın seçeneklerinden biridir (ör. "ship
+· AC-n'yi B-<n>'e taşıyarak ship · ship etme").

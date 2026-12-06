@@ -20,5 +20,3 @@ step 7). Nothing lands here without that decision; noise is rejected in the tria
   — Recommendation: satış kararı; kodu etkilemez, faturalama gelene kadar beklesin — Deferred by: hilalnurtinas, 2026-12-06, ürün/satış kararı
 - **B-3** — KDV dahil (brüt) gösterim tercihi — Source: bootstrap 2026-12-06 (domain brief §9) — Severity: low
   — Recommendation: v1 KDV hariç (BR-15); pilot talebi gelirse kurum ayarı olarak spec'lensin — Deferred by: hilalnurtinas, 2026-12-06, muhasebe ayrımını zayıflatma riski
-- **B-8** — fix-3'ün oluşturduğu uzun satırlar — Source: spec 0001, VERIFY round 2 (docs/process.md:17, :47, :104) — Severity: Info
-  — Recommendation: satırları ≤100 karaktere yeniden kır — Deferred by: hilalnurtinas, 2026-12-06, R-06 sınırı (3 fix turu doldu)
