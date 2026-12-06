@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { LoginPage } from './auth/LoginPage';
 import { SessionGuard } from './auth/SessionGuard';
-import { navigate, usePathname } from './router';
+import { matchRoute, navigate, usePathname } from './router';
 import { ScorecardPage } from './scorecard/ScorecardPage';
 import { useCurrentOrganization } from './scorecard/useCurrentOrganization';
 import { AppShell } from './shell/AppShell';
@@ -18,19 +18,33 @@ function ScorecardRoute() {
   );
 }
 
+function CustomersRoute() {
+  const current = useCurrentOrganization();
+  return (
+    <AppShell
+      organization={current.status === 'ready' ? current.organization : undefined}
+      loading={current.status === 'loading'}
+    >
+      <main className="ct">
+        <h2>Müşteriler</h2>
+      </main>
+    </AppShell>
+  );
+}
+
 export function App() {
-  const pathname = usePathname();
-  const known = pathname === '/' || pathname === '/login';
+  const route = matchRoute(usePathname());
+  const known = route.name !== 'unknown';
 
   useEffect(() => {
     if (!known) navigate('/', { replace: true });
   }, [known]);
 
-  if (pathname === '/login') return <LoginPage />;
-  if (!known) return null;
+  if (route.name === 'login') return <LoginPage />;
+  if (route.name === 'unknown') return null;
   return (
     <SessionGuard>
-      <ScorecardRoute />
+      {route.name === 'scorecard' ? <ScorecardRoute /> : <CustomersRoute />}
     </SessionGuard>
   );
 }
