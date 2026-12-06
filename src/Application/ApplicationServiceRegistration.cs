@@ -1,0 +1,30 @@
+using CompanyScorecard.Application.Features.Auth.Rules;
+using CompanyScorecard.Application.Features.Organizations.Rules;
+using FluentValidation;
+using Microsoft.Extensions.DependencyInjection;
+using NArchitecture.Core.Application.Pipelines.Authorization;
+using NArchitecture.Core.Application.Pipelines.Validation;
+using NArchitecture.Core.Mediator.DependencyInjection;
+
+namespace CompanyScorecard.Application;
+
+public static class ApplicationServiceRegistration
+{
+    public static IServiceCollection AddApplicationServices(this IServiceCollection services)
+    {
+        var assembly = typeof(ApplicationServiceRegistration).Assembly;
+
+        // AddNArchitecturePipelines kullanılmaz: önbellek, loglama ve transaction hatları bu dilimde
+        // gereksiz. Sıra: önce yetki (varsayılan reddet), sonra doğrulama.
+        services.AddMediator(configuration =>
+        {
+            configuration.RegisterServicesFromAssembly(assembly);
+            configuration.AddOpenBehavior(typeof(AuthorizationBehavior<,>));
+            configuration.AddOpenBehavior(typeof(RequestValidationBehavior<,>));
+        });
+        services.AddValidatorsFromAssembly(assembly);
+        services.AddScoped<AuthBusinessRules>();
+        services.AddScoped<OrganizationBusinessRules>();
+        return services;
+    }
+}

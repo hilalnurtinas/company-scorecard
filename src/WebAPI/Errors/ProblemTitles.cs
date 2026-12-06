@@ -1,0 +1,11 @@
+namespace CompanyScorecard.WebAPI.Errors;
+
+/// <summary>Kullanıcıya gösterilen Türkçe hata başlıkları.</summary>
+public static class ProblemTitles
+{
+    public const string Unauthenticated = "Oturum açmanız gerekiyor.";
+    public const string Forbidden = "Bu işlem için yetkiniz yok.";
+    public const string ValidationFailed = "İstek geçersiz.";
+    public const string NotFound = "Kayıt bulunamadı.";
+    public const string ServerError = "Beklenmeyen bir hata oluştu.";
+}
