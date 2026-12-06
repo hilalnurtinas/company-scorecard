@@ -160,6 +160,31 @@ public sealed class CurrentOrganizationTests(ApiFactory factory)
         await ShouldBeUnauthenticatedAsync(response);
     }
 
+    /// <summary>
+    /// Pozitif kontrol: aynı <see cref="SignedToken"/> tüm claim'lerle JwtBearer'dan geçer. Böylece
+    /// eksik claim vakasındaki 401 JwtBearer reddinden değil, oturum claim'i kontrolünden gelir.
+    /// </summary>
+    [Fact]
+    public async Task CurrentOrganization_SignedTokenWithAllSessionClaims_ReturnsOwnOrganization()
+    {
+        using var client = factory.CreateClient();
+        var claims = new Dictionary<string, string>
+        {
+            [SessionClaimTypes.UserId] = factory.TenantA.UserId.ToString(),
+            [SessionClaimTypes.OrganizationId] = factory.TenantA.OrganizationId.ToString(),
+            [SessionClaimTypes.Role] = UserRoleNames.Owner,
+        };
+        using var request = ApiClient.CurrentOrganizationRequest(SignedToken(claims));
+
+        using var response = await client.SendAsync(request);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.OK);
+        using var json = await response.ReadJsonAsync();
+        json.RootElement.GetProperty("organizationName")
+            .GetString()
+            .ShouldBe(factory.TenantA.OrganizationName);
+    }
+
     /// <summary>Geçerli imza, süre, issuer ve audience; yalnız verilen claim'ler.</summary>
     private string SignedToken(IDictionary<string, string> claims)
     {
