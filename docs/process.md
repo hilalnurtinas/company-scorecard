@@ -235,6 +235,8 @@ mockup'ı değiştirilmez; değişiklik yeni mockup'ta yaşar.
    olarak yayımlanır.
 3. Spec'in "User experience" bölümündeki Design reference satırı:
    `Mockup: <artifact bağlantısı> · kaynak: docs/design/mockups/<NNNN>/index.html`.
+3a. Karne ekranının mockup'ı 390×844'te mobil düzeni de gösterir (yan menü üst şerit, kahraman
+   kartlar 2×2 — tasarım sistemi `Sidebar`, `KpiCard`).
 4. Mockup, spec onay kapısında spec'le **birlikte** gösterilir; spec onayı mockup onayıdır.
    Mockup'ı olmayan arayüzlü spec onaya sunulmaz. Onaydan sonra mockup değişirse bu bir spec
    değişikliğidir (R-08).
