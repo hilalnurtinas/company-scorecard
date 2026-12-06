@@ -1,0 +1,13 @@
+namespace CompanyScorecard.Application.Common.Errors;
+
+/// <summary>ProblemDetails <c>code</c> alanının değişmeyen İngilizce değerleri.</summary>
+public static class ErrorCodes
+{
+    public const string InvalidCredentials = "auth.invalid_credentials";
+    public const string Unauthenticated = "auth.unauthenticated";
+    public const string Forbidden = "auth.forbidden";
+    public const string ValidationFailed = "request.validation_failed";
+    public const string NotFound = "resource.not_found";
+    public const string BusinessRule = "business.rule_violation";
+    public const string ServerError = "server.error";
+}

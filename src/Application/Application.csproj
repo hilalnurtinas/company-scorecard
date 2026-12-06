@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <ItemGroup>
+        <ProjectReference Include="..\Domain\Domain.csproj" />
+    </ItemGroup>
+    <ItemGroup>
+        <PackageReference Include="NArchitecture.Core.Mediator" />
+        <PackageReference Include="NArchitecture.Core.Application" />
+        <PackageReference Include="NArchitecture.Core.CrossCuttingConcerns.Exception" />
+    </ItemGroup>
+</Project>

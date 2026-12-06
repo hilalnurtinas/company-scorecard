@@ -1,0 +1,32 @@
+namespace CompanyScorecard.Domain.Organizations;
+
+/// <summary>Kurum: kiracı; tüm verinin sahibi.</summary>
+public sealed class Organization
+{
+    public const int NameMaxLength = 200;
+
+    private Organization(Guid id, string name, DateTimeOffset createdAt)
+    {
+        Id = id;
+        Name = name;
+        CreatedAt = createdAt;
+    }
+
+    public Guid Id { get; private set; }
+
+    public string Name { get; private set; }
+
+    public DateTimeOffset CreatedAt { get; private set; }
+
+    public static Organization Create(string name, DateTimeOffset now)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(name);
+        var trimmed = name.Trim();
+        if (trimmed.Length > NameMaxLength)
+        {
+            throw new ArgumentException("Kurum adı çok uzun.", nameof(name));
+        }
+
+        return new Organization(Guid.CreateVersion7(now), trimmed, now);
+    }
+}

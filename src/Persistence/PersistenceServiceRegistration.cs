@@ -1,0 +1,54 @@
+using CompanyScorecard.Application.Common.Persistence;
+using CompanyScorecard.Persistence.Contexts;
+using CompanyScorecard.Persistence.Repositories;
+using CompanyScorecard.Persistence.Seed;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Npgsql;
+
+namespace CompanyScorecard.Persistence;
+
+public static class PersistenceServiceRegistration
+{
+    public const string ConnectionStringName = "Default";
+    public const string PasswordKey = "Database:Password";
+
+    public static IServiceCollection AddPersistenceServices(
+        this IServiceCollection services,
+        IConfiguration configuration
+    )
+    {
+        services.AddDbContext<ScorecardDbContext>(options =>
+            Configure(options, BuildConnectionString(configuration))
+        );
+        services.AddScoped<IUserCredentialLookup, UserCredentialLookup>();
+        services.AddScoped<IOrganizationRepository, OrganizationRepository>();
+        services.AddScoped<IUserRepository, UserRepository>();
+        services.AddScoped<DevelopmentDataSeeder>();
+        return services;
+    }
+
+    internal static void Configure(DbContextOptionsBuilder options, string connectionString) =>
+        options.UseNpgsql(connectionString).UseSnakeCaseNamingConvention();
+
+    /// <summary>
+    /// Connection string parolasız da verilebilir; parola <c>Database:Password</c> ayarından
+    /// (user-secrets / ortam değişkeni) eklenir. appsettings dosyalarında parola yoktur.
+    /// </summary>
+    private static string BuildConnectionString(IConfiguration configuration)
+    {
+        var raw = configuration.GetConnectionString(ConnectionStringName)
+            ?? throw new InvalidOperationException(
+                $"ConnectionStrings:{ConnectionStringName} tanımlı değil."
+            );
+        var builder = new NpgsqlConnectionStringBuilder(raw);
+        var password = configuration[PasswordKey];
+        if (!string.IsNullOrEmpty(password))
+        {
+            builder.Password = password;
+        }
+
+        return builder.ConnectionString;
+    }
+}
