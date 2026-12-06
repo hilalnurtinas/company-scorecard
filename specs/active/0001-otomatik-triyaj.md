@@ -21,7 +21,7 @@ kayda geçer (clarify kararı, 2026-12-06).
    eder. Değişmez kurallar bloğunun metni değişmez.
 2. **Şiddet** — bulgunun şiddetini yalnız reviewer belirler; ajan şiddeti düşüremez, yalnız
    yükseltebilir (G2).
-3. **High ve Medium bulgular** — her alanda (hassas alanlar dahil) ajan, reviewer'ın önerisini ya
+3. **Medium ve üstü bulgular (Critical, High, Medium)** — her alanda (hassas alanlar dahil) ajan, reviewer'ın önerisini ya
    da kendi en uygun önerisini seçer, bulguyu "real" olarak triyaj kaydına yazar ve insan onayı
    beklemeden düzeltme turunu başlatır.
 4. **Low ve Info bulgular** — en fazla 2 otomatik düzeltme turu denenir; Low düzeltmeleri
@@ -31,7 +31,7 @@ kayda geçer (clarify kararı, 2026-12-06).
    aynen taşınarak yazılır (G6) ve akış durmadan devam eder.
 5. **Gürültü** — ajan bir bulguyu gürültü sayarsa reddi gerekçesiyle triyaj kaydına yazar;
    gerekçesiz red yoktur.
-6. **Tur sınırı** — aynı High/Medium bulgu 3 düzeltme turundan sonra hâlâ çözülmediyse akış durur
+6. **Tur sınırı** — aynı Medium ve üstü (Critical dahil) bulgu 3 düzeltme turundan sonra hâlâ çözülmediyse akış durur
    ve insana sorulur (ANEW R-06). Bu, otomatik akıştaki tek triyaj beklemesidir.
 7. **Görünürlük** — her otomatik triyaj kararı (bulgu, şiddet, karar, gerekçe, tur) planın triyaj
    bölümünde yazılıdır; ship kapısında otomatik kararların özeti ve o özelliğin backlog'a düşen
@@ -67,11 +67,11 @@ none — no user interface
 - [ ] AC-1 — Politika bir ADR'de proje sahibinin kalıcı onayı olarak yazılıdır; süreç belgesi
   ve `AGENTS.md` ona işaret eder; `AGENTS.md` ≤ 40 satır ve değişmez kurallar bloğu
   `main`'dekiyle birebir aynıdır.
-- [ ] AC-2 — Bir review High veya Medium bulgu döndürdüğünde akış insan onayı istemeden düzeltme
+- [ ] AC-2 — Bir review Medium ve üstü (Critical dahil) bulgu döndürdüğünde akış insan onayı istemeden düzeltme
   turuna geçer ve triyaj kaydında karar + gerekçe yazılıdır (hassas alanda da).
 - [ ] AC-3 — Low/Info bulgu 2 turdan sonra duruyorsa backlog'a otomatik ertelenmiş kayıt olarak
   (kaynak spec, tur, öneri, "auto" ertelemesi) yazılır ve akış durmaz.
-- [ ] AC-4 — Aynı High/Medium bulgu 3. turdan sonra çözülmemişse akış durur ve insana tek bir
+- [ ] AC-4 — Aynı Medium ve üstü (Critical dahil) bulgu 3. turdan sonra çözülmemişse akış durur ve insana tek bir
   karar sorusu gelir.
 - [ ] AC-5 — Gürültü sayılan her bulgunun triyaj kaydında yazılı bir gerekçesi vardır.
 - [ ] AC-6 — Verify'da kanıtsız kriter için eksik kanıt otomatik tamamlanır; kapsamdan çıkarma
