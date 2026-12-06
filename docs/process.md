@@ -162,6 +162,11 @@ Reviewer da plan uyumunu incelerken kümelerin ayrıklığını kontrol eder.
    içinde açar).
 2. Builder: ayrı bir alt ajan, yalnız o grubun adımlarını, yalnız worktree'nin mutlak yolunda
    çalışarak yapar (`prompts/build.md`, commit'ler `[plan NNNN/<adım>]`); başka yola yazmaz.
+   `prompts/build.md`'ye karşı istisnalar (bu dosya kazanır): grup builder'ı **yalnız kendi dosya
+   kümesine** yazar — spec ve plan dosyalarına (`Status`, `## Build evidence`) yazmaz, doğrulama
+   satırlarını raporunda döndürür; yalnız `check --fast` (ve tek test) çalıştırır, tam `check`
+   builder'da koşmaz. Spec'i `In progress` yapmak worktree'ler açılmadan önce, `## Build
+   evidence` satırını yazmak birleşik dalda tam `check`'ten sonra **zincirin** işidir.
 3. Birleştir: tüm grupların builder'ları bitince zincir, ana çalışma ağacının temiz olduğunu
    (`git status --short`) doğrular ve grup dallarını özellik dalına **plan sırasıyla**
    `git merge --no-ff` ile alır; her birleştirmeden sonra `check --fast`, hepsinden sonra tam
