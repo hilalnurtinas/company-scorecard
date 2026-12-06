@@ -2,6 +2,8 @@
 
 Bir kaydın durumunu gösteren büyük harfli Türkçe rozet; renk durumu anlatır, metin her zaman yazılıdır. Kazanılan teklif iş kimliğini taşır: "KAZANILDI → İŞ-058"; gecikme gün sayısını: "GECİKTİ · 24 g".
 
+Bu tabloda karşılığı olmayan bir alan (ör. gider kategorisi, tekrar bilgisi) rozetle gösterilmez; düz metin kullanılır.
+
 ## Durum ↔ ton eşlemesi (tek kaynak)
 
 | Varlık | Durum | Sınıf |
