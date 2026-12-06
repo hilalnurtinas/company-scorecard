@@ -186,7 +186,10 @@ Devam yolu: onaylı Amendment (A-n) → aynı worktree'de özellik dalı grup da
 çözülür → grup yeniden birleştirilir (adım 3). Review tüm gruplar birleşince yapılır.
 
 **Eşzamanlılık sınırı.** Aynı anda en fazla **3** alt ajan çalışır: builder, reviewer ve QA
-toplamı. Fazlası kuyruğa alınır ve biri bitince başlar.
+toplamı. Fazlası kuyruğa alınır (FIFO) ve biri bitince başlar. Sayaç ve kapı kuyruğu **tek bir
+zincir oturumunun** içindedir: paralel spec'ler aynı `/new-feature` (ya da `/change`) oturumundan
+yürütülür; ayrı oturumlar birbirinin sayacını göremez, bu yüzden paralel iş ayrı oturumlara
+bölünmez.
 
 **Bağımsız spec'ler.** Birbirine bağımlı olmayan spec'ler aynı anda yürüyebilir; her biri kendi
 özellik dalında ve kendi worktree'sinde. Aynı anda gelen insan kapıları **kuyruğa** girer: her
