@@ -1,0 +1,35 @@
+// API'ye tek giriş noktası: contracts/openapi.json'dan üretilen tipler (schema.d.ts) + openapi-fetch.
+// docs/architecture.md yasak bağımlılık 8 — elle yazılmış API tipi/istemcisi yok.
+import createClient, { type Middleware } from 'openapi-fetch';
+import { session } from '../session/session';
+import type { components, paths } from './schema';
+
+export type CurrentOrganization = components['schemas']['CurrentOrganizationResponse'];
+export type Role = CurrentOrganization['role'];
+
+const LOGIN_PATH = '/api/auth/login';
+
+/** Oturum token'ını ekler; giriş dışındaki her 401'de oturumu düşürür (SessionGuard → giriş). */
+const sessionMiddleware: Middleware = {
+  onRequest({ request, schemaPath }) {
+    const current = session.get();
+    if (current !== null && schemaPath !== LOGIN_PATH) {
+      request.headers.set('Authorization', `Bearer ${current.accessToken}`);
+    }
+    return request;
+  },
+  onResponse({ response, schemaPath }) {
+    if (response.status === 401 && schemaPath !== LOGIN_PATH) session.clear();
+    return response;
+  },
+};
+
+const configuredBase = import.meta.env.VITE_API_BASE_URL;
+
+export const api = createClient<paths>({
+  baseUrl:
+    configuredBase !== undefined && configuredBase !== '' ? configuredBase : window.location.origin,
+  // Global fetch her çağrıda okunur (testler fetch'i stub'lar).
+  fetch: (request) => fetch(request),
+});
+api.use(sessionMiddleware);
