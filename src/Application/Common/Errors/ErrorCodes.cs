@@ -10,4 +10,6 @@ public static class ErrorCodes
     public const string NotFound = "resource.not_found";
     public const string BusinessRule = "business.rule_violation";
     public const string ServerError = "server.error";
+    public const string CustomerDuplicateTitle = "customer.duplicate_title";
+    public const string CustomerConcurrencyConflict = "customer.concurrency_conflict";
 }
