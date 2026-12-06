@@ -1,0 +1,100 @@
+using CompanyScorecard.Application.Common.Errors;
+using Microsoft.AspNetCore.Diagnostics;
+using NArchitecture.Core.CrossCuttingConcerns.Exception.Types;
+
+namespace CompanyScorecard.WebAPI.Errors;
+
+/// <summary>
+/// İstisnaları ProblemDetails'e çevirir (NArchitecture ExceptionMiddleware yerine). Beklenmeyen hata
+/// trace id ile loglanır; yanıtta iç ayrıntı yok.
+/// </summary>
+public sealed class ApiExceptionHandler(ILogger<ApiExceptionHandler> logger) : IExceptionHandler
+{
+    public async ValueTask<bool> TryHandleAsync(
+        HttpContext httpContext,
+        Exception exception,
+        CancellationToken cancellationToken
+    )
+    {
+        switch (exception)
+        {
+            case InvalidCredentialsException:
+                await ApiProblemWriter.WriteAsync(
+                    httpContext,
+                    StatusCodes.Status401Unauthorized,
+                    ErrorCodes.InvalidCredentials,
+                    InvalidCredentialsException.UserMessage
+                );
+                break;
+            case UnauthenticatedException:
+            case AuthorizationException when httpContext.User.Identity?.IsAuthenticated != true:
+                await ApiProblemWriter.WriteAsync(
+                    httpContext,
+                    StatusCodes.Status401Unauthorized,
+                    ErrorCodes.Unauthenticated,
+                    ProblemTitles.Unauthenticated
+                );
+                break;
+            case AuthorizationException:
+                await ApiProblemWriter.WriteAsync(
+                    httpContext,
+                    StatusCodes.Status403Forbidden,
+                    ErrorCodes.Forbidden,
+                    ProblemTitles.Forbidden
+                );
+                break;
+            case ValidationException validation:
+                await ApiProblemWriter.WriteAsync(
+                    httpContext,
+                    StatusCodes.Status400BadRequest,
+                    ErrorCodes.ValidationFailed,
+                    ProblemTitles.ValidationFailed,
+                    validation
+                        .Errors.GroupBy(
+                            e => ToCamelCase(e.Property ?? string.Empty),
+                            StringComparer.Ordinal
+                        )
+                        .ToDictionary(
+                            g => g.Key,
+                            g => g.SelectMany(e => e.Errors ?? []).ToArray(),
+                            StringComparer.Ordinal
+                        )
+                );
+                break;
+            case NotFoundException:
+                await ApiProblemWriter.WriteAsync(
+                    httpContext,
+                    StatusCodes.Status404NotFound,
+                    ErrorCodes.NotFound,
+                    ProblemTitles.NotFound
+                );
+                break;
+            case BusinessException business:
+                await ApiProblemWriter.WriteAsync(
+                    httpContext,
+                    StatusCodes.Status400BadRequest,
+                    ErrorCodes.BusinessRule,
+                    business.Message
+                );
+                break;
+            default:
+                logger.LogError(
+                    exception,
+                    "Beklenmeyen hata. TraceId: {TraceId}",
+                    httpContext.TraceIdentifier
+                );
+                await ApiProblemWriter.WriteAsync(
+                    httpContext,
+                    StatusCodes.Status500InternalServerError,
+                    ErrorCodes.ServerError,
+                    ProblemTitles.ServerError
+                );
+                break;
+        }
+
+        return true;
+    }
+
+    private static string ToCamelCase(string name) =>
+        string.IsNullOrEmpty(name) ? name : char.ToLowerInvariant(name[0]) + name[1..];
+}

@@ -1,0 +1,178 @@
+/* Uygulamaya özgü düzen — mockup 0004 (docs/design/mockups/0004/index.html) sayfa stilleri.
+   Bileşen stilleri bundle.css'ten (tasarım sistemi), renkler tokens.css'ten gelir. */
+html,
+body {
+  height: 100%;
+}
+body {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 20px;
+  background: var(--surface);
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+#root {
+  min-height: 100%;
+}
+
+/* Giriş */
+.lg {
+  min-height: 100vh;
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  padding: var(--space-6) max(16px, env(safe-area-inset-right, 0px)) var(--space-6)
+    max(16px, env(safe-area-inset-left, 0px));
+}
+.lg-card {
+  width: 100%;
+  max-width: 380px;
+  box-sizing: border-box;
+  background: var(--surface-raised);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  padding: var(--space-6);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+.lg-brand {
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+.lg-brand b {
+  color: var(--brand);
+}
+.lg h1 {
+  margin: 0;
+  font-size: 20px;
+  line-height: 28px;
+}
+.lg p {
+  margin: 0;
+  color: var(--ink-muted);
+}
+.fld {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+.fld label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-muted);
+}
+.fld input {
+  font: inherit;
+  height: 36px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface-raised);
+  color: var(--ink);
+}
+.fld input:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 1px;
+}
+.fld input:disabled {
+  color: var(--ink-muted);
+}
+.lg .sk-btn {
+  height: 36px;
+  width: 100%;
+}
+.lg .sk-btn:disabled {
+  cursor: default;
+}
+.alert {
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--danger-soft);
+  color: var(--danger);
+  font-size: 13px;
+}
+
+/* Karne kabuğu */
+.sk-shell {
+  min-height: 100vh;
+}
+.app-main {
+  min-width: 0;
+}
+.sk-nav a[aria-disabled='true'] {
+  cursor: default;
+}
+.sk-nav a:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: -2px;
+}
+.sk-topbar {
+  min-height: 20px;
+}
+.topbar-skeleton-org,
+.topbar-skeleton-user {
+  display: block;
+  height: 14px;
+  margin: 3px 0;
+}
+.topbar-skeleton-org {
+  width: 180px;
+}
+.topbar-skeleton-user {
+  width: 120px;
+}
+.ct {
+  padding: var(--space-6) max(var(--space-6), env(safe-area-inset-right, 0px)) var(--space-6)
+    max(var(--space-6), env(safe-area-inset-left, 0px));
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+.ct h2 {
+  margin: 0;
+  font-size: 20px;
+  line-height: 28px;
+}
+.kpi-ghost .sk-kpi-value {
+  color: var(--ink-muted);
+}
+
+@media (max-width: 560px) {
+  .ct {
+    padding: var(--space-4) max(16px, env(safe-area-inset-right, 0px)) var(--space-4)
+      max(16px, env(safe-area-inset-left, 0px));
+  }
+  .sk-topbar {
+    padding: var(--space-3) max(16px, env(safe-area-inset-right, 0px)) var(--space-3)
+      max(16px, env(safe-area-inset-left, 0px));
+    gap: var(--space-2);
+  }
+  .topbar-skeleton-org {
+    width: 120px;
+  }
+  .topbar-skeleton-user {
+    width: 80px;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .sk-skeleton {
+    animation: pulse 1.4s ease-in-out infinite;
+  }
+  @keyframes pulse {
+    50% {
+      opacity: 0.5;
+    }
+  }
+}
+
+/* Uygulamanın kendi hareket anahtarı (VITE_REDUCED_MOTION=1, docs/testing.md Determinism). */
+:root[data-motion='reduce'] *,
+:root[data-motion='reduce'] *::before,
+:root[data-motion='reduce'] *::after {
+  animation: none !important;
+  transition: none !important;
+}

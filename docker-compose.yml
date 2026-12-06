@@ -1,0 +1,15 @@
+# Geliştirme veritabanı (spec 0004). Testler bunu kullanmaz: Testcontainers kendi konteynerini açar.
+# Parola .env'den gelir (repoda yok): POSTGRES_PASSWORD=... (bkz. .env.example)
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: company_scorecard
+      POSTGRES_USER: scorecard
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD .env içinde tanımlanmalı}
+    ports:
+      - "55432:5432"
+    volumes:
+      - db-data:/var/lib/postgresql/data
+volumes:
+  db-data:

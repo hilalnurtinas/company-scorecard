@@ -1,0 +1,10 @@
+<Project>
+    <Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(MSBuildThisFileDirectory)../'))" />
+    <!-- Determinizm (docs/testing.md): her backend test derlemesi tr-TR kültürü ve Europe/Istanbul saat dilimiyle başlar. -->
+    <ItemGroup>
+        <Compile
+            Include="$(MSBuildThisFileDirectory)TestEnvironment.cs"
+            Link="TestEnvironment.cs"
+        />
+    </ItemGroup>
+</Project>

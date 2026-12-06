@@ -1,0 +1,3 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <!-- Yasak bağımlılık 1: Domain hiçbir projeye ve altyapı paketine bağımlı değildir. -->
+</Project>

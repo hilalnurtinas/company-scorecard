@@ -33,6 +33,9 @@
   yetki değildir.
 - Roller: sahip (her şey + hedef + kullanıcı yönetimi) · satış (müşteri, teklif) · finans (iş,
   gelir planı, tahsilat, gider) · görüntüleyici (yalnız okuma; her yazma 403).
+- NArchitecture `AuthorizationBehavior` `Admin` rolüne her isteği açar (rol listesine bakmaz): bu
+  adla (büyük/küçük harf fark etmez) bir rol ADR olmadan eklenemez; birim testler rol adlarını ve
+  token'ı denetler.
 - **Kiracı izolasyonu** (hassas alan 1): kurum kimliği yalnız JWT claim'inden; istekteki kurum
   kimliği yok sayılır; `IgnoreQueryFilters()` ve ham SQL yalnız ADR ile. Her uç nokta için
   kurumlar arası erişim testi zorunlu (`docs/testing.md`).
@@ -40,7 +43,7 @@
 ## Dependencies
 - Yeni paket plan aşamasında gerekçelendirilir: amaç, lisans, bakım durumu (son sürüm/commit),
   bilinen zafiyet. Plan onayı paket onayıdır.
-- **Ticari lisanslı sürüm eklenmez.** MediatR 12.x, AutoMapper 13.x sabit; FluentAssertions
+- **Ticari lisanslı sürüm eklenmez.** MediatR ve AutoMapper eklenmez (ADR-0005); FluentAssertions
   yerine Shouldly. Bunlardan birini değiştirmek ADR ister.
 - Bilinen zafiyeti olan paket bırakılmaz: `dotnet list package --vulnerable --include-transitive`
   ve `pnpm audit --prod` tam profilde `scripts/check` içinde çalışır.

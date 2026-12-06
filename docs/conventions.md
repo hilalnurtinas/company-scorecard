@@ -22,9 +22,9 @@
 | .NET SDK / runtime | **10 (LTS)**, C# 14, `<Nullable>enable</Nullable>`, `<TreatWarningsAsErrors>true</TreatWarningsAsErrors>` |
 | ASP.NET Core, EF Core, Npgsql | 10.x |
 | İskelet | nArchitecture uyarlaması — [ADR-0001](decisions/0001-narchitecture-uyarlamasi.md) |
-| MediatR / AutoMapper | **12.x / 13.x sabit** (son ücretsiz sürümler; `docs/security.md`) |
+| NArchitecture.Core | **2.0.x** (`net10.0`, kendi Mediator'ı; MediatR ve AutoMapper yok — ADR-0005) |
 | PostgreSQL | 17 (geliştirme ve test Docker'da) |
-| Node / paket yöneticisi | Node 24 LTS / pnpm 10 |
+| Node / paket yöneticisi | Node 22 LTS (≥ 22; 24'e geçiş B-15) / pnpm 10 |
 | Önyüz | React 19, TypeScript (strict), Vite |
 | Test | xUnit, Shouldly, NSubstitute, Testcontainers, NetArchTest; Vitest + React Testing Library |
 
@@ -78,6 +78,7 @@ Sürümler `global.json`, `Directory.Packages.props` (merkezi paket yönetimi), 
 - Docker çalışmıyorsa Testcontainers anlaşılmaz hatayla düşer — `check.conf` `requires integration: docker info` — from bootstrap
 - macOS `/bin/sh` (bash 3.2) ANEW v1.35'in `scripts/check` ve `scripts/doctor` betiklerinde sözdizimi hatası verir — macOS'ta `dash scripts/check` / `dash scripts/doctor` (`./scripts/…` değil); betikler yamanmaz (`/upgrade` ezer), upstream'e bildirilir — from bootstrap
 - tr-TR `Intl.NumberFormat` compact para biçimi sembolü sona koyar (`4,5 Mn ₺`) — kahraman kartlarda sayıyı `style: 'decimal'` compact biçimle üret, `₺`'yi önüne ekle, en çok 1 ondalık (`docs/process.md`, kontrol listesi madde 5) — from spec 0003, review round 2
+- macOS'ta `scripts/residue` (ANEW v1.35) `launchd` (pid 1) altındaki sistem servislerini (CacheDelete uzantıları, WebKit, `mdmclient`) check yetimi sayar — hayatta kalanların komut satırlarını incele; dotnet/MSBuild/node/testhost/konteyner yoksa "clean (macOS launchd servisleri hariç)" olarak kaydet; ayrıca `sh` = bash 3.2 olduğu için residue'yu `PATH`'in başında `sh → dash` kısayoluyla çalıştır — from spec 0004 (insan kararı)
 - `NArchitecture.Core.*` paketleri `net8.0` için derlenmiş — uyumsuzlukta yama değil, ADR-0001: kaynak olarak al — from bootstrap
 
 ## Enforced by tooling

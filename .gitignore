@@ -19,3 +19,14 @@ Thumbs.db
 extensions/vscode/node_modules/
 extensions/vscode/out/
 extensions/vscode/*.vsix
+
+# .NET
+bin/
+obj/
+*.user
+TestResults/
+
+# Web
+node_modules/
+web/dist/
+web/coverage/

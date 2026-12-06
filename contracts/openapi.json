@@ -1,0 +1,57 @@
+{
+  "openapi": "3.1.0",
+  "info": { "title": "Şirket Karnesi API", "version": "0.1.0", "description": "Spec 0004 walking skeleton sözleşmesi. Önyüz istemcisi bu dosyadan üretilir; backend'in ürettiği OpenAPI bu sözleşmeyi kapsamalıdır (sözleşme testi)." },
+  "paths": {
+    "/api/auth/login": {
+      "post": {
+        "operationId": "login",
+        "summary": "E-posta ve parolayla giriş",
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/LoginRequest" } } } },
+        "responses": {
+          "200": { "description": "Giriş başarılı", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/LoginResponse" } } } },
+          "400": { "description": "Geçersiz istek", "content": { "application/problem+json": { "schema": { "$ref": "#/components/schemas/ProblemDetails" } } } },
+          "401": { "description": "E-posta ya da parola hatalı (iki durumda aynı yanıt)", "content": { "application/problem+json": { "schema": { "$ref": "#/components/schemas/ProblemDetails" } } } }
+        }
+      }
+    },
+    "/api/organizations/current": {
+      "get": {
+        "operationId": "getCurrentOrganization",
+        "summary": "Oturumdaki kullanıcının kurumu ve kendisi",
+        "security": [ { "bearer": [] } ],
+        "responses": {
+          "200": { "description": "Kurum ve kullanıcı", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/CurrentOrganizationResponse" } } } },
+          "401": { "description": "Oturum yok ya da süresi dolmuş", "content": { "application/problem+json": { "schema": { "$ref": "#/components/schemas/ProblemDetails" } } } }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": { "bearer": { "type": "http", "scheme": "bearer", "bearerFormat": "JWT" } },
+    "schemas": {
+      "LoginRequest": {
+        "type": "object", "required": ["email", "password"],
+        "properties": { "email": { "type": "string", "format": "email" }, "password": { "type": "string" } }
+      },
+      "LoginResponse": {
+        "type": "object", "required": ["accessToken", "expiresAt"],
+        "properties": { "accessToken": { "type": "string" }, "expiresAt": { "type": "string", "format": "date-time" } }
+      },
+      "CurrentOrganizationResponse": {
+        "type": "object", "required": ["organizationName", "userName", "role"],
+        "properties": {
+          "organizationName": { "type": "string" },
+          "userName": { "type": "string" },
+          "role": { "type": "string", "enum": ["owner", "sales", "finance", "viewer"] }
+        }
+      },
+      "ProblemDetails": {
+        "type": "object", "required": ["title", "status"],
+        "properties": {
+          "type": { "type": "string" }, "title": { "type": "string" }, "status": { "type": "integer" },
+          "detail": { "type": "string" }, "code": { "type": "string", "description": "Değişmeyen İngilizce hata kodu, ör. auth.invalid_credentials" }
+        }
+      }
+    }
+  }
+}

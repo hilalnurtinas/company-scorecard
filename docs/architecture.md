@@ -6,7 +6,7 @@
 Şirket Karnesi, çok kiracılı bir SaaS olarak tek bir **modüler monolit** backend (.NET 10,
 ASP.NET Core Web API) ve ayrı bir **React 19 SPA** önyüzden oluşur; veri PostgreSQL 17'dedir.
 Backend, **nArchitecture'ın Clean Architecture katmanlarının uyarlamasıdır** (Domain ·
-Application · Persistence · Infrastructure · WebAPI; CQRS/MediatR, `*BusinessRules`,
+Application · Persistence · Infrastructure · WebAPI; CQRS/Mediator (`NArchitecture.Core.Mediator`, ADR-0005), `*BusinessRules`,
 `ISecuredRequest`) — .NET 10, Npgsql, çok kiracılılık ve PBKDF2 sapmalarıyla:
 [ADR-0001](decisions/0001-narchitecture-uyarlamasi.md). Monolit: hedef segment (kurum başına ≤10
 kullanıcı) ayrı servislerin işletim maliyetini taşımaz.
@@ -39,7 +39,7 @@ ve doğrulayıcılarla durur.
 | (çapraz) EventLog | Salt ekleme olay kaydı | EventLog |
 
 ## Communication rules
-- HTTP isteği → Controller → **MediatR** komut/sorgu → handler → repository/DbContext.
+- HTTP isteği → Controller → **Mediator** komut/sorgu → handler → repository/DbContext.
 - Bir modül başka modülün verisini **okuyabilir** (sorgu), ama **yazmaz**. Zincir adımları
   sahibi olan modülün komutuyla yürür: teklif kazanılınca Quotes, Jobs'taki
   `CreateJobFromQuote` komutunu gönderir; satırları Jobs yazar.
@@ -49,10 +49,12 @@ ve doğrulayıcılarla durur.
 
 ## Forbidden dependencies (make them testable)
 Mimari testler (NetArchTest, `tests/*.ArchitectureTests`) bunları `scripts/check` içinde doğrular.
-1. **Domain** hiçbir projeye ve altyapı paketine bağımlı değildir (EF Core, MediatR, ASP.NET yok).
+1. **Domain** hiçbir projeye ve altyapı paketine bağımlı değildir (EF Core, Mediator, ASP.NET yok).
 2. **Application** yalnız Domain'e ve kendi arayüzlerine bağımlıdır; EF Core somut tipleri,
    Npgsql, mail ve Excel kütüphaneleri Application'da yasaktır.
-3. **Controller'lar** repository / DbContext kullanmaz; yalnız MediatR `ISender`.
+   `NArchitecture.Core.Application` EF Core'u (+ InMemory, Relational, Otp.NET) geçişli olarak
+   getirdiği için paket grafiği bunu engellemez; tek bekçi mimari testtir (ADR-0005).
+3. **Controller'lar** repository / DbContext kullanmaz; yalnız Mediator (gönderici arayüzü).
 4. **Scorecard** modülü hiçbir yazma komutu, repository yazma metodu veya `SaveChanges` çağırmaz.
 5. **Modüller arası yazma** yalnız sahibi olan modülün komutuyla: bir modülün handler'ı başka
    modülün varlığını eklemez, güncellemez, silmez.

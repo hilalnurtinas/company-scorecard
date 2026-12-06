@@ -1,0 +1,47 @@
+using CompanyScorecard.Application.Common.Security;
+using CompanyScorecard.Domain.Common;
+using CompanyScorecard.Domain.Organizations;
+using CompanyScorecard.Persistence.Contexts;
+using Microsoft.EntityFrameworkCore;
+
+namespace CompanyScorecard.Infrastructure.UnitTests.Persistence;
+
+/// <summary>
+/// Hassas alan 1 (ADR-0006): kiracıya ait her varlık ve Organization global query filter taşır.
+/// Model veritabanına bağlanmadan kurulur (bağlantı hiç açılmaz).
+/// </summary>
+public sealed class TenantQueryFilterModelTests
+{
+    [Fact]
+    public void Model_EveryTenantOwnedEntity_HasQueryFilter()
+    {
+        var options = new DbContextOptionsBuilder<ScorecardDbContext>()
+            .UseNpgsql("Host=unused.invalid;Database=unused")
+            .Options;
+        using var context = new ScorecardDbContext(options, new NoTenant());
+
+        var guarded = context
+            .Model.GetEntityTypes()
+            .Where(e =>
+                typeof(ITenantOwned).IsAssignableFrom(e.ClrType)
+                || e.ClrType == typeof(Organization)
+            )
+            .ToList();
+
+        guarded.Select(e => e.ClrType).ShouldContain(typeof(Organization));
+        guarded.Count.ShouldBeGreaterThan(1, "en az bir ITenantOwned varlık beklenir");
+        foreach (var entityType in guarded)
+        {
+            entityType
+                .GetDeclaredQueryFilters()
+                .ShouldNotBeEmpty($"{entityType.ClrType.Name} kiracı filtresi taşımalı");
+        }
+    }
+
+    private sealed class NoTenant : ITenantContext
+    {
+        public Guid? OrganizationId => null;
+
+        public Guid? UserId => null;
+    }
+}

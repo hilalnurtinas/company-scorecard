@@ -28,3 +28,9 @@ step 7). Nothing lands here without that decision; noise is rejected in the tria
   — Recommendation: biçim yazılsın (ör. `[plan NNNN/build]`) — Deferred by: auto (ADR-0002), 2026-12-06, R-06 sınırı
 - **B-13** — Küme ihlali sonrası devam yolu yazılı değil (diğer gruplar, ayrıklığın yeniden kontrolü) — Source: spec 0002, VERIFY round 2 (docs/process.md:177-178) — Severity: Info
   — Recommendation: "diğer gruplar devam eder; Amendment kümeyi genişletirse ayrıklık yeniden kontrol edilir; devam yolu Çakışma'daki gibi" — Deferred by: auto (ADR-0002), 2026-12-06, R-06 sınırı
+- **B-14** — Giriş yanıt süresi farkıyla kayıtlı e-posta tespiti (kullanıcı numaralandırma) — Source: spec 0004 self-critique (G6) — Severity: Low
+  — Recommendation: giriş hız sınırı ve OTP ile birlikte güvenlik spec'inde sabit süreli doğrulama — Deferred by: hilalnurtinas, 2026-12-06, walking skeleton kapsam dışı
+- **B-15** — Node 22 → Node 24 LTS geçişi (Node 22 desteği Nisan 2027'de biter) — Source: spec 0004 plan R2 — Severity: Low
+  — Recommendation: `brew install node@24`, `check.conf` requires ≥ 24, `docs/conventions.md` sürüm satırı — Deferred by: hilalnurtinas, 2026-12-06, iskelet mevcut Node 22 ile
+- **B-16** — Mobilde (≤560 px) yan menü şeridi içerik kısaldıkça uzuyor (hata durumunda ekranın ~%36'sı); mockup'ta da aynı — Source: spec 0004, VERIFY round 1 (web/src/styles/bundle.css:48-50, web/src/styles/app.css:99-101) — Severity: Low
+  — Recommendation: tasarım sistemi `bundle.css` mobil kuralına `grid-template-rows: auto 1fr` (ya da `align-content: start`); mockup yeni spec'te birlikte düzeltilsin (R-08) — Deferred by: hilalnurtinas, 2026-12-06, onaylı mockup'la uyumlu, AC-7 ihlali değil
