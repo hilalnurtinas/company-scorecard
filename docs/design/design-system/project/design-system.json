@@ -10,5 +10,5 @@
   "assetGroups": {},
   "blobs": {},
   "docs": {"readme": "project/README.md", "sections": []},
-  "lastChange": {"by": "hilalnurtinas", "at": "2026-12-06T12:40:00Z", "via": "Claude Code", "note": "Review düzeltmeleri: tutar biçimi, mobil kabuk, rozet eşlemesi, kontrast, sözlük etiketleri."}
+  "lastChange": {"by": "hilalnurtinas", "at": "2026-12-06T13:05:00Z", "via": "Claude Code", "note": "Review 2: token açıklamaları rozet tablosuna bağlandı, kısaltma kuralı netleşti, mobil yerleşim notu."}
 }
