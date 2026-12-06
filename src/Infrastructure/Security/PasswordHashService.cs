@@ -8,8 +8,11 @@ public sealed class PasswordHashService : IPasswordHashService
 {
     private static readonly PasswordHasher<object> Hasher = new();
     private static readonly object Subject = new();
-    private static readonly Lazy<string> DummyHash = new(() =>
-        Hasher.HashPassword(Subject, Guid.NewGuid().ToString("N"))
+
+    // Başlangıçta üretilir: ilk "kullanıcı yok" isteği ekstra hash maliyeti taşımaz (zamanlama farkı yok).
+    private static readonly string DummyHash = Hasher.HashPassword(
+        Subject,
+        Guid.NewGuid().ToString("N")
     );
 
     public string Hash(string password)
@@ -23,7 +26,7 @@ public sealed class PasswordHashService : IPasswordHashService
         if (string.IsNullOrEmpty(passwordHash))
         {
             // Kullanıcı yokken de aynı maliyette bir doğrulama yapılır; sonuç her zaman false.
-            Hasher.VerifyHashedPassword(Subject, DummyHash.Value, password ?? string.Empty);
+            Hasher.VerifyHashedPassword(Subject, DummyHash, password ?? string.Empty);
             return false;
         }
 
