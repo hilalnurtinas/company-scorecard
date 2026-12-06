@@ -36,7 +36,7 @@ geçerlidir; Finding sütununda `[Medium; reviewer: Low]` biçiminde ikisi birli
 | Low, Info | `real` → en fazla 2 tur | Düzeltmeler aynı turun High/Medium düzeltmelerine eklenir. Bir Low/Info bulgunun hakkı, düzeltilmeye çalışıldığı 2 turdur. |
 | Low, Info — 2 denemeden sonra bağımsız tur hâlâ raporluyor | `defer` | `specs/backlog.md`'ye kayıt (biçim aşağıda); akış durmaz. |
 | Gerçek olmayan bulgu — Low, Info | `noise` | Gerekçe Note sütununa yazılır; gerekçesiz red yoktur. |
-| Gerçek olmayan bulgu — Critical, High, Medium | `noise` önerisi → reviewer onayı | Ajan gerekçesini yazar ve kararı **reviewer alt ajanına** (salt okunur, bağımsız) onaylatır; insan beklenmez. Reviewer onaylarsa `noise` (Note: `reviewer onayladı`); reddederse bulgu `real` olur. Üretici Medium+ bir bulguyu tek başına kapatamaz. |
+| Gerçek olmayan bulgu — Critical, High, Medium | `noise` önerisi → reviewer onayı | Ajan gerekçesini yazar ve kararı **reviewer alt ajanına** (salt okunur, bağımsız) onaylatır; insan beklenmez. Reviewer onaylarsa `noise` (Note: `reviewer onayladı`); reddederse bulgu `real` olur. Üretici Medium+ bir bulguyu tek başına kapatamaz. Onay beklerken satır `investigate` olarak yazılır (Note: `noise önerisi — reviewer onayı bekliyor`); onay sonucu, `investigate` gibi, yeni tur tablosunda gönderme ile yazılır, eski satır değişmez. O bulgunun düzeltmesi sonuca kadar bekler; diğer bulgular yürür. |
 
 **Low/Info turlarının sayımı.** Bir Low/Info bulgunun hâlâ açık olup olmadığına üretici değil,
 **bir sonraki bağımsız tur** karar verir: re-review (tur Medium+ içeriyorsa) ya da VERIFY (tur
