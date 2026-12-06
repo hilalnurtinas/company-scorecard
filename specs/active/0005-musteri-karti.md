@@ -3,7 +3,7 @@
 - Status: Draft
 - Mode: lite
 - Plan: `specs/plans/0005-plan.md`
-- Self-critique: pending
+- Self-critique: done
 
 ## Intent
 Satış sorumlusu ve şirket sahibi, teklif verdikleri müşterileri Excel yerine sistemde hafif bir
@@ -98,6 +98,8 @@ alanı), müşteri silme ve arşivleme, Excel içe aktarım (ayrı spec), teklif
   (0006), müşteri değişikliklerinin olay kaydı (EventLog yalnız domain'de sayılan olaylar içindir).
 - Split: proposed 0005 Müşteri kartı → 0006 Teklif oluşturma + Teklif Hattı liste ekranı →
   0007 Teklif durum geçişleri; kabul edildi — hilalnurtinas, 2026-12-06.
+- Size: 11 kriter, tek yetenek (müşteri kartı); kept as one — hilalnurtinas, 2026-12-06, hassas
+  alan kriterleri (AC-7, AC-8, AC-9) bölünmesin.
 - Sonraki spec'ler için netleştirme kararları (hilalnurtinas, 2026-12-06; 0006/0007 bunları
   devralır):
   - REVİZYONDA geçişleri (GÖNDERİLDİ ⇄ REVİZYONDA) revizyon zinciri spec'iyle gelir.
