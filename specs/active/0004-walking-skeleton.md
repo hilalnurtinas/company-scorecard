@@ -47,7 +47,7 @@ gerçek karne verisi.
   - Karne: boş (dört kahraman kart "—", "Henüz veri yok") · yükleniyor (iskelet kartlar) · hata
     ("Karne yüklenemedi", "Yeniden dene").
   - Yetki yok: bu dilimde rol ayrımı yok; oturumsuz erişim giriş ekranına döner (Req 5).
-- Design reference: Mockup: https://claude.ai/artifact/2nmSzR7oXpKWJKhDfwazzQ · kaynak: docs/design/mockups/0004/index.html
+- Design reference: Mockup: https://claude.ai/artifact/1jyWnoSch79yU4q3odkvAN · kaynak: docs/design/mockups/0004/index.html
 - Accessibility: klavye ile tüm alanlar ve düğmeler sırayla; alan etiketleri bağlı; hata mesajı
   `role="alert"`; metin kontrastı ≥ 4.5:1 (tasarım sistemi).
 - Google/Microsoft ile giriş düğmeleri bu dilimde **gösterilmez** (çalışmayan kontrol yok); kendi
