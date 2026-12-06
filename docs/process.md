@@ -167,10 +167,14 @@ Reviewer da plan uyumunu incelerken kümelerin ayrıklığını kontrol eder.
    satırlarını raporunda döndürür; yalnız `check --fast` (ve tek test) çalıştırır, tam `check`
    builder'da koşmaz. Spec'i `In progress` yapmak worktree'ler açılmadan önce, `## Build
    evidence` satırını yazmak birleşik dalda tam `check`'ten sonra **zincirin** işidir.
-3. Birleştir: tüm grupların builder'ları bitince zincir, ana çalışma ağacının temiz olduğunu
-   (`git status --short`) doğrular ve grup dallarını özellik dalına **plan sırasıyla**
-   `git merge --no-ff` ile alır; her birleştirmeden sonra `check --fast`, hepsinden sonra tam
-   `check`.
+3. Birleştir: tüm grupların builder'ları bitince zincir, birleştirme ağacının temiz olduğunu
+   doğrular — ölçüt **izlenen dosyalarda değişiklik yok** (`git status --short
+   --untracked-files=no` boş); izlenmeyen dosyalar (ör. başka spec taslakları) engel değildir.
+   Grup dalları özellik dalına **plan sırasıyla** alınır; commit `check`'in kendi çıkış koduna
+   bağlıdır (`docs/git.md`): `git merge --no-ff --no-commit <grup-dalı>` → `check --fast` →
+   yalnız yeşilde `git commit -m "chore(merge): <grup> [plan NNNN/<grup>]"`. Kırmızıda
+   `git merge --abort`, o grup durur ve R-02 (kırmızı test) / R-04 (gerileme) uygulanır. Hepsi
+   birleşince tam `check`; kırmızıysa aynı rampalar.
 4. Kaldır: `git worktree remove <yol>` ve grup dalı silinir. İzin reddedilirse akış durmaz;
    kalan worktree ship özetinde listelenir ve insana kaldırma komutu verilir.
 
