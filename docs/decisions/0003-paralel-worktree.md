@@ -20,7 +20,7 @@ Aynı anda en fazla 3 alt ajan (builder + reviewer + QA) çalışır. Kurallar `
 
 ## Consequences
 - Kazanç: bağımsız adımlar ve bağımsız spec'ler aynı anda ilerler.
-- Kazanç: worktree'ler repo dışında; repo içinde kopya yok, `doctor`'un kopya uyarısı tetiklenmez.
+- Kazanç: worktree'ler repo dışında; repo içinde kopya yok (`docs/testing.md`, Evidence policy 4).
 - Maliyet: ayrıklık kuralı mekanik değil — zincir uygular, reviewer kontrol eder.
 - Maliyet: worktree kaldırma izni reddedilirse temizlik insana kalır.
 - Maliyet: Claude Code'un yerleşik `isolation: worktree` özelliği kullanılmaz (worktree'yi repo
