@@ -186,7 +186,9 @@ Reviewer da plan uyumunu incelerken kümelerin ayrıklığını kontrol eder.
    yürürken açılan **spec worktree'si** (adım 0) o spec'in ship birleştirmesinden sonra aynı
    şekilde kaldırılır (`git worktree remove "$ANA/../company-scorecard-wt/<NNNN>"`, ardından
    özellik dalı `git branch -d`); red durumunda yine ship özeti + komut. İş bitince
-   `git worktree list` yalnız ana çalışma ağacını gösterir.
+   `git worktree list` yalnız ana çalışma ağacını gösterir. Ship squash-merge ile yapıldıysa (`docs/git.md`, Pull
+   requests) `git branch -d` dalı "not fully merged" diye reddeder; o zaman dal silinmez, ship
+   özetinde listelenir ve silme kararı insana kalır (`-D` yine asla).
 
 **Çakışma.** Birleştirme çakışırsa zincir `git merge --abort` yapar; o grup durur ve R-07 (plan
 sapması) ile insana **tek** soru gelir — ayrık kümelere rağmen çakışma planın yanlış olduğunu
