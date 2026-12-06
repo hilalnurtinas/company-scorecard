@@ -54,8 +54,10 @@ satıra işlenir ve akış devam eder. Bu, triyajdaki ikinci ve son bekleme nokt
 **Triyajdaki insan beklemesi (R-06).** Triyajda insana yalnız şu durumda sorulur: 3 fix
 turundan sonra hâlâ `real` bir bulgu açıksa 4. tur başlamaz, akış durur ve insana **tek** karar
 sorusu gelir (ANEW R-06, `prompts/recovery/`). Sınır ANEW'deki gibi **toplam** tur sayısıdır,
-bulgudan bağımsızdır: her turda yeni bir Medium+ bulgu çıksa da `fix-4` yoktur. (Ek bekleme:
-`investigate`, yukarıda.) Diğer kurtarma rampaları (R-01…R-13) ve değişmez kural 8 aynen geçerlidir.
+bulgudan bağımsızdır: her turda yeni bir Medium+ bulgu çıksa da `fix-4` yoktur. Durma yalnız
+açık bir **Medium+** bulgu varsa olur: 3. turdan sonra açık kalan Low/Info bulgu, tur hakkı
+dolmamış olsa bile beklemeden `defer` olur (Note: `R-06 sınırı`) ve akış durmaz. Diğer kurtarma
+rampaları (R-01…R-13) ve değişmez kural 8 aynen geçerlidir.
 
 **Aynı bulgu.** Re-review raporları bulguları her turda yeniden numaralar. Bir bulgu, önceki
 turdaki bir bulguyla aynı dosya:satır bölgesinde ve aynı konudaysa "aynı bulgu"dur; ajan bunu
