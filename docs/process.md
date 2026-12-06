@@ -154,10 +154,12 @@ Reviewer da plan uyumunu incelerken kümelerin ayrıklığını kontrol eder.
 0. Hazırlık: zincir özellik dalını (`feature/<NNNN>-<ad>`, `docs/git.md`) açar; bu dalı checkout
    etmiş ağaç **birleştirme ağacı**dır — tek spec yürürken ana çalışma ağacı, bağımsız spec'ler
    paralel yürürken o spec'in kendi worktree'si
-   (`"$(git rev-parse --show-toplevel)/../company-scorecard-wt/<NNNN>"`).
-1. Aç: `git worktree add "$(git rev-parse --show-toplevel)/../company-scorecard-wt/<NNNN>-<grup>"
+   (`"$ANA/../company-scorecard-wt/<NNNN>"`). `$ANA` her zaman **ana çalışma ağacının** köküdür
+   ve hangi worktree'den koşulursa koşulsun aynı sonucu verir:
+   `ANA="$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")"`.
+1. Aç: `git worktree add "$ANA/../company-scorecard-wt/<NNNN>-<grup>"
    -b feature/<NNNN>-<ad>-<grup> feature/<NNNN>-<ad>` — başlangıç noktası **her zaman özellik
-   dalı**; yol repo kökünden türetilir, worktree **repo klasörünün dışında** kalır (ör. dal
+   dalı**; yol ana çalışma ağacının kökünden (`$ANA`) türetilir, worktree **repo klasörünün dışında** kalır (ör. dal
    `feature/0004-musteri-G1`). Claude Code'un `isolation: worktree` özelliği kullanılmaz (repo
    içinde açar).
 2. Builder: ayrı bir alt ajan, yalnız o grubun adımlarını, yalnız worktree'nin mutlak yolunda
