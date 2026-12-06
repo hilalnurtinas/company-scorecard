@@ -1,6 +1,6 @@
 # Spec 0004 — Walking skeleton (giriş → kurum → boş karne)
 
-- Status: In progress
+- Status: Shipped
 - Mode: lite
 - Plan: `specs/plans/0004-plan.md`
 - Self-critique: done
@@ -62,30 +62,30 @@ gerçek karne verisi.
 - 0002'den taşınan kriter: paralel iki doğrulama çalıştırması (AC-10).
 
 ## Acceptance criteria
-- [ ] AC-1 — Doğru e-posta ve parola ile giriş yapan kullanıcı karne ekranına gelir ve üst çubukta
+- [x] AC-1 — Doğru e-posta ve parola ile giriş yapan kullanıcı karne ekranına gelir ve üst çubukta
   kendi kurumunun adını görür.
-- [ ] AC-2 — Hatalı parola veya kayıtlı olmayan e-posta ile giriş reddedilir; iki durumda da aynı
+- [x] AC-2 — Hatalı parola veya kayıtlı olmayan e-posta ile giriş reddedilir; iki durumda da aynı
   hata mesajı gösterilir ve oturum açılmaz.
-- [ ] AC-3 — A kurumunun kullanıcısı kurum bilgisini istediğinde yalnız A'nın bilgisini alır; B'nin
+- [x] AC-3 — A kurumunun kullanıcısı kurum bilgisini istediğinde yalnız A'nın bilgisini alır; B'nin
   kimliği sorgu parametresi, başlık ya da gövdeyle verilse bile üç durumda da B'nin bilgisi dönmez.
-- [ ] AC-4 — Oturumsuz ya da süresi dolmuş oturumla kurum bilgisi isteği reddedilir; ön yüz bu
+- [x] AC-4 — Oturumsuz ya da süresi dolmuş oturumla kurum bilgisi isteği reddedilir; ön yüz bu
   kullanıcıyı giriş ekranına yönlendirir.
-- [ ] AC-5 — Karne boş durumu, yükleniyor ve hata durumları mockup'la (kontrol listesi) uyumludur.
-- [ ] AC-6 — Giriş ekranının form, hata, sunucu hatası ve yükleniyor durumları mockup'la (kontrol
+- [x] AC-5 — Karne boş durumu, yükleniyor ve hata durumları mockup'la (kontrol listesi) uyumludur.
+- [x] AC-6 — Giriş ekranının form, hata, sunucu hatası ve yükleniyor durumları mockup'la (kontrol
   listesi) uyumludur; ağ/sunucu hatasında parola hatası mesajı gösterilmez.
-- [ ] AC-7 — 390×844'te karne sayfası yatay kaymaz; yan menü üst şerit, kahraman kartlar 2×2.
-- [ ] AC-8 — Parolalar PBKDF2 ile saklanır; repoda gizli bilgi (connection string parolası, JWT
+- [x] AC-7 — 390×844'te karne sayfası yatay kaymaz; yan menü üst şerit, kahraman kartlar 2×2.
+- [x] AC-8 — Parolalar PBKDF2 ile saklanır; repoda gizli bilgi (connection string parolası, JWT
   anahtarı, örnek kullanıcı parolası) yoktur.
-- [ ] AC-9 — `scripts/check` tam profilde yeşil; hızlı ve tam profil residue testi temiz; her
+- [x] AC-9 — `scripts/check` tam profilde yeşil; hızlı ve tam profil residue testi temiz; her
   profilin süresi en az 3 çalıştırmanın medyanıyla raporlanır.
-- [ ] AC-10 — İki tam doğrulama aynı anda çalıştırıldığında ikisi de yeşildir ve residue testi temizdir.
+- [x] AC-10 — İki tam doğrulama aynı anda çalıştırıldığında ikisi de yeşildir ve residue testi temizdir.
 
 ## Definition of Done
 - [x] Every acceptance criterion mapped to proof (test or reproducible observation)
 - [x] `scripts/check` green
 - [x] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
 - [x] Docs / ADRs updated if behavior or architecture changed
-- [ ] Spec moved to `specs/done/` (it becomes immutable there)
+- [x] Spec moved to `specs/done/` (it becomes immutable there)
 
 ## Scorecard (fill at ship — honest numbers make the process improvable)
 | Metric | Value |
