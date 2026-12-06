@@ -13,8 +13,8 @@ bakışta okutan, sakin ve sayı odaklı bir arayüz. Kaynak: domain brief v1.0 
   varsayılan; tabloda ve formda tam tutar (`₺395.000`); yalnız kahraman kartlarda tr-TR kısaltma
   (`₺4,5 Mn`, `₺612 B`). Tüm tutarlar KDV hariçtir ve sayfa başlığının altında bir kez
   söylenir ("Tüm tutarlar KDV hariç").
-- **Durumlar büyük harf ve Türkçe:** TASLAK, GÖNDERİLDİ, REVİZYONDA, KAZANILDI, KAYBEDİLDİ,
-  BEKLİYOR, TAHSİL EDİLDİ, GECİKTİ (gecikmede gün sayısı rozetin içinde: "GECİKTİ · 24 g").
+- **Durumlar büyük harf ve Türkçe;** durum ↔ renk eşlemesinin tek kaynağı `components/Badge/README.md`
+  tablosudur (teklif, iş ve gelir planı satırı durumlarının hepsi).
 - **Kimlikler** (`TKF-2026-041 · R2`, `İŞ-055`) başlığın altında `meta` stiliyle.
 - Boş ve hata metinleri ne olduğunu ve ne yapılacağını söyler; teknik ayrıntı yok.
 
@@ -30,7 +30,7 @@ bakışta okutan, sakin ve sayı odaklı bir arayüz. Kaynak: domain brief v1.0 
   `brand-soft`.
 - **Grafik:** hedef çubukları `target`, gerçekleşme `brand`; açıklama altta.
 - **Renk anlamı:** başarı `success`, gecikme/kayıp `danger`, revizyon `warning`, süreçte `info`,
-  pasif `neutral-soft`. Vurgu rengi (`brand`) durum anlatmaz.
+  pasif `neutral-soft` — durum bazında eşleme `Badge` tablosunda. Vurgu rengi (`brand`) durum anlatmaz.
 - **Tipografi:** Inter (Google Fonts), tek aile; sayılar `tabular-nums`.
 
 ## Durumlar

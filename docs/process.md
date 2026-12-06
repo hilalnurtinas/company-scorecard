@@ -251,8 +251,8 @@ mockup'ı değiştirilmez; değişiklik yeni mockup'ta yaşar.
 1. Bölgeler ve sıraları (yan menü, üst çubuk, kahraman kartlar, tablo, yan panel) mockup'la aynı.
 2. Başlık ve etiketler alan sözlüğüne uygun (`docs/domain.md`; ör. "Tahsilat", "Teklif Hattı").
 3. Spec'te listelenen her durum var ve mockup'taki içerik/mesajla aynı anlamda.
-4. Rozet renkleri durumla eşleşiyor (ör. GECİKTİ kırmızı, KAZANILDI yeşil — tasarım sistemindeki
-   eşleme).
+4. Rozet renkleri durumla eşleşiyor — tek kaynak:
+   `docs/design/design-system/project/components/Badge/README.md` eşleme tablosu.
 5. Tutar biçimi: kurumun para birimi (v1: `₺`), tr-TR, bin ayracı, varsayılan kuruşsuz
    (`docs/domain.md` BR-15) — tabloda ve formda tam tutar (`₺395.000`); yalnız karnenin kahraman
    kartlarında tr-TR kısaltma (`₺4,5 Mn`, `₺612 B`).
