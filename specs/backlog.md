@@ -22,8 +22,6 @@ step 7). Nothing lands here without that decision; noise is rejected in the tria
   — Recommendation: v1 KDV hariç (BR-15); pilot talebi gelirse kurum ayarı olarak spec'lensin — Deferred by: hilalnurtinas, 2026-12-06, muhasebe ayrımını zayıflatma riski
 - **B-5** — Backlog kaydı biçiminde `R-06 sınırı` gerekçesi yok; `Source: review round <n>` hangi turu gösterir belirsiz — Source: spec 0001, VERIFY round 2 (docs/process.md:96) — Severity: Low
   — Recommendation: gerekçe "<2 turda çözülmedi | R-06 sınırı>"; Source'un ertelendiği turu gösterdiğini tanımla — Deferred by: hilalnurtinas, 2026-12-06, R-06 sınırı (3 fix turu doldu)
-- **B-6** — "`fix-4` yoktur" ile R-06 ramp'inin "continue" seçeneği ilişkisi belirsiz — Source: spec 0001, VERIFY round 2 (docs/process.md:61, prompts/recovery/fix-loop-limit.md) — Severity: Low
-  — Recommendation: "continue = insanın açtığı ek tur; otomatik değil" — Deferred by: hilalnurtinas, 2026-12-06, R-06 sınırı (3 fix turu doldu)
 - **B-7** — Şiddet yükseltmesi için ölçüt yok — Source: spec 0001, VERIFY round 2 (docs/process.md:28-32) — Severity: Info
   — Recommendation: "hassas alan kuralı ihlali en az Medium" gibi ipucu — Deferred by: hilalnurtinas, 2026-12-06, R-06 sınırı (3 fix turu doldu)
 - **B-8** — fix-3'ün oluşturduğu uzun satırlar — Source: spec 0001, VERIFY round 2 (docs/process.md:17, :47, :104) — Severity: Info
