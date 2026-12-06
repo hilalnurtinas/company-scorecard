@@ -18,7 +18,9 @@ doğrulamaz (değişmez kural 3).
 
 **Şiddet.** Bulgunun şiddetini yalnız reviewer belirler (Critical / High / Medium / Low / Info,
 `prompts/review.md`). Ajan şiddeti **düşüremez**; yükseltebilir, yükseltirse gerekçesini Note
-sütununa yazar.
+sütununa yazar. Yönlendirmede (karar, tur hakkı, yeniden review) **yükseltilmiş şiddet**
+geçerlidir; Finding sütununda `[Medium; reviewer: Low]` biçiminde ikisi birlikte yazılır
+(`scripts/status` ilk şiddeti okur, reviewer'ınki görünür kalır).
 
 **Kararlar.**
 | Şiddet | Karar | Ne olur |
@@ -65,7 +67,8 @@ Hassas alanda her tur yeniden review'a gider (`workflows/README.md`, Sensitive a
 | F-1 [High] <özet> (<dosya:satır>) | real | fix-<k>; <seçilen öneri, gerekçe> |
 ```
 
-Şiddet, reviewer'ın verdiği haliyle Finding sütununda köşeli parantezde yazılır. Temiz tur:
+Şiddet Finding sütununda köşeli parantezde yazılır: reviewer'ın verdiği haliyle, yükseltilmişse
+`[<yeni>; reviewer: <eski>]`. Temiz tur:
 yalnız başlık, satırsız. `scripts/status`'un "then TRIAGE — human" satırı bu politikada
 "ajan triyajı" demektir.
 
