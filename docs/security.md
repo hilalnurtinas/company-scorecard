@@ -40,7 +40,7 @@
 ## Dependencies
 - Yeni paket plan aşamasında gerekçelendirilir: amaç, lisans, bakım durumu (son sürüm/commit),
   bilinen zafiyet. Plan onayı paket onayıdır.
-- **Ticari lisanslı sürüm eklenmez.** MediatR 12.x, AutoMapper 13.x sabit; FluentAssertions
+- **Ticari lisanslı sürüm eklenmez.** MediatR ve AutoMapper eklenmez (ADR-0005); FluentAssertions
   yerine Shouldly. Bunlardan birini değiştirmek ADR ister.
 - Bilinen zafiyeti olan paket bırakılmaz: `dotnet list package --vulnerable --include-transitive`
   ve `pnpm audit --prod` tam profilde `scripts/check` içinde çalışır.
