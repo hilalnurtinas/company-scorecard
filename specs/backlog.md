@@ -28,3 +28,5 @@ step 7). Nothing lands here without that decision; noise is rejected in the tria
   — Recommendation: biçim yazılsın (ör. `[plan NNNN/build]`) — Deferred by: auto (ADR-0002), 2026-12-06, R-06 sınırı
 - **B-13** — Küme ihlali sonrası devam yolu yazılı değil (diğer gruplar, ayrıklığın yeniden kontrolü) — Source: spec 0002, VERIFY round 2 (docs/process.md:177-178) — Severity: Info
   — Recommendation: "diğer gruplar devam eder; Amendment kümeyi genişletirse ayrıklık yeniden kontrol edilir; devam yolu Çakışma'daki gibi" — Deferred by: auto (ADR-0002), 2026-12-06, R-06 sınırı
+- **B-14** — Giriş yanıt süresi farkıyla kayıtlı e-posta tespiti (kullanıcı numaralandırma) — Source: spec 0004 self-critique (G6) — Severity: Low
+  — Recommendation: giriş hız sınırı ve OTP ile birlikte güvenlik spec'inde sabit süreli doğrulama — Deferred by: hilalnurtinas, 2026-12-06, walking skeleton kapsam dışı

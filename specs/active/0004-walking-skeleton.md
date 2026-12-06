@@ -3,7 +3,7 @@
 - Status: Draft
 - Mode: lite
 - Plan: `specs/plans/0004-plan.md`
-- Self-critique: pending
+- Self-critique: done
 
 ## Intent
 Ürünün ilk uçtan uca dilimi: bir kullanıcı e-posta ve parolasıyla girer, kendi kurumunun adını
@@ -23,13 +23,16 @@ gerçek karne verisi.
    görür.
 4. Kullanıcının kurumu yalnız oturumundan belirlenir; istekte başka bir kurum belirtilse bile
    kullanıcı yalnız kendi kurumunun verisine erişir.
-5. Oturumu olmayan biri kurum bilgisine erişemez; ön yüz onu giriş ekranına yönlendirir.
+5. Oturumu olmayan ya da oturumunun süresi dolmuş biri kurum bilgisine erişemez; ön yüz onu giriş
+   ekranına yönlendirir.
 6. Karne ekranı, henüz veri olmadığında boş durumunu gösterir: dört kahraman kart "—" değeriyle ve
    "Henüz veri yok" açıklamasıyla.
 7. Karne ve giriş ekranlarının yükleniyor ve hata durumları mockup'taki gibidir.
 8. Karne ekranı telefonda (390×844) yatay kaymadan okunur: yan menü üst şeride döner, kahraman
    kartlar 2×2 dizilir.
 9. Geliştirme ve test için iki örnek kurum ve her birinde bir kullanıcı vardır (uydurma veri).
+   Örnek kullanıcıların parolaları repoda değil, geliştirici sırlarından ya da ortam
+   değişkeninden gelir; testler kendi kullanıcılarını üretir.
 10. Doğrulama sözleşmesi gerçek adımlarla çalışır: derleme, biçim/lint, birim, mimari, ön yüz
     bileşen testleri (hızlı profil) ve entegrasyon testleri (tam profil); iki profil de geride süreç
     ve veri bırakmaz.
@@ -45,14 +48,14 @@ gerçek karne verisi.
 - Design reference: Mockup: https://claude.ai/artifact/2nmSzR7oXpKWJKhDfwazzQ · kaynak: docs/design/mockups/0004/index.html
 - Accessibility: klavye ile tüm alanlar ve düğmeler sırayla; alan etiketleri bağlı; hata mesajı
   `role="alert"`; metin kontrastı ≥ 4.5:1 (tasarım sistemi).
-- Not: mockup'taki "Google ile / Microsoft ile" düğmeleri görünür ama bu dilimde çalışmaz
-  ([NEEDS CLARIFICATION: OAuth düğmeleri bu dilimde gösterilsin mi, gizlensin mi?]).
+- Google/Microsoft ile giriş düğmeleri bu dilimde **gösterilmez** (çalışmayan kontrol yok); kendi
+  spec'inde gelir.
 
 ## Constraints & out of scope
 - Sensitive area: Kiracı izolasyonu, Yetki ve roller (`docs/domain.md`, hassas alan 1 ve 4).
 - Mimari, kurallar ve güvenlik: `docs/architecture.md`, `docs/conventions.md`, `docs/security.md`
   (nArchitecture uyarlaması ADR-0001, .NET 10, PostgreSQL 17, React 19).
-- Kapsam dışı: kayıt, kullanıcı/rol yönetimi, parola sıfırlama, Google/Microsoft girişi, giriş hız
+- Kapsam dışı: çıkış (logout) düğmesi, yanıt süresi üzerinden kullanıcı tespiti (B-14), kayıt, kullanıcı/rol yönetimi, parola sıfırlama, Google/Microsoft girişi, giriş hız
   sınırı ve OTP (sonraki güvenlik spec'i), iş ekranları, Excel aktarımı, e-posta özeti, CI (remote yok).
 - 0002'den taşınan kriter: paralel iki doğrulama çalıştırması (AC-10).
 
@@ -61,16 +64,17 @@ gerçek karne verisi.
   kendi kurumunun adını görür.
 - [ ] AC-2 — Hatalı parola veya kayıtlı olmayan e-posta ile giriş reddedilir; iki durumda da aynı
   hata mesajı gösterilir ve oturum açılmaz.
-- [ ] AC-3 — A kurumunun kullanıcısı kurum bilgisini istediğinde yalnız A'nın bilgisini alır; isteğe
-  B'nin kimliği eklense bile B'nin bilgisi dönmez.
-- [ ] AC-4 — Oturumsuz kurum bilgisi isteği reddedilir; ön yüz oturumsuz kullanıcıyı giriş ekranına
-  yönlendirir.
+- [ ] AC-3 — A kurumunun kullanıcısı kurum bilgisini istediğinde yalnız A'nın bilgisini alır; B'nin
+  kimliği sorgu parametresi, başlık ya da gövdeyle verilse bile üç durumda da B'nin bilgisi dönmez.
+- [ ] AC-4 — Oturumsuz ya da süresi dolmuş oturumla kurum bilgisi isteği reddedilir; ön yüz bu
+  kullanıcıyı giriş ekranına yönlendirir.
 - [ ] AC-5 — Karne boş durumu, yükleniyor ve hata durumları mockup'la (kontrol listesi) uyumludur.
 - [ ] AC-6 — Giriş ekranının form, hata ve yükleniyor durumları mockup'la (kontrol listesi) uyumludur.
 - [ ] AC-7 — 390×844'te karne sayfası yatay kaymaz; yan menü üst şerit, kahraman kartlar 2×2.
 - [ ] AC-8 — Parolalar PBKDF2 ile saklanır; repoda gizli bilgi (connection string parolası, JWT
-  anahtarı) yoktur.
-- [ ] AC-9 — `scripts/check` tam profilde yeşil; hızlı ve tam profil residue testi temiz.
+  anahtarı, örnek kullanıcı parolası) yoktur.
+- [ ] AC-9 — `scripts/check` tam profilde yeşil; hızlı ve tam profil residue testi temiz; her
+  profilin süresi en az 3 çalıştırmanın medyanıyla raporlanır.
 - [ ] AC-10 — İki tam doğrulama aynı anda çalıştırıldığında ikisi de yeşildir ve residue testi temizdir.
 
 ## Definition of Done

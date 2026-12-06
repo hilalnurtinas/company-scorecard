@@ -93,8 +93,6 @@ html, body { height: 100%; }
 .fld input:focus-visible { outline: 2px solid var(--brand); outline-offset: 1px; }
 .lg .sk-btn { height: 36px; width: 100%; }
 .alert { padding: var(--space-2) var(--space-3); border-radius: var(--radius-md); background: var(--danger-soft); color: var(--danger); font-size: 13px; }
-.lg-oauth { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-2); }
-.lg-sep { text-align: center; font-size: 12px; color: var(--ink-muted); }
 /* Karne kabuğu */
 .ct { padding: var(--space-6) max(var(--space-6), env(safe-area-inset-right, 0px)) var(--space-6) max(var(--space-6), env(safe-area-inset-left, 0px)); display: flex; flex-direction: column; gap: var(--space-4); }
 .ct h2 { margin: 0; font-size: 20px; line-height: 28px; }
@@ -122,8 +120,6 @@ html, body { height: 100%; }
   <div class="fld"><label for="e1">E-posta</label><input id="e1" type="email" value="selim@boreas.example" autocomplete="username"></div>
   <div class="fld"><label for="p1">Parola</label><input id="p1" type="password" value="••••••••••" autocomplete="current-password"></div>
   <button class="sk-btn sk-btn-primary" type="submit">Giriş yap</button>
-  <div class="lg-sep">ya da</div>
-  <div class="lg-oauth"><button class="sk-btn" type="button">Google ile</button><button class="sk-btn" type="button">Microsoft ile</button></div>
 </form></div>
 </section>
 
@@ -136,8 +132,6 @@ html, body { height: 100%; }
   <div class="fld"><label for="e2">E-posta</label><input id="e2" type="email" value="selim@boreas.example"></div>
   <div class="fld"><label for="p2">Parola</label><input id="p2" type="password" value=""></div>
   <button class="sk-btn sk-btn-primary" type="submit">Giriş yap</button>
-  <div class="lg-sep">ya da</div>
-  <div class="lg-oauth"><button class="sk-btn" type="button">Google ile</button><button class="sk-btn" type="button">Microsoft ile</button></div>
 </form></div>
 </section>
 
@@ -149,8 +143,6 @@ html, body { height: 100%; }
   <div class="fld"><label for="e3">E-posta</label><input id="e3" type="email" value="selim@boreas.example" disabled></div>
   <div class="fld"><label for="p3">Parola</label><input id="p3" type="password" value="••••••••••" disabled></div>
   <button class="sk-btn sk-btn-primary" type="submit" disabled>Giriş yapılıyor…</button>
-  <div class="lg-sep">ya da</div>
-  <div class="lg-oauth"><button class="sk-btn" type="button" disabled>Google ile</button><button class="sk-btn" type="button" disabled>Microsoft ile</button></div>
 </form></div>
 </section>
 
