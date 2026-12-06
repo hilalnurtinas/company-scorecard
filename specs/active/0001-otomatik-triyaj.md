@@ -31,8 +31,9 @@ kayda geçer (clarify kararı, 2026-12-06).
    aynen taşınarak yazılır (G6) ve akış durmadan devam eder.
 5. **Gürültü** — ajan bir bulguyu gürültü sayarsa reddi gerekçesiyle triyaj kaydına yazar;
    gerekçesiz red yoktur.
-6. **Tur sınırı** — aynı Medium ve üstü (Critical dahil) bulgu 3 düzeltme turundan sonra hâlâ çözülmediyse akış durur
-   ve insana sorulur (ANEW R-06). Bu, otomatik akıştaki tek triyaj beklemesidir.
+6. **Tur sınırı** — toplam 3 düzeltme turundan sonra hâlâ açık bir Medium ve üstü (Critical
+   dahil) bulgu varsa 4. tur başlamaz, akış durur ve insana sorulur (ANEW R-06; sınır bulgudan
+   bağımsız, toplam tur sayısıdır). Bu, otomatik akıştaki tek triyaj beklemesidir.
 7. **Görünürlük** — her otomatik triyaj kararı (bulgu, şiddet, karar, gerekçe, tur) planın triyaj
    bölümünde yazılıdır; ship kapısında otomatik kararların özeti ve o özelliğin backlog'a düşen
    kayıtları gösterilir.

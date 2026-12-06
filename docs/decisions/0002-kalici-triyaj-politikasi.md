@@ -14,8 +14,9 @@ işaretlidir; metnine dokunmadan süreci hızlandırmak gerekiyor.
 ## Decision
 Proje sahibi triyaj kararını **önceden ve kalıcı olarak** verir: bulgular `docs/process.md`'deki
 politikaya göre ajan tarafından triyaj edilir — Critical/High/Medium her alanda ajanın önerisiyle
-düzeltilir, Low/Info iki turdan sonra backlog'a ertelenir, aynı Medium+ bulgu üç turdan sonra
-açıksa akış durur ve insana sorulur. Bu, kural 6'daki "approval"ın önceden verilmiş biçimidir;
+düzeltilir, Low/Info iki turdan sonra backlog'a ertelenir; toplam üç fix turundan sonra (ANEW
+R-06, bulgudan bağımsız) hâlâ açık bir Medium+ bulgu varsa akış durur ve insana sorulur. Kapsam:
+feature akışı ve CHANGE lane; bug-fix, refactor ve incident akışlarında triyaj insanda kalır. Bu, kural 6'daki "approval"ın önceden verilmiş biçimidir;
 kuralın metni değişmez, insanın kararı bu ADR'de ve onay kayıtlarında yazılıdır. Politika
 `docs/process.md`'deki `Triage policy:` satırıyla açılır (`auto`) ve kapanır (`human`).
 
