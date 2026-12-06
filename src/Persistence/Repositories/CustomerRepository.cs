@@ -1,10 +1,8 @@
 using CompanyScorecard.Application.Common.Errors;
 using CompanyScorecard.Application.Common.Persistence;
 using CompanyScorecard.Domain.Customers;
-using CompanyScorecard.Persistence.Configurations;
 using CompanyScorecard.Persistence.Contexts;
 using Microsoft.EntityFrameworkCore;
-using Npgsql;
 
 namespace CompanyScorecard.Persistence.Repositories;
 
@@ -83,7 +81,8 @@ internal sealed class CustomerRepository(ScorecardDbContext dbContext) : ICustom
         {
             throw new ConcurrencyConflictException();
         }
-        catch (DbUpdateException exception) when (IsDuplicateTitle(exception))
+        catch (DbUpdateException exception)
+            when (PersistenceErrors.IsDuplicateCustomerTitle(exception))
         {
             // Ön kontrolü birlikte geçen eşzamanlı istek: benzersiz indeks son sözü söyledi.
             dbContext.Entry(customer).State = EntityState.Detached;
@@ -96,14 +95,6 @@ internal sealed class CustomerRepository(ScorecardDbContext dbContext) : ICustom
             throw new DuplicateCustomerTitleException(existing.Id, existing.Title);
         }
     }
-
-    internal static bool IsDuplicateTitle(DbUpdateException exception) =>
-        exception.InnerException
-            is PostgresException
-            {
-                SqlState: PostgresErrorCodes.UniqueViolation,
-                ConstraintName: CustomerConfiguration.TitleKeyIndexName,
-            };
 
     private static string EscapeLike(string text) =>
         text.Replace(LikeEscape, LikeEscape + LikeEscape, StringComparison.Ordinal)
