@@ -1,9 +1,16 @@
 # Süreç özelleştirmeleri
 
-> Projeye ait; ANEW çekirdeğinin (`workflows/`, `prompts/`, `scripts/`) üstüne uygulanır ve
-> çakışmada bu dosya kazanır. Çekirdek dosyalar değiştirilmez (`/upgrade` güvenliği).
-> Uygulayan: Claude Code adaptörü (`/new-feature` ve onun çağırdığı segmentler). Başka bir AI
-> aracıyla çalışılırsa ANEW varsayılanları geçerlidir.
+> Projeye ait; ANEW'in dosyalarının üstüne uygulanır ve çakışmada bu dosya kazanır. Bu,
+> çekirdeğin (`workflows/`, `prompts/`, `scripts/`) yanında ANEW'den gelen şu belgelerdeki
+> triyaj ifadelerini de kapsar: `docs/commands.md` ("triage … never automated", "triage … is the
+> human's"), `docs/roles/` (reviewer, README), `specs/backlog.md` başlığı ("Nothing lands here
+> without that decision" — `auto` kayıtlar bu politikanın kararıdır). Bu dosyalar değiştirilmez
+> (`/upgrade` güvenliği). Uygulayan: Claude Code adaptörü. Başka bir AI aracıyla çalışılırsa
+> ANEW varsayılanları geçerlidir.
+>
+> **Kapsam:** feature akışı (`/new-feature` ve onun çağırdığı segmentler) ve CHANGE lane
+> (`/change`, `workflows/change-request.md`). **Bug-fix** (`/fix-bug`, `workflows/bug-fix.md`),
+> refactor ve incident akışlarında triyaj **insanda kalır**.
 
 ## Otomatik triyaj — ADR-0002 (spec 0001)
 
