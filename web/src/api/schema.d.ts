@@ -38,10 +38,78 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/customers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Kurumun müşterileri: unvana göre Türkçe alfabe sırası, 50'lik sayfa, Türkçe karaktere duyarsız arama */
+        get: operations["listCustomers"];
+        put?: never;
+        /** Yeni müşteri kartı (Sahip, Satış) */
+        post: operations["createCustomer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/customers/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Müşteri kartı */
+        get: operations["getCustomer"];
+        /** Müşteri kartını düzenle (Sahip, Satış); version açıldığı andaki sürümdür */
+        put: operations["updateCustomer"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        Customer: {
+            /** Format: uuid */
+            id: string;
+            title: string;
+            contactName?: string;
+            email?: string;
+            phone?: string;
+            tags: string[];
+            /** @description İyimser kilit sürümü; düzenlemede geri gönderilir */
+            version: number;
+        };
+        CustomerPage: {
+            items: components["schemas"]["Customer"][];
+            total: number;
+            page: number;
+            pageSize: number;
+        };
+        CreateCustomerRequest: {
+            title: string;
+            contactName?: string;
+            email?: string;
+            phone?: string;
+            tags?: string[];
+        };
+        UpdateCustomerRequest: {
+            title: string;
+            contactName?: string;
+            email?: string;
+            phone?: string;
+            tags?: string[];
+            version: number;
+        };
         LoginRequest: {
             /** Format: email */
             email: string;
@@ -65,6 +133,17 @@ export interface components {
             detail?: string;
             /** @description Değişmeyen İngilizce hata kodu, ör. auth.invalid_credentials */
             code?: string;
+            /** @description Alan adı → Türkçe mesajlar (400) */
+            errors?: {
+                [key: string]: string[];
+            };
+            /**
+             * Format: uuid
+             * @description customer.duplicate_title: mevcut kartın kimliği
+             */
+            existingCustomerId?: string;
+            /** @description customer.duplicate_title: mevcut kartın unvanı */
+            existingTitle?: string;
         };
     };
     responses: never;
@@ -137,6 +216,218 @@ export interface operations {
             };
             /** @description Oturum yok ya da süresi dolmuş */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    listCustomers: {
+        parameters: {
+            query?: {
+                search?: string;
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Müşteri sayfası */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerPage"];
+                };
+            };
+            /** @description Geçersiz istek */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Oturum yok ya da süresi dolmuş */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    createCustomer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateCustomerRequest"];
+            };
+        };
+        responses: {
+            /** @description Oluşturulan kart */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Customer"];
+                };
+            };
+            /** @description Alan kurala uymuyor (errors: alan → mesajlar) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Oturum yok ya da süresi dolmuş */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rol yazamaz (Finans, Görüntüleyici) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Aynı unvanla müşteri var (code: customer.duplicate_title; existingCustomerId, existingTitle) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    getCustomer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Kart */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Customer"];
+                };
+            };
+            /** @description Oturum yok ya da süresi dolmuş */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Kart yok ya da başka kurumun (aynı yanıt) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    updateCustomer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateCustomerRequest"];
+            };
+        };
+        responses: {
+            /** @description Kaydedilen kart */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Customer"];
+                };
+            };
+            /** @description Alan kurala uymuyor (errors: alan → mesajlar) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Oturum yok ya da süresi dolmuş */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rol yazamaz (Finans, Görüntüleyici) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Kart yok ya da başka kurumun (aynı yanıt) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Aynı unvan (customer.duplicate_title) ya da kart bu arada değişti (customer.concurrency_conflict) */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

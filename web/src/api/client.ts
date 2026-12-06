@@ -6,6 +6,11 @@ import type { components, paths } from './schema';
 
 export type CurrentOrganization = components['schemas']['CurrentOrganizationResponse'];
 export type Role = CurrentOrganization['role'];
+export type Customer = components['schemas']['Customer'];
+export type CustomerPage = components['schemas']['CustomerPage'];
+export type CreateCustomerRequest = components['schemas']['CreateCustomerRequest'];
+export type UpdateCustomerRequest = components['schemas']['UpdateCustomerRequest'];
+export type ProblemDetails = components['schemas']['ProblemDetails'];
 
 const LOGIN_PATH = '/api/auth/login';
 
