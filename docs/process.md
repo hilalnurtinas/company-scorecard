@@ -174,7 +174,10 @@ Reviewer da plan uyumunu incelerken kümelerin ayrıklığını kontrol eder.
    --untracked-files=no` boş); izlenmeyen dosyalar (ör. başka spec taslakları) engel değildir.
    Grup dalları özellik dalına **plan sırasıyla** alınır; commit `check`'in kendi çıkış koduna
    bağlıdır (`docs/git.md`): `git merge --no-ff --no-commit <grup-dalı>` → `check --fast` →
-   yalnız yeşilde `git commit -m "chore(merge): <grup> [plan NNNN/<grup>]"`. Kırmızıda
+   yalnız yeşilde `git commit -m "chore(merge): <grup> [plan NNNN/<grup>]"`. Bu commit
+   `docs/git.md`'nin "yalnız adı verilen yollar" kuralının istisnasıdır: git kısmi birleştirme
+   commit'ine izin vermez; yukarıdaki izlenen dosya temizliği kontrolü kuralın yerini tutar. Plan
+   onayı `[plan NNNN/<grup>]` birleştirme commit'lerini de kapsar. Kırmızıda
    `git merge --abort`, o grup durur ve R-02 (kırmızı test) / R-04 (gerileme) uygulanır. Hepsi
    birleşince tam `check`; kırmızıysa aynı rampalar.
 4. Kaldır: yalnız **birleşmiş** grubun worktree'si (`git worktree remove <yol>`) ve dalı
