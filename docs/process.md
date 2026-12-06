@@ -245,7 +245,8 @@ mockup'ı değiştirilmez; değişiklik yeni mockup'ta yaşar.
 - Araç: Playwright (`pnpm dlx playwright`), headless; betik ve görüntüler oturumun scratchpad
   dizininde, repo ve `check` dışında.
 - Boyutlar: masaüstü 1440×900; karne ekranı ayrıca mobil 390×844.
-- Her ekran ve durum için hem gerçek ekranın hem mockup sekmesinin görüntüsü aynı boyutta alınır.
+- Her ekran ve durum için hem gerçek ekranın hem mockup sekmesinin (`index.html#<ekran>-<durum>`,
+  `docs/design/mockups/README.md`) görüntüsü aynı boyutta alınır.
 
 **Yapısal kontrol listesi** (sabit; her ekran × durum için):
 1. Bölgeler ve sıraları (yan menü, üst çubuk, kahraman kartlar, tablo, yan panel) mockup'la aynı.
