@@ -189,7 +189,7 @@ html, body { height: 100%; }
   <div class="sk-state"><h3>Henüz veri yok</h3><p>Karne, teklifler, işler ve tahsilatlar girildikçe dolar. Bu sürümde veri girişi henüz yok.</p></div>
 </section>
 
-<section class="mk-view" id="v-karne-yukleniyor" hidden data-shell>
+<section class="mk-view" id="v-karne-yukleniyor" hidden data-shell data-topbar="loading">
   <div><h2>Karne</h2><div class="sk-cell-id">Tüm tutarlar KDV hariç</div></div>
   <div class="sk-kpis" aria-busy="true">
     <div class="sk-kpi"><div class="sk-skeleton" style="width:60%"></div><div class="sk-skeleton" style="height:24px"></div></div>
@@ -199,7 +199,7 @@ html, body { height: 100%; }
   </div>
 </section>
 
-<section class="mk-view" id="v-karne-hata" hidden data-shell>
+<section class="mk-view" id="v-karne-hata" hidden data-shell data-topbar="empty">
   <div><h2>Karne</h2><div class="sk-cell-id">Tüm tutarlar KDV hariç</div></div>
   <div class="sk-state sk-state-error" role="alert"><h3>Karne yüklenemedi</h3><p>Sunucuya ulaşılamadı. Verileriniz güvende.</p><button class="sk-btn" type="button">Yeniden dene</button></div>
 </section>
@@ -210,6 +210,10 @@ html, body { height: 100%; }
   document.querySelectorAll('[data-shell]').forEach(function (sec) {
     var frag = tpl.content.cloneNode(true);
     var slot = frag.querySelector('[data-slot]');
+    // Kurum ve kullanıcı aynı istekten gelir (GET /api/organizations/current): yüklenirken iskelet, hatada boş.
+    var tb = frag.querySelector('.sk-topbar');
+    if (sec.dataset.topbar === 'loading') { tb.setAttribute('aria-busy', 'true'); tb.innerHTML = '<span class="sk-skeleton" style="width:180px;margin:0"></span><span class="sk-skeleton" style="width:140px;margin:0"></span>'; }
+    if (sec.dataset.topbar === 'empty') { tb.innerHTML = '<span></span><span></span>'; }
     while (sec.firstChild) slot.appendChild(sec.firstChild);
     sec.appendChild(frag);
   });
