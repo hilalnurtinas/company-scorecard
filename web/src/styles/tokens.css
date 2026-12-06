@@ -1,0 +1,86 @@
+/* ÜRETİLDİ — elle değiştirmeyin. Kaynak: docs/design/design-system/project/tokens.json
+   Yeniden üret: pnpm --dir web run gen:styles */
+:root {
+  --surface: #f1f4f9;
+  --surface-raised: #ffffff;
+  --line: #e3e8f0;
+  --ink: #111827;
+  --ink-muted: #5b6576;
+  --nav: #121a2b;
+  --on-nav: #e6ebf3;
+  --on-nav-muted: #9aa6b8;
+  --brand: #2f5bea;
+  --on-brand: #ffffff;
+  --brand-soft: #e3eafd;
+  --target: #c9d1de;
+  --success: #15803d;
+  --success-soft: #dcfce7;
+  --danger: #b42318;
+  --danger-soft: #fde4e1;
+  --warning: #a15c07;
+  --warning-soft: #fef3c7;
+  --info: #1d4ed8;
+  --info-soft: #dbe7ff;
+  --neutral-soft: #e8ecf2;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-pill: 999px;
+  --font-sans: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --surface: #0d1320;
+    --surface-raised: #161e2e;
+    --line: #273246;
+    --ink: #e8edf5;
+    --ink-muted: #9aa6b8;
+    --nav: #0a0f1a;
+    --on-nav: #e6ebf3;
+    --on-nav-muted: #8b97aa;
+    --brand: #6b8cff;
+    --on-brand: #0d1320;
+    --brand-soft: #1c2a52;
+    --target: #3a4760;
+    --success: #4ade80;
+    --success-soft: #0f2e1c;
+    --danger: #f87171;
+    --danger-soft: #3a1513;
+    --warning: #fbbf24;
+    --warning-soft: #33240a;
+    --info: #93b4ff;
+    --info-soft: #18264a;
+    --neutral-soft: #232d40;
+    color-scheme: dark;
+  }
+}
+
+:root[data-theme='dark'] {
+  --surface: #0d1320;
+  --surface-raised: #161e2e;
+  --line: #273246;
+  --ink: #e8edf5;
+  --ink-muted: #9aa6b8;
+  --nav: #0a0f1a;
+  --on-nav: #e6ebf3;
+  --on-nav-muted: #8b97aa;
+  --brand: #6b8cff;
+  --on-brand: #0d1320;
+  --brand-soft: #1c2a52;
+  --target: #3a4760;
+  --success: #4ade80;
+  --success-soft: #0f2e1c;
+  --danger: #f87171;
+  --danger-soft: #3a1513;
+  --warning: #fbbf24;
+  --warning-soft: #33240a;
+  --info: #93b4ff;
+  --info-soft: #18264a;
+  --neutral-soft: #232d40;
+  color-scheme: dark;
+}
