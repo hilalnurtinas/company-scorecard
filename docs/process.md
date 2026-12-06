@@ -172,6 +172,10 @@ Reviewer da plan uyumunu incelerken kümelerin ayrıklığını kontrol eder.
 3. Birleştir: tüm grupların builder'ları bitince zincir, birleştirme ağacının temiz olduğunu
    doğrular — ölçüt **izlenen dosyalarda değişiklik yok** (`git status --short
    --untracked-files=no` boş); izlenmeyen dosyalar (ör. başka spec taslakları) engel değildir.
+   **Küme doğrulaması:** her grup birleştirilmeden önce `git diff --name-only
+   <özellik-dalı>...<grup-dalı>` çıktısındaki her yol, planda o grubun dosya kümesinin içinde
+   olmalıdır; dışına taşan tek bir yol varsa o grup birleştirilmez, durur ve R-07 (plan sapması)
+   ile insana tek soru gelir — çakışma üretmeyen küme dışı yazmalar böylece sessizce birleşmez.
    Grup dalları özellik dalına **plan sırasıyla** alınır; commit `check`'in kendi çıkış koduna
    bağlıdır (`docs/git.md`): `git merge --no-ff --no-commit <grup-dalı>` → `check --fast` →
    yalnız yeşilde `git commit -m "chore(merge): <grup> [plan NNNN/<grup>]"`. Bu commit
