@@ -2,7 +2,7 @@ using System.Buffers.Binary;
 using System.Text;
 using CompanyScorecard.Infrastructure.Security;
 
-namespace CompanyScorecard.Domain.UnitTests.Security;
+namespace CompanyScorecard.Infrastructure.UnitTests.Security;
 
 public sealed class PasswordHasherTests
 {
