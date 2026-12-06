@@ -26,7 +26,8 @@ sütununa yazar.
 | Critical, High, Medium (her alanda, hassas alanlar dahil) | `real` | Reviewer'ın önerisi ya da ajanın gerekçeli daha uygun önerisi uygulanır; fix turu beklemeden başlar (`prompts/build.md §fixes`). |
 | Low, Info | `real` → en fazla 2 tur | Düzeltmeler aynı turun High/Medium düzeltmelerine eklenir. Bir Low/Info bulgunun hakkı, düzeltilmeye çalışıldığı 2 turdur. |
 | Low, Info — 2 turdan sonra hâlâ açık | `defer` | `specs/backlog.md`'ye kayıt (biçim aşağıda); akış durmaz. |
-| Gerçek olmayan bulgu (her şiddet) | `noise` | Gerekçe Note sütununa yazılır; gerekçesiz red yoktur. |
+| Gerçek olmayan bulgu — Low, Info | `noise` | Gerekçe Note sütununa yazılır; gerekçesiz red yoktur. |
+| Gerçek olmayan bulgu — Critical, High, Medium | `noise` önerisi → reviewer onayı | Ajan gerekçesini yazar ve kararı **reviewer alt ajanına** (salt okunur, bağımsız) onaylatır; insan beklenmez. Reviewer onaylarsa `noise` (Note: `reviewer onayladı`); reddederse bulgu `real` olur. Üretici Medium+ bir bulguyu tek başına kapatamaz. |
 
 **Triyajdaki insan beklemesi (R-06).** Triyajda insana yalnız şu durumda sorulur: 3 fix
 turundan sonra hâlâ `real` bir bulgu açıksa 4. tur başlamaz, akış durur ve insana **tek** karar
@@ -73,4 +74,5 @@ politikadadır: akış doğrudan VERIFY'a (veya one-pass review'da SHIP'e) geçe
 
 **Ship kapısı özeti.** Ship mesajı, bu spec'in tüm otomatik triyaj kararlarını (tur, bulgu,
 şiddet, karar, tek satır gerekçe) ve bu spec'ten `auto` ertelenen backlog kayıtlarını listeler;
-kapsamdan çıkarma önerisi varsa ayrıca sorar.
+**Medium+ `noise` kararlarını ayrı bir başlıkta** gösterir; kapsamdan çıkarma önerisi varsa
+ayrıca sorar.
