@@ -20,3 +20,9 @@ step 7). Nothing lands here without that decision; noise is rejected in the tria
   — Recommendation: satış kararı; kodu etkilemez, faturalama gelene kadar beklesin — Deferred by: hilalnurtinas, 2026-12-06, ürün/satış kararı
 - **B-3** — KDV dahil (brüt) gösterim tercihi — Source: bootstrap 2026-12-06 (domain brief §9) — Severity: low
   — Recommendation: v1 KDV hariç (BR-15); pilot talebi gelirse kurum ayarı olarak spec'lensin — Deferred by: hilalnurtinas, 2026-12-06, muhasebe ayrımını zayıflatma riski
+- **B-9** — `git branch -d`'nin hangi ağaçtan koşulacağı yazılı değil; ana ağaç özellik dalında değilken "not fully merged" reddi — Source: spec 0002, VERIFY round 1 (docs/process.md:183-188) — Severity: Low
+  — Recommendation: `git -C <birleştirme ağacı> branch -d …` yazılsın — Deferred by: auto (ADR-0002), 2026-12-06, R-06 sınırı
+- **B-10** — "Bağımsız spec'ler paralel yürürken" tetikleyicisi tanımsız (birleştirme ağacı seçimi buna bağlı) — Source: spec 0002, VERIFY round 1 (docs/process.md:159-161) — Severity: Low
+  — Recommendation: tetikleyici açıkça yazılsın (ör. başka bir spec In progress iken) — Deferred by: auto (ADR-0002), 2026-12-06, R-06 sınırı
+- **B-11** — Zincirin "In progress" commit'i için plan referansı biçimi tanımsız — Source: spec 0002, VERIFY round 1 (docs/process.md:178-180) — Severity: Info
+  — Recommendation: biçim yazılsın (ör. `[plan NNNN/build]`) — Deferred by: auto (ADR-0002), 2026-12-06, R-06 sınırı
