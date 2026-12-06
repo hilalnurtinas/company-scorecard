@@ -26,3 +26,7 @@ step 7). Nothing lands here without that decision; noise is rejected in the tria
   — Recommendation: tetikleyici açıkça yazılsın (ör. başka bir spec In progress iken) — Deferred by: auto (ADR-0002), 2026-12-06, R-06 sınırı
 - **B-11** — Zincirin "In progress" commit'i için plan referansı biçimi tanımsız — Source: spec 0002, VERIFY round 1 (docs/process.md:178-180) — Severity: Info
   — Recommendation: biçim yazılsın (ör. `[plan NNNN/build]`) — Deferred by: auto (ADR-0002), 2026-12-06, R-06 sınırı
+- **B-12** — Küme doğrulamasında rename tespiti küme dışı bir silmeyi gizleyebilir (`--name-only` yalnız yeni yolu yazar) — Source: spec 0002, VERIFY round 2 (docs/process.md:175-176) — Severity: Low
+  — Recommendation: `git diff --no-renames --name-only <özellik-dalı>...<grup-dalı>` — Deferred by: auto (ADR-0002), 2026-12-06, R-06 sınırı
+- **B-13** — Küme ihlali sonrası devam yolu yazılı değil (diğer gruplar, ayrıklığın yeniden kontrolü) — Source: spec 0002, VERIFY round 2 (docs/process.md:177-178) — Severity: Info
+  — Recommendation: "diğer gruplar devam eder; Amendment kümeyi genişletirse ayrıklık yeniden kontrol edilir; devam yolu Çakışma'daki gibi" — Deferred by: auto (ADR-0002), 2026-12-06, R-06 sınırı
