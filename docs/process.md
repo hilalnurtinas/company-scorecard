@@ -97,7 +97,9 @@ yalnız başlık, satırsız. `scripts/status`'un "then TRIAGE — human" satır
 Proje sahibi `auto` kayıtlarına sonra toplu karar verir.
 
 **VERIFY.** Kanıtsız kalan bir kriter bulgudur ve aynı kurallarla işler: eksik kanıtı (test,
-gözlem) tamamlayan düzeltme otomatik yapılır. Bir kriteri kapsamdan çıkarmak (R-08,
+gözlem) tamamlayan düzeltme otomatik yapılır. Bu bulgunun şiddetini **QA** yazar (VERIFY'da
+reviewer'ın yerini QA tutar; ajan şiddet atamaz). QA yazmamışsa şiddet **Medium**, kriter hassas
+alandaysa **High** sayılır. Bir kriteri kapsamdan çıkarmak (R-08,
 `→ moved to`) **otomatik yapılmaz**: ship kapısında insana öneri olarak sunulur (ANEW-0012).
 
 **Kalan insan kapıları.** Spec onayı, plan onayı, ship. "Temiz" review'da triyaj onayı da bu
