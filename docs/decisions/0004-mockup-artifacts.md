@@ -7,7 +7,8 @@
 Proje sahibi, arayüzü olan her işin onaylanmış bir görsel hedefe bağlanmasını ve arayüz
 kalitesinin o hedefe göre ölçülmesini istiyor (spec 0003). Domain brief'te üç ana ekranın
 örnek görünümü var (sayfa 3–4). ANEW, spec'in "User experience" bölümünde tasarıma yalnız bağlantı
-verilmesini ve tasarımın repoya kopyalanmamasını önerir (`specs/TEMPLATE.md`); UI kriterleri
+verilmesini ve tasarımın repoya kopyalanmamasını önerir (`specs/TEMPLATE.md` "Design reference" ve
+`specs/TEMPLATE-mini.md` "Design" satırları); UI kriterleri
 için ekran görüntüsünü insan ship'te değerlendirir (`docs/testing.md`, Evidence for UI criteria).
 
 ## Decision
