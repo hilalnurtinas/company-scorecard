@@ -72,8 +72,8 @@ none — no user interface
   turuna geçer ve triyaj kaydında karar + gerekçe yazılıdır (hassas alanda da).
 - [ ] AC-3 — Low/Info bulgu 2 turdan sonra duruyorsa backlog'a otomatik ertelenmiş kayıt olarak
   (kaynak spec, tur, öneri, "auto" ertelemesi) yazılır ve akış durmaz.
-- [ ] AC-4 — Aynı Medium ve üstü (Critical dahil) bulgu 3. turdan sonra çözülmemişse akış durur ve insana tek bir
-  karar sorusu gelir.
+- [ ] AC-4 — Toplam 3 fix turundan sonra hâlâ açık bir Medium ve üstü (Critical dahil) bulgu
+  varsa 4. tur başlamaz; akış durur ve insana tek bir karar sorusu gelir.
 - [ ] AC-5 — Gürültü sayılan her bulgunun triyaj kaydında yazılı bir gerekçesi vardır.
 - [ ] AC-6 — Verify'da kanıtsız kriter için eksik kanıt otomatik tamamlanır; kapsamdan çıkarma
   önerisi yalnız ship kapısında insana sunulur.
