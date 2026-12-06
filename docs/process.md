@@ -42,7 +42,7 @@ geçerlidir; Finding sütununda `[Medium; reviewer: Low]` biçiminde ikisi birli
 **bir sonraki bağımsız tur** karar verir: re-review (tur Medium+ içeriyorsa) ya da VERIFY (tur
 yalnız Low/Info içeriyorsa — VERIFY bu bulguları da kontrol eder ve açık olanı yeniden bulgu
 olarak yazar). Bağımsız tur bulguyu yeniden raporlarsa bir hak harcanmış olur; yalnız Low/Info
-içeren 2. fix turu da VERIFY'a gider. 2. denemeden sonra bağımsız tur bulguyu hâlâ raporluyorsa
+içeren 2. fix turu da (hassas alan dışında) VERIFY'a gider; hassas alanda re-review'a gider. 2. denemeden sonra bağımsız tur bulguyu hâlâ raporluyorsa
 erteleme, **o turun** triyaj tablosuna yazılır:
 `| F-n [Low] <özet> | defer | = review round 1 F-k; B-<n>; 2 turda çözülmedi |`.
 
