@@ -64,6 +64,7 @@ Hassas alanda her tur yeniden review'a gider (`workflows/README.md`, Sensitive a
 ```
 ### Review round <n> — auto (ADR-0002), <YYYY-MM-DD>
 | Finding | Verdict (real / noise / defer / investigate) | Note (fix commit, rationale, B-<n>, A-<n>) |
+|---|---|---|
 | F-1 [High] <özet> (<dosya:satır>) | real | fix-<k>; <seçilen öneri, gerekçe> |
 ```
 
