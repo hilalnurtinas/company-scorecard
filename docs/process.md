@@ -14,6 +14,8 @@
 
 ## Otomatik triyaj — ADR-0002 (spec 0001)
 
+Karar kaydı: [ADR-0002](decisions/0002-kalici-triyaj-politikasi.md) (`docs/decisions/0002-kalici-triyaj-politikasi.md`).
+
 Triage policy: auto
 
 `auto` → aşağıdaki kurallar. `human` → ANEW varsayılanı: her review/verify turundan sonra
