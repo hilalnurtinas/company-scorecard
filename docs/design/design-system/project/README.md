@@ -34,8 +34,9 @@ bakışta okutan, sakin ve sayı odaklı bir arayüz. Kaynak: domain brief v1.0 
 - **Tipografi:** Inter (Google Fonts), tek aile; sayılar `tabular-nums`.
 
 ## Durumlar
-Her ekranın beş durumu vardır ve mockup'ta ayrı sekmedir: başarı (veri dolu), boş, yükleniyor
-(iskelet satırlar), hata (yeniden dene), yetki yok (görüntüleyici için salt okunur açıklama).
+Spec'in "User experience" bölümünde listelenen her durum mockup'ta ayrı bir sekmedir (kural:
+`docs/process.md`, "Mockup ve arayüz kalitesi"). Olası durumlar: başarı (veri dolu), boş,
+yükleniyor (iskelet satırlar), hata (yeniden dene), yetki yok (görüntüleyici için açıklama).
 `States` bileşeni bunların ortak görünümünü verir.
 
 ## Erişilebilirlik
