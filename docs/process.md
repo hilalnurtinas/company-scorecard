@@ -214,3 +214,49 @@ mesajda tek karar, spec numarası sırasıyla.
 
 **Review.** Gruplar başına değil: tüm gruplar birleştikten sonra özellik dalının tamamı üzerinde
 **bir kez** yapılır; otomatik triyaj (ADR-0002) bu review'a uygulanır.
+
+## Mockup ve arayüz kalitesi — ADR-0004 (spec 0003)
+
+Karar kaydı: [ADR-0004](decisions/0004-mockup-artifacts.md)
+(`docs/decisions/0004-mockup-artifacts.md`). Tasarım sistemi:
+`docs/design/design-system/index.html`. Mockup klasörü: `docs/design/mockups/`.
+
+**Arayüzlü spec.** "User experience" bölümü "none" ile başlamayan her spec.
+
+**Mockup (ANALYZE, Analyst).** Spec yazılırken, onay kapısından önce:
+1. Tasarım sistemini kullanan **tek** bir HTML mockup üretilir; spec'teki her ekran ve her durum
+   (boş, yükleniyor, hata, başarı, yetki yok — spec'te listelenenler) dosya içinde bir sekmedir.
+   Veriler uydurma ve Türkçedir; gerçek bir şirketin adı veya markası kullanılmaz.
+2. Kaynak `docs/design/mockups/<NNNN>/index.html` olarak yazılır ve Claude Artifacts'a **özel**
+   olarak yayımlanır.
+3. Spec'in "User experience" bölümündeki Design reference satırı:
+   `Mockup: <artifact bağlantısı> · kaynak: docs/design/mockups/<NNNN>/index.html`.
+4. Mockup, spec onay kapısında spec'le **birlikte** gösterilir; spec onayı mockup onayıdır.
+   Mockup'ı olmayan arayüzlü spec onaya sunulmaz. Onaydan sonra mockup değişirse bu bir spec
+   değişikliğidir (R-08).
+
+**Ekran görüntüsü (VERIFY, QA).** `docs/testing.md` "Evidence for UI criteria" aynen; ek olarak:
+- Araç: Playwright (`pnpm dlx playwright`), headless; betik ve görüntüler oturumun scratchpad
+  dizininde, repo ve `check` dışında.
+- Boyutlar: masaüstü 1440×900; karne ekranı ayrıca mobil 390×844.
+- Her ekran ve durum için hem gerçek ekranın hem mockup sekmesinin görüntüsü aynı boyutta alınır.
+
+**Yapısal kontrol listesi** (sabit; her ekran × durum için):
+1. Bölgeler ve sıraları (yan menü, üst çubuk, kahraman kartlar, tablo, yan panel) mockup'la aynı.
+2. Başlık ve etiketler alan sözlüğüne uygun (`docs/domain.md`; ör. "Tahsilat", "Teklif Hattı").
+3. Spec'te listelenen her durum var ve mockup'taki içerik/mesajla aynı anlamda.
+4. Rozet renkleri durumla eşleşiyor (ör. GECİKTİ kırmızı, KAZANILDI yeşil — tasarım sistemindeki
+   eşleme).
+5. Tutar biçimi: `₺`, tr-TR, bin ayracı, varsayılan kuruşsuz (`docs/domain.md` BR-15).
+6. Boş ve hata metinleri mockup'taki metinle aynı anlamda; teknik ayrıntı göstermiyor.
+7. Mobil (karne, 390×844): dört kahraman sayı yatay kaydırmasız okunuyor.
+
+Her sapma bir VERIFY bulgusudur: QA şiddeti yazar (yazmazsa Medium) ve otomatik triyaja
+(ADR-0002) girer. Piksel farkı bulgu değildir.
+
+**Ship galerisi.** Ship kapısında mockup ↔ gerçek ekran yan yana, ekran × durum başına bir satır
+olan **özel** bir Artifacts sayfası; bağlantısı ship mesajındadır. Galeri ve görüntüler repoya
+girmez. Ship onayı görsel değerlendirmeyi de kapsar (`docs/testing.md`).
+
+**Temizlik.** Ship sonrası görüntü dizini silinir; izin reddedilirse dizin ship özetinde
+listelenir.
