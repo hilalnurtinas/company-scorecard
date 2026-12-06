@@ -47,11 +47,13 @@ erteleme, **o turun** triyaj tablosuna yazılır:
 `| F-n [Low] <özet> (= round 1 F-k) | defer | B-<n>; 2 turda çözülmedi |`.
 
 **`investigate`.** Bulgunun gerçek olup olmadığı yeniden üretmeden anlaşılamıyorsa (her şiddet)
-karar `investigate` olur → QA yeniden üretir (R-05). `scripts/status` bunu "unclear" gösterir ve
-akış **durur**; QA sonucu `real` ya da `noise` olarak (Medium+ noise için reviewer onayıyla) aynı
-satıra işlenir ve akış devam eder. Bu, triyajdaki ikinci ve son bekleme noktasıdır.
+karar `investigate` olur → QA yeniden üretir (R-05). Zincir QA alt ajanını (bağımsız, üretici
+değil) **kendisi başlatır** ve yalnız sonucunu bekler; insana sorulmaz. QA sonucu (`real` ya da
+`noise` — Medium+ noise için reviewer onayıyla) yeni bir tur tablosuna, önceki satıra
+göndermeyle yazılır; eski `investigate` satırı değiştirilmez (karar görünür kalır,
+`scripts/status` yeni turu okur). Sonra akış kurallara göre devam eder.
 
-**Triyajdaki insan beklemesi (R-06).** Triyajda insana yalnız şu durumda sorulur: 3 fix
+**Triyajdaki tek insan beklemesi (R-06).** Triyajda insana yalnız şu durumda sorulur: 3 fix
 turundan sonra hâlâ `real` bir bulgu açıksa 4. tur başlamaz, akış durur ve insana **tek** karar
 sorusu gelir (ANEW R-06, `prompts/recovery/`). Sınır ANEW'deki gibi **toplam** tur sayısıdır,
 bulgudan bağımsızdır: her turda yeni bir Medium+ bulgu çıksa da `fix-4` yoktur. Durma yalnız
