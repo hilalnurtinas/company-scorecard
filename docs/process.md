@@ -19,7 +19,7 @@ Triage policy: auto
 `auto` → aşağıdaki kurallar. `human` → ANEW varsayılanı: her review/verify turundan sonra
 triyaj insana sorulur. Satırı değiştirmek politikayı açar/kapar; başka ayar yoktur.
 
-**Kim, ne zaman.** Triyajı `/new-feature` zinciri (ana oturum) yapar — reviewer alt ajanının
+**Kim, ne zaman.** Triyajı `/new-feature` ya da `/change` zinciri (ana oturum) yapar — reviewer alt ajanının
 raporu geldikten sonra, insan beklemeden. Reviewer salt okunur kalır; üretici yine kendi işini
 doğrulamaz (değişmez kural 3).
 
@@ -44,7 +44,7 @@ yalnız Low/Info içeriyorsa — VERIFY bu bulguları da kontrol eder ve açık 
 olarak yazar). Bağımsız tur bulguyu yeniden raporlarsa bir hak harcanmış olur; yalnız Low/Info
 içeren 2. fix turu da VERIFY'a gider. 2. denemeden sonra bağımsız tur bulguyu hâlâ raporluyorsa
 erteleme, **o turun** triyaj tablosuna yazılır:
-`| F-n [Low] <özet> (= round 1 F-k) | defer | B-<n>; 2 turda çözülmedi |`.
+`| F-n [Low] <özet> | defer | = review round 1 F-k; B-<n>; 2 turda çözülmedi |`.
 
 **`investigate`.** Bulgunun gerçek olup olmadığı yeniden üretmeden anlaşılamıyorsa (her şiddet)
 karar `investigate` olur → QA yeniden üretir (R-05). Zincir QA alt ajanını (bağımsız, üretici
@@ -63,7 +63,7 @@ rampaları (R-01…R-13) ve değişmez kural 8 aynen geçerlidir.
 
 **Aynı bulgu.** Re-review raporları bulguları her turda yeniden numaralar. Bir bulgu, önceki
 turdaki bir bulguyla aynı dosya:satır bölgesinde ve aynı konudaysa "aynı bulgu"dur; ajan bunu
-Note sütununda önceki turun numarasıyla (`= round 1 F-3`) yazar. Tur hakları (Low/Info için 2) bu
+Note sütununda önceki turun türü ve numarasıyla (`= review round 1 F-3`, `= VERIFY round 1 F-2`) yazar; gönderme hep Note sütunundadır. Tur hakları (Low/Info için 2) bu
 zincir üzerinden sayılır.
 
 **Yeniden review.** ANEW kuralı aynen: Medium veya üstü bulgu içeren bir fix turu yeniden
