@@ -182,7 +182,11 @@ Reviewer da plan uyumunu incelerken kümelerin ayrıklığını kontrol eder.
    birleşince tam `check`; kırmızıysa aynı rampalar.
 4. Kaldır: yalnız **birleşmiş** grubun worktree'si (`git worktree remove <yol>`) ve dalı
    (`git branch -d`, **`-D` asla**) kaldırılır. İzin reddedilirse akış durmaz; kalan worktree
-   ship özetinde listelenir ve insana kaldırma komutu verilir.
+   ship özetinde listelenir ve insana kaldırma komutu verilir. Bağımsız spec'ler paralel
+   yürürken açılan **spec worktree'si** (adım 0) o spec'in ship birleştirmesinden sonra aynı
+   şekilde kaldırılır (`git worktree remove "$ANA/../company-scorecard-wt/<NNNN>"`, ardından
+   özellik dalı `git branch -d`); red durumunda yine ship özeti + komut. İş bitince
+   `git worktree list` yalnız ana çalışma ağacını gösterir.
 
 **Çakışma.** Birleştirme çakışırsa zincir `git merge --abort` yapar; o grup durur ve R-07 (plan
 sapması) ile insana **tek** soru gelir — ayrık kümelere rağmen çakışma planın yanlış olduğunu
