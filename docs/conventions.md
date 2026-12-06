@@ -76,6 +76,7 @@ Sürümler `global.json`, `Directory.Packages.props` (merkezi paket yönetimi), 
 - EF Core lazy loading / N+1 — lazy loading kapalı; karne sorguları `Select` projeksiyonuyla — from bootstrap
 - Ay sonu aritmetiği (31 Ocak + 1 ay = 28 Şubat) — dağıtım gün değil `Period` üzerinden ay ay — from bootstrap
 - Docker çalışmıyorsa Testcontainers anlaşılmaz hatayla düşer — `check.conf` `requires integration: docker info` — from bootstrap
+- macOS `/bin/sh` (bash 3.2) ANEW v1.35'in `scripts/check` ve `scripts/doctor` betiklerinde sözdizimi hatası verir — macOS'ta `dash scripts/check` / `dash scripts/doctor` (`./scripts/…` değil); betikler yamanmaz (`/upgrade` ezer), upstream'e bildirilir — from bootstrap
 - `NArchitecture.Core.*` paketleri `net8.0` için derlenmiş — uyumsuzlukta yama değil, ADR-0001: kaynak olarak al — from bootstrap
 
 ## Enforced by tooling
