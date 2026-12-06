@@ -20,6 +20,8 @@ one decision per gate message (workflows/segments.md, Contract, Gate).
 The triage gate follows docs/process.md ("Triage policy:"): with `auto`, triage the
 reviewer's findings yourself by that policy, record them in the plan's ## Triage, and go on
 without waiting — stopping only where docs/process.md says to.
+A plan with "## Parallel groups" is built per docs/process.md ("Paralel yürütme"): one builder
+per group in its own worktree outside the repo, merged in plan order, at most 3 subagents at once.
 If a matching spec already exists in specs/active/, report its status and the plan's approval
 line and resume from the next gate — never open a twin spec. For REVIEW, delegate to the
 `reviewer` subagent; bring its findings back for triage before any fixes. When the one-pass

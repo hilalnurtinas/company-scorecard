@@ -26,3 +26,4 @@ request: $ARGUMENTS
      The triage gate follows docs/process.md ("Triage policy:"): with `auto`, triage the
      reviewer's findings yourself by that policy, record them in the plan's ## Triage, and go on
      without waiting — stopping only where docs/process.md says to.
+     A plan with "## Parallel groups" is built per docs/process.md ("Paralel yürütme").

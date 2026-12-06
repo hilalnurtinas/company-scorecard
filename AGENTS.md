@@ -35,6 +35,6 @@ hedef gerçekleşmesi elle girilmez, zincirden akar. .NET 10 (nArchitecture uyar
 | Decisions (ADRs) · roles (who may do what) | `docs/decisions/` · `docs/roles/` |
 | Specs & plans | `specs/active/` · `specs/plans/` · shipped → `specs/done/` · deferred findings → `specs/backlog.md` |
 | Processes & gates · prompts & recovery ramps | `workflows/` · `prompts/` |
-| Project process customizations (override the core; e.g. auto triage) | `docs/process.md` |
+| Project process customizations (override the core: auto triage, parallel worktrees) | `docs/process.md` |
 | Every command: what it does, where it stops, lite vs strict | `docs/commands.md` |
 | The single verification command | `scripts/check` |
