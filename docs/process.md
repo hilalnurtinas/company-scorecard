@@ -175,12 +175,15 @@ Reviewer da plan uyumunu incelerken kümelerin ayrıklığını kontrol eder.
    yalnız yeşilde `git commit -m "chore(merge): <grup> [plan NNNN/<grup>]"`. Kırmızıda
    `git merge --abort`, o grup durur ve R-02 (kırmızı test) / R-04 (gerileme) uygulanır. Hepsi
    birleşince tam `check`; kırmızıysa aynı rampalar.
-4. Kaldır: `git worktree remove <yol>` ve grup dalı silinir. İzin reddedilirse akış durmaz;
-   kalan worktree ship özetinde listelenir ve insana kaldırma komutu verilir.
+4. Kaldır: yalnız **birleşmiş** grubun worktree'si (`git worktree remove <yol>`) ve dalı
+   (`git branch -d`, **`-D` asla**) kaldırılır. İzin reddedilirse akış durmaz; kalan worktree
+   ship özetinde listelenir ve insana kaldırma komutu verilir.
 
 **Çakışma.** Birleştirme çakışırsa zincir `git merge --abort` yapar; o grup durur ve R-07 (plan
 sapması) ile insana **tek** soru gelir — ayrık kümelere rağmen çakışma planın yanlış olduğunu
-gösterir. Diğer gruplar birleşmeye devam eder.
+gösterir. Diğer gruplar birleşmeye devam eder. Durdurulan grubun worktree'si ve dalı korunur.
+Devam yolu: onaylı Amendment (A-n) → aynı worktree'de özellik dalı grup dalına alınır ve çakışma
+çözülür → grup yeniden birleştirilir (adım 3). Review tüm gruplar birleşince yapılır.
 
 **Eşzamanlılık sınırı.** Aynı anda en fazla **3** alt ajan çalışır: builder, reviewer ve QA
 toplamı. Fazlası kuyruğa alınır ve biri bitince başlar.
