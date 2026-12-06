@@ -105,7 +105,8 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
             organization.Name,
             user.Email,
             user.FullName,
-            role.ToName()
+            role.ToName(),
+            user.Id
         );
     }
 
@@ -117,7 +118,8 @@ public sealed record TestTenant(
     string OrganizationName,
     string Email,
     string UserName,
-    string Role
+    string Role,
+    Guid UserId
 );
 
 [CollectionDefinition(Name)]
