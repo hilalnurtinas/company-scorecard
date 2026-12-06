@@ -23,3 +23,6 @@ request: $ARGUMENTS
      Approved spec, /build needs the filled "Approved by / on" line — the plan gate is never
      skipped in this lane. One-pass review (workflows/segments.md, "The chainer") may join
      /review and /verify in the `reviewer` subagent when its conditions hold.
+     The triage gate follows docs/process.md ("Triage policy:"): with `auto`, triage the
+     reviewer's findings yourself by that policy, record them in the plan's ## Triage, and go on
+     without waiting — stopping only where docs/process.md says to.
