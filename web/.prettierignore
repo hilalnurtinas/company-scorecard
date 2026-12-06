@@ -1,0 +1,8 @@
+dist
+coverage
+node_modules
+pnpm-lock.yaml
+# Üretilen dosyalar — elle ya da Prettier'la değiştirilmez
+src/api/schema.d.ts
+src/styles/tokens.css
+src/styles/bundle.css
