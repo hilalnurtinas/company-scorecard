@@ -28,6 +28,9 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 
     private readonly string _signingKey = RandomSecret() + RandomSecret();
 
+    /// <summary>Testin kendi ürettiği (eksik claim'li) token'ları imzalamak için.</summary>
+    public string SigningKey => _signingKey;
+
     public FakeTimeProvider Clock { get; } =
         new(new DateTimeOffset(2026, 12, 6, 9, 0, 0, TimeSpan.Zero));
 

@@ -1,6 +1,13 @@
 using System.Net;
 using System.Text;
+using CompanyScorecard.Application.Common.Security;
+using CompanyScorecard.Domain.Users;
+using CompanyScorecard.Infrastructure.Security;
 using CompanyScorecard.WebAPI.IntegrationTests.Infrastructure;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
+using Microsoft.IdentityModel.JsonWebTokens;
+using Microsoft.IdentityModel.Tokens;
 
 namespace CompanyScorecard.WebAPI.IntegrationTests;
 
@@ -131,6 +138,49 @@ public sealed class CurrentOrganizationTests(ApiFactory factory)
         using var expiredResponse = await client.SendAsync(expired);
 
         await ShouldBeUnauthenticatedAsync(expiredResponse);
+    }
+
+    [Theory]
+    [InlineData(SessionClaimTypes.OrganizationId)]
+    [InlineData(SessionClaimTypes.UserId)]
+    public async Task CurrentOrganization_TokenMissingSessionClaim_Unauthorized(string missingClaim)
+    {
+        using var client = factory.CreateClient();
+        var claims = new Dictionary<string, string>
+        {
+            [SessionClaimTypes.UserId] = Guid.NewGuid().ToString(),
+            [SessionClaimTypes.OrganizationId] = factory.TenantA.OrganizationId.ToString(),
+            [SessionClaimTypes.Role] = UserRoleNames.Owner,
+        };
+        claims.Remove(missingClaim);
+        using var request = ApiClient.CurrentOrganizationRequest(SignedToken(claims));
+
+        using var response = await client.SendAsync(request);
+
+        await ShouldBeUnauthenticatedAsync(response);
+    }
+
+    /// <summary>Geçerli imza, süre, issuer ve audience; yalnız verilen claim'ler.</summary>
+    private string SignedToken(IDictionary<string, string> claims)
+    {
+        var settings = factory.Services.GetRequiredService<IOptions<JwtOptions>>().Value;
+        var now = factory.Clock.GetUtcNow().UtcDateTime;
+        var handler = new JsonWebTokenHandler { SetDefaultTimesOnTokenCreation = false };
+        return handler.CreateToken(
+            new SecurityTokenDescriptor
+            {
+                Issuer = settings.Issuer,
+                Audience = settings.Audience,
+                IssuedAt = now,
+                NotBefore = now,
+                Expires = now.AddMinutes(5),
+                Claims = claims.ToDictionary(c => c.Key, object (c) => c.Value),
+                SigningCredentials = new SigningCredentials(
+                    JwtAccessTokenService.CreateSigningKey(factory.SigningKey),
+                    SecurityAlgorithms.HmacSha256
+                ),
+            }
+        );
     }
 
     private async Task ShouldBeTenantAOnlyAsync(HttpResponseMessage response)

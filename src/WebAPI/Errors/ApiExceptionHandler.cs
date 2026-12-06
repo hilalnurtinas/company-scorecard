@@ -26,6 +26,7 @@ public sealed class ApiExceptionHandler(ILogger<ApiExceptionHandler> logger) : I
                     InvalidCredentialsException.UserMessage
                 );
                 break;
+            case UnauthenticatedException:
             case AuthorizationException when httpContext.User.Identity?.IsAuthenticated != true:
                 await ApiProblemWriter.WriteAsync(
                     httpContext,

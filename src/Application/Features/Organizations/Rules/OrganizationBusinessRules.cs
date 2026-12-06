@@ -1,4 +1,5 @@
 using System.Diagnostics.CodeAnalysis;
+using CompanyScorecard.Application.Common.Errors;
 using CompanyScorecard.Application.Common.Security;
 using NArchitecture.Core.Application.Rules;
 using NArchitecture.Core.CrossCuttingConcerns.Exception.Types;
@@ -14,7 +15,7 @@ public sealed class OrganizationBusinessRules(ITenantContext tenantContext) : Ba
             || tenantContext.UserId is not { } userId
         )
         {
-            throw new AuthorizationException("Oturum bulunamadı.");
+            throw new UnauthenticatedException();
         }
 
         return (organizationId, userId);
