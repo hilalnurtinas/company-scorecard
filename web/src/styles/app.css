@@ -176,3 +176,65 @@ body {
   animation: none !important;
   transition: none !important;
 }
+
+/* Müşteriler — mockup 0005 (docs/design/mockups/0005/index.html): liste, arama, sayfalama, sağ panel. */
+.cs-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: var(--space-4);
+}
+.cs-tools {
+  display: flex;
+  gap: var(--space-2);
+}
+.cs-search {
+  font: inherit;
+  height: 36px;
+  width: 100%;
+  max-width: 360px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface-raised);
+  color: var(--ink);
+}
+.cs-search:focus-visible,
+.sk-table tbody tr:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 1px;
+}
+.cs-note {
+  color: var(--ink-muted);
+  font-size: 13px;
+  margin: 0;
+}
+.cs-muted,
+.cs-tags {
+  color: var(--ink-muted);
+}
+.cs-tags {
+  font-size: 13px;
+}
+.sk-table tbody tr[tabindex] {
+  cursor: pointer;
+}
+.cs-pager {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--ink-muted);
+  font-size: 13px;
+}
+.ct .sk-btn:disabled {
+  cursor: default;
+}
+.cs-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}

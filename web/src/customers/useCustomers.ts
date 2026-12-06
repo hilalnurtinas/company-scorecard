@@ -1,0 +1,55 @@
+import { useCallback, useEffect, useState } from 'react';
+import { api, type CustomerPage } from '../api/client';
+
+export interface CustomerListQuery {
+  /** Sunucuya giden arama metni ('' = arama yok). */
+  search: string;
+  page: number;
+  /** Değişince liste yeniden yüklenir (ör. kart kaydedildikten sonra). */
+  reloadKey: number;
+}
+
+export type CustomerListState =
+  | { status: 'loading' }
+  | { status: 'error' }
+  | { status: 'ready'; search: string; data: CustomerPage };
+
+/**
+ * GET /api/customers — sıralama, arama ve sayfalama sunucuda (önyüz iş hesabı yapmaz).
+ * İlk yüklemede ve "Yeniden dene"de iskelet; arama/sayfa değişirken önceki sonuç ekranda kalır.
+ */
+export function useCustomers({ search, page, reloadKey }: CustomerListQuery) {
+  const [attempt, setAttempt] = useState(0);
+  const [state, setState] = useState<CustomerListState>({ status: 'loading' });
+  // Başlıktaki "N müşteri": aramasız son yanıtın toplamı (aramada sonuç yokken de kurumun sayısı).
+  const [allTotal, setAllTotal] = useState<number | undefined>(undefined);
+
+  useEffect(() => {
+    let active = true;
+    const query = search === '' ? { page } : { search, page };
+    api
+      .GET('/api/customers', { params: { query } })
+      .then(({ data }) => {
+        if (!active) return;
+        if (data === undefined) {
+          setState({ status: 'error' });
+          return;
+        }
+        setState({ status: 'ready', search, data });
+        if (search === '') setAllTotal(data.total);
+      })
+      .catch(() => {
+        if (active) setState({ status: 'error' });
+      });
+    return () => {
+      active = false;
+    };
+  }, [search, page, reloadKey, attempt]);
+
+  const retry = useCallback(() => {
+    setState({ status: 'loading' });
+    setAttempt((n) => n + 1);
+  }, []);
+
+  return { state, allTotal, retry };
+}

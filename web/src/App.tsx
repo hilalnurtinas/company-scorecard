@@ -1,7 +1,8 @@
 import { useEffect } from 'react';
 import { LoginPage } from './auth/LoginPage';
 import { SessionGuard } from './auth/SessionGuard';
-import { matchRoute, navigate, usePathname } from './router';
+import { CustomersPage } from './customers/CustomersPage';
+import { matchRoute, navigate, usePathname, type CustomerPanelRoute } from './router';
 import { ScorecardPage } from './scorecard/ScorecardPage';
 import { useCurrentOrganization } from './scorecard/useCurrentOrganization';
 import { AppShell } from './shell/AppShell';
@@ -18,16 +19,17 @@ function ScorecardRoute() {
   );
 }
 
-function CustomersRoute() {
+function CustomersRoute({ panel }: { panel: CustomerPanelRoute }) {
   const current = useCurrentOrganization();
   return (
     <AppShell
       organization={current.status === 'ready' ? current.organization : undefined}
       loading={current.status === 'loading'}
     >
-      <main className="ct">
-        <h2>Müşteriler</h2>
-      </main>
+      <CustomersPage
+        role={current.status === 'ready' ? current.organization.role : undefined}
+        panel={panel}
+      />
     </AppShell>
   );
 }
@@ -44,7 +46,7 @@ export function App() {
   if (route.name === 'unknown') return null;
   return (
     <SessionGuard>
-      {route.name === 'scorecard' ? <ScorecardRoute /> : <CustomersRoute />}
+      {route.name === 'scorecard' ? <ScorecardRoute /> : <CustomersRoute panel={route.panel} />}
     </SessionGuard>
   );
 }
