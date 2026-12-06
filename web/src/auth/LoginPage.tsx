@@ -1,0 +1,116 @@
+import { useEffect, useState, type SubmitEvent } from 'react';
+import { api } from '../api/client';
+import { navigate } from '../router';
+import { isActive, session } from '../session/session';
+
+type Status = 'idle' | 'submitting' | 'invalid' | 'unavailable';
+
+// Spec 0004 — Req 2, UX "Giriş" durumları (mockup #giris-hata, #giris-sunucu-hatasi).
+export const INVALID_CREDENTIALS_MESSAGE = 'E-posta ya da parola hatalı. Tekrar deneyin.';
+export const UNAVAILABLE_MESSAGE =
+  'Şu an giriş yapılamıyor. Bağlantınızı kontrol edip tekrar deneyin.';
+
+type Outcome = 'success' | 'invalid' | 'unavailable';
+
+async function login(email: string, password: string): Promise<Outcome> {
+  try {
+    const { data, response } = await api.POST('/api/auth/login', { body: { email, password } });
+    if (data !== undefined) {
+      const expiresAt = Date.parse(data.expiresAt);
+      if (Number.isNaN(expiresAt)) return 'unavailable';
+      session.set({ accessToken: data.accessToken, expiresAt });
+      return 'success';
+    }
+    // 400/401: hangi alanın yanlış olduğu söylenmez. Diğer her yanıt (5xx …) sunucu hatasıdır.
+    return response.status === 400 || response.status === 401 ? 'invalid' : 'unavailable';
+  } catch {
+    // Ağ hatası, okunamayan yanıt.
+    return 'unavailable';
+  }
+}
+
+export function LoginPage() {
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [status, setStatus] = useState<Status>('idle');
+  const submitting = status === 'submitting';
+
+  useEffect(() => {
+    if (isActive(session.get())) navigate('/', { replace: true });
+  }, []);
+
+  async function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (submitting) return;
+    setStatus('submitting');
+    const outcome = await login(email, password);
+    if (outcome === 'success') {
+      navigate('/');
+      return;
+    }
+    if (outcome === 'invalid') setPassword('');
+    setStatus(outcome);
+  }
+
+  const message =
+    status === 'invalid'
+      ? INVALID_CREDENTIALS_MESSAGE
+      : status === 'unavailable'
+        ? UNAVAILABLE_MESSAGE
+        : null;
+
+  return (
+    <main className="lg">
+      <form
+        className="lg-card"
+        aria-busy={submitting}
+        aria-labelledby="login-title"
+        onSubmit={(event) => void handleSubmit(event)}
+      >
+        <div className="lg-brand">
+          ŞİRKET <b>KARNESİ</b>
+        </div>
+        <div>
+          <h1 id="login-title">Giriş yap</h1>
+          <p>Kurumunuzun karnesine e-posta adresinizle girin.</p>
+        </div>
+        {message !== null && (
+          <div className="alert" role="alert">
+            {message}
+          </div>
+        )}
+        <div className="fld">
+          <label htmlFor="login-email">E-posta</label>
+          <input
+            id="login-email"
+            type="email"
+            autoComplete="username"
+            required
+            disabled={submitting}
+            value={email}
+            onChange={(event) => {
+              setEmail(event.target.value);
+            }}
+          />
+        </div>
+        <div className="fld">
+          <label htmlFor="login-password">Parola</label>
+          <input
+            id="login-password"
+            type="password"
+            autoComplete="current-password"
+            required
+            disabled={submitting}
+            value={password}
+            onChange={(event) => {
+              setPassword(event.target.value);
+            }}
+          />
+        </div>
+        <button className="sk-btn sk-btn-primary" type="submit" disabled={submitting}>
+          {submitting ? 'Giriş yapılıyor…' : 'Giriş yap'}
+        </button>
+      </form>
+    </main>
+  );
+}

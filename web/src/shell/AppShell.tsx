@@ -1,0 +1,80 @@
+import type { ReactNode } from 'react';
+import type { CurrentOrganization, Role } from '../api/client';
+import { navigate } from '../router';
+
+const ROLE_LABELS: Record<Role, string> = {
+  owner: 'Sahip',
+  sales: 'Satış',
+  finance: 'Finans',
+  viewer: 'Görüntüleyici',
+};
+
+// Bu dilimde yalnız Karne var; diğer öğeler görünür ama pasif (çalışmayan bağlantı yok).
+const UPCOMING_ITEMS = ['Teklif Hattı', 'İş ve Gelir Planı', 'Giderler', 'Hedefler', 'Ayarlar'];
+
+/** Ad soyaddan baş harfler (gösterim metni — Türkçe büyük harf). */
+export function initials(name: string): string {
+  const words = name.trim().split(/\s+/).filter(Boolean);
+  const first = words[0];
+  const last = words.length > 1 ? words[words.length - 1] : undefined;
+  return [first, last]
+    .map((word) => (word === undefined ? '' : (Array.from(word)[0] ?? '')))
+    .join('')
+    .toLocaleUpperCase('tr-TR');
+}
+
+interface AppShellProps {
+  /** Kurum ve kullanıcı; yüklenirken ya da hata varken yok. */
+  organization: CurrentOrganization | undefined;
+  loading: boolean;
+  children: ReactNode;
+}
+
+export function AppShell({ organization, loading, children }: AppShellProps) {
+  return (
+    <div className="sk-shell">
+      <nav className="sk-nav" aria-label="Ana menü">
+        <div className="sk-nav-brand">
+          ŞİRKET <b>KARNESİ</b>
+        </div>
+        <a
+          href="/"
+          aria-current="page"
+          onClick={(event) => {
+            // Tam sayfa yüklemesi bellekteki oturumu düşürür; yönlendirici içinde kal.
+            event.preventDefault();
+            navigate('/');
+          }}
+        >
+          Karne
+        </a>
+        {UPCOMING_ITEMS.map((item) => (
+          <a key={item} aria-disabled="true">
+            {item}
+          </a>
+        ))}
+      </nav>
+      <div className="app-main">
+        <header className="sk-topbar" aria-busy={loading}>
+          {organization !== undefined ? (
+            <>
+              <span>{organization.organizationName}</span>
+              <span className="sk-user">
+                {organization.userName} ({ROLE_LABELS[organization.role]}){' '}
+                <span className="sk-avatar" aria-hidden="true">
+                  {initials(organization.userName)}
+                </span>
+              </span>
+            </>
+          ) : (
+            <>
+              <span className={loading ? 'sk-skeleton topbar-skeleton-org' : undefined} />
+              <span className={loading ? 'sk-skeleton topbar-skeleton-user' : undefined} />
+            </>
+          )}
+        </header>
+        {children}
+      </div>
+    </div>
+  );
+}
