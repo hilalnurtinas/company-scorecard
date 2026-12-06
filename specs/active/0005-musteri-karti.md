@@ -78,7 +78,10 @@ alanı), müşteri silme ve arşivleme, Excel içe aktarım (ayrı spec), teklif
     Bağlantınızı kontrol edip tekrar deneyin.", girilenler korunur) · çakışma ("Bu kart siz
     düzenlerken başka biri tarafından değiştirildi…", "Kartı yeniden aç") · salt okunur
     (Finans/Görüntüleyici: alanlar metin) · yetki yok (Görüntüleyici/Finans yeni müşteri
-    adresinde: "Müşteri ekleyemezsiniz", düğme yok).
+    adresinde: "Müşteri ekleyemezsiniz", düğme yok) · kart yükleniyor (panelde iskelet satırlar)
+    · kart yüklenemedi ("Müşteri kartı yüklenemedi", "Sunucuya ulaşılamadı. Verileriniz
+    güvende.", "Yeniden dene") · kart bulunamadı (kart yok ya da başka kurumun: panel kapanır,
+    liste kalır; kartın varlığı söylenmez).
 - Design reference: Mockup: https://claude.ai/artifact/XRnTL7MzTw6ffVrqaZzTKP · kaynak: docs/design/mockups/0005/index.html
 - Accessibility: arama kutusu, tablo satırları ve paneldeki tüm alanlar klavyeyle sırayla
   erişilir; satır Enter ile açılır, panel Esc ile kapanır (kaydedilmemiş değişiklik yoksa);
@@ -150,8 +153,9 @@ alanı), müşteri silme ve arşivleme, Excel içe aktarım (ayrı spec), teklif
 - [ ] AC-10 — Müşteriler listesinin başarı, boş, aramada sonuç yok, yükleniyor, hata ve salt
   okunur durumları mockup'la (yapısal kontrol listesi) uyumludur.
 - [ ] AC-11 — Kart panelinin form, doğrulama hatası, aynı unvan, kaydediliyor, kayıt hatası,
-  çakışma, salt okunur ve yetki yok durumları mockup'la (yapısal kontrol listesi) uyumludur;
-  kayıt hatası ve çakışmada girilen değerler kaybolmaz.
+  çakışma, salt okunur, yetki yok, kart yükleniyor ve kart yüklenemedi durumları mockup'la
+  (yapısal kontrol listesi) uyumludur; kayıt hatası ve çakışmada girilen değerler kaybolmaz;
+  kart bulunamadığında panel kapanır ve liste kalır.
 
 ## Definition of Done
 - [ ] Every acceptance criterion mapped to proof (test or reproducible observation)
