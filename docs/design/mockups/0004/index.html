@@ -106,6 +106,7 @@ html, body { height: 100%; }
   <span>Mockup 0004 ·</span>
   <a href="#giris-form">Giriş</a>
   <a href="#giris-hata">Giriş · hata</a>
+  <a href="#giris-sunucu-hatasi">Giriş · sunucu hatası</a>
   <a href="#giris-yukleniyor">Giriş · yükleniyor</a>
   <a href="#karne-bos">Karne · boş</a>
   <a href="#karne-yukleniyor">Karne · yükleniyor</a>
@@ -131,6 +132,18 @@ html, body { height: 100%; }
   <div class="alert" role="alert">E-posta ya da parola hatalı. Tekrar deneyin.</div>
   <div class="fld"><label for="e2">E-posta</label><input id="e2" type="email" value="selim@boreas.example"></div>
   <div class="fld"><label for="p2">Parola</label><input id="p2" type="password" value=""></div>
+  <button class="sk-btn sk-btn-primary" type="submit">Giriş yap</button>
+</form></div>
+</section>
+
+<!-- Giriş · sunucu hatası -->
+<section class="mk-view" id="v-giris-sunucu-hatasi" hidden>
+<div class="lg"><form class="lg-card" onsubmit="event.preventDefault()">
+  <div class="lg-brand">ŞİRKET <b>KARNESİ</b></div>
+  <div><h1>Giriş yap</h1><p>Kurumunuzun karnesine e-posta adresinizle girin.</p></div>
+  <div class="alert" role="alert">Şu an giriş yapılamıyor. Bağlantınızı kontrol edip tekrar deneyin.</div>
+  <div class="fld"><label for="e4">E-posta</label><input id="e4" type="email" value="selim@boreas.example"></div>
+  <div class="fld"><label for="p4">Parola</label><input id="p4" type="password" value="••••••••••"></div>
   <button class="sk-btn sk-btn-primary" type="submit">Giriş yap</button>
 </form></div>
 </section>
@@ -200,7 +213,7 @@ html, body { height: 100%; }
     while (sec.firstChild) slot.appendChild(sec.firstChild);
     sec.appendChild(frag);
   });
-  var names = ['giris-form', 'giris-hata', 'giris-yukleniyor', 'karne-bos', 'karne-yukleniyor', 'karne-hata'];
+  var names = ['giris-form', 'giris-hata', 'giris-sunucu-hatasi', 'giris-yukleniyor', 'karne-bos', 'karne-yukleniyor', 'karne-hata'];
   function show() {
     var h = location.hash.replace('#', '');
     if (names.indexOf(h) < 0) h = 'giris-form';

@@ -18,7 +18,8 @@ gerçek karne verisi.
 1. Kayıtlı bir kullanıcı e-posta ve parolasıyla giriş yapabilir; başarılı girişten sonra karne
    ekranına yönlenir.
 2. Hatalı e-posta veya parola ile giriş yapılamaz; kullanıcıya hangi alanın yanlış olduğunu
-   söylemeyen tek bir hata mesajı gösterilir.
+   söylemeyen tek bir hata mesajı gösterilir. Sunucuya ulaşılamadığında ya da sunucu hata
+   verdiğinde parola hatası değil, ayrı bir "giriş yapılamıyor" mesajı gösterilir.
 3. Girişli kullanıcı uygulama kabuğunun üst çubuğunda kendi kurumunun adını ve kendi adını/rolünü
    görür.
 4. Kullanıcının kurumu yalnız oturumundan belirlenir; istekte başka bir kurum belirtilse bile
@@ -40,8 +41,9 @@ gerçek karne verisi.
 ## User experience
 - Flow: giriş ekranı → e-posta + parola → "Giriş yap" → karne (boş) · oturumsuz erişim → giriş.
 - States:
-  - Giriş: form · hata ("E-posta ya da parola hatalı. Tekrar deneyin.") · yükleniyor (alanlar ve
-    düğme pasif, "Giriş yapılıyor…").
+  - Giriş: form · hata ("E-posta ya da parola hatalı. Tekrar deneyin.") · sunucu hatası ("Şu an
+    giriş yapılamıyor. Bağlantınızı kontrol edip tekrar deneyin.") · yükleniyor (alanlar ve düğme
+    pasif, "Giriş yapılıyor…").
   - Karne: boş (dört kahraman kart "—", "Henüz veri yok") · yükleniyor (iskelet kartlar) · hata
     ("Karne yüklenemedi", "Yeniden dene").
   - Yetki yok: bu dilimde rol ayrımı yok; oturumsuz erişim giriş ekranına döner (Req 5).
@@ -69,7 +71,8 @@ gerçek karne verisi.
 - [ ] AC-4 — Oturumsuz ya da süresi dolmuş oturumla kurum bilgisi isteği reddedilir; ön yüz bu
   kullanıcıyı giriş ekranına yönlendirir.
 - [ ] AC-5 — Karne boş durumu, yükleniyor ve hata durumları mockup'la (kontrol listesi) uyumludur.
-- [ ] AC-6 — Giriş ekranının form, hata ve yükleniyor durumları mockup'la (kontrol listesi) uyumludur.
+- [ ] AC-6 — Giriş ekranının form, hata, sunucu hatası ve yükleniyor durumları mockup'la (kontrol
+  listesi) uyumludur; ağ/sunucu hatasında parola hatası mesajı gösterilmez.
 - [ ] AC-7 — 390×844'te karne sayfası yatay kaymaz; yan menü üst şerit, kahraman kartlar 2×2.
 - [ ] AC-8 — Parolalar PBKDF2 ile saklanır; repoda gizli bilgi (connection string parolası, JWT
   anahtarı, örnek kullanıcı parolası) yoktur.
