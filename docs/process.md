@@ -99,9 +99,12 @@ yalnız başlık, satırsız. `scripts/status`'un "then TRIAGE — human" satır
 **Backlog kaydı (otomatik erteleme).**
 
 ```
-- **B-<n>** — <bulgu> — Source: spec <NNNN>, review round <n> (<dosya:satır>) — Severity: <…>
-  — Recommendation: <reviewer'ın önerisi, aynen> — Deferred by: auto (ADR-0002), <YYYY-MM-DD>, 2 turda çözülmedi
+- **B-<n>** — <bulgu> — Source: spec <NNNN>, <review|VERIFY> round <n> (<dosya:satır>) — Severity: <…>
+  — Recommendation: <reviewer'ın önerisi, aynen> — Deferred by: auto (ADR-0002), <YYYY-MM-DD>, <2 turda çözülmedi | R-06 sınırı>
 ```
+
+`Source` turu, bulgunun **ertelendiği** turdur (ilk raporlandığı tur Note'taki gönderme zincirinde
+durur). Gerekçe: tur hakkı dolduysa `2 turda çözülmedi`, toplam tur sınırı yüzündense `R-06 sınırı`.
 
 Proje sahibi `auto` kayıtlarına sonra toplu karar verir.
 
