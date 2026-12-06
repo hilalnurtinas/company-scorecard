@@ -63,6 +63,11 @@ açık bir **Medium+** bulgu varsa olur: 3. turdan sonra açık kalan Low/Info b
 dolmamış olsa bile beklemeden `defer` olur (Note: `R-06 sınırı`) ve akış durmaz. Diğer kurtarma
 rampaları (R-01…R-13) ve değişmez kural 8 aynen geçerlidir.
 
+R-06 durması triyaj tablosuna şöyle yazılır:
+`| F-n [Medium] <özet> | real | = review round 3 F-k; R-06 sınırı: 3 fix turu doldu, akış durdu |`.
+Bu durumda `scripts/status` yine "FIX ROUND" gösterebilir (çekirdek metin); bu, fix-4 önerisi
+değildir — sonraki adım insanın R-06 kararıdır.
+
 **Aynı bulgu.** Re-review raporları bulguları her turda yeniden numaralar. Bir bulgu, önceki
 turdaki bir bulguyla aynı dosya:satır bölgesinde ve aynı konudaysa "aynı bulgu"dur; ajan bunu
 Note sütununda önceki turun türü ve numarasıyla (`= review round 1 F-3`, `= VERIFY round 1 F-2`) yazar; gönderme hep Note sütunundadır. Tur hakları (Low/Info için 2) bu
