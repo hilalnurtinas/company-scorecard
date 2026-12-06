@@ -1,0 +1,68 @@
+# Süreç özelleştirmeleri
+
+> Projeye ait; ANEW çekirdeğinin (`workflows/`, `prompts/`, `scripts/`) üstüne uygulanır ve
+> çakışmada bu dosya kazanır. Çekirdek dosyalar değiştirilmez (`/upgrade` güvenliği).
+> Uygulayan: Claude Code adaptörü (`/new-feature` ve onun çağırdığı segmentler). Başka bir AI
+> aracıyla çalışılırsa ANEW varsayılanları geçerlidir.
+
+## Otomatik triyaj — ADR-0002 (spec 0001)
+
+Triage policy: auto
+
+`auto` → aşağıdaki kurallar. `human` → ANEW varsayılanı: her review/verify turundan sonra
+triyaj insana sorulur. Satırı değiştirmek politikayı açar/kapar; başka ayar yoktur.
+
+**Kim, ne zaman.** Triyajı `/new-feature` zinciri (ana oturum) yapar — reviewer alt ajanının
+raporu geldikten sonra, insan beklemeden. Reviewer salt okunur kalır; üretici yine kendi işini
+doğrulamaz (değişmez kural 3).
+
+**Şiddet.** Bulgunun şiddetini yalnız reviewer belirler (Critical / High / Medium / Low / Info,
+`prompts/review.md`). Ajan şiddeti **düşüremez**; yükseltebilir, yükseltirse gerekçesini Note
+sütununa yazar.
+
+**Kararlar.**
+| Şiddet | Karar | Ne olur |
+|---|---|---|
+| Critical, High, Medium (her alanda, hassas alanlar dahil) | `real` | Reviewer'ın önerisi ya da ajanın gerekçeli daha uygun önerisi uygulanır; fix turu beklemeden başlar (`prompts/build.md §fixes`). |
+| Low, Info | `real` → en fazla 2 tur | Düzeltmeler aynı turun High/Medium düzeltmelerine eklenir. Bir Low/Info bulgunun hakkı, düzeltilmeye çalışıldığı 2 turdur. |
+| Low, Info — 2 turdan sonra hâlâ açık | `defer` | `specs/backlog.md`'ye kayıt (biçim aşağıda); akış durmaz. |
+| Gerçek olmayan bulgu (her şiddet) | `noise` | Gerekçe Note sütununa yazılır; gerekçesiz red yoktur. |
+
+**Tek durma noktası.** Aynı Critical/High/Medium bulgu 3 fix turundan sonra hâlâ açıksa 4. tur
+başlamaz: akış durur ve insana **tek** karar sorusu gelir (ANEW R-06, `prompts/recovery/`).
+
+**Yeniden review.** ANEW kuralı aynen: Medium veya üstü bulgu içeren bir fix turu yeniden
+review'a gider; yalnız Low/Info içeren tur (veya yalnız belge değiştiren tur) VERIFY'a geçer.
+Hassas alanda her tur yeniden review'a gider (`workflows/README.md`, Sensitive areas).
+
+**Triyaj kaydı.** Planın `## Triage` bölümüne, ANEW biçiminde (`scripts/status` okur):
+
+```
+### Review round <n> — auto (ADR-0002), <YYYY-MM-DD>
+| Finding | Verdict (real / noise / defer / investigate) | Note (fix commit, rationale, B-<n>, A-<n>) |
+| F-1 [High] <özet> (<dosya:satır>) | real | fix-<k>; <seçilen öneri, gerekçe> |
+```
+
+Şiddet, reviewer'ın verdiği haliyle Finding sütununda köşeli parantezde yazılır. Temiz tur:
+yalnız başlık, satırsız. `scripts/status`'un "then TRIAGE — human" satırı bu politikada
+"ajan triyajı" demektir.
+
+**Backlog kaydı (otomatik erteleme).**
+
+```
+- **B-<n>** — <bulgu> — Source: spec <NNNN>, review round <n> (<dosya:satır>) — Severity: <…>
+  — Recommendation: <reviewer'ın önerisi, aynen> — Deferred by: auto (ADR-0002), <YYYY-MM-DD>, 2 turda çözülmedi
+```
+
+Proje sahibi `auto` kayıtlarına sonra toplu karar verir.
+
+**VERIFY.** Kanıtsız kalan bir kriter bulgudur ve aynı kurallarla işler: eksik kanıtı (test,
+gözlem) tamamlayan düzeltme otomatik yapılır. Bir kriteri kapsamdan çıkarmak (R-08,
+`→ moved to`) **otomatik yapılmaz**: ship kapısında insana öneri olarak sunulur (ANEW-0012).
+
+**Kalan insan kapıları.** Spec onayı, plan onayı, ship. "Temiz" review'da triyaj onayı da bu
+politikadadır: akış doğrudan VERIFY'a (veya one-pass review'da SHIP'e) geçer.
+
+**Ship kapısı özeti.** Ship mesajı, bu spec'in tüm otomatik triyaj kararlarını (tur, bulgu,
+şiddet, karar, tek satır gerekçe) ve bu spec'ten `auto` ertelenen backlog kayıtlarını listeler;
+kapsamdan çıkarma önerisi varsa ayrıca sorar.
