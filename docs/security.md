@@ -33,6 +33,9 @@
   yetki değildir.
 - Roller: sahip (her şey + hedef + kullanıcı yönetimi) · satış (müşteri, teklif) · finans (iş,
   gelir planı, tahsilat, gider) · görüntüleyici (yalnız okuma; her yazma 403).
+- NArchitecture `AuthorizationBehavior` `Admin` rolüne her isteği açar (rol listesine bakmaz): bu
+  adla (büyük/küçük harf fark etmez) bir rol ADR olmadan eklenemez; birim testler rol adlarını ve
+  token'ı denetler.
 - **Kiracı izolasyonu** (hassas alan 1): kurum kimliği yalnız JWT claim'inden; istekteki kurum
   kimliği yok sayılır; `IgnoreQueryFilters()` ve ham SQL yalnız ADR ile. Her uç nokta için
   kurumlar arası erişim testi zorunlu (`docs/testing.md`).
