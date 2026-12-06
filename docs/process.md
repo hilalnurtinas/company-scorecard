@@ -241,6 +241,10 @@ mockup'ı değiştirilmez; değişiklik yeni mockup'ta yaşar.
 4. Mockup, spec onay kapısında spec'le **birlikte** gösterilir; spec onayı mockup onayıdır.
    Mockup'ı olmayan arayüzlü spec onaya sunulmaz. Onaydan sonra mockup değişirse bu bir spec
    değişikliğidir (R-08).
+5. Mockup üretilemiyorsa (araç yok, ortam açığı) spec Draft kalır; durum spec'in "Constraints"
+   bölümüne `[NEEDS CLARIFICATION: mockup üretilemedi — <neden>]` olarak yazılır (R-13) ve insana
+   söylenir. Taslak ile mockup'ın birlikte commit'i plan öncesidir: mesaj
+   `docs(spec): <NNNN> <ad> taslağı ve mockup` (plan referansı yok, plan henüz yok).
 
 **Ekran görüntüsü (VERIFY, QA).** `docs/testing.md` "Evidence for UI criteria" aynen; ek olarak:
 - Araç: Playwright (`pnpm dlx playwright`), headless; betik ve görüntüler oturumun scratchpad
