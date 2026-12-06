@@ -30,6 +30,8 @@ doğrulamaz (değişmez kural 3).
 sütununa yazar. Yönlendirmede (karar, tur hakkı, yeniden review) **yükseltilmiş şiddet**
 geçerlidir; Finding sütununda `[Medium; reviewer: Low]` biçiminde ikisi birlikte yazılır
 (`scripts/status` ilk şiddeti okur, reviewer'ınki görünür kalır).
+Yükseltme ölçütü: hassas alan kuralını (`docs/domain.md`, Sensitive areas) veya bir değişmez
+alan kuralını ihlal eden bulgu en az **Medium**; bir kabul kriterini bozan bulgu en az **High**.
 
 **Kararlar.**
 | Şiddet | Karar | Ne olur |
