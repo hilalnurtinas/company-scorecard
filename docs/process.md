@@ -151,9 +151,15 @@ daha fazla grup varsa paralel yürütme varsayılandır.
 Reviewer da plan uyumunu incelerken kümelerin ayrıklığını kontrol eder.
 
 **Worktree yaşam döngüsü** (her grup için, zincir yürütür):
-1. Aç: `git worktree add ../company-scorecard-wt/<spec>-<grup> -b <özellik-dalı>-<grup>` —
-   worktree **repo klasörünün dışında**. Claude Code'un `isolation: worktree` özelliği kullanılmaz
-   (repo içinde açar).
+0. Hazırlık: zincir özellik dalını (`feature/<NNNN>-<ad>`, `docs/git.md`) açar; bu dalı checkout
+   etmiş ağaç **birleştirme ağacı**dır — tek spec yürürken ana çalışma ağacı, bağımsız spec'ler
+   paralel yürürken o spec'in kendi worktree'si
+   (`"$(git rev-parse --show-toplevel)/../company-scorecard-wt/<NNNN>"`).
+1. Aç: `git worktree add "$(git rev-parse --show-toplevel)/../company-scorecard-wt/<NNNN>-<grup>"
+   -b feature/<NNNN>-<ad>-<grup> feature/<NNNN>-<ad>` — başlangıç noktası **her zaman özellik
+   dalı**; yol repo kökünden türetilir, worktree **repo klasörünün dışında** kalır (ör. dal
+   `feature/0004-musteri-G1`). Claude Code'un `isolation: worktree` özelliği kullanılmaz (repo
+   içinde açar).
 2. Builder: ayrı bir alt ajan, yalnız o grubun adımlarını, yalnız worktree'nin mutlak yolunda
    çalışarak yapar (`prompts/build.md`, commit'ler `[plan NNNN/<adım>]`); başka yola yazmaz.
 3. Birleştir: tüm grupların builder'ları bitince zincir, ana çalışma ağacının temiz olduğunu
