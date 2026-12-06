@@ -1,6 +1,6 @@
 # Spec 0002 — Paralel koşular (worktree)
 
-- Status: In progress
+- Status: Shipped
 - Mode: lite
 - Plan: `specs/plans/0002-plan.md`
 - Self-critique: done
@@ -45,29 +45,29 @@ none — no user interface
   ship kapısında tekrar üretilemeyen kanıt olarak gösterilir. ANEW çekirdeği değişmez.
 
 ## Acceptance criteria
-- [ ] AC-1 — Plan şablonu ekinde paralel grup ve dosya kümesi alanı vardır; iki farklı grubun
+- [x] AC-1 — Plan şablonu ekinde paralel grup ve dosya kümesi alanı vardır; iki farklı grubun
   dosya kümesi kesişen plan onaya sunulmaz.
-- [ ] AC-2 — İki bağımsız gruplu bir planda gruplar ayrı worktree'lerde aynı anda yürür ve
+- [x] AC-2 — İki bağımsız gruplu bir planda gruplar ayrı worktree'lerde aynı anda yürür ve
   özellik dalına sırayla birleşir; tam doğrulama yeşildir.
-- [ ] AC-3 — Birleştirme çakışmasında yalnız o grup durur; insana tek karar sorusu gelir.
-- [ ] AC-4 — 4. bir iş başlatılmak istendiğinde sıraya alınır; aynı anda 3'ten fazla çalışmaz.
-- [ ] AC-5 — Paralel iki spec'in aynı anda gelen kapı soruları tek tek, numara sırasıyla sorulur.
-- [ ] AC-6 — İş bitince worktree listesinde yalnız ana çalışma ağacı kalır; repo klasörü içinde
+- [x] AC-3 — Birleştirme çakışmasında yalnız o grup durur; insana tek karar sorusu gelir.
+- [x] AC-4 — 4. bir iş başlatılmak istendiğinde sıraya alınır; aynı anda 3'ten fazla çalışmaz.
+- [x] AC-5 — Paralel iki spec'in aynı anda gelen kapı soruları tek tek, numara sırasıyla sorulur.
+- [x] AC-6 — İş bitince worktree listesinde yalnız ana çalışma ağacı kalır; repo klasörü içinde
   worktree veya kopya yoktur.
-- [ ] AC-7 — Gruplar birleştikten sonra review bir kez, özellik dalının tamamı üzerinde yapılır.
+- [x] AC-7 — Gruplar birleştikten sonra review bir kez, özellik dalının tamamı üzerinde yapılır.
 
 ## Definition of Done
-- [ ] Every acceptance criterion mapped to proof (test or reproducible observation)
-- [ ] `scripts/check` green
-- [ ] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
-- [ ] Docs / ADRs updated if behavior or architecture changed
-- [ ] Spec moved to `specs/done/` (it becomes immutable there)
+- [x] Every acceptance criterion mapped to proof (test or reproducible observation)
+- [x] `scripts/check` green
+- [x] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
+- [x] Docs / ADRs updated if behavior or architecture changed
+- [x] Spec moved to `specs/done/` (it becomes immutable there)
 
 ## Scorecard (fill at ship — honest numbers make the process improvable)
 | Metric | Value |
 |---|---|
-| Spec revisions | |
-| Fix rounds | |
-| Review findings: real / noise / deferred | |
-| Regressions introduced | |
-| Bugs escaped to production | |
+| Spec revisions | 1 (A-1) |
+| Fix rounds | 5 (fix-4 R-06 continue A-2, fix-5 ship kararı A-3 — ikisi de insan açtı) |
+| Review findings: real / noise / deferred | 12 / 0 / 5 (B-12 ship öncesi kapatıldı; açık: B-9, B-10, B-11, B-13) |
+| Regressions introduced | 0 |
+| Bugs escaped to production | — (üretim yok) |
