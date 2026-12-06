@@ -1,39 +1,85 @@
 # Conventions
 
-> **Template — filled during bootstrap.** Only rules that are real: every rule here should be
-> either enforced by tooling (preferred) or checked in review. Aspirations don't belong here.
+> Bootstrap 2026-12-06. Yalnız gerçek kurallar: her biri ya araçla zorlanır (tercih) ya da
+> review'da kontrol edilir.
 
 ## Language
 <!-- Set at bootstrap (step 0) and mirrored in AGENTS.md. Changing it later is allowed — edit both
      places; existing documents are not translated retroactively. -->
-- Chat language (interviews, sessions): <!-- e.g. Turkish -->
-- Document language (docs/, specs, plans, ADRs, review and verify reports): <!-- e.g. Turkish -->
+- Chat language (interviews, sessions): Turkish
+- Document language (docs/, specs, plans, ADRs, review and verify reports): Turkish
 - Always English (protocol, not prose): ANEW core files, template headings and field labels,
   `Status:` values (Draft / Approved / In progress / Shipped), `Approved by / on:`, `Source:`.
-- Code identifiers, branch names, commit messages: <!-- default English; decide consciously -->
+- Code identifiers, branch names, commit messages: kod tanımlayıcıları ve dal adları İngilizce
+  (alan sözlüğü, `docs/domain.md`); commit tipi/kapsamı İngilizce, açıklaması Türkçe
+  (`docs/git.md`). Arayüz metinleri Türkçe.
 - Agent messages (handoff summaries, refusals, `Next:` lines): chat language; command names, file
   paths and protocol fields verbatim.
 
 ## Language & framework versions
-<!-- Pin what matters. -->
+| Katman | Sürüm |
+|---|---|
+| .NET SDK / runtime | **10 (LTS)**, C# 14, `<Nullable>enable</Nullable>`, `<TreatWarningsAsErrors>true</TreatWarningsAsErrors>` |
+| ASP.NET Core, EF Core, Npgsql | 10.x |
+| İskelet | nArchitecture uyarlaması — [ADR-0001](decisions/0001-narchitecture-uyarlamasi.md) |
+| MediatR / AutoMapper | **12.x / 13.x sabit** (son ücretsiz sürümler; `docs/security.md`) |
+| PostgreSQL | 17 (geliştirme ve test Docker'da) |
+| Node / paket yöneticisi | Node 24 LTS / pnpm 10 |
+| Önyüz | React 19, TypeScript (strict), Vite |
+| Test | xUnit, Shouldly, NSubstitute, Testcontainers, NetArchTest; Vitest + React Testing Library |
+
+Sürümler `global.json`, `Directory.Packages.props` (merkezi paket yönetimi), `web/package.json`
+`engines` + `packageManager` ile sabitlenir.
 
 ## Naming
-<!-- Files, types, tests, branches — whatever the team must keep consistent. -->
+- C#: .NET standartları (PascalCase tip/üye, `_camelCase` private alan, `I` önekli arayüz).
+  Biçim CSharpier, analiz Roslynator (nArchitecture'dan).
+- Alan tipleri sözlükteki İngilizce karşılıkla (`Quote`, `RevenueLine`, `Scorecard` …).
+- CQRS: `Features/<Modül>/Commands/<Fiil><Nesne>/` (`CreateQuoteCommand`, `…Handler`,
+  `…Validator`); sorgular `Queries/` altında; kurallar `<Modül>BusinessRules`.
+- Veritabanı: `snake_case` (EFCore.NamingConventions).
+- API: İngilizce, çoğul, kebab-case: `/api/quotes/{id}/revisions`.
+- TypeScript: camelCase değişken/fonksiyon, PascalCase bileşen; dosya adı bileşen adıyla aynı.
+  ESLint + Prettier.
+- Testler: `<Metot>_<Durum>_<Beklenen>`; entegrasyon testleri `[Trait("Category", "Integration")]`.
 
 ## Error handling
-<!-- The one blessed pattern. What never leaks to users. -->
+- İş kuralı ihlali → `<Modül>BusinessRules` içinden `BusinessException`; girdi doğrulaması →
+  FluentValidation (`ValidationException`). Handler içinde dağınık `if … throw` yok.
+- API hataları RFC 9457 `ProblemDetails`: değişmeyen İngilizce hata kodu
+  (`quote.invalid_transition`) + kullanıcıya Türkçe mesaj.
+- Beklenmeyen hata loglanır (correlation id ile); kullanıcıya stack trace, SQL veya iç ayrıntı
+  dönmez. Loglara kişisel veri yazılmaz (`docs/security.md`).
 
 ## Data rules
-<!-- e.g. money/percentages use decimal types; timestamps are UTC; IDs are ... -->
+- **Para:** C# `decimal`, DB `numeric(18,2)`; `float`/`double` yasak. Yuvarlama
+  `MidpointRounding.AwayFromZero`. Saklarken kuruş korunur; gösterimde kuruşsuz, bin ayraçlı.
+  Dağıtım farkı son taksite (BR-6).
+- **Dönem:** ay dönemi için `Period` değer tipi (`YYYY-AA`); dönem çıplak `string` ya da
+  `DateTime` olarak dolaşmaz.
+- **Zaman:** zaman damgaları UTC `timestamptz` (`DateTimeOffset`); "bugün" ve vade kurumun saat
+  dilimine göre (varsayılan `Europe/Istanbul`). Saat yalnız enjekte edilen `TimeProvider`'dan;
+  `DateTime.Now` / `DateTime.UtcNow` yasak.
+- **Kimlikler:** DB anahtarı UUIDv7 `Guid`; görünen kodlar (`TKF-YYYY-NNN`, `İŞ-NNN`) kurum
+  başına sayaçla, benzersizlik kısıtıyla.
+- **Silme:** değiştirilebilir varlıklarda soft delete (`DeletedDate`); salt ekleme kayıtlarında
+  silme yok.
+- **Eşzamanlılık:** değiştirilebilir varlıklarda iyimser kilit (PostgreSQL `xmin`).
+- **Kiracı:** kiracıya ait her varlıkta `OrganizationId`; global query filter ile süzülür.
 
 ## Known traps
-<!-- Starts empty. One line per trap of this stack that a builder can know up front:
-     "<trap> — <what to do instead> — from <spec/finding>". A line is added when triage marks a
-     finding real and the reviewer says a build-time rule would have caught it; the human
-     approves it at triage as Amendment A-n and the Developer writes it in the fix round.
-     Builders read this section before the first plan step.
-     A trap that tooling can catch moves to "Enforced by tooling" instead. -->
+- Npgsql `timestamptz`'e `Kind=Unspecified` `DateTime` yazılamaz — her yerde `DateTimeOffset`/UTC; `EnableLegacyTimestampBehavior` açılmaz — from bootstrap
+- `IgnoreQueryFilters()` ve ham SQL (`FromSql`, Dapper) kiracı filtresini atlar — yalnız ADR ile ve review'da işaretlenerek — from bootstrap
+- `tr-TR` kültüründe `"i".ToUpper()` = `"İ"` — kod/enum/anahtar karşılaştırmasında `StringComparison.Ordinal` / `ToUpperInvariant`; Türkçe dönüşüm yalnız gösterim metninde — from bootstrap
+- `İŞ-NNN` kodundaki Türkçe karakterler URL, dosya adı ve dışa aktarımda bozulabilir — DB ve URL'de `Guid`; görünen kod yalnız gösterim/arama, NFC normalize — from bootstrap
+- JS `number` büyük tutarlarda hassasiyet kaybeder — önyüz tutarla aritmetik yapmaz, yalnız `Intl.NumberFormat('tr-TR')` ile biçimlendirir — from bootstrap
+- EF Core lazy loading / N+1 — lazy loading kapalı; karne sorguları `Select` projeksiyonuyla — from bootstrap
+- Ay sonu aritmetiği (31 Ocak + 1 ay = 28 Şubat) — dağıtım gün değil `Period` üzerinden ay ay — from bootstrap
+- Docker çalışmıyorsa Testcontainers anlaşılmaz hatayla düşer — `check.conf` `requires integration: docker info` — from bootstrap
+- `NArchitecture.Core.*` paketleri `net8.0` için derlenmiş — uyumsuzlukta yama değil, ADR-0001: kaynak olarak al — from bootstrap
 
 ## Enforced by tooling
-<!-- List what the compiler/linter/analyzers already enforce, so review doesn't re-litigate it.
-Wire new rules into `scripts/check` whenever possible — prose is advice, tooling is law. -->
+<!-- Filled by the walking skeleton as these become real check steps. -->
+- (planlanan) Derleyici: nullable + uyarılar hata; Roslynator analizi; CSharpier biçim kontrolü.
+- (planlanan) Mimari testler: `docs/architecture.md` yasak bağımlılıklar 1–6, 8.
+- (planlanan) ESLint + Prettier + `tsc --noEmit` (önyüz).

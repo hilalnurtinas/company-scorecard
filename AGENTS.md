@@ -1,15 +1,15 @@
-# AGENTS.md — Project Rules
+# AGENTS.md — Şirket Karnesi (Company Scorecard)
 
-> **STATUS: NOT CONFIGURED.** This workspace has not been adapted to a project yet.
-> The only correct first action is the bootstrap workflow (`workflows/bootstrap.md`).
-> Until bootstrap completes and rewrites this file, do not write application code.
+KOBİ'ler için çok kiracılı SaaS yönetim karnesi: teklif → iş → gelir planı → tahsilat → hedef tek zincirde;
+hedef gerçekleşmesi elle girilmez, zincirden akar. .NET 10 (nArchitecture uyarlaması) + React 19 + PostgreSQL 17.
+Ürün, terimler, kurallar ve hassas alanlar: `docs/domain.md` — kaynak: `sirket-karnesi-domain-brief.pdf`.
 
 ## Operating mode
 
-**Mode: unset** — bootstrap sets `lite` or `strict` (`workflows/README.md`); every workflow honors its gates.
+**Mode: lite** (`workflows/README.md`); every workflow honors its gates.
 **Start work** with `/new-feature` in lite (it chains the segments and asks at each gate) or with
 `/analyze` in strict (one segment per role). Segment commands always stop (`workflows/segments.md`).
-**Language: unset** — bootstrap sets `chat=<xx> · docs=<xx>`; protocol fields stay English (`docs/conventions.md`).
+**Language: chat=tr · docs=tr** — protocol fields stay English (`docs/conventions.md`).
 
 ## Invariant rules (these survive bootstrap — never delete or weaken them)
 

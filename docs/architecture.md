@@ -1,25 +1,69 @@
 # Architecture
 
-> **Template — filled during bootstrap.** Describe the architecture you *decided on*, not an
-> aspiration. Agents read this file before planning; vague answers here become vague code.
+> Bootstrap 2026-12-06. Kararlaştırılan mimari — hedef değil, kural. Ajanlar plan yapmadan önce okur.
 
 ## System overview
-<!-- 3–6 sentences: what the system is, its architectural style (monolith / modular monolith /
-services / etc.), and the one-line reason for that choice (link the ADR). -->
+Şirket Karnesi, çok kiracılı bir SaaS olarak tek bir **modüler monolit** backend (.NET 10,
+ASP.NET Core Web API) ve ayrı bir **React 19 SPA** önyüzden oluşur; veri PostgreSQL 17'dedir.
+Backend, **nArchitecture'ın Clean Architecture katmanlarının uyarlamasıdır** (Domain ·
+Application · Persistence · Infrastructure · WebAPI; CQRS/MediatR, `*BusinessRules`,
+`ISecuredRequest`) — .NET 10, Npgsql, çok kiracılılık ve PBKDF2 sapmalarıyla:
+[ADR-0001](decisions/0001-narchitecture-uyarlamasi.md). Monolit: hedef segment (kurum başına ≤10
+kullanıcı) ayrı servislerin işletim maliyetini taşımaz.
+
+```
+Domain  ←  Application  ←  Persistence      (EF Core 10 + Npgsql)
+                        ←  Infrastructure   (mail, Excel, saat, …)
+                        ←  WebAPI           (birleştirme kökü, HTTP)
+web/ (React SPA)  ──HTTP + OpenAPI──>  WebAPI
+```
+
+Yerleşim: backend `src/` (katman başına bir proje), testler `tests/`, önyüz `web/`.
+Her alan modülü `Application/Features/<Modül>/` altında komutlar, sorgular, `*BusinessRules`
+ve doğrulayıcılarla durur.
 
 ## Modules / components and ownership
-<!-- One row per module: single responsibility + the data it owns (conceptual, not table-level). -->
 
 | Module | Single responsibility | Owns |
 |---|---|---|
-| | | |
+| Organizations / Identity | Kurum, kullanıcı, rol, giriş (e-posta+parola, Google, Microsoft), token | Organization, User, rol atamaları, gider kategorileri |
+| Customers | Hafif müşteri kartı | Customer |
+| Quotes | Teklif, revizyon zinciri, durum geçişleri, kayıp nedeni | Quote, QuoteRevision |
+| Jobs | İş, dağıtım şablonları, gelir planı satırları | Job, RevenueLine (plan) |
+| Collections | Tahsilat işaretleme, kısmi tahsilatta satırı bölme | RevenueLine tahsilat alanları |
+| Expenses | Gider ve tekrar kuralı, tekrarlı gider önerisi | Expense |
+| Targets | Aylık hedef, roll-up, hedef tarihçesi | Target, hedef sürümleri |
+| Scorecard | **Salt okunur** karne ve projeksiyon sorguları | Hiçbir şey (görünüm) |
+| Import | Excel'den müşteri, açık teklif, gider aktarımı | Aktarım işi durumu (geçici) |
+| Notifications | Haftalık karne e-posta özeti | Gönderim kaydı |
+| (çapraz) EventLog | Salt ekleme olay kaydı | EventLog |
 
 ## Communication rules
-<!-- When is a direct call allowed, when an event/message, when is it forbidden? -->
+- HTTP isteği → Controller → **MediatR** komut/sorgu → handler → repository/DbContext.
+- Bir modül başka modülün verisini **okuyabilir** (sorgu), ama **yazmaz**. Zincir adımları
+  sahibi olan modülün komutuyla yürür: teklif kazanılınca Quotes, Jobs'taki
+  `CreateJobFromQuote` komutunu gönderir; satırları Jobs yazar.
+- Aynı istek içindeki zincir adımları tek transaction'dadır (hep-ya-hiç).
+- EventLog'a yazma, durumu değiştiren handler'ın kendi transaction'ı içinde yapılır.
+- Önyüz–API sözleşmesi OpenAPI'den üretilir; TypeScript tipleri ve istemci elle yazılmaz.
 
 ## Forbidden dependencies (make them testable)
-<!-- Concrete prohibitions an architecture test could assert, e.g.
-"Module A never accesses Module B's internal types or storage — only its public interface." -->
+Mimari testler (NetArchTest, `tests/*.ArchitectureTests`) bunları `scripts/check` içinde doğrular.
+1. **Domain** hiçbir projeye ve altyapı paketine bağımlı değildir (EF Core, MediatR, ASP.NET yok).
+2. **Application** yalnız Domain'e ve kendi arayüzlerine bağımlıdır; EF Core somut tipleri,
+   Npgsql, mail ve Excel kütüphaneleri Application'da yasaktır.
+3. **Controller'lar** repository / DbContext kullanmaz; yalnız MediatR `ISender`.
+4. **Scorecard** modülü hiçbir yazma komutu, repository yazma metodu veya `SaveChanges` çağırmaz.
+5. **Modüller arası yazma** yalnız sahibi olan modülün komutuyla: bir modülün handler'ı başka
+   modülün varlığını eklemez, güncellemez, silmez.
+6. **`OrganizationId` istekten alınmaz**: komut/sorgu DTO'larında kurum kimliği alanı yoktur;
+   değer yalnız oturumdan (JWT claim) gelen kiracı bağlamından okunur.
+7. **Önyüz iş hesabı yapmaz**: karne toplamları, GECİKTİ, dağıtım tutarları sunucudan gelir;
+   önyüz yalnız biçimlendirir (`docs/conventions.md`, Known traps).
+8. **Önyüz–API sözleşmesi üretilir**: `web/` altında elle yazılmış API tipi/istemcisi yoktur.
 
 ## Deliberately out of scope
-<!-- Conscious non-goals for the current version. -->
+- Mikroservisler, mesaj kuyruğu, event sourcing.
+- Karne için önbellek veya ayrı özet tablosu (yalnız ölçülmüş bir performans sorunu ve ADR ile).
+- Herkese açık API, muhasebe entegrasyonu, SSO (v2).
+- On-prem kurulum.

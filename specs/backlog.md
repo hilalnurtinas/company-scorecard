@@ -13,3 +13,10 @@ step 7). Nothing lands here without that decision; noise is rejected in the tria
   — Recommendation: <the reviewer's action> — Deferred by: <name>, <YYYY-MM-DD>, <why>
   A decision deferred at bootstrap (its REPORT) uses Source: bootstrap <YYYY-MM-DD>.
 -->
+
+- **B-1** — Gelir dışı hedef metrikleri (yeni iş sayısı, marj, tahsilat oranı) — Source: bootstrap 2026-12-06 (domain brief §9) — Severity: low
+  — Recommendation: v1 modelinde `Target.metric` alanı genişlemeye açık kurulsun; metrikler pilot geri bildirimiyle v2'de — Deferred by: hilalnurtinas, 2026-12-06, v1 tek metrikle (tahsil edilen gelir) çıkar
+- **B-2** — Fiyatlandırma: kurum başı sabit mi, kullanıcı başı mı — Source: bootstrap 2026-12-06 (domain brief §9) — Severity: low
+  — Recommendation: satış kararı; kodu etkilemez, faturalama gelene kadar beklesin — Deferred by: hilalnurtinas, 2026-12-06, ürün/satış kararı
+- **B-3** — KDV dahil (brüt) gösterim tercihi — Source: bootstrap 2026-12-06 (domain brief §9) — Severity: low
+  — Recommendation: v1 KDV hariç (BR-15); pilot talebi gelirse kurum ayarı olarak spec'lensin — Deferred by: hilalnurtinas, 2026-12-06, muhasebe ayrımını zayıflatma riski

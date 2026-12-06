@@ -1,24 +1,114 @@
 # Domain
 
-> **Template — filled during bootstrap.** The shared language between business, humans, and agents.
-> If a term isn't here, expect the AI to invent its own meaning for it.
+> Bootstrap 2026-12-06. Kaynak: `sirket-karnesi-domain-brief.pdf` (Alan Tanım Dokümanı v1.0) ve
+> bootstrap görüşmesi. Bir terim burada yoksa, ajan kendi anlamını uydurur — önce buraya ekleyin.
+
+## Ürün ve hedef
+**Şirket Karnesi**, 5–100 kişilik KOBİ'ler için çok kiracılı bir SaaS yönetim karnesidir: şirketin
+verdiği teklifler, kazandığı işler, planladığı ve tahsil ettiği gelir, giderleri ve dönemsel
+hedefleri **tek zincirde**.
+
+**Kurucu ilke:** hedef gerçekleşmesi elle girilmez; zincirden akar. Kullanıcıya çift veri girişi
+yaptıran her tasarım kararı ürünü Excel kopyasına çevirir ve **reddedilir**.
+
+**Bu ürün değildir:** CRM (iletişim geçmişi, aktivite/görev takibi, pazarlama) · muhasebe programı
+(fatura, KDV, resmi defter). Konum: ikisinin arasındaki yönetim karnesi.
+
+**v1 kapsamı:** 5 ekran (Karne, Teklif Hattı, İş ve Gelir Planı, Giderler, Hedefler); zincirin
+tamamı; Excel içe aktarım (müşteri, açık teklif, gider — **zorunlu**); 4 rol; haftalık karne
+e-posta özeti; karne ekranı telefonda okunur (responsive), giriş ekranları masaüstü.
+**v1 kapsam dışı:** muhasebe entegrasyonu, çoklu para birimi, teklif PDF'i, aktivite/görev
+takibi, API, SSO, bildirimler, senaryo/projeksiyon simülasyonu.
+
+**v1 başarı ölçütü (pilot, 4 hafta canlı):** tekliflerin ≥%80'i sistemde · aylık kapanış ≤30 dk ·
+GM karneyi haftada ≥2 kez açıyor · "hedefin neresindeyiz" Excel'siz cevaplanıyor.
+**Performans hedefi:** kurum başına ≤10 kullanıcı, ≤2.000 teklif/yıl; karne < 2 sn.
+
+**Personalar:** Şirket Sahibi/GM (karneyi okur, hedef koyar) · Satış Sorumlusu (teklif hattı) ·
+Finans/Operasyon (gelir planı, tahsilat, gider) · Görüntüleyici (salt okunur).
 
 ## Ubiquitous language
-<!-- One row per term. Same word = same meaning, everywhere: code, specs, conversation. -->
+Kodda İngilizce karşılık, arayüzde ve belgelerde Türkçe terim kullanılır.
 
-| Term | Meaning | Notes / not to be confused with |
-|---|---|---|
-| | | |
+| Term (TR) | Code (EN) | Meaning | Notes / not to be confused with |
+|---|---|---|---|
+| Kurum | `Organization` | Kiracı; tüm verinin sahibi | Müşteri değildir |
+| Kullanıcı / Rol | `User` / `Role` | sahip · satış · finans · görüntüleyici | Roller sabit dört değer |
+| Müşteri | `Customer` | Hafif kart: unvan, iletişim, etiketler | CRM derinliği bilinçli olarak yok |
+| Teklif | `Quote` | `TKF-YYYY-NNN`; sürümlü teklif | Revizyon ayrı teklif değildir |
+| Revizyon | `QuoteRevision` | Teklifin sürümü (R0, R1, …) | Salt ekleme; son sürüm = geçerli |
+| Kayıp nedeni | `LossReason` | fiyat · rakip · zamanlama · diğer | Kazanma oranının girdisi |
+| Teklif Hattı | `Pipeline` | Açık tekliflerin toplamı ve yaşı | |
+| İş (sözleşme) | `Job` | `İŞ-NNN`; kazanılan teklifin ya da doğrudan sözleşmenin karşılığı | Teklif değildir |
+| Dağıtım şablonu | `AllocationTemplate` | tek seferlik · N eşit taksit · aylık tekrarlı (bitişli/süresiz) · elle | |
+| Gelir Planı Satırı | `RevenueLine` | İşin bir döneme düşen planlı tutarı | |
+| Tahsilat | `Collection` | Satırın TAHSİL EDİLDİ işaretlenmesi (tarih + not) | Fatura değildir |
+| Geciken tahsilat | `Overdue` | BEKLİYOR + dönemi geçmiş satır | **Saklanan bir durum değildir** |
+| Gider | `Expense` | Tarih, kategori, tutar, tekrar kuralı | Kategoriler kurum tanımlı |
+| Dönem | `Period` | Takvim ayı, `YYYY-AA` | Gün değil, ay |
+| Hedef | `Target` | Dönem (ay) × metrik; v1 metriği: tahsil edilen gelir | |
+| Gerçekleşme | `Actual` | Dönemde tahsil edilen tutar (nakit esası) | Elle girilmez |
+| Karne | `Scorecard` | Hesaplanan görünüm: hedef vs gerçekleşme, açık hat, gelir−gider, geciken tahsilat, projeksiyon | **Varlık değildir, tablo yoktur** |
+| Kazanma oranı | `WinRate` | Kazanılan / sonuçlanan teklifler | |
+| Olay kaydı | `EventLog` | Durum geçişi, revizyon, hedef değişikliği, geçmiş ay düzeltmesi | Salt ekleme |
 
 ## Business rules
-<!-- Numbered, testable statements. e.g. "BR-3: An order in status Delivered is immutable." -->
+- **BR-1** Teklif durumları: TASLAK → GÖNDERİLDİ ⇄ REVİZYONDA → KAZANILDI | KAYBEDİLDİ | VAZGEÇİLDİ.
+  Bunun dışında geçiş yoktur. KAZANILDI / KAYBEDİLDİ / VAZGEÇİLDİ son durumlardır.
+- **BR-2** KAYBEDİLDİ'ye geçiş kayıp nedeni (fiyat · rakip · zamanlama · diğer) olmadan yapılamaz.
+- **BR-3** Revizyon salt eklemedir: R0, R1, … sırayla artar; eski sürüm silinmez ve değiştirilmez.
+  Geçerli tutar son sürümün tutarıdır.
+- **BR-4** Teklif KAZANILDI olduğunda iş açılır (sihirbaz dağıtım şablonunu sorar); sözleşme tutarı
+  teklifin son sürüm tutarıdır. Teklifsiz (doğrudan sözleşme) iş de açılabilir.
+- **BR-5** İş durumları: AKTİF → TAMAMLANDI | İPTAL.
+- **BR-6** Bir işin gelir planı satırlarının toplamı her zaman sözleşme tutarına eşittir. Eşit
+  taksitte bölünemeyen kuruş farkı **son taksite** eklenir.
+- **BR-7** Satır durumları: BEKLİYOR → TAHSİL EDİLDİ. GECİKTİ ayrı durum değildir:
+  BEKLİYOR ve dönemi kurumun saat dilimine göre geçmiş satır GECİKTİ **hesaplanır**, saklanmaz.
+- **BR-8** **Kısmi tahsilat satırı böler:** tahsil edilen kısım TAHSİL EDİLDİ olur, kalan kısım
+  aynı dönemde BEKLİYOR yeni bir satıra geçer; toplam değişmez (BR-6); bölme EventLog'a yazılır.
+- **BR-9** Gerçekleşme **nakit esasıdır**: bir dönemin gerçekleşmesi o dönemde tahsil edilen
+  tutardır. Elle gerçekleşme girişi yoktur.
+- **BR-10** Hedefler aylıktır. Çeyrek ve yıl hedefi ay hedeflerinin toplamıdır (roll-up). Elle
+  çeyrek hedefi girilebilir; ay toplamından farkı uyarıyla gösterilir.
+- **BR-11** Her hedef değişikliği sürüm tarihçesine yazılır (kim, ne zaman, eski değer) — "hedefi
+  küçültüp tutturma" görünür olur. Hedef ekranında geçen yılın gerçekleşmesi yanında gösterilir.
+- **BR-12** Ay kapanışı v1'de **kilitlenmez**. Geçmiş döneme yapılan her düzeltme EventLog'a
+  yazılır ve karnede o dönem için "geçmiş ay değişti" işareti görünür.
+- **BR-13** Tekrarlı gider gelecek aylara projeksiyon üretir; ay içinde tekrarlı giderler otomatik
+  önerilir, tek tıkla onaylanır.
+- **BR-14** Projeksiyon ufku en fazla **12 ay** ileridir ve sözleşme bitişini geçmez; süresiz aylık
+  sözleşmelerde 12 ay. Karne ekranı ileri 3 ayı gösterir.
+- **BR-15** Tutarlar tek para birimindedir (kurum ayarı) ve **KDV hariç** yönetim rakamlarıdır;
+  varsayılan gösterim kuruşsuz, bin ayraçlıdır. Resmi kayıtla mutabakat muhasebe programındadır.
+- **BR-16** Kimlikler: teklif `TKF-YYYY-NNN`, iş `İŞ-NNN`; kurum başına sayaçla üretilir, kurum
+  içinde benzersizdir.
+- **BR-17** Karne açılış ekranıdır. Dört kahraman sayı: hedef→gerçekleşme (ilerleme çubuklu), açık
+  teklif hattı, bu ay gelir−gider, geciken tahsilat; altında 6 aylık hedef/gerçekleşme grafiği ve
+  ileri 3 ay projeksiyonu.
 
 ## Key domain invariants
-<!-- Things that must NEVER be violated, regardless of feature pressure. -->
+1. Gerçekleşme yalnız tahsilattan oluşur; hiçbir ekran veya uç nokta onu elle yazamaz (BR-9).
+2. Bir işin satır toplamı = sözleşme tutarı, her an (BR-6, BR-8).
+3. Revizyon, EventLog ve hedef tarihçesi salt eklemedir: güncelleme ve silme yoktur.
+4. Karne, GECİKTİ ve roll-up'lar hesaplanır; saklanmaz, ayrı tabloda tutulmaz (önbellek ADR ister).
+5. Hiçbir kurum, başka bir kurumun verisini göremez veya değiştiremez.
 
 ## Sensitive areas
-<!-- Where a mistake costs money, access or legal standing (e.g. payments, identity, personal
-     data). A spec that touches one says so in Constraints (`Sensitive area: <name>`); there the
-     clarify gate is asked in lite too, every fix round but a documents-only one is
-     re-reviewed, and every criterion is proven red by one deliberate break
-     (workflows/README.md, Modes). "None" is a valid answer. -->
+1. **Kiracı izolasyonu** — kurumlar arası sızıntı ürünü bitirir. Kiracı filtresi merkezi uygulanır
+   (EF Core global query filter); `OrganizationId` yalnız oturumdan (JWT) gelir; her uç nokta için
+   "başka kurumun verisine erişilemez" testi zorunludur. Bkz. `docs/security.md`.
+2. **Para hesapları** — `decimal`/`numeric(18,2)`, `float` yasak; dağıtım farkı son taksite (BR-6);
+   yuvarlama `AwayFromZero` (`docs/conventions.md`).
+3. **Salt ekleme kayıtları** — QuoteRevision, EventLog, hedef tarihçesi (invariant 3).
+4. **Yetki ve roller** — görüntüleyici hiçbir şey değiştiremez; rol kontrolü sunucuda.
+5. **Excel içe aktarım** — güvenilmeyen girdi; boyut/satır sınırı, doğrulama, formül enjeksiyonu
+   önlemi; doğrulamadan geçmeyen veri yazılmaz, aktarım hep-ya-hiç.
+6. **Kişisel veri (KVKK)** — kullanıcı e-postaları, müşteri iletişim bilgileri; loglara yazılmaz,
+   haftalık özet yalnız yetkili rollere. Bkz. `docs/security.md`.
+7. **Hesaplanan değerler** — karne toplamları, GECİKTİ, roll-up (invariant 4).
+
+## Deferred decisions
+Bootstrap'ta ertelenen alan soruları `specs/backlog.md`'dedir (B-1…B-3): gelir dışı hedef
+metrikleri, fiyatlandırma, KDV dahil (brüt) gösterim. Tahakkuk (hak ediş) esası v1'de yoktur;
+pilot talebi gelirse yeniden açılır.

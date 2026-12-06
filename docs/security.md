@@ -1,19 +1,50 @@
 # Security
 
-> **Template — filled during bootstrap.** Baseline rules agents must honor in every plan and review.
+> Bootstrap 2026-12-06. Her plan ve review'da ajanların uyduğu temel kurallar.
 
 ## Secrets
 - Secrets never enter the repo, specs, prompts, or chat. `.env` is gitignored; provide `.env.example`.
 - Agents never print secret values, even when debugging.
+- Yerelde `dotnet user-secrets` (WebAPI), sunucuda ortam değişkenleri. `appsettings*.json` içinde
+  connection string parolası, JWT imza anahtarı, OAuth secret, SMTP parolası yoktur.
 
 ## Input & output
-<!-- Validation strategy at boundaries; what is escaped/encoded; what never leaks in error messages. -->
+- Her uç noktada FluentValidation; doğrulamadan geçmeyen istek handler'a ulaşmaz.
+- **Excel içe aktarım** (hassas alan 5): en fazla 5 MB ve 10.000 satır; yalnız `.xlsx`
+  (makrolu dosya reddedilir); `=`, `+`, `-`, `@` ile başlayan hücreler metin olarak işlenir
+  (formül enjeksiyonu); tüm satırlar doğrulanmadan hiçbir şey yazılmaz (hep-ya-hiç); hata raporu
+  satır/hücre adresiyle döner.
+- Dışa aktarılan CSV/Excel hücrelerinde aynı formül önekleri kaçışlanır.
+- `ProblemDetails` yanıtlarında stack trace, SQL, iç tip adı yok (`docs/conventions.md`).
+- **KVKK:** kullanıcı e-postaları ve müşteri iletişim bilgileri kişisel veridir; Serilog'da
+  maskelenir, loglara yazılmaz. Bir kurum silindiğinde tüm verisi silinebilir olmalı. Haftalık
+  özet e-postası yalnız yetkili rollere gider.
+- Web: HTTPS zorunlu + HSTS; CSP; CORS yalnız kendi önyüz kökenine açık.
 
 ## AuthN / AuthZ
-<!-- Who may call what; where authorization is enforced; default-deny statements. -->
+- Giriş: e-posta + parola, Google, Microsoft (nArchitecture altyapısı). SSO v2.
+- Parola hash'i: ASP.NET Core Identity `PasswordHasher` (PBKDF2) — ADR-0001.
+- Erişim token'ı JWT, 15 dk. Yenileme token'ı döndürülür (rotation), `HttpOnly; Secure;
+  SameSite=Strict` cookie'de; localStorage'a token yazılmaz.
+- Giriş ve token yenileme uçlarında hız sınırı (rate limit). E-posta OTP ile iki adımlı doğrulama
+  isteğe bağlı.
+- **Varsayılan reddet:** her komut/sorgu `ISecuredRequest` ile rol bildirir; bildirmeyen yalnız
+  açıkça anonim işaretlenmiş uçlardır (giriş, kayıt). Rol kontrolü sunucuda; önyüzde gizlemek
+  yetki değildir.
+- Roller: sahip (her şey + hedef + kullanıcı yönetimi) · satış (müşteri, teklif) · finans (iş,
+  gelir planı, tahsilat, gider) · görüntüleyici (yalnız okuma; her yazma 403).
+- **Kiracı izolasyonu** (hassas alan 1): kurum kimliği yalnız JWT claim'inden; istekteki kurum
+  kimliği yok sayılır; `IgnoreQueryFilters()` ve ham SQL yalnız ADR ile. Her uç nokta için
+  kurumlar arası erişim testi zorunlu (`docs/testing.md`).
 
 ## Dependencies
-<!-- Policy for adding new dependencies: who approves, what gets checked (license, maintenance, CVEs). -->
+- Yeni paket plan aşamasında gerekçelendirilir: amaç, lisans, bakım durumu (son sürüm/commit),
+  bilinen zafiyet. Plan onayı paket onayıdır.
+- **Ticari lisanslı sürüm eklenmez.** MediatR 12.x, AutoMapper 13.x sabit; FluentAssertions
+  yerine Shouldly. Bunlardan birini değiştirmek ADR ister.
+- Bilinen zafiyeti olan paket bırakılmaz: `dotnet list package --vulnerable --include-transitive`
+  ve `pnpm audit --prod` tam profilde `scripts/check` içinde çalışır.
+- Paket sürümleri merkezi ve sabit (`Directory.Packages.props`, `pnpm-lock.yaml`).
 
 ## Review lens
 Security is a mandatory dimension of every independent review (see `prompts/review.md`), not a

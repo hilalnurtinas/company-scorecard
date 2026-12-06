@@ -1,6 +1,6 @@
 # Testing
 
-> **Template — filled during bootstrap.**
+> Bootstrap 2026-12-06 (Şirket Karnesi).
 
 ## The contract
 - Every acceptance criterion maps to at least one test (criterion ↔ test map lives in the plan).
@@ -8,11 +8,43 @@
 - The whole suite runs inside `scripts/check` — one command, everywhere.
 
 ## Frameworks & layout
-<!-- Test framework(s), where tests live, naming pattern. -->
+| Katman | Araç | Yer |
+|---|---|---|
+| Backend birim | xUnit + Shouldly + NSubstitute | `tests/*.UnitTests` |
+| Backend entegrasyon | xUnit + Testcontainers (PostgreSQL 17) + `WebApplicationFactory` — `[Trait("Category", "Integration")]` | `tests/*.IntegrationTests` |
+| Mimari | NetArchTest (`docs/architecture.md`, yasak bağımlılıklar) | `tests/*.ArchitectureTests` |
+| Önyüz bileşen | Vitest + React Testing Library (jsdom) | `web/src/**/*.test.tsx` |
+
+- Test adı: `<Metot>_<Durum>_<Beklenen>`; önyüzde `it('<durum> iken <beklenen>')`.
+- FluentAssertions kullanılmaz (8.x ticari lisans) — Shouldly (`docs/security.md`, Dependencies).
+- **Determinizm:** backend'de `FakeTimeProvider` ile sabit saat, saat dilimi `Europe/Istanbul`,
+  kültür `tr-TR`; önyüzde Vitest `vi.useFakeTimers()` + `vi.setSystemTime(...)`,
+  `TZ=Europe/Istanbul`, test derlemesinde animasyonlar kapalı (`prefers-reduced-motion` +
+  uygulamanın kendi anahtarı); rastgelelik sabit seed ile; dış servisler (SMTP, OAuth) stub.
+- **Veri:** her entegrasyon test çalıştırması Testcontainers ile kendi PostgreSQL konteynerini
+  açar, migration uygular ve sonunda konteyneri kapatır — bir çalıştırmanın verisi sonrakine
+  ulaşmaz (Resource hygiene 5).
 
 ## What must be tested
-<!-- e.g. every business rule (BR-n), every boundary/forbidden dependency; the e2e journeys and
-     budget, if the project has e2e at all (Test layers). -->
+1. **Her iş kuralı (BR-1…BR-17, `docs/domain.md`) birim testle:** durum geçişleri; dağıtım
+   şablonları (toplam = sözleşme tutarı, kuruş farkı son taksite); kısmi tahsilatta bölme;
+   GECİKTİ hesabı; hedef roll-up'ı ve elle çeyrek hedefi fark uyarısı.
+2. **Kiracı izolasyonu, her uç nokta için entegrasyon testiyle:** B kurumu A kurumunun kaydını
+   okuyamaz, değiştiremez. Bu test yoksa uç nokta "bitti" sayılmaz.
+3. **Rol yetkisi:** görüntüleyici ile her yazma isteği 403; her rolün yetkisiz işlemleri reddedilir.
+4. **Salt ekleme:** revizyon, EventLog, hedef tarihçesi güncelleme/silme girişimleri reddedilir.
+5. **Karne sorguları gerçek PostgreSQL üzerinde** (Testcontainers), bilinen veriyle beklenen
+   toplamlar. "Karne < 2 sn" hedefi v1'de ölçüm olarak raporlanır, test değil.
+6. **Excel aktarımı:** geçerli dosya, bozuk dosya, sınır aşımı, formül enjeksiyonu, hep-ya-hiç.
+7. **Mimari:** yasak bağımlılıklar NetArchTest ile.
+8. **Arayüz kriterleri bileşen testiyle:** boş, yükleniyor, hata, başarı, yetki yok durumları.
+
+**e2e: yok (v1).** Bütçe 0 yolculuk. İleride yalnız tek kritik yolculuk (teklif kazanma → iş →
+tahsilat → karne) için, bütçe ve araçla birlikte ADR yazılarak eklenebilir.
+
+**İki hız:** `--fast` = derleme, lint/biçim, birim, mimari, önyüz bileşen testleri. Tam profil =
+bunlar + entegrasyon testleri + bağımlılık zafiyet taraması. Ayırma seçiciyle:
+`--filter "Category!=Integration"` (fast) ve `--filter "Category=Integration"` (yalnız tam).
 
 ## Test layers
 1. **The cheapest test that proves the criterion.** Unit first, then component or integration

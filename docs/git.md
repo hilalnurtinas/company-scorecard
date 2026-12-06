@@ -1,6 +1,6 @@
 # Git
 
-> **Template — adjust at bootstrap.** Defaults below are safe; loosen consciously, not accidentally.
+> Bootstrap 2026-12-06. Varsayılan dal: `main`. ANEW varsayılanları korunur; netleştirmeler aşağıda.
 
 ## Branching
 - `feature/<spec-no>-<short-name>` — **no branch without a spec.** Also for CHANGE-lane mini-specs.
@@ -23,6 +23,11 @@
   another command in the chain that decides it: in `./scripts/check | grep … && git commit` the
   chain takes grep's exit code, so a red check commits. Keep the output aside and gate on check
   alone: `./scripts/check > check.log 2>&1 && git commit …` (then show `check.log`).
+- Dil: tip ve kapsam İngilizce (protokol), açıklama Türkçe:
+  `feat(quotes): revizyon zincirini ekle [plan 0002/3]`.
+- **AI atfı yok:** commit mesajlarında ve PR açıklamalarında `Co-Authored-By: Claude …`,
+  `Generated with Claude Code` veya benzeri satır bulunmaz; commit'ler yalnız geliştiricinin
+  adıyla görünür. Bir araç veya hatırlatma istese bile bu kural önceliklidir.
 - Commit named paths only: `git commit -- <paths>`, never `git add -A`, `git add .` or
   `commit -a`. Another session or tool may have written or staged files in the same tree.
 
@@ -34,6 +39,7 @@
 - The tags are reservations: never deleted (an abandoned number stays a gap), never moved, never
   pushed with `--tags`. CI does not run for them: `.github/workflows/check.yml` ignores `spec/**`
   and `adr/**`; on another host, exclude those tags from the pipeline the same way.
+- **Bu projede (bootstrap 2026-12-06) remote yok:** remote eklenene kadar `--offline` kullanılır.
 - Offline, `--offline` takes a local number without reserving it. doctor's number check (CI,
   against the pull request's target) catches a collision; it sees the target as it was when CI
   last ran, so require branches to be up to date before merge where the host offers it. On GitHub
@@ -47,6 +53,10 @@
 ## Trivial changes
 <!-- Set at bootstrap. Applies only to requests the change-request triage rubric
      (workflows/change-request.md) classifies as TRIVIAL: no acceptance criterion changes, no shared code. -->
+- **Seçilen (bootstrap 2026-12-06): (1) PR + bir onaylayan, spec yok.** `trivial/<short-name>`
+  dalında tek dar commit, `scripts/check` yeşil, PR'da bir onay. Tek geliştiricide PR'ı bağımsız
+  `reviewer` alt ajanı inceler, insan onaylar. Gerekçe: Türkçe arayüz metni ve alan terimleri
+  hassas; bir göz atma sözlük hatalarını yakalar.
 - Policy: **(1) PR + one reviewer, no spec** — default; alternatives: (2) direct commit allowed on a
   `trivial/<short-name>` branch · (3) everything goes through a mini-spec (`specs/TEMPLATE-mini.md`,
   its number from `./scripts/number spec`; no ANALYZE here: run the self-critique pass of
