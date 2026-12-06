@@ -1,6 +1,6 @@
 # Spec 0002 — Paralel koşular (worktree)
 
-- Status: Draft
+- Status: Approved
 - Mode: lite
 - Plan: `specs/plans/0002-plan.md`
 - Self-critique: done
