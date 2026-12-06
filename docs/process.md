@@ -231,8 +231,9 @@ mockup'ı değiştirilmez; değişiklik yeni mockup'ta yaşar.
 1. Tasarım sistemini kullanan **tek** bir HTML mockup üretilir; spec'teki her ekran ve her durum
    (boş, yükleniyor, hata, başarı, yetki yok — spec'te listelenenler) dosya içinde bir sekmedir.
    Veriler uydurma ve Türkçedir; gerçek bir şirketin adı veya markası kullanılmaz.
-2. Kaynak `docs/design/mockups/<NNNN>/index.html` olarak yazılır ve Claude Artifacts'a **özel**
-   olarak yayımlanır.
+2. Kaynak `docs/design/mockups/<NNNN>/index.html` olarak yazılır, spec taslağıyla aynı commit'te
+   commit'lenir (onaya sunulmadan önce commit'li olmalıdır) ve Claude Artifacts'a **özel** olarak
+   yayımlanır.
 3. Spec'in "User experience" bölümündeki Design reference satırı:
    `Mockup: <artifact bağlantısı> · kaynak: docs/design/mockups/<NNNN>/index.html`.
 3a. Karne ekranının mockup'ı 390×844'te mobil düzeni de gösterir (yan menü üst şerit, kahraman
