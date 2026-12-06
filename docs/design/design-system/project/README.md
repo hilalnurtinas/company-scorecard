@@ -19,7 +19,8 @@ bakışta okutan, sakin ve sayı odaklı bir arayüz. Kaynak: domain brief v1.0 
 - Boş ve hata metinleri ne olduğunu ve ne yapılacağını söyler; teknik ayrıntı yok.
 
 ## Görsel temeller
-- **Yerleşim:** solda sabit koyu yan menü (`nav`, 220px), üstte sayfa başlığı ve kullanıcı
+- **Yerleşim:** solda sabit koyu yan menü (`nav`, 220px; 560px altında içeriğin üstünde yatay
+  şerit — `Sidebar`), üstte sayfa başlığı ve kullanıcı
   (ad + rol + avatar), içerik `surface` zemin üzerinde `space-6` kenar boşluğuyla.
 - **Kartlar:** `surface-raised`, 1px `line` kenar, `radius-md`, gölge yok. Tek istisna karnenin
   ilk kahraman kartı: `nav` zeminli, `on-nav` metinli, altında `brand` ilerleme çubuğu.
