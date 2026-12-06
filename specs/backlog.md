@@ -32,3 +32,5 @@ step 7). Nothing lands here without that decision; noise is rejected in the tria
   — Recommendation: giriş hız sınırı ve OTP ile birlikte güvenlik spec'inde sabit süreli doğrulama — Deferred by: hilalnurtinas, 2026-12-06, walking skeleton kapsam dışı
 - **B-15** — Node 22 → Node 24 LTS geçişi (Node 22 desteği Nisan 2027'de biter) — Source: spec 0004 plan R2 — Severity: Low
   — Recommendation: `brew install node@24`, `check.conf` requires ≥ 24, `docs/conventions.md` sürüm satırı — Deferred by: hilalnurtinas, 2026-12-06, iskelet mevcut Node 22 ile
+- **B-16** — Mobilde (≤560 px) yan menü şeridi içerik kısaldıkça uzuyor (hata durumunda ekranın ~%36'sı); mockup'ta da aynı — Source: spec 0004, VERIFY round 1 (web/src/styles/bundle.css:48-50, web/src/styles/app.css:99-101) — Severity: Low
+  — Recommendation: tasarım sistemi `bundle.css` mobil kuralına `grid-template-rows: auto 1fr` (ya da `align-content: start`); mockup yeni spec'te birlikte düzeltilsin (R-08) — Deferred by: hilalnurtinas, 2026-12-06, onaylı mockup'la uyumlu, AC-7 ihlali değil
