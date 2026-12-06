@@ -25,9 +25,22 @@ sütununa yazar.
 |---|---|---|
 | Critical, High, Medium (her alanda, hassas alanlar dahil) | `real` | Reviewer'ın önerisi ya da ajanın gerekçeli daha uygun önerisi uygulanır; fix turu beklemeden başlar (`prompts/build.md §fixes`). |
 | Low, Info | `real` → en fazla 2 tur | Düzeltmeler aynı turun High/Medium düzeltmelerine eklenir. Bir Low/Info bulgunun hakkı, düzeltilmeye çalışıldığı 2 turdur. |
-| Low, Info — 2 turdan sonra hâlâ açık | `defer` | `specs/backlog.md`'ye kayıt (biçim aşağıda); akış durmaz. |
+| Low, Info — 2 denemeden sonra bağımsız tur hâlâ raporluyor | `defer` | `specs/backlog.md`'ye kayıt (biçim aşağıda); akış durmaz. |
 | Gerçek olmayan bulgu — Low, Info | `noise` | Gerekçe Note sütununa yazılır; gerekçesiz red yoktur. |
 | Gerçek olmayan bulgu — Critical, High, Medium | `noise` önerisi → reviewer onayı | Ajan gerekçesini yazar ve kararı **reviewer alt ajanına** (salt okunur, bağımsız) onaylatır; insan beklenmez. Reviewer onaylarsa `noise` (Note: `reviewer onayladı`); reddederse bulgu `real` olur. Üretici Medium+ bir bulguyu tek başına kapatamaz. |
+
+**Low/Info turlarının sayımı.** Bir Low/Info bulgunun hâlâ açık olup olmadığına üretici değil,
+**bir sonraki bağımsız tur** karar verir: re-review (tur Medium+ içeriyorsa) ya da VERIFY (tur
+yalnız Low/Info içeriyorsa — VERIFY bu bulguları da kontrol eder ve açık olanı yeniden bulgu
+olarak yazar). Bağımsız tur bulguyu yeniden raporlarsa bir hak harcanmış olur; yalnız Low/Info
+içeren 2. fix turu da VERIFY'a gider. 2. denemeden sonra bağımsız tur bulguyu hâlâ raporluyorsa
+erteleme, **o turun** triyaj tablosuna yazılır:
+`| F-n [Low] <özet> (= round 1 F-k) | defer | B-<n>; 2 turda çözülmedi |`.
+
+**`investigate`.** Bulgunun gerçek olup olmadığı yeniden üretmeden anlaşılamıyorsa (her şiddet)
+karar `investigate` olur → QA yeniden üretir (R-05). `scripts/status` bunu "unclear" gösterir ve
+akış **durur**; QA sonucu `real` ya da `noise` olarak (Medium+ noise için reviewer onayıyla) aynı
+satıra işlenir ve akış devam eder. Bu, triyajdaki ikinci ve son bekleme noktasıdır.
 
 **Triyajdaki insan beklemesi (R-06).** Triyajda insana yalnız şu durumda sorulur: 3 fix
 turundan sonra hâlâ `real` bir bulgu açıksa 4. tur başlamaz, akış durur ve insana **tek** karar
