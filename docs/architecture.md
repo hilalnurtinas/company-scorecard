@@ -52,6 +52,8 @@ Mimari testler (NetArchTest, `tests/*.ArchitectureTests`) bunları `scripts/chec
 1. **Domain** hiçbir projeye ve altyapı paketine bağımlı değildir (EF Core, Mediator, ASP.NET yok).
 2. **Application** yalnız Domain'e ve kendi arayüzlerine bağımlıdır; EF Core somut tipleri,
    Npgsql, mail ve Excel kütüphaneleri Application'da yasaktır.
+   `NArchitecture.Core.Application` EF Core'u (+ InMemory, Relational, Otp.NET) geçişli olarak
+   getirdiği için paket grafiği bunu engellemez; tek bekçi mimari testtir (ADR-0005).
 3. **Controller'lar** repository / DbContext kullanmaz; yalnız Mediator (gönderici arayüzü).
 4. **Scorecard** modülü hiçbir yazma komutu, repository yazma metodu veya `SaveChanges` çağırmaz.
 5. **Modüller arası yazma** yalnız sahibi olan modülün komutuyla: bir modülün handler'ı başka
