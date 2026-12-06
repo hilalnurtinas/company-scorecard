@@ -1,0 +1,57 @@
+<!-- @dsCard height=288 -->
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Şirket Karnesi</title>
+<style>
+  html, body { margin:0; height:100%; }
+  body { background:var(--surface); color:var(--ink); font-family:var(--font-sans); overflow:hidden; }
+  .cover { position:relative; height:288px; overflow:hidden; }
+  .art { position:absolute; top:0; left:480px; width:480px; height:288px; overflow:hidden; }
+  .art svg { display:block; width:480px; height:288px; }
+  .deep { fill:var(--nav); }
+  .brand { fill:var(--brand); }
+  .target { fill:var(--target); }
+  .ok { fill:var(--success); }
+  .late { fill:var(--danger); }
+  .blk { rx:var(--radius-md); }
+  .bar { rx:var(--radius-sm); }
+  .words { position:absolute; left:var(--space-6); bottom:var(--space-6); max-width:440px; }
+  .name { margin:0; font-size:96px; line-height:.95; font-weight:700; letter-spacing:-.02em; color:var(--ink); }
+  .tag { margin:var(--space-2) 0 0 4px; font-size:14px; line-height:20px; color:var(--ink-muted); }
+</style>
+</head>
+<body>
+<div class="cover">
+<div class="art" aria-hidden="true">
+<svg viewBox="0 0 480 288" width="480" height="288">
+<!--
+  blocks      nav 192×288 slab bleeding off top and bottom (the sidebar, the brand's darkest identity) · brand 96×120 · success 48×48 · danger 48×24 once (it only ever means "geciken") — ≈38% of 960×288
+  arrangement one tall nav slab with satellites to its right, bottoms on one line space-6 above the edge, space-4 gutters
+  pattern     literal motif — the scorecard's own target-vs-actual bar chart: six pairs of target/brand bars, rising, cut into the slab and beside it; chosen because "hedef vs gerçekleşme" is the one picture only this product has
+  scales      sides in space-2 multiples; gutters space-4; bar width space-3, pair gap space-1, pitch space-6; corners radius-md (blocks), radius-sm (bars)
+-->
+<rect class="deep blk" x="16" y="-16" width="192" height="320" rx="8"/>
+<rect class="target bar" x="40" y="184" width="12" height="80" rx="6"/>
+<rect class="brand bar" x="56" y="168" width="12" height="96" rx="6"/>
+<rect class="target bar" x="88" y="152" width="12" height="112" rx="6"/>
+<rect class="brand bar" x="104" y="176" width="12" height="88" rx="6"/>
+<rect class="target bar" x="136" y="120" width="12" height="144" rx="6"/>
+<rect class="brand bar" x="152" y="112" width="12" height="152" rx="6"/>
+<rect class="brand blk" x="224" y="144" width="96" height="120" rx="8"/>
+<rect class="ok blk" x="336" y="216" width="48" height="48" rx="8"/>
+<rect class="late bar" x="400" y="240" width="48" height="24" rx="6"/>
+<rect class="target bar" x="336" y="128" width="12" height="72" rx="6"/>
+<rect class="brand bar" x="352" y="104" width="12" height="96" rx="6"/>
+<rect class="target bar" x="400" y="96" width="12" height="128" rx="6"/>
+<rect class="brand bar" x="416" y="72" width="12" height="152" rx="6"/>
+</svg>
+</div>
+<div class="words">
+<h1 class="name">Şirket<br>Karnesi</h1>
+<p class="tag">Hedefin neresindeyiz — tek bakışta, zincirden.</p>
+</div>
+</div>
+</body>
+</html>

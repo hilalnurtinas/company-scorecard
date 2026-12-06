@@ -1,0 +1,42 @@
+# Şirket Karnesi
+
+KOBİ yönetim karnesinin görsel dili: teklif → iş → gelir planı → tahsilat → hedef zincirini tek
+bakışta okutan, sakin ve sayı odaklı bir arayüz. Kaynak: domain brief v1.0 (Aralık 2026), sayfa
+3–4'teki üç ekran (Karne, Teklif Hattı, İş ve Gelir Planı). Tüm mockup'lar bu sistemi kullanır
+(`docs/process.md`, "Mockup ve arayüz kalitesi").
+
+## İçerik ilkeleri
+- **Sayı önce gelir.** Bir ekranın ilk okunan şeyi tutardır; açıklama altında, `ink-muted` ile.
+- **Alan sözlüğü:** arayüzde yalnız `docs/domain.md` terimleri — "Tahsilat", "Teklif Hattı",
+  "Gelir Planı", "Gerçekleşme". "Ödeme", "Fırsat", "Satış hunisi" kullanılmaz.
+- **Tutar biçimi:** `₺` önde, tr-TR, bin ayracı nokta, kuruşsuz varsayılan; özet kartlarda
+  kısaltma `₺4,50M`, `₺612K`. Tüm tutarlar KDV hariçtir ve sayfa başlığının altında bir kez
+  söylenir ("Tüm tutarlar KDV hariç").
+- **Durumlar büyük harf ve Türkçe:** TASLAK, GÖNDERİLDİ, REVİZYONDA, KAZANILDI, KAYBEDİLDİ,
+  BEKLİYOR, TAHSİL EDİLDİ, GECİKTİ (gecikmede gün sayısı rozetin içinde: "GECİKTİ · 24 g").
+- **Kimlikler** (`TKF-2026-041 · R2`, `İŞ-055`) başlığın altında `meta` stiliyle.
+- Boş ve hata metinleri ne olduğunu ve ne yapılacağını söyler; teknik ayrıntı yok.
+
+## Görsel temeller
+- **Yerleşim:** solda sabit koyu yan menü (`nav`, 220px), üstte sayfa başlığı ve kullanıcı
+  (ad + rol + avatar), içerik `surface` zemin üzerinde `space-6` kenar boşluğuyla.
+- **Kartlar:** `surface-raised`, 1px `line` kenar, `radius-md`, gölge yok. Tek istisna karnenin
+  ilk kahraman kartı: `nav` zeminli, `on-nav` metinli, altında `brand` ilerleme çubuğu.
+- **Kahraman sayılar:** dört kart yan yana (masaüstü), mobilde 2×2; `eyebrow` etiket + `hero-number`
+  + tek satır `meta` açıklama.
+- **Tablolar:** başlık satırı `eyebrow` stilinde ve `ink-muted`; satırlar `line` ile ayrılır;
+  tutar sütunları sağa değil, brief'teki gibi sola hizalı ve `tabular-nums`; seçili satır
+  `brand-soft`.
+- **Grafik:** hedef çubukları `target`, gerçekleşme `brand`; açıklama altta.
+- **Renk anlamı:** başarı `success`, gecikme/kayıp `danger`, revizyon `warning`, süreçte `info`,
+  pasif `neutral-soft`. Vurgu rengi (`brand`) durum anlatmaz.
+- **Tipografi:** Inter (Google Fonts), tek aile; sayılar `tabular-nums`.
+
+## Durumlar
+Her ekranın beş durumu vardır ve mockup'ta ayrı sekmedir: başarı (veri dolu), boş, yükleniyor
+(iskelet satırlar), hata (yeniden dene), yetki yok (görüntüleyici için salt okunur açıklama).
+`States` bileşeni bunların ortak görünümünü verir.
+
+## Erişilebilirlik
+Metin her iki temada zeminine karşı en az 4.5:1. Durum rozetleri yalnız renge dayanmaz; her
+zaman metin taşır. Odak halkası `brand`.

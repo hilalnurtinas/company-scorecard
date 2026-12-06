@@ -1,0 +1,13 @@
+<!-- @dsCard group="Durum" height=230 -->
+<!doctype html>
+<html lang="tr">
+<head><meta charset="utf-8"><title>States — önizleme</title></head>
+<body>
+<div class="sk-pad" style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--space-4)">
+  <div class="sk-state"><h3>Henüz teklif yok</h3><p>İlk teklifinizi açın ya da Excel'den aktarın.</p><button class="sk-btn sk-btn-primary">+ Yeni Teklif</button></div>
+  <div class="sk-state" aria-busy="true"><div class="sk-skeleton" style="width:70%"></div><div class="sk-skeleton"></div><div class="sk-skeleton" style="width:85%"></div><div class="sk-skeleton" style="width:60%"></div></div>
+  <div class="sk-state sk-state-error"><h3>Teklifler yüklenemedi</h3><p>Bağlantı kesildi. Verileriniz güvende.</p><button class="sk-btn">Yeniden dene</button></div>
+  <div class="sk-state"><h3>Salt okunur erişim</h3><p>Görüntüleyici rolündesiniz; tutarları görebilir, değiştiremezsiniz.</p></div>
+</div>
+</body>
+</html>

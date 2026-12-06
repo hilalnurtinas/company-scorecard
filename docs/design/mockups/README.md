@@ -8,5 +8,5 @@ kalitesi").
 - Sabit sürüm: dosyanın spec onayındaki commit'i. Spec'in "User experience" bölümü artifact
   bağlantısını ve bu yolu birlikte yazar.
 - Onaydan sonra değişiklik bir spec değişikliğidir (R-08).
-- Ortak görsel dil: `docs/design/design-system/index.html`.
+- Ortak görsel dil: `docs/design/design-system/project/README.md`.
 - Bu klasörde ekran görüntüsü (kanıt) bulunmaz.

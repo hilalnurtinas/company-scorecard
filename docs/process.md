@@ -219,7 +219,7 @@ mesajda tek karar, spec numarası sırasıyla.
 
 Karar kaydı: [ADR-0004](decisions/0004-mockup-artifacts.md)
 (`docs/decisions/0004-mockup-artifacts.md`). Tasarım sistemi:
-`docs/design/design-system/index.html`. Mockup klasörü: `docs/design/mockups/`.
+`docs/design/design-system/project/README.md` (artifact: https://claude.ai/artifact/RrWw5vhGUeyvucUexRH6nu, özel). Mockup klasörü: `docs/design/mockups/`.
 
 **Arayüzlü spec.** "User experience" bölümü "none" ile başlamayan her spec.
 
