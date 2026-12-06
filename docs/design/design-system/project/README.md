@@ -10,8 +10,8 @@ bakışta okutan, sakin ve sayı odaklı bir arayüz. Kaynak: domain brief v1.0 
 - **Alan sözlüğü:** arayüzde yalnız `docs/domain.md` terimleri — "Tahsilat", "Teklif Hattı",
   "Gelir Planı", "Gerçekleşme". "Ödeme", "Fırsat", "Satış hunisi" kullanılmaz.
 - **Tutar biçimi:** kurumun para birimi (v1: `₺`) önde, tr-TR, bin ayracı nokta, kuruşsuz
-  varsayılan; tabloda ve formda tam tutar (`₺395.000`); yalnız kahraman kartlarda tr-TR kısaltma
-  (`₺4,5 Mn`, `₺612 B`). Tüm tutarlar KDV hariçtir ve sayfa başlığının altında bir kez
+  varsayılan; tabloda ve formda tam tutar (`₺395.000`); yalnız kahraman kartlarda kısaltma: tr-TR
+  compact sayı, en çok 1 ondalık, sembol önde (`₺4,5 Mn`, `₺3,3 Mn`, `₺612 B`). Tüm tutarlar KDV hariçtir ve sayfa başlığının altında bir kez
   söylenir ("Tüm tutarlar KDV hariç").
 - **Durumlar büyük harf ve Türkçe;** durum ↔ renk eşlemesinin tek kaynağı `components/Badge/README.md`
   tablosudur (teklif, iş ve gelir planı satırı durumlarının hepsi).

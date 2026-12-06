@@ -257,7 +257,8 @@ mockup'ı değiştirilmez; değişiklik yeni mockup'ta yaşar.
    `docs/design/design-system/project/components/Badge/README.md` eşleme tablosu.
 5. Tutar biçimi: kurumun para birimi (v1: `₺`), tr-TR, bin ayracı, varsayılan kuruşsuz
    (`docs/domain.md` BR-15) — tabloda ve formda tam tutar (`₺395.000`); yalnız karnenin kahraman
-   kartlarında tr-TR kısaltma (`₺4,5 Mn`, `₺612 B`).
+   kartlarında kısaltma: tr-TR compact sayı (`Intl.NumberFormat('tr-TR', {notation: 'compact',
+   maximumFractionDigits: 1})`) ve sembol **önde** — `₺4,5 Mn`, `₺3,3 Mn`, `₺612 B`.
 6. Boş ve hata metinleri mockup'taki metinle aynı anlamda; teknik ayrıntı göstermiyor.
 7. Mobil (karne, 390×844): dört kahraman sayı yatay kaydırmasız okunuyor.
 
