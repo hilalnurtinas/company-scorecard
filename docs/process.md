@@ -126,3 +126,53 @@ politikadadır: akış doğrudan VERIFY'a (veya one-pass review'da SHIP'e) geçe
 **Medium+ `noise` kararlarını ayrı bir başlıkta** gösterir. Mesaj **tek karar** sorar: ship.
 Kapsamdan çıkarma önerisi varsa ayrı bir soru değil, bu kararın seçeneklerinden biridir (ör. "ship
 · AC-n'yi B-<n>'e taşıyarak ship · ship etme").
+
+## Paralel yürütme — ADR-0003 (spec 0002)
+
+Karar kaydı: [ADR-0003](decisions/0003-paralel-worktree.md)
+(`docs/decisions/0003-paralel-worktree.md`).
+
+**Plan eki.** Planda birbirinin dosyalarına dokunmayan adımlar varsa plan, `## Ordered steps`
+bölümünden sonra şu bölümü ekler (ANEW plan şablonu değişmez; ek burada tanımlıdır):
+
+```
+## Parallel groups
+| Grup | Adımlar | Dosya kümesi |
+|---|---|---|
+| G1 | 1, 2 | `src/A/…`, `tests/A/…` |
+| G2 | 3 | `src/B/…` |
+```
+
+Tek grup varsa bölüm yazılmaz ve plan sırayla yürür. Plan onayı gruplamayı da onaylar; 2 veya
+daha fazla grup varsa paralel yürütme varsayılandır.
+
+**Ayrıklık.** İki grubun dosya kümesi kesişirse (aynı dosya ya da biri diğerinin klasörü) plan
+**onaya sunulmaz**: zincir planı düzeltir (adımları yeniden gruplar ya da grupları birleştirir).
+Reviewer da plan uyumunu incelerken kümelerin ayrıklığını kontrol eder.
+
+**Worktree yaşam döngüsü** (her grup için, zincir yürütür):
+1. Aç: `git worktree add ../company-scorecard-wt/<spec>-<grup> -b <özellik-dalı>-<grup>` —
+   worktree **repo klasörünün dışında**. Claude Code'un `isolation: worktree` özelliği kullanılmaz
+   (repo içinde açar).
+2. Builder: ayrı bir alt ajan, yalnız o grubun adımlarını, yalnız worktree'nin mutlak yolunda
+   çalışarak yapar (`prompts/build.md`, commit'ler `[plan NNNN/<adım>]`); başka yola yazmaz.
+3. Birleştir: tüm grupların builder'ları bitince zincir, ana çalışma ağacının temiz olduğunu
+   (`git status --short`) doğrular ve grup dallarını özellik dalına **plan sırasıyla**
+   `git merge --no-ff` ile alır; her birleştirmeden sonra `check --fast`, hepsinden sonra tam
+   `check`.
+4. Kaldır: `git worktree remove <yol>` ve grup dalı silinir. İzin reddedilirse akış durmaz;
+   kalan worktree ship özetinde listelenir ve insana kaldırma komutu verilir.
+
+**Çakışma.** Birleştirme çakışırsa zincir `git merge --abort` yapar; o grup durur ve R-07 (plan
+sapması) ile insana **tek** soru gelir — ayrık kümelere rağmen çakışma planın yanlış olduğunu
+gösterir. Diğer gruplar birleşmeye devam eder.
+
+**Eşzamanlılık sınırı.** Aynı anda en fazla **3** alt ajan çalışır: builder, reviewer ve QA
+toplamı. Fazlası kuyruğa alınır ve biri bitince başlar.
+
+**Bağımsız spec'ler.** Birbirine bağımlı olmayan spec'ler aynı anda yürüyebilir; her biri kendi
+özellik dalında ve kendi worktree'sinde. Aynı anda gelen insan kapıları **kuyruğa** girer: her
+mesajda tek karar, spec numarası sırasıyla.
+
+**Review.** Gruplar başına değil: tüm gruplar birleştikten sonra özellik dalının tamamı üzerinde
+**bir kez** yapılır; otomatik triyaj (ADR-0002) bu review'a uygulanır.
