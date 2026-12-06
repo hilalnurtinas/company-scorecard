@@ -1,6 +1,6 @@
 # Spec 0001 — Otomatik triyaj (kalıcı triyaj politikası)
 
-- Status: In progress
+- Status: Shipped
 - Mode: lite
 - Plan: `specs/plans/0001-plan.md`
 - Self-critique: done
@@ -65,38 +65,38 @@ none — no user interface
   proje sahibi, 2026-12-06.
 
 ## Acceptance criteria
-- [ ] AC-1 — Politika bir ADR'de proje sahibinin kalıcı onayı olarak yazılıdır; süreç belgesi
+- [x] AC-1 — Politika bir ADR'de proje sahibinin kalıcı onayı olarak yazılıdır; süreç belgesi
   ve `AGENTS.md` ona işaret eder; `AGENTS.md` ≤ 40 satır ve değişmez kurallar bloğu
   `main`'dekiyle birebir aynıdır.
-- [ ] AC-2 — Bir review Medium ve üstü (Critical dahil) bulgu döndürdüğünde akış insan onayı istemeden düzeltme
+- [x] AC-2 — Bir review Medium ve üstü (Critical dahil) bulgu döndürdüğünde akış insan onayı istemeden düzeltme
   turuna geçer ve triyaj kaydında karar + gerekçe yazılıdır (hassas alanda da).
-- [ ] AC-3 — Low/Info bulgu 2 turdan sonra duruyorsa backlog'a otomatik ertelenmiş kayıt olarak
+- [x] AC-3 — Low/Info bulgu 2 turdan sonra duruyorsa backlog'a otomatik ertelenmiş kayıt olarak
   (kaynak spec, tur, öneri, "auto" ertelemesi) yazılır ve akış durmaz.
-- [ ] AC-4 — Toplam 3 fix turundan sonra hâlâ açık bir Medium ve üstü (Critical dahil) bulgu
+- [x] AC-4 — Toplam 3 fix turundan sonra hâlâ açık bir Medium ve üstü (Critical dahil) bulgu
   varsa 4. tur başlamaz; akış durur ve insana tek bir karar sorusu gelir.
-- [ ] AC-5 — Gürültü sayılan her bulgunun triyaj kaydında yazılı bir gerekçesi vardır.
-- [ ] AC-6 — Verify'da kanıtsız kriter için eksik kanıt otomatik tamamlanır; kapsamdan çıkarma
+- [x] AC-5 — Gürültü sayılan her bulgunun triyaj kaydında yazılı bir gerekçesi vardır.
+- [x] AC-6 — Verify'da kanıtsız kriter için eksik kanıt otomatik tamamlanır; kapsamdan çıkarma
   önerisi yalnız ship kapısında insana sunulur.
-- [ ] AC-7 — Ship kapısı otomatik triyaj kararlarının özetini ve bu özelliğin backlog kayıtlarını
+- [x] AC-7 — Ship kapısı otomatik triyaj kararlarının özetini ve bu özelliğin backlog kayıtlarını
   gösterir.
-- [ ] AC-8 — `Triage policy: human` yapıldığında triyaj yeniden insana sorulur.
-- [ ] AC-9 — `dash scripts/doctor` 0 fail verir; ANEW çekirdek dosyalarında değişiklik yoktur
+- [x] AC-8 — `Triage policy: human` yapıldığında triyaj yeniden insana sorulur.
+- [x] AC-9 — `dash scripts/doctor` 0 fail verir; ANEW çekirdek dosyalarında değişiklik yoktur
   (`git diff main -- workflows prompts scripts docs/decisions/anew` boş).
-- [ ] AC-10 — Reviewer'ın verdiği şiddet triyaj kaydında aynen yer alır; ajanın düşürdüğü bir
+- [x] AC-10 — Reviewer'ın verdiği şiddet triyaj kaydında aynen yer alır; ajanın düşürdüğü bir
   şiddet yoktur (yükseltme gerekçesiyle yazılıdır).
 
 ## Definition of Done
-- [ ] Every acceptance criterion mapped to proof (test or reproducible observation)
-- [ ] `scripts/check` green
-- [ ] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
-- [ ] Docs / ADRs updated if behavior or architecture changed
-- [ ] Spec moved to `specs/done/` (it becomes immutable there)
+- [x] Every acceptance criterion mapped to proof (test or reproducible observation)
+- [x] `scripts/check` green
+- [x] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
+- [x] Docs / ADRs updated if behavior or architecture changed
+- [x] Spec moved to `specs/done/` (it becomes immutable there)
 
 ## Scorecard (fill at ship — honest numbers make the process improvable)
 | Metric | Value |
 |---|---|
-| Spec revisions | |
-| Fix rounds | |
-| Review findings: real / noise / deferred | |
-| Regressions introduced | |
-| Bugs escaped to production | |
+| Spec revisions | 3 (A-1, A-3, A-4) |
+| Fix rounds | 4 (fix-4: insan açtı, R-06 continue, A-5) |
+| Review findings: real / noise / deferred | 21 / 1 / 5 (5 ertelenen fix-4'te kapatıldı) |
+| Regressions introduced | 0 |
+| Bugs escaped to production | — (üretim yok) |
