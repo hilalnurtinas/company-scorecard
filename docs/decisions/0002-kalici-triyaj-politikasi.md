@@ -17,8 +17,9 @@ politikaya göre ajan tarafından triyaj edilir — Critical/High/Medium her ala
 düzeltilir, Low/Info iki turdan sonra backlog'a ertelenir; toplam üç fix turundan sonra (ANEW
 R-06, bulgudan bağımsız) hâlâ açık bir Medium+ bulgu varsa akış durur ve insana sorulur. Kapsam:
 feature akışı ve CHANGE lane; bug-fix, refactor ve incident akışlarında triyaj insanda kalır.
-Bu, kural 6'daki "approval"ın önceden verilmiş biçimidir; kuralın metni değişmez, insanın kararı bu ADR'de ve onay kayıtlarında yazılıdır. Politika
-`docs/process.md`'deki `Triage policy:` satırıyla açılır (`auto`) ve kapanır (`human`).
+Bu, kural 6'daki "approval"ın önceden verilmiş biçimidir; kuralın metni değişmez, insanın
+kararı bu ADR'de ve onay kayıtlarında yazılıdır. Politika `docs/process.md`'deki
+`Triage policy:` satırıyla açılır (`auto`) ve kapanır (`human`).
 
 ## Consequences
 - Kazanç: triyaj kapısında bekleme yok; review → düzeltme → verify kesintisiz akar.
