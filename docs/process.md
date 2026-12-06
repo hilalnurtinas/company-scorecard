@@ -261,8 +261,8 @@ mockup'ı değiştirilmez; değişiklik yeni mockup'ta yaşar.
 6. Boş ve hata metinleri mockup'taki metinle aynı anlamda; teknik ayrıntı göstermiyor.
 7. Mobil (karne, 390×844): dört kahraman sayı yatay kaydırmasız okunuyor.
 
-Her sapma bir VERIFY bulgusudur: QA şiddeti yazar (yazmazsa Medium) ve otomatik triyaja
-(ADR-0002) girer. Piksel farkı bulgu değildir.
+Her sapma bir VERIFY bulgusudur; şiddeti otomatik triyajın VERIFY kuralına göredir (bu dosya,
+"Otomatik triyaj" → VERIFY) ve otomatik triyaja (ADR-0002) girer. Piksel farkı bulgu değildir.
 
 **Ship galerisi.** Ship kapısında mockup ↔ gerçek ekran yan yana, ekran × durum başına bir satır
 olan **özel** bir Artifacts sayfası; bağlantısı ship mesajındadır. Galeri ve görüntüler repoya
