@@ -145,7 +145,7 @@ public sealed class CustomerPersonalDataLogTests(ApiFactory factory)
         }
 
         // 6. Yetkili kişi adıyla arama: arama metni sorgu dizesindedir (A-3).
-        var searched = $"Zebercet Kılınçarslan6 {token}";
+        var searched = $"Yağmur Tepeköylü {token}";
         _ = await client.ListCustomersOkAsync(sales, searched);
 
         var logs = factory.CapturedLogs;
