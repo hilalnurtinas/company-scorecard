@@ -1,5 +1,8 @@
 using System.Net;
 using CompanyScorecard.WebAPI.IntegrationTests.Infrastructure;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 
 namespace CompanyScorecard.WebAPI.IntegrationTests.Customers;
 
@@ -141,7 +144,25 @@ public sealed class CustomerPersonalDataLogTests(ApiFactory factory)
             errorBodies.Add(await stale.Content.ReadAsStringAsync());
         }
 
+        // 6. Yetkili kişi adıyla arama: arama metni sorgu dizesindedir (A-3).
+        var searched = $"Zebercet Kılınçarslan6 {token}";
+        _ = await client.ListCustomersOkAsync(sales, searched);
+
         var logs = factory.CapturedLogs;
+        // ASP.NET Core'un "Request starting" satırı (Information) sorgu dizesini yazar; uygulamanın kendi
+        // log düzeyi ayarı (appsettings: Microsoft.AspNetCore → Warning) bu satırı yazdırmaz. Yakalayıcı her
+        // düzeyi topladığı için arama metni burada uygulamanın yapılandırılmış düzeyleriyle süzülerek
+        // aranır: ayar Information'a düşürülürse bu test kırmızı olur.
+        var emitted = logs.Where(ConfiguredLevelAllows).ToList();
+        emitted.ShouldNotBeEmpty("yapılandırılmış düzeyde en az bir satır beklenir");
+        foreach (var value in new[] { searched, Uri.EscapeDataString(searched) })
+        {
+            emitted.ShouldNotContain(
+                line => line.Contains(value, StringComparison.OrdinalIgnoreCase),
+                "arama metnindeki kişisel veri uygulamanın log düzeyinde yazılmamalı"
+            );
+        }
+
         logs.ShouldContain(
             line => line.Contains("/api/customers", StringComparison.Ordinal),
             "log yakalayıcı müşteri isteklerini görmeli"
@@ -164,5 +185,37 @@ public sealed class CustomerPersonalDataLogTests(ApiFactory factory)
         {
             logs.ShouldNotContain(line => line.Contains(fragment, StringComparison.Ordinal));
         }
+    }
+
+    /// <summary>
+    /// Satırın (<c>"&lt;Düzey&gt; &lt;Kategori&gt;[id]: …"</c>) uygulamanın <c>Logging:LogLevel</c> ayarına göre
+    /// yazılıp yazılmayacağı: en uzun kategori önekinin düzeyi, yoksa <c>Default</c>.
+    /// </summary>
+    private bool ConfiguredLevelAllows(string line)
+    {
+        var space = line.IndexOf(' ', StringComparison.Ordinal);
+        var bracket = line.IndexOf('[', StringComparison.Ordinal);
+        if (space < 0 || bracket < space)
+        {
+            return true;
+        }
+
+        var level = Enum.Parse<LogLevel>(line[..space]);
+        var category = line[(space + 1)..bracket];
+        var section = factory
+            .Services.GetRequiredService<IConfiguration>()
+            .GetSection("Logging:LogLevel");
+        var minimum = section
+            .GetChildren()
+            .Where(c =>
+                c.Key != "Default"
+                && (category == c.Key || category.StartsWith(c.Key + ".", StringComparison.Ordinal))
+            )
+            .OrderByDescending(c => c.Key.Length)
+            .Select(c => c.Value)
+            .FirstOrDefault()
+            ?? section["Default"]
+            ?? nameof(LogLevel.Information);
+        return level >= Enum.Parse<LogLevel>(minimum);
     }
 }
