@@ -91,6 +91,8 @@ Kodda İngilizce karşılık, arayüzde ve belgelerde Türkçe terim kullanılı
 1. Gerçekleşme yalnız tahsilattan oluşur; hiçbir ekran veya uç nokta onu elle yazamaz (BR-9).
 2. Bir işin satır toplamı = sözleşme tutarı, her an (BR-6, BR-8).
 3. Revizyon, EventLog ve hedef tarihçesi salt eklemedir: güncelleme ve silme yoktur.
+   Revizyonda salt ekleme **gönderilmiş** sürümler içindir: TASLAK teklifin sürümü (R0) gönderilene
+   kadar düzenlenebilir, GÖNDERİLDİ anında donar (spec 0006; 0005 netleştirme kararı).
 4. Karne, GECİKTİ ve roll-up'lar hesaplanır; saklanmaz, ayrı tabloda tutulmaz (önbellek ADR ister).
 5. Hiçbir kurum, başka bir kurumun verisini göremez veya değiştiremez.
 
