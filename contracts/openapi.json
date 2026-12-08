@@ -1506,7 +1506,7 @@
           "date": {
             "type": "string",
             "format": "date",
-            "description": "Gönderim ya da kapanış tarihi"
+            "description": "Gönderim ya da kapanış tarihi; revised hedefinde kurumun bugünü — yalnız ileri tarih olmadığı doğrulanır, saklanmaz (plan 0008 A-5)"
           },
           "lossReason": {
             "type": "string",

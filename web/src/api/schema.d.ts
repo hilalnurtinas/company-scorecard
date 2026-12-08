@@ -375,7 +375,7 @@ export interface components {
             target: string;
             /**
              * Format: date
-             * @description Gönderim ya da kapanış tarihi
+             * @description Gönderim ya da kapanış tarihi; revised hedefinde kurumun bugünü — yalnız ileri tarih olmadığı doğrulanır, saklanmaz (plan 0008 A-5)
              */
             date: string;
             /** @description price · competitor · timing · other (lost için zorunlu) */
