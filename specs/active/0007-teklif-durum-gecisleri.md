@@ -1,6 +1,6 @@
 # Spec 0007 — Teklif durum geçişleri ve açık hat özeti
 
-- Status: Draft
+- Status: Approved
 - Mode: lite
 - Plan: `specs/plans/0007-plan.md`
 - Self-critique: done
