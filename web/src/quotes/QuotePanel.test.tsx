@@ -307,13 +307,6 @@ describe('QuotePanel', () => {
     const form = await screen.findByRole('form', { name: 'Yeni teklif' });
     const fields = formValues(form);
     const user = userEvent.setup();
-    // Müşteri seçilmeden: istek gitmez, alan altında söylenir.
-    await user.click(within(form).getByRole('button', { name: 'Kaydet' }));
-    expect(fields.customer).toHaveAttribute('aria-invalid', 'true');
-    expect(fields.customer).toHaveAccessibleDescription('Müşteri seçin.');
-    expect(fields.customer).toHaveFocus();
-    expect(writes(fake.requests)).toHaveLength(0);
-
     fireEvent.keyDown(fields.customer, { key: 'ArrowDown' });
     await screen.findByRole('option', { name: DORUKKAYA.title });
     fireEvent.keyDown(fields.customer, { key: 'Enter' });
@@ -336,6 +329,42 @@ describe('QuotePanel', () => {
     // Girilen değerler korunur.
     expect(fields.amount).toHaveValue('1,250,000.50');
     expect(fields.customer).toHaveValue(DORUKKAYA.title);
+  });
+
+  it('müşteri seçilmeden ve konu boşken kaydedildiğinde iken iki alan hatasını tek sunucu yanıtıyla gösterir', async () => {
+    const fake = quoteApi('sales', {
+      write: () =>
+        json(400, {
+          title: 'Doğrulama hatası',
+          status: 400,
+          errors: {
+            CustomerId: ['Müşteri seçin.'],
+            Subject: ['Konu zorunludur.'],
+          },
+        }),
+    });
+    mockFetch(fake.handler);
+    renderAt(NEW_PATH);
+
+    const form = await screen.findByRole('form', { name: 'Yeni teklif' });
+    const fields = formValues(form);
+    const user = userEvent.setup();
+    await user.click(within(form).getByRole('button', { name: 'Kaydet' }));
+
+    expect(await within(form).findByText('Müşteri seçin.')).toBeVisible();
+    expect(fields.customer).toHaveAttribute('aria-invalid', 'true');
+    expect(fields.customer).toHaveAccessibleDescription('Müşteri seçin.');
+    expect(fields.subject).toHaveAttribute('aria-invalid', 'true');
+    expect(fields.subject).toHaveAccessibleDescription('Konu zorunludur.');
+    await waitFor(() => {
+      expect(fields.customer).toHaveFocus();
+    });
+    // Tek istek: seçilmemiş müşteri boş kimlikle gider, karar sunucuda.
+    expect(writes(fake.requests)).toHaveLength(1);
+    expect(writes(fake.requests)[0]?.body).toMatchObject({
+      customerId: '00000000-0000-0000-0000-000000000000',
+      subject: '',
+    });
   });
 
   it('kaydedilirken iken alanlar ve düğmeler pasif, düğme "Kaydediliyor…" ve form aria-busy olur', async () => {

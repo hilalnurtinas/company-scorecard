@@ -34,7 +34,8 @@ export const CONFLICT_MESSAGE =
 /** 404 (müşteri ya da sorumlu bu kurumda yok): hangisinin, neden olmadığı söylenmez (Req 10). */
 export const NOT_FOUND_MESSAGE =
   'Seçilen müşteri ya da sorumlu bulunamadı. Listeyi yenileyip tekrar seçin.';
-const CUSTOMER_REQUIRED_MESSAGE = 'Müşteri seçin.';
+/** Seçilmemiş müşteri: sunucu "Müşteri seçin." alan hatasıyla reddeder. */
+const NO_CUSTOMER_ID = '00000000-0000-0000-0000-000000000000';
 const CUSTOMER_HINT = 'Yazdıkça arar; en çok 50 sonuç.';
 const AMOUNT_HINT = 'Örnek: 1.250.000,50';
 
@@ -539,24 +540,19 @@ function QuoteForm({ quote, userName, onClose, onSaved, onReload }: QuoteFormPro
   async function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
     if (saving) return;
-    const customer = values.customer;
-    if (customer === undefined) {
-      // Gövdede "seçilmemiş müşteri" yazılamaz; istek gönderilmeden alan altında söylenir.
-      setErrors({ customer: [CUSTOMER_REQUIRED_MESSAGE] });
-      setAlert({ kind: 'none' });
-      customerRef.current?.focus();
-      return;
-    }
+    // Müşteri seçilmemişse boş kimlik gider: sunucu "Müşteri seçin." ile birlikte tüm alan
+    // hatalarını tek yanıtta döndürür (son söz sunucuda).
+    const customerId = values.customer?.id ?? NO_CUSTOMER_ID;
     setSaving(true);
     setAlert({ kind: 'none' });
     const outcome = await send(
       quote === undefined
         ? api.POST('/api/quotes', {
-            body: toCreateRequest(values, customer.id, assigneeId, today),
+            body: toCreateRequest(values, customerId, assigneeId, today),
           })
         : api.PUT('/api/quotes/{id}', {
             params: { path: { id: quote.id } },
-            body: toUpdateRequest({ ...values, assigneeId }, customer.id, quote),
+            body: toUpdateRequest({ ...values, assigneeId }, customerId, quote),
           }),
     );
     if (outcome.kind === 'saved') {
