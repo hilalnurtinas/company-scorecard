@@ -1,5 +1,6 @@
 using CompanyScorecard.Application.Common.Persistence;
 using CompanyScorecard.Persistence.Contexts;
+using CompanyScorecard.Persistence.Interceptors;
 using CompanyScorecard.Persistence.Repositories;
 using CompanyScorecard.Persistence.Seed;
 using Microsoft.EntityFrameworkCore;
@@ -32,8 +33,12 @@ public static class PersistenceServiceRegistration
         return services;
     }
 
+    /// <summary>Olay kaydı koruyucusu her bağlamda (testlerin ve tohumlamanın kendi bağlamları dahil).</summary>
     internal static void Configure(DbContextOptionsBuilder options, string connectionString) =>
-        options.UseNpgsql(connectionString).UseSnakeCaseNamingConvention();
+        options
+            .UseNpgsql(connectionString)
+            .UseSnakeCaseNamingConvention()
+            .AddInterceptors(AppendOnlyGuard.Instance);
 
     /// <summary>
     /// Connection string parolasız da verilebilir; parola <c>Database:Password</c> ayarından
