@@ -14,6 +14,8 @@ import { canWriteCustomers } from './permissions';
 import { useCustomers } from './useCustomers';
 
 export const SEARCH_DEBOUNCE_MS = 300;
+/** Sunucu sınırı: ListCustomersQueryValidator.SearchMaxLength. */
+const SEARCH_MAX_LENGTH = 200;
 const SKELETON_ROWS = 6;
 const COLUMNS = ['Unvan', 'Yetkili kişi', 'E-posta', 'Telefon', 'Etiketler'];
 
@@ -103,6 +105,7 @@ export function CustomersPage({ role, panel }: CustomersPageProps) {
           id="customer-search"
           type="search"
           placeholder="Unvan, yetkili kişi ya da etiket ara"
+          maxLength={SEARCH_MAX_LENGTH}
           value={query}
           onChange={(event) => {
             setQuery(event.target.value);
