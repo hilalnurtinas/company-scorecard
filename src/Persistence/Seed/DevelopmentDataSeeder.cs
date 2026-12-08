@@ -22,7 +22,8 @@ namespace CompanyScorecard.Persistence.Seed;
 /// yazılır (filtre atlanmaz); kurumda hiç müşteri yoksa eklenir. Uydurma teklifler (spec 0006) bu
 /// müşterilere, kurumun kullanıcısı sorumlu olarak ve gerçek numaralandırma yoluyla (sayaç) eklenir;
 /// kurumda hiç teklif yoksa; oluşturma olayıyla birlikte (spec 0007). Örneklerin bir kısmı gönderilir ve
-/// kapatılır (olaylarıyla); yalnız hâlâ TASLAK olan örnek teklife uygulanır (tekrar çalıştırma güvenli).
+/// kapatılır (olaylarıyla); yalnız tohumun aynı çalıştırmada eklediği teklife uygulanır (kullanıcının
+/// teklifine dokunulmaz; tekrar çalıştırma güvenli).
 /// </summary>
 public sealed class DevelopmentDataSeeder(
     ScorecardDbContext dbContext,
@@ -349,10 +350,10 @@ public sealed class DevelopmentDataSeeder(
 
         logger.LogInformation("Geliştirme verisi: {Count} müşteri eklendi.", customers);
 
-        var quotes = 0;
+        var seededQuotes = new IReadOnlyList<SeededQuote>[Samples.Length];
         for (var i = 0; i < Samples.Length; i++)
         {
-            quotes += await SeedQuotesAsync(
+            seededQuotes[i] = await SeedQuotesAsync(
                 organizationIds[i],
                 userIds[i],
                 Samples[i].Quotes,
@@ -361,7 +362,10 @@ public sealed class DevelopmentDataSeeder(
             );
         }
 
-        logger.LogInformation("Geliştirme verisi: {Count} teklif eklendi.", quotes);
+        logger.LogInformation(
+            "Geliştirme verisi: {Count} teklif eklendi.",
+            seededQuotes.Sum(q => q.Count)
+        );
 
         var transitioned = 0;
         for (var i = 0; i < Samples.Length; i++)
@@ -369,7 +373,7 @@ public sealed class DevelopmentDataSeeder(
             transitioned += await SeedTransitionsAsync(
                 organizationIds[i],
                 userIds[i],
-                Samples[i].Quotes,
+                seededQuotes[i],
                 now,
                 cancellationToken
             );
@@ -381,7 +385,7 @@ public sealed class DevelopmentDataSeeder(
         );
     }
 
-    private async Task<int> SeedQuotesAsync(
+    private async Task<IReadOnlyList<SeededQuote>> SeedQuotesAsync(
         Guid organizationId,
         Guid assigneeUserId,
         SampleQuote[] samples,
@@ -395,7 +399,7 @@ public sealed class DevelopmentDataSeeder(
         );
         if (await tenantDb.Quotes.AnyAsync(cancellationToken))
         {
-            return 0;
+            return [];
         }
 
         var customerIds = await tenantDb
@@ -404,7 +408,7 @@ public sealed class DevelopmentDataSeeder(
         var repository = new QuoteRepository(tenantDb);
         var eventLog = new EventLog(tenantDb);
         var today = OrganizationClock.Today(now);
-        var added = 0;
+        var added = new List<SeededQuote>();
         foreach (var sample in samples)
         {
             if (!customerIds.TryGetValue(sample.CustomerTitle, out var customerId))
@@ -420,7 +424,7 @@ public sealed class DevelopmentDataSeeder(
                 sample.ValidDays is { } days ? quoteDate.AddDays(days) : null,
                 sample.Note
             );
-            await repository.AddWithNextNumberAsync(
+            var created = await repository.AddWithNextNumberAsync(
                 organizationId,
                 OrganizationClock.Year(now),
                 number =>
@@ -438,20 +442,21 @@ public sealed class DevelopmentDataSeeder(
                 },
                 cancellationToken
             );
-            added++;
+            added.Add(new SeededQuote(sample, created.Id));
         }
 
         return added;
     }
 
     /// <summary>
-    /// Örnek geçişler (spec 0007): konusuyla bulunan ve hâlâ TASLAK olan örnek teklif gönderilir ve
-    /// gerekiyorsa kapatılır; her geçiş olayıyla aynı kayıtta yazılır.
+    /// Örnek geçişler (spec 0007): yalnız tohumun bu çalıştırmada eklediği (kimliğiyle bilinen) ve hâlâ
+    /// TASLAK olan örnek teklif gönderilir ve gerekiyorsa kapatılır; her geçiş olayıyla aynı kayıtta
+    /// yazılır. Kullanıcının oluşturduğu, konusu örnekle aynı teklife dokunulmaz.
     /// </summary>
     private async Task<int> SeedTransitionsAsync(
         Guid organizationId,
         Guid userId,
-        SampleQuote[] samples,
+        IReadOnlyList<SeededQuote> seeded,
         DateTimeOffset now,
         CancellationToken cancellationToken
     )
@@ -463,20 +468,16 @@ public sealed class DevelopmentDataSeeder(
         var eventLog = new EventLog(tenantDb);
         var today = OrganizationClock.Today(now);
         var applied = 0;
-        foreach (var sample in samples)
+        foreach (var (sample, quoteId) in seeded)
         {
             if (sample.Flow is not { } flow)
             {
                 continue;
             }
 
-            var subject = QuoteRevision.NormalizeSubject(sample.Subject);
             var quote = await tenantDb
                 .Quotes.Include(q => q.Revisions)
-                .Where(q =>
-                    q.Status == QuoteStatus.Draft
-                    && tenantDb.QuoteRevisions.Any(r => r.QuoteId == q.Id && r.Subject == subject)
-                )
+                .Where(q => q.Id == quoteId && q.Status == QuoteStatus.Draft)
                 .FirstOrDefaultAsync(cancellationToken);
             if (quote is null)
             {
@@ -555,6 +556,9 @@ public sealed class DevelopmentDataSeeder(
         string? Phone,
         string[] Tags
     );
+
+    /// <summary>Tohumun eklediği teklif ve örneği.</summary>
+    private sealed record SeededQuote(SampleQuote Sample, Guid QuoteId);
 
     private sealed record SampleQuote(
         string CustomerTitle,
