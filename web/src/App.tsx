@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { LoginPage } from './auth/LoginPage';
 import { SessionGuard } from './auth/SessionGuard';
 import { CustomersPage } from './customers/CustomersPage';
+import { PipelineTabs } from './pipeline/PipelineTabs';
 import { matchRoute, navigate, usePathname, type CustomerPanelRoute } from './router';
 import { ScorecardPage } from './scorecard/ScorecardPage';
 import { useCurrentOrganization } from './scorecard/useCurrentOrganization';
@@ -34,19 +35,37 @@ function CustomersRoute({ panel }: { panel: CustomerPanelRoute }) {
   );
 }
 
+function QuotesRoute() {
+  const current = useCurrentOrganization();
+  return (
+    <AppShell
+      organization={current.status === 'ready' ? current.organization : undefined}
+      loading={current.status === 'loading'}
+    >
+      <main className="ct">
+        <PipelineTabs active="quotes" />
+      </main>
+    </AppShell>
+  );
+}
+
 export function App() {
   const route = matchRoute(usePathname());
-  const known = route.name !== 'unknown';
+  // Bilinmeyen adres Karne'ye, `/teklif-hatti` Teklifler sekmesine gider (geçmişe yazılmaz).
+  const redirectTo =
+    route.name === 'unknown' ? '/' : route.name === 'redirect' ? route.to : undefined;
 
   useEffect(() => {
-    if (!known) navigate('/', { replace: true });
-  }, [known]);
+    if (redirectTo !== undefined) navigate(redirectTo, { replace: true });
+  }, [redirectTo]);
 
   if (route.name === 'login') return <LoginPage />;
-  if (route.name === 'unknown') return null;
+  if (route.name === 'unknown' || route.name === 'redirect') return null;
   return (
     <SessionGuard>
-      {route.name === 'scorecard' ? <ScorecardRoute /> : <CustomersRoute panel={route.panel} />}
+      {route.name === 'scorecard' && <ScorecardRoute />}
+      {route.name === 'quotes' && <QuotesRoute />}
+      {route.name === 'customers' && <CustomersRoute panel={route.panel} />}
     </SessionGuard>
   );
 }

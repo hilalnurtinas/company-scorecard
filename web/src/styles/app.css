@@ -364,3 +364,26 @@ body {
     position: static;
   }
 }
+
+/* Teklif Hattı sekmeleri — mockup 0006 (docs/design/mockups/0006/index.html, `.mk-tabs`). */
+.pl-tabs {
+  display: flex;
+  gap: var(--space-1);
+  border-bottom: 1px solid var(--line);
+}
+.pl-tabs a {
+  padding: var(--space-2) var(--space-3);
+  color: var(--ink-muted);
+  text-decoration: none;
+  font-weight: 600;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+}
+.pl-tabs a[aria-selected='true'] {
+  color: var(--brand);
+  border-bottom-color: var(--brand);
+}
+.pl-tabs a:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: -2px;
+}
