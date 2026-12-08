@@ -16,6 +16,7 @@ export const QUOTE_041 = {
   id: 'c0000041-0000-4000-8000-000000000041',
   number: 'TKF-2026-041',
   revision: 'R0',
+  currentRevision: 'R0',
   status: 'draft',
   customerId: DORUKKAYA.id,
   customerTitle: DORUKKAYA.title,
@@ -35,6 +36,7 @@ export const QUOTE_040 = {
   id: 'c0000040-0000-4000-8000-000000000040',
   number: 'TKF-2026-040',
   revision: 'R0',
+  currentRevision: 'R0',
   status: 'draft',
   customerId: CINAR.id,
   customerTitle: CINAR.title,
@@ -52,6 +54,7 @@ export const QUOTE_038 = {
   id: 'c0000038-0000-4000-8000-000000000038',
   number: 'TKF-2026-038',
   revision: 'R0',
+  currentRevision: 'R0',
   status: 'draft',
   customerId: SELVI.id,
   customerTitle: SELVI.title,
@@ -103,4 +106,21 @@ export const QUOTE_037_LOST = {
   lossReason: 'price',
   closingNote: 'Rakip yüzde on daha ucuz verdi.',
   version: 3,
+};
+
+/**
+ * REVİZYONDA teklif (spec 0008 AC-7): R0 ₺90.000 ve R1 ₺100.000 gönderilmiş, R2 ₺120.000 taslak.
+ * Geçerli sürüm R1; konu ve tutar geçerli sürümden, taslak tutarı ayrı alanda.
+ */
+export const QUOTE_040_REVISED = {
+  ...QUOTE_040,
+  status: 'revised',
+  currentRevision: 'R1',
+  amount: '100000.00',
+  amountWhole: '100000',
+  quoteDate: '2026-11-29',
+  sentDate: '2026-11-29',
+  ageDays: 7,
+  draftRevision: { revision: 'R2', amount: '120000.00', amountWhole: '120000' },
+  version: 7,
 };
