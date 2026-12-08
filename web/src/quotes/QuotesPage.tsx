@@ -170,7 +170,8 @@ export function QuotesPage({ role, userName, panel, customerId }: QuotesPageProp
           <div className="sk-state">
             <h3>Henüz teklif yok</h3>
             <p>İlk teklifinizi bir müşteri kartına bağlayarak oluşturun.</p>
-            {newButton}
+            {/* Panel açıkken (ör. "müşteri yok") boş durumda ikinci bir "Yeni teklif" gösterilmez. */}
+            {panel.kind === 'none' ? newButton : null}
           </div>
         )}
       {state.status === 'ready' &&
@@ -179,7 +180,7 @@ export function QuotesPage({ role, userName, panel, customerId }: QuotesPageProp
         customerId !== undefined && (
           <div className="sk-state">
             <h3>Bu müşterinin henüz teklifi yok</h3>
-            {newButton}
+            {panel.kind === 'none' ? newButton : null}
           </div>
         )}
       {state.status === 'ready' && state.data.items.length === 0 && state.search !== '' && (

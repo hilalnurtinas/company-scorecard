@@ -243,6 +243,17 @@ describe('QuotesPage', () => {
     expect(window.location.pathname).toBe(`${LIST_PATH}/yeni`);
   });
 
+  it('kurumda teklif yokken panel açıldığında iken boş durumda ikinci "Yeni teklif" düğmesi gösterilmez', async () => {
+    mockFetch(quoteApi('owner', () => json(200, quotePage([]))));
+    renderAt(`${LIST_PATH}/yeni`);
+
+    const heading = await screen.findByRole('heading', { name: 'Henüz teklif yok' });
+    const state = heading.parentElement as HTMLElement;
+    expect(state).toHaveTextContent('İlk teklifinizi bir müşteri kartına bağlayarak oluşturun.');
+    // Mockup #teklif-musteri-yok: panel açıkken boş durum yalnız metindir (VERIFY round 1 F-2).
+    expect(within(state).queryByRole('button', { name: 'Yeni teklif' })).not.toBeInTheDocument();
+  });
+
   it.each(['finance', 'viewer'] as const)(
     'kurumda teklif yokken iken %s rolüne yalnız metin gösterir, düğme yok',
     async (role) => {
