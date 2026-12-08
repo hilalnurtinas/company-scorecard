@@ -123,6 +123,8 @@ public sealed class CustomerListTests(ApiFactory factory)
         // LIKE joker karakterleri metin olarak aranır.
         (await SearchAsync($"100% {token}")).ShouldBe([percent.Id()]);
         (await SearchAsync($"1_0 {token}")).ShouldBeEmpty();
+        // Kaçışsız `_` "100%" içindeki % karakterine eşleşir ve kartı bulurdu.
+        (await SearchAsync($"100_ {token}")).ShouldBeEmpty();
         (await SearchAsync($"%{token}")).ShouldBeEmpty();
         (await SearchAsync($"yok-{token}")).ShouldBeEmpty();
     }
