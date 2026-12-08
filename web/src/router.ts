@@ -1,6 +1,7 @@
 // Küçük uygulama içi yönlendirici: history.pushState + popstate.
 // Rotalar: `/login`, `/` (Karne), `/teklif-hatti` (→ Teklifler),
-// `/teklif-hatti/teklifler` (+ `/yeni`, `/<teklif kimliği>`, `/musteri/<müşteri kimliği>`),
+// `/teklif-hatti/teklifler` (+ `/yeni`, `/<teklif kimliği>`, `/musteri/<müşteri kimliği>`;
+// süzülmüşken panel de süzgeçle: `/musteri/<müşteri kimliği>/yeni`, `/musteri/<…>/<teklif kimliği>`),
 // `/teklif-hatti/musteriler` (+ `/yeni`, `/<müşteri kimliği>`).
 import { useSyncExternalStore } from 'react';
 
@@ -11,13 +12,24 @@ export const QUOTES_PATH = `${PIPELINE_PATH}/teklifler`;
 export const NEW_QUOTE_PATH = `${QUOTES_PATH}/yeni`;
 const CUSTOMER_QUOTES_PATH = `${QUOTES_PATH}/musteri`;
 
-export function quotePath(id: string): string {
-  return `${QUOTES_PATH}/${id}`;
-}
-
 /** Teklifler sekmesi, bir müşteriye göre süzülmüş (spec 0006 Req 7–8). */
 export function customerQuotesPath(customerId: string): string {
   return `${CUSTOMER_QUOTES_PATH}/${customerId}`;
+}
+
+/** Teklif listesi: süzgeç verilmişse o müşterinin süzülmüş listesi. */
+export function quotesPath(customerId?: string): string {
+  return customerId === undefined ? QUOTES_PATH : customerQuotesPath(customerId);
+}
+
+/** Yeni teklif paneli; süzülmüş listede süzgeç korunur. */
+export function newQuotePath(customerId?: string): string {
+  return `${quotesPath(customerId)}/yeni`;
+}
+
+/** Teklif paneli; süzülmüş listede süzgeç korunur. */
+export function quotePath(id: string, customerId?: string): string {
+  return `${quotesPath(customerId)}/${id}`;
 }
 
 export const CUSTOMERS_PATH = `${PIPELINE_PATH}/musteriler`;
@@ -54,8 +66,15 @@ export function matchRoute(pathname: string): Route {
     return { name: 'quotes', panel: { kind: 'new' }, customerId: undefined };
   }
   if (pathname.startsWith(`${CUSTOMER_QUOTES_PATH}/`)) {
-    const customerId = pathname.slice(CUSTOMER_QUOTES_PATH.length + 1);
-    if (UUID.test(customerId)) return { name: 'quotes', panel: { kind: 'none' }, customerId };
+    const [customerId = '', rest, ...extra] = pathname
+      .slice(CUSTOMER_QUOTES_PATH.length + 1)
+      .split('/');
+    if (UUID.test(customerId) && extra.length === 0) {
+      if (rest === undefined) return { name: 'quotes', panel: { kind: 'none' }, customerId };
+      if (rest === 'yeni') return { name: 'quotes', panel: { kind: 'new' }, customerId };
+      if (UUID.test(rest))
+        return { name: 'quotes', panel: { kind: 'quote', id: rest }, customerId };
+    }
   }
   if (pathname.startsWith(`${QUOTES_PATH}/`)) {
     const id = pathname.slice(QUOTES_PATH.length + 1);

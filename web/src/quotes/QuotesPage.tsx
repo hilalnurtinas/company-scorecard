@@ -5,7 +5,14 @@ import { useCallback, useEffect, useState } from 'react';
 import type { Quote, Role } from '../api/client';
 import { useCustomer } from '../customers/useCustomers';
 import { PipelineTabs } from '../pipeline/PipelineTabs';
-import { navigate, NEW_QUOTE_PATH, quotePath, QUOTES_PATH, type QuotePanelRoute } from '../router';
+import {
+  navigate,
+  newQuotePath,
+  quotePath,
+  QUOTES_PATH,
+  quotesPath,
+  type QuotePanelRoute,
+} from '../router';
 import { formatAmountWhole, formatDate } from './formatAmount';
 import { canWriteQuotes } from './permissions';
 import { QuotePanel } from './QuotePanel';
@@ -23,7 +30,10 @@ interface QuotesPageProps {
   role: Role | undefined;
   userName: string | undefined;
   panel: QuotePanelRoute;
-  /** Müşteri süzgeci (`/teklif-hatti/teklifler/musteri/<id>`); yoksa tüm teklifler. */
+  /**
+   * Müşteri süzgeci (`/teklif-hatti/teklifler/musteri/<id>`, panel açıkken de); yoksa tüm teklifler.
+   * Satır, "Yeni teklif", kapatma ve kayıt sonrası adresler süzgeci korur.
+   */
   customerId: string | undefined;
 }
 
@@ -57,14 +67,17 @@ export function QuotesPage({ role, userName, panel, customerId }: QuotesPageProp
   }
 
   const closePanel = useCallback(() => {
-    navigate(QUOTES_PATH);
-  }, []);
-  const handleSaved = useCallback((quote: Quote, created: boolean) => {
-    // Teklif listede yerini alır (son değişiklik sırası sunucuda): liste yeniden yüklenir;
-    // yeni teklifin paneli kendi adresinde açılır.
-    setReloadKey((n) => n + 1);
-    if (created) navigate(quotePath(quote.id), { replace: true });
-  }, []);
+    navigate(quotesPath(customerId));
+  }, [customerId]);
+  const handleSaved = useCallback(
+    (quote: Quote, created: boolean) => {
+      // Teklif listede yerini alır (son değişiklik sırası sunucuda): liste yeniden yüklenir;
+      // yeni teklifin paneli kendi adresinde açılır.
+      setReloadKey((n) => n + 1);
+      if (created) navigate(quotePath(quote.id, customerId), { replace: true });
+    },
+    [customerId],
+  );
 
   const selectedId = panel.kind === 'quote' ? panel.id : undefined;
   const newButton = canWrite ? (
@@ -72,7 +85,7 @@ export function QuotesPage({ role, userName, panel, customerId }: QuotesPageProp
       className="sk-btn sk-btn-primary"
       type="button"
       onClick={() => {
-        navigate(NEW_QUOTE_PATH);
+        navigate(newQuotePath(customerId));
       }}
     >
       Yeni teklif
@@ -191,7 +204,12 @@ export function QuotesPage({ role, userName, panel, customerId }: QuotesPageProp
               </thead>
               <tbody>
                 {state.data.items.map((quote) => (
-                  <QuoteRow key={quote.id} quote={quote} selected={quote.id === selectedId} />
+                  <QuoteRow
+                    key={quote.id}
+                    quote={quote}
+                    selected={quote.id === selectedId}
+                    customerId={customerId}
+                  />
                 ))}
               </tbody>
             </table>
@@ -218,6 +236,7 @@ export function QuotesPage({ role, userName, panel, customerId }: QuotesPageProp
           route={panel}
           role={role}
           userName={userName}
+          listPath={quotesPath(customerId)}
           onClose={closePanel}
           onSaved={handleSaved}
         />
@@ -251,9 +270,17 @@ function CustomerFilterChip({ customerId }: { customerId: string }) {
   );
 }
 
-function QuoteRow({ quote, selected }: { quote: Quote; selected: boolean }) {
+function QuoteRow({
+  quote,
+  selected,
+  customerId,
+}: {
+  quote: Quote;
+  selected: boolean;
+  customerId: string | undefined;
+}) {
   const open = () => {
-    navigate(quotePath(quote.id));
+    navigate(quotePath(quote.id, customerId));
   };
   return (
     <tr

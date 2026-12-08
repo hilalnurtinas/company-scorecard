@@ -258,6 +258,78 @@ describe('QuotesPage', () => {
     expect(listRequests(spy).at(-1)?.searchParams.has('customerId')).toBe(false);
   });
 
+  it('süzülmüş listede satır açıldığında iken süzgeç etiketi ve yalnız o müşterinin satırları kalır; panel kapanınca süzülmüş liste döner', async () => {
+    const cinarQuotes = [QUOTE_040, { ...QUOTE_040, id: QUOTE_038.id, number: 'TKF-2026-035' }];
+    const spy = mockFetch(
+      quoteApi('sales', (request) =>
+        new URL(request.url).searchParams.get('customerId') === CINAR.id
+          ? json(200, quotePage(cinarQuotes))
+          : json(200, firstPage()),
+      ),
+    );
+    renderAt(CINAR_PATH);
+
+    const user = userEvent.setup();
+    await user.click(await screen.findByText('TKF-2026-040'));
+    expect(window.location.pathname).toBe(`${CINAR_PATH}/${QUOTE_040.id}`);
+    const panel = await screen.findByRole('form', { name: QUOTE_040.subject });
+    const table = screen.getByRole('table', { name: 'Teklifler' });
+    expect(within(table).getAllByRole('row').slice(1)).toHaveLength(2);
+    expect(screen.getByText('TKF-2026-040').closest('tr')).toHaveClass('is-selected');
+    expect(
+      screen.getByRole('button', { name: 'Müşteri süzgecini kaldır' }).parentElement,
+    ).toHaveTextContent('Müşteri: Çınar Mimarlık');
+
+    await user.click(within(panel).getByRole('button', { name: 'Vazgeç' }));
+    expect(window.location.pathname).toBe(CINAR_PATH);
+    expect(screen.queryByRole('form')).not.toBeInTheDocument();
+    expect(
+      within(screen.getByRole('table', { name: 'Teklifler' }))
+        .getAllByRole('row')
+        .slice(1),
+    ).toHaveLength(2);
+    expect(screen.getByRole('button', { name: 'Müşteri süzgecini kaldır' })).toBeInTheDocument();
+    expect(listRequests(spy).every((url) => url.searchParams.get('customerId') === CINAR.id)).toBe(
+      true,
+    );
+  });
+
+  it('süzülmüş listede "Yeni teklif" açıldığında iken süzgeç etiketi ve yalnız o müşterinin satırları kalır; panel kapanınca süzülmüş liste döner', async () => {
+    const cinarQuotes = [QUOTE_040, { ...QUOTE_040, id: QUOTE_038.id, number: 'TKF-2026-035' }];
+    const spy = mockFetch(
+      quoteApi('owner', (request) =>
+        new URL(request.url).searchParams.get('customerId') === CINAR.id
+          ? json(200, quotePage(cinarQuotes))
+          : json(200, firstPage()),
+      ),
+    );
+    renderAt(CINAR_PATH);
+
+    const user = userEvent.setup();
+    await screen.findByRole('table', { name: 'Teklifler' });
+    await user.click(await screen.findByRole('button', { name: 'Yeni teklif' }));
+    expect(window.location.pathname).toBe(`${CINAR_PATH}/yeni`);
+    const panel = await screen.findByRole('form', { name: 'Yeni teklif' });
+    const table = screen.getByRole('table', { name: 'Teklifler' });
+    expect(within(table).getAllByRole('row').slice(1)).toHaveLength(2);
+    expect(
+      screen.getByRole('button', { name: 'Müşteri süzgecini kaldır' }).parentElement,
+    ).toHaveTextContent('Müşteri: Çınar Mimarlık');
+
+    await user.click(within(panel).getByRole('button', { name: 'Vazgeç' }));
+    expect(window.location.pathname).toBe(CINAR_PATH);
+    expect(screen.queryByRole('form')).not.toBeInTheDocument();
+    expect(
+      within(screen.getByRole('table', { name: 'Teklifler' }))
+        .getAllByRole('row')
+        .slice(1),
+    ).toHaveLength(2);
+    expect(screen.getByRole('button', { name: 'Müşteri süzgecini kaldır' })).toBeInTheDocument();
+    expect(listRequests(spy).every((url) => url.searchParams.get('customerId') === CINAR.id)).toBe(
+      true,
+    );
+  });
+
   it('süzülen müşterinin teklifi yokken iken "Bu müşterinin henüz teklifi yok" gösterir', async () => {
     mockFetch(quoteApi('viewer', () => json(200, quotePage([]))));
     renderAt(CINAR_PATH);

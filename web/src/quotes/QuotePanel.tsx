@@ -19,7 +19,7 @@ import {
   type Role,
   type UpdateQuoteRequest,
 } from '../api/client';
-import { CUSTOMERS_PATH, navigate, QUOTES_PATH } from '../router';
+import { CUSTOMERS_PATH, navigate } from '../router';
 import { ROLE_LABELS } from '../shell/AppShell';
 import { CustomerPicker, type PickedCustomer } from './CustomerPicker';
 import { formatAmountFull, formatDate, toAmountInput, todayInOrganization } from './formatAmount';
@@ -203,12 +203,14 @@ interface QuotePanelProps {
   /** Kullanıcının rolü ve adı; kurum bilgisi yüklenirken yok. */
   role: Role | undefined;
   userName: string | undefined;
+  /** Panelin açıldığı liste (süzgeç dahil): teklif bulunamazsa buraya dönülür. */
+  listPath: string;
   onClose: () => void;
   /** Teklif kaydedildi (oluşturma ya da düzenleme). */
   onSaved: (quote: Quote, created: boolean) => void;
 }
 
-export function QuotePanel({ route, role, userName, onClose, onSaved }: QuotePanelProps) {
+export function QuotePanel({ route, role, userName, listPath, onClose, onSaved }: QuotePanelProps) {
   const label = route.kind === 'new' ? 'Yeni teklif' : 'Teklif';
   if (role === undefined) return <PanelLoading label={label} onClose={onClose} />;
   if (route.kind === 'new') {
@@ -218,7 +220,15 @@ export function QuotePanel({ route, role, userName, onClose, onSaved }: QuotePan
       <NoPermission role={role} onClose={onClose} />
     );
   }
-  return <ExistingQuote id={route.id} role={role} onClose={onClose} onSaved={onSaved} />;
+  return (
+    <ExistingQuote
+      id={route.id}
+      role={role}
+      listPath={listPath}
+      onClose={onClose}
+      onSaved={onSaved}
+    />
+  );
 }
 
 function NewQuote({
@@ -250,11 +260,13 @@ function NewQuote({
 function ExistingQuote({
   id,
   role,
+  listPath,
   onClose,
   onSaved,
 }: {
   id: string;
   role: Role;
+  listPath: string;
   onClose: () => void;
   onSaved: (quote: Quote, created: boolean) => void;
 }) {
@@ -262,8 +274,8 @@ function ExistingQuote({
 
   useEffect(() => {
     // Teklif yok ya da başka kurumun: varlığı söylenmez, liste açık kalır (Req 10).
-    if (state.status === 'not-found') navigate(QUOTES_PATH, { replace: true });
-  }, [state.status]);
+    if (state.status === 'not-found') navigate(listPath, { replace: true });
+  }, [state.status, listPath]);
 
   if (state.status === 'loading' || state.status === 'not-found') {
     return <PanelLoading label="Teklif" onClose={onClose} />;
