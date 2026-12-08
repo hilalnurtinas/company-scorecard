@@ -50,8 +50,9 @@ export function QuotesPage({ role, userName, panel, customerId }: QuotesPageProp
   const [status, setStatus] = useState<QuoteStatusFilter>('all');
   const [page, setPage] = useState(1);
   const [reloadKey, setReloadKey] = useState(0);
+  const [summaryKey, setSummaryKey] = useState(0);
   const { state, allTotal, retry } = useQuotes({ search, customerId, status, page, reloadKey });
-  const summary = useQuoteSummary(customerId, 0);
+  const summary = useQuoteSummary(customerId, summaryKey);
 
   // Yazarken her tuşta istek atılmaz: son tuştan SEARCH_DEBOUNCE_MS sonra sunucuda aranır.
   useEffect(() => {
@@ -92,6 +93,12 @@ export function QuotesPage({ role, userName, panel, customerId }: QuotesPageProp
     },
     [customerId],
   );
+
+  const handleTransitioned = useCallback(() => {
+    // Durum değişti: liste (süzgeçler korunarak) ve özet kartlar yenilenir (spec 0007 Req 10).
+    setReloadKey((n) => n + 1);
+    setSummaryKey((n) => n + 1);
+  }, []);
 
   const selectedId = panel.kind === 'quote' ? panel.id : undefined;
   const noQuotesAtAll =
@@ -279,6 +286,7 @@ export function QuotesPage({ role, userName, panel, customerId }: QuotesPageProp
           listPath={quotesPath(customerId)}
           onClose={closePanel}
           onSaved={handleSaved}
+          onTransitioned={handleTransitioned}
         />
       </div>
     </main>

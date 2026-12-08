@@ -24,6 +24,7 @@ import { ROLE_LABELS } from '../shell/AppShell';
 import { CustomerPicker, type PickedCustomer } from './CustomerPicker';
 import { formatAmountFull, formatDate, toAmountInput, todayInOrganization } from './formatAmount';
 import { canWriteQuotes } from './permissions';
+import { lossReasonLabel, QuoteTransitions, TRANSITION_CONFLICT_MESSAGE } from './QuoteTransitions';
 import { StatusBadge } from './StatusBadge';
 import { useAssignees, useCustomerCount, useQuote } from './useQuotes';
 
@@ -113,6 +114,7 @@ type Alert =
   | { kind: 'none' }
   | { kind: 'save-error' }
   | { kind: 'conflict' }
+  | { kind: 'state-conflict' }
   | { kind: 'not-found' }
   | { kind: 'other'; messages: string[] };
 
@@ -120,6 +122,7 @@ type SaveOutcome =
   | { kind: 'saved'; quote: Quote }
   | { kind: 'invalid'; fields: FieldErrors; other: string[] }
   | { kind: 'conflict' }
+  | { kind: 'state-conflict' }
   | { kind: 'not-found' }
   | { kind: 'save-error' };
 
@@ -171,6 +174,10 @@ async function send(
     if (response.status === 409 && error?.code === 'quote.concurrency_conflict') {
       return { kind: 'conflict' };
     }
+    // Teklif bu arada gönderildi ya da kapandı: TASLAK değil, düzenlenemez (spec 0007 Req 1).
+    if (response.status === 409 && error?.code === 'quote.not_editable') {
+      return { kind: 'state-conflict' };
+    }
     return { kind: 'save-error' };
   } catch {
     // Ağ hatası, okunamayan yanıt.
@@ -213,9 +220,19 @@ interface QuotePanelProps {
   onClose: () => void;
   /** Teklif kaydedildi (oluşturma ya da düzenleme). */
   onSaved: (quote: Quote, created: boolean) => void;
+  /** Teklifin durumu değişti (gönderildi, kaybedildi, vazgeçildi): liste ve özet yenilenir. */
+  onTransitioned?: (quote: Quote) => void;
 }
 
-export function QuotePanel({ route, role, userName, listPath, onClose, onSaved }: QuotePanelProps) {
+export function QuotePanel({
+  route,
+  role,
+  userName,
+  listPath,
+  onClose,
+  onSaved,
+  onTransitioned,
+}: QuotePanelProps) {
   const label = route.kind === 'new' ? 'Yeni teklif' : 'Teklif';
   if (role === undefined) return <PanelLoading label={label} onClose={onClose} />;
   if (route.kind === 'new') {
@@ -232,6 +249,7 @@ export function QuotePanel({ route, role, userName, listPath, onClose, onSaved }
       listPath={listPath}
       onClose={onClose}
       onSaved={onSaved}
+      onTransitioned={onTransitioned}
     />
   );
 }
@@ -268,12 +286,14 @@ function ExistingQuote({
   listPath,
   onClose,
   onSaved,
+  onTransitioned,
 }: {
   id: string;
   role: Role;
   listPath: string;
   onClose: () => void;
   onSaved: (quote: Quote, created: boolean) => void;
+  onTransitioned: ((quote: Quote) => void) | undefined;
 }) {
   const { state, reload, replace } = useQuote(id);
 
@@ -287,7 +307,31 @@ function ExistingQuote({
   }
   if (state.status === 'error') return <PanelLoadError onClose={onClose} onRetry={reload} />;
   const { quote } = state;
-  if (!canWriteQuotes(role)) return <ReadOnlyQuote quote={quote} onClose={onClose} />;
+  const handleTransitioned = (updated: Quote) => {
+    // Panel güncel teklifi gösterir; liste ve özet kartlar sayfada yenilenir (Req 10).
+    replace(updated);
+    onTransitioned?.(updated);
+  };
+  if (!canWriteQuotes(role)) {
+    // Finans ve Görüntüleyici: geçiş düğmesi yok (Req 12); TASLAK 0006 düzeninde.
+    return quote.status === 'draft' ? (
+      <ReadOnlyQuote quote={quote} onClose={onClose} />
+    ) : (
+      <QuoteDetails key={quote.status} quote={quote} readOnlyRole onClose={onClose} />
+    );
+  }
+  if (quote.status !== 'draft') {
+    return (
+      <QuoteDetails
+        key={quote.status}
+        quote={quote}
+        readOnlyRole={false}
+        onClose={onClose}
+        onTransitioned={handleTransitioned}
+        onReload={reload}
+      />
+    );
+  }
   return (
     <QuoteForm
       key={`${quote.id}:${String(quote.version)}`}
@@ -299,6 +343,7 @@ function ExistingQuote({
         replace(saved);
         onSaved(saved, false);
       }}
+      onTransitioned={handleTransitioned}
     />
   );
 }
@@ -461,6 +506,101 @@ function ReadOnlyQuote({ quote, onClose }: { quote: Quote; onClose: () => void }
   );
 }
 
+/**
+ * GÖNDERİLDİ ve kapalı (KAYBEDİLDİ, VAZGEÇİLDİ) teklif: salt okunur ayrıntılar (mockup
+ * #teklif-gonderildi, #teklif-kapali, #teklif-salt-okunur-rol). Sahip ve Satış GÖNDERİLDİ teklifte
+ * "Kaybedildi" ve "Vazgeçildi" düğmelerini görür; kapalı teklifte düğme yok.
+ */
+function QuoteDetails({
+  quote,
+  readOnlyRole,
+  onClose,
+  onTransitioned,
+  onReload,
+}: {
+  quote: Quote;
+  readOnlyRole: boolean;
+  onClose: () => void;
+  onTransitioned?: (quote: Quote) => void;
+  onReload?: () => void;
+}) {
+  const [dialogOpen, setDialogOpen] = useState(false);
+  useEscapeToClose(!dialogOpen, onClose);
+  const headingRef = useFocusOnMount<HTMLHeadingElement>();
+  const missing = <span className="cs-muted">—</span>;
+  const closed = quote.status === 'lost' || quote.status === 'abandoned';
+  return (
+    <section className="cs-panel" aria-label="Teklif">
+      <PanelHead
+        title={quote.subject}
+        meta={<QuoteMeta quote={quote} />}
+        onClose={onClose}
+        headingRef={headingRef}
+      />
+      <dl className="cs-dl">
+        <dt>Müşteri</dt>
+        <dd>{quote.customerTitle}</dd>
+        <dt>Tutar</dt>
+        <dd>
+          <span className="sk-amount">{formatAmountFull(quote.amount)}</span>
+        </dd>
+        {!closed && (
+          <>
+            <dt>Teklif tarihi</dt>
+            <dd>{formatDate(quote.quoteDate)}</dd>
+          </>
+        )}
+        {quote.sentDate !== undefined && (
+          <>
+            <dt>Gönderim tarihi</dt>
+            <dd>{formatDate(quote.sentDate)}</dd>
+          </>
+        )}
+        {!closed && (
+          <>
+            <dt>Yaş</dt>
+            <dd>{quote.ageDays !== undefined ? `${quote.ageDays} gün` : missing}</dd>
+          </>
+        )}
+        {closed && (
+          <>
+            <dt>Kapanış tarihi</dt>
+            <dd>{quote.closedDate !== undefined ? formatDate(quote.closedDate) : missing}</dd>
+          </>
+        )}
+        {quote.lossReason !== undefined && (
+          <>
+            <dt>Kayıp nedeni</dt>
+            <dd>{lossReasonLabel(quote.lossReason)}</dd>
+          </>
+        )}
+        {closed && quote.closingNote !== undefined && quote.closingNote !== '' && (
+          <>
+            <dt>Açıklama</dt>
+            <dd>{quote.closingNote}</dd>
+          </>
+        )}
+        <dt>Sorumlu</dt>
+        <dd>{quote.assigneeName}</dd>
+      </dl>
+      {readOnlyRole && <p className="cs-note">Bu teklifi yalnız görüntüleyebilirsiniz.</p>}
+      {!readOnlyRole &&
+        quote.status === 'sent' &&
+        onTransitioned !== undefined &&
+        onReload !== undefined && (
+          <div className="cs-actions">
+            <QuoteTransitions
+              quote={quote}
+              onOpenChange={setDialogOpen}
+              onTransitioned={onTransitioned}
+              onReload={onReload}
+            />
+          </div>
+        )}
+    </section>
+  );
+}
+
 /** Sorumlu seçenekleri: kurumun Sahip/Satış kullanıcıları + kayıtlı sorumlu (artık Satış olmasa da). */
 function assigneeOptions(
   assignees: Assignee[],
@@ -486,9 +626,18 @@ interface QuoteFormProps {
   onSaved: (quote: Quote, created: boolean) => void;
   /** "Teklifi yeniden aç": teklifi sunucudan yeniden yükler. */
   onReload: () => void;
+  /** Kayıtlı TASLAK'ta "Gönder" / "Vazgeçildi" geçişi tamamlandı (spec 0007). */
+  onTransitioned?: (quote: Quote) => void;
 }
 
-function QuoteForm({ quote, userName, onClose, onSaved, onReload }: QuoteFormProps) {
+function QuoteForm({
+  quote,
+  userName,
+  onClose,
+  onSaved,
+  onReload,
+  onTransitioned,
+}: QuoteFormProps) {
   const [today] = useState(() => todayInOrganization());
   const [values, setValues] = useState<Values>(() =>
     quote === undefined
@@ -507,6 +656,7 @@ function QuoteForm({ quote, userName, onClose, onSaved, onReload }: QuoteFormPro
   const [errors, setErrors] = useState<FieldErrors>({});
   const [alert, setAlert] = useState<Alert>({ kind: 'none' });
   const [saving, setSaving] = useState(false);
+  const [dialogOpen, setDialogOpen] = useState(false);
   const assignees = useAssignees();
   const idPrefix = useId();
   const inputs = useRef<Partial<Record<Field, HTMLElement | null>>>({});
@@ -515,7 +665,7 @@ function QuoteForm({ quote, userName, onClose, onSaved, onReload }: QuoteFormPro
   const headingRef = useFocusOnMount<HTMLHeadingElement>();
   const customerRef = useRef<HTMLInputElement>(null);
 
-  useEscapeToClose(!dirty && !saving, onClose);
+  useEscapeToClose(!dirty && !saving && !dialogOpen, onClose);
 
   useEffect(() => {
     if (quote === undefined) customerRef.current?.focus();
@@ -661,6 +811,14 @@ function QuoteForm({ quote, userName, onClose, onSaved, onReload }: QuoteFormPro
           </button>
         </div>
       )}
+      {alert.kind === 'state-conflict' && (
+        <div className="cs-alert cs-alert-warning" role="alert">
+          <span>{TRANSITION_CONFLICT_MESSAGE}</span>
+          <button className="sk-btn" type="button" onClick={onReload}>
+            Teklifi yeniden aç
+          </button>
+        </div>
+      )}
       {alert.kind === 'other' && (
         <div className="cs-alert cs-alert-danger" role="alert">
           {alert.messages.map((message) => (
@@ -785,6 +943,15 @@ function QuoteForm({ quote, userName, onClose, onSaved, onReload }: QuoteFormPro
         <button className="sk-btn sk-btn-primary" type="submit" disabled={saving}>
           {saving ? 'Kaydediliyor…' : 'Kaydet'}
         </button>
+        {quote !== undefined && onTransitioned !== undefined && (
+          <QuoteTransitions
+            quote={quote}
+            disabled={saving}
+            onOpenChange={setDialogOpen}
+            onTransitioned={onTransitioned}
+            onReload={onReload}
+          />
+        )}
         <button className="sk-btn" type="button" disabled={saving} onClick={onClose}>
           Vazgeç
         </button>
