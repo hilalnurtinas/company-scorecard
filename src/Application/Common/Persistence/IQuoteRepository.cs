@@ -76,7 +76,6 @@ public sealed record QuoteView(
     Guid Id,
     string Number,
     int RevisionNo,
-    int LatestRevisionNo,
     QuoteStatus Status,
     Guid CustomerId,
     string CustomerTitle,

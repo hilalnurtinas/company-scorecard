@@ -249,9 +249,6 @@ internal sealed class QuoteRepository(ScorecardDbContext dbContext) : IQuoteRepo
             Year = quote.Year,
             Sequence = quote.Sequence,
             RevisionNo = revision.RevisionNo,
-            LatestRevisionNo = dbContext
-                .QuoteRevisions.Where(l => l.QuoteId == quote.Id)
-                .Max(l => l.RevisionNo),
             Status = quote.Status,
             CustomerId = quote.CustomerId,
             CustomerTitle = customer.Title,
@@ -280,7 +277,6 @@ internal sealed class QuoteRepository(ScorecardDbContext dbContext) : IQuoteRepo
             r.Id,
             r.Number,
             r.RevisionNo,
-            r.LatestRevisionNo,
             r.Status,
             r.CustomerId,
             r.CustomerTitle,
@@ -342,8 +338,6 @@ internal sealed class QuoteRepository(ScorecardDbContext dbContext) : IQuoteRepo
         public int Sequence { get; init; }
 
         public int RevisionNo { get; init; }
-
-        public int LatestRevisionNo { get; init; }
 
         public QuoteStatus Status { get; init; }
 

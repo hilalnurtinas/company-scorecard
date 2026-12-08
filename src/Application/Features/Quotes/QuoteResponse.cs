@@ -9,14 +9,13 @@ namespace CompanyScorecard.Application.Features.Quotes;
 /// (<c>1250001</c>). <see cref="Version"/> düzenlemede geri gönderilir (iyimser kilit). Geçiş bilgileri
 /// spec 0007'dendir; <see cref="AgeDays"/> yalnız açık tekliflerde, kurumun bugününe ve ilk gönderime
 /// göre (spec 0008 Req 8). Spec 0008: konu, tutar, geçerlilik, not ve <see cref="SentDate"/> geçerli
-/// (son gönderilmiş) sürümdendir; <see cref="CurrentRevision"/> onun, <see cref="LatestRevision"/> en
-/// yüksek numaralı sürümün etiketidir; REVİZYONDA'da <see cref="DraftRevision"/> taslak sürümdür.
+/// (son gönderilmiş) sürümdendir; <see cref="CurrentRevision"/> onun etiketidir; REVİZYONDA'da
+/// <see cref="DraftRevision"/> taslak sürümdür.
 /// </summary>
 public sealed record QuoteResponse(
     Guid Id,
     string Number,
     string CurrentRevision,
-    string LatestRevision,
     QuoteStatus Status,
     Guid CustomerId,
     string CustomerTitle,
@@ -45,7 +44,6 @@ public sealed record QuoteResponse(
             view.Id,
             view.Number,
             QuoteRevision.LabelOf(view.RevisionNo),
-            QuoteRevision.LabelOf(view.LatestRevisionNo),
             view.Status,
             view.CustomerId,
             view.CustomerTitle,
