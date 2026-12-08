@@ -91,6 +91,11 @@ public sealed class CustomerUniquenessTests(ApiFactory factory)
         pageA.GetProperty("items")[0].Id().ShouldBe(created.Id());
     }
 
+    /// <summary>
+    /// Olasılıksal: paralel istekler ön kontrolü her koşuda birlikte geçmeyebilir. Benzersiz indeksin
+    /// deterministik güvencesi <see cref="CreateCustomer_UniqueIndexViolation_TranslatedToDuplicate"/>
+    /// testidir (VERIFY round 1 F-2).
+    /// </summary>
     [Fact]
     public async Task CreateCustomer_ConcurrentSameTitle_OneWins()
     {
