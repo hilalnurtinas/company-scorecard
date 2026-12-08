@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { customerPage, MAVIKENT, SELVI, withOrganization } from '../test/customers';
@@ -364,6 +364,68 @@ describe('CustomerPanel', () => {
       expect(fake.requests.some((r) => r.method !== 'GET')).toBe(false);
     },
   );
+
+  it('kart yüklenirken iken panel aria-busy, başlık ve alan iskeleti gösterir; "Paneli kapat" kapatır', async () => {
+    const pending = deferred();
+    const fake = customerApi({ card: () => pending.promise });
+    mockFetch(withOrganization('owner', fake.handler));
+    renderAt(SELVI_PATH);
+
+    await screen.findByText(SELVI.title);
+    const panel = screen.getByRole('region', { name: 'Müşteri kartı' });
+    expect(panel).toHaveAttribute('aria-busy', 'true');
+    expect(panel.querySelectorAll('.cs-panel-head .sk-skeleton')).toHaveLength(1);
+    // Başlık iskeletinin altında beş "etiket + alan" iskelet çifti (mockup #kart-yukleniyor).
+    expect(panel.querySelectorAll(':scope > div:not(.cs-panel-head) > .sk-skeleton')).toHaveLength(
+      10,
+    );
+    expect(within(panel).queryByRole('textbox')).not.toBeInTheDocument();
+
+    const user = userEvent.setup();
+    await user.click(within(panel).getByRole('button', { name: 'Paneli kapat' }));
+    expect(window.location.pathname).toBe(LIST_PATH);
+    expect(screen.queryByRole('region', { name: 'Müşteri kartı' })).not.toBeInTheDocument();
+  });
+
+  it('kart yüklenemediğinde iken "Müşteri kartı yüklenemedi" uyarısı gösterir; "Yeniden dene" kartı yeniden ister', async () => {
+    let fail = true;
+    const fake = customerApi({
+      card: () => (fail ? problem(500, 'Sunucu hatası') : json(200, SELVI)),
+    });
+    mockFetch(withOrganization('owner', fake.handler));
+    renderAt(SELVI_PATH);
+
+    const alert = await screen.findByRole('alert');
+    expect(within(alert).getByRole('heading', { name: 'Müşteri kartı yüklenemedi' })).toBeVisible();
+    expect(alert).toHaveTextContent('Sunucuya ulaşılamadı. Verileriniz güvende.');
+    expect(alert).not.toHaveTextContent('500');
+    const panel = screen.getByRole('region', { name: 'Müşteri kartı' });
+    expect(within(panel).getByRole('button', { name: 'Paneli kapat' })).toBeEnabled();
+
+    fail = false;
+    const user = userEvent.setup();
+    await user.click(within(alert).getByRole('button', { name: 'Yeniden dene' }));
+    expect(await screen.findByRole('form', { name: SELVI.title })).toBeInTheDocument();
+    const reads = fake.requests.filter((r) => r.method === 'GET' && r.path.endsWith(SELVI.id));
+    expect(reads).toHaveLength(2);
+  });
+
+  it('kart bulunamadığında iken panel kapanır, liste açık kalır ve kartın varlığı söylenmez', async () => {
+    const fake = customerApi({ cards: {} });
+    mockFetch(withOrganization('owner', fake.handler));
+    renderAt(SELVI_PATH);
+
+    await waitFor(() => {
+      expect(window.location.pathname).toBe(LIST_PATH);
+    });
+    expect(await screen.findByText(SELVI.title)).toBeVisible();
+    expect(screen.getByRole('table', { name: 'Müşteriler' })).toBeVisible();
+    expect(screen.queryByRole('region', { name: 'Müşteri kartı' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('form')).not.toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(screen.queryByText(/bulunamadı|yüklenemedi|yetkiniz|erişim/i)).not.toBeInTheDocument();
+    expect(fake.requests.some((r) => r.method === 'GET' && r.path.endsWith(SELVI.id))).toBe(true);
+  });
 
   it('değişiklik yokken iken Esc paneli kapatır; "Vazgeç" kaydetmeden kapatır', async () => {
     const { requests } = await openSelviAs('owner', () => json(200, SELVI));
