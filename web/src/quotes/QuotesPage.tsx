@@ -2,7 +2,7 @@
 // Sıralama, arama, süzgeç ve sayfalama sunucuda; tutar yuvarlaması sunucuda (`amountWhole`);
 // önyüz yalnız gösterir ve biçimlendirir (docs/architecture.md, yasak 7).
 import { useCallback, useEffect, useState } from 'react';
-import type { Quote, Role } from '../api/client';
+import type { Quote, QuoteStatusFilter, Role } from '../api/client';
 import { useCustomer } from '../customers/useCustomers';
 import { PipelineTabs } from '../pipeline/PipelineTabs';
 import {
@@ -16,14 +16,16 @@ import {
 import { formatAmountWhole, formatDate } from './formatAmount';
 import { canWriteQuotes } from './permissions';
 import { QuotePanel } from './QuotePanel';
+import { QuoteSummaryCards } from './QuoteSummaryCards';
 import { StatusBadge } from './StatusBadge';
-import { useQuotes } from './useQuotes';
+import { StatusFilter } from './StatusFilter';
+import { useQuotes, useQuoteSummary } from './useQuotes';
 
 export const SEARCH_DEBOUNCE_MS = 300;
 /** Sunucu sınırı: ListQuotesQueryValidator (0005 ile aynı, 200). */
 const SEARCH_MAX_LENGTH = 200;
 const SKELETON_ROWS = 6;
-const COLUMNS = ['No', 'Müşteri', 'Konu', 'Tutar', 'Durum', 'Sorumlu', 'Teklif tarihi'];
+const COLUMNS = ['No', 'Müşteri', 'Konu', 'Tutar', 'Durum', 'Yaş', 'Sorumlu', 'Teklif tarihi'];
 
 interface QuotesPageProps {
   /** Oturumdaki kullanıcının rolü ve adı; kurum bilgisi yüklenirken yok. */
@@ -43,9 +45,14 @@ export function QuotesPage({ role, userName, panel, customerId }: QuotesPageProp
 
   const [query, setQuery] = useState('');
   const [search, setSearch] = useState('');
+  // Durum süzgeci sayfanın kendi durumudur (adreste değil): panel açılıp kapanınca ve geçişten
+  // sonra korunur (spec 0007 Req 10) — panel değişiminde bu bileşen yeniden kurulmaz.
+  const [status, setStatus] = useState<QuoteStatusFilter>('all');
   const [page, setPage] = useState(1);
   const [reloadKey, setReloadKey] = useState(0);
-  const { state, allTotal, retry } = useQuotes({ search, customerId, page, reloadKey });
+  const [summaryKey, setSummaryKey] = useState(0);
+  const { state, allTotal, retry } = useQuotes({ search, customerId, status, page, reloadKey });
+  const summary = useQuoteSummary(customerId, summaryKey);
 
   // Yazarken her tuşta istek atılmaz: son tuştan SEARCH_DEBOUNCE_MS sonra sunucuda aranır.
   useEffect(() => {
@@ -66,6 +73,11 @@ export function QuotesPage({ role, userName, panel, customerId }: QuotesPageProp
     setPage(1);
   }
 
+  function changeStatus(next: QuoteStatusFilter) {
+    setStatus(next);
+    setPage(1);
+  }
+
   const closePanel = useCallback(() => {
     navigate(quotesPath(customerId));
   }, [customerId]);
@@ -82,7 +94,19 @@ export function QuotesPage({ role, userName, panel, customerId }: QuotesPageProp
     [customerId],
   );
 
+  const handleTransitioned = useCallback(() => {
+    // Durum değişti: liste (süzgeçler korunarak) ve özet kartlar yenilenir (spec 0007 Req 10).
+    setReloadKey((n) => n + 1);
+    setSummaryKey((n) => n + 1);
+  }, []);
+
   const selectedId = panel.kind === 'quote' ? panel.id : undefined;
+  const noQuotesAtAll =
+    state.status === 'ready' &&
+    state.data.items.length === 0 &&
+    state.search === '' &&
+    state.filter === 'all' &&
+    customerId === undefined;
   const newButton = canWrite ? (
     <button
       className="sk-btn sk-btn-primary"
@@ -109,6 +133,7 @@ export function QuotesPage({ role, userName, panel, customerId }: QuotesPageProp
         </div>
         {newButton}
       </div>
+      <QuoteSummaryCards state={summary.state} onRetry={summary.retry} />
       <PipelineTabs active="quotes" />
       <div className="cs-tools">
         <label className="cs-sr" htmlFor="quote-search">
@@ -127,6 +152,8 @@ export function QuotesPage({ role, userName, panel, customerId }: QuotesPageProp
         />
         {customerId !== undefined && <CustomerFilterChip customerId={customerId} />}
       </div>
+      {/* Kurumda hiç teklif yokken süzülecek bir şey yok: süzgeç gösterilmez (plan A-2). */}
+      {!noQuotesAtAll && <StatusFilter value={status} onChange={changeStatus} />}
       {readOnly && <p className="cs-note">Teklifleri yalnız görüntüleyebilirsiniz.</p>}
       {state.status === 'loading' && (
         <div className="sk-table-wrap" aria-busy="true" aria-label="Teklifler yükleniyor">
@@ -163,20 +190,18 @@ export function QuotesPage({ role, userName, panel, customerId }: QuotesPageProp
           </button>
         </div>
       )}
+      {noQuotesAtAll && (
+        <div className="sk-state">
+          <h3>Henüz teklif yok</h3>
+          <p>İlk teklifinizi bir müşteri kartına bağlayarak oluşturun.</p>
+          {/* Panel açıkken (ör. "müşteri yok") boş durumda ikinci bir "Yeni teklif" gösterilmez. */}
+          {panel.kind === 'none' ? newButton : null}
+        </div>
+      )}
       {state.status === 'ready' &&
         state.data.items.length === 0 &&
         state.search === '' &&
-        customerId === undefined && (
-          <div className="sk-state">
-            <h3>Henüz teklif yok</h3>
-            <p>İlk teklifinizi bir müşteri kartına bağlayarak oluşturun.</p>
-            {/* Panel açıkken (ör. "müşteri yok") boş durumda ikinci bir "Yeni teklif" gösterilmez. */}
-            {panel.kind === 'none' ? newButton : null}
-          </div>
-        )}
-      {state.status === 'ready' &&
-        state.data.items.length === 0 &&
-        state.search === '' &&
+        state.filter === 'all' &&
         customerId !== undefined && (
           <div className="sk-state">
             <h3>Bu müşterinin henüz teklifi yok</h3>
@@ -192,6 +217,24 @@ export function QuotesPage({ role, userName, panel, customerId }: QuotesPageProp
           </button>
         </div>
       )}
+      {state.status === 'ready' &&
+        state.data.items.length === 0 &&
+        state.search === '' &&
+        state.filter !== 'all' && (
+          <div className="sk-state">
+            <h3>Bu durumda teklif yok</h3>
+            <p>Başka bir durum seçin ya da süzgeci temizleyin.</p>
+            <button
+              className="sk-btn"
+              type="button"
+              onClick={() => {
+                changeStatus('all');
+              }}
+            >
+              Süzgeci temizle
+            </button>
+          </div>
+        )}
       {state.status === 'ready' && state.data.items.length > 0 && (
         <>
           <div className="sk-table-wrap">
@@ -243,6 +286,7 @@ export function QuotesPage({ role, userName, panel, customerId }: QuotesPageProp
           listPath={quotesPath(customerId)}
           onClose={closePanel}
           onSaved={handleSaved}
+          onTransitioned={handleTransitioned}
         />
       </div>
     </main>
@@ -311,6 +355,7 @@ function QuoteRow({
       <td>
         <StatusBadge status={quote.status} />
       </td>
+      <td>{quote.ageDays === undefined ? '—' : `${quote.ageDays} g`}</td>
       <td>{quote.assigneeName}</td>
       <td>{formatDate(quote.quoteDate)}</td>
     </tr>

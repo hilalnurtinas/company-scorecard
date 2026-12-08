@@ -507,3 +507,129 @@ body {
   line-height: 16px;
   color: var(--ink-muted);
 }
+
+/* Teklif durum geçişleri — mockup 0007 (docs/design/mockups/0007/index.html): özet kartlar, durum
+   süzgeci. */
+.qt-kpis {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+@media (max-width: 560px) {
+  .qt-kpis {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.qt-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+.qt-filters button {
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 4px var(--space-3);
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--line);
+  background: var(--surface-raised);
+  color: var(--ink-muted);
+  cursor: pointer;
+}
+.qt-filters button[aria-pressed='true'] {
+  background: var(--brand-soft);
+  border-color: var(--brand);
+  color: var(--brand);
+}
+.qt-filters button:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+
+/* Geçiş diyalogları — mockup 0007 #teklif-gonder-onay, #teklif-kaybedildi-formu. */
+.qt-dialog-back {
+  position: fixed;
+  inset: 0;
+  background: color-mix(in srgb, var(--nav) 45%, transparent);
+  display: grid;
+  place-items: center;
+  z-index: 5;
+}
+.qt-dialog {
+  background: var(--surface-raised);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  padding: var(--space-6);
+  width: 420px;
+  max-width: calc(100% - 32px);
+  box-sizing: border-box;
+}
+.qt-dialog form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.qt-dialog h3 {
+  margin: 0;
+  font-size: 16px;
+}
+.qt-radio {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-2);
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+.qt-radio legend {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-muted);
+  margin-bottom: var(--space-1);
+}
+.qt-radio label {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  padding: var(--space-2) var(--space-3);
+}
+.qt-radio.is-invalid label {
+  border-color: var(--danger);
+}
+
+/* Geçmiş — mockup 0007 #teklif-gonderildi. */
+.qt-hist-block {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.qt-hist-title {
+  margin: 0;
+}
+.qt-hist {
+  list-style: none;
+  margin: 0;
+  padding: var(--space-3) 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  border-top: 1px solid var(--line);
+}
+.qt-hist li {
+  display: flex;
+  flex-direction: column;
+  font-size: 13px;
+}
+.qt-hist small {
+  color: var(--ink-muted);
+  font-size: 12px;
+}
+.qt-hist-error {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--ink-muted);
+  font-size: 13px;
+}

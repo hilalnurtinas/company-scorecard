@@ -1,0 +1,81 @@
+// Teklif paneli "Geçmiş" — spec 0007 Req 7–8 (mockup #teklif-gonderildi, #teklif-kapali). Olay
+// kaydının görünen özeti: olay, kim, ne zaman. Kayıp/vazgeçme açıklaması burada hiç gösterilmez.
+import type { QuoteEvent } from '../api/client';
+import { formatDate } from './formatAmount';
+import { lossReasonLabel } from './QuoteTransitions';
+import { useQuoteHistory } from './useQuotes';
+
+const TIMESTAMP = new Intl.DateTimeFormat('tr-TR', {
+  timeZone: 'Europe/Istanbul',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+  hour: '2-digit',
+  minute: '2-digit',
+  hourCycle: 'h23',
+});
+
+/** UTC zaman damgası → kurumun saat diliminde "06.12.2026 16:02". */
+export function formatTimestamp(iso: string): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return iso;
+  const part = (type: Intl.DateTimeFormatPartTypes) =>
+    TIMESTAMP.formatToParts(date).find((p) => p.type === type)?.value ?? '';
+  return `${part('day')}.${part('month')}.${part('year')} ${part('hour')}:${part('minute')}`;
+}
+
+/** "Oluşturuldu", "Gönderildi · 05.12.2026", "Kaybedildi · Fiyat", "Vazgeçildi · 02.12.2026". */
+export function eventLabel(event: QuoteEvent): string {
+  switch (event.type) {
+    case 'created':
+      return 'Oluşturuldu';
+    case 'sent':
+      return event.date === undefined ? 'Gönderildi' : `Gönderildi · ${formatDate(event.date)}`;
+    case 'lost':
+      return event.lossReason === undefined
+        ? 'Kaybedildi'
+        : `Kaybedildi · ${lossReasonLabel(event.lossReason)}`;
+    case 'abandoned':
+      return event.date === undefined ? 'Vazgeçildi' : `Vazgeçildi · ${formatDate(event.date)}`;
+  }
+}
+
+interface QuoteHistoryProps {
+  quoteId: string;
+  /** Teklifin sürümü: geçişten sonra değişir, Geçmiş yeniden yüklenir. */
+  version: number;
+}
+
+export function QuoteHistory({ quoteId, version }: QuoteHistoryProps) {
+  const { state, retry } = useQuoteHistory(quoteId, version);
+  return (
+    <div className="qt-hist-block">
+      <h4 className="sk-kpi-eyebrow qt-hist-title">Geçmiş</h4>
+      {state.status === 'loading' && (
+        <div aria-busy="true" aria-label="Geçmiş yükleniyor">
+          <div className="sk-skeleton" data-testid="history-skeleton" />
+        </div>
+      )}
+      {state.status === 'error' && (
+        <div className="qt-hist-error">
+          <span>Geçmiş yüklenemedi.</span>
+          <button className="sk-btn" type="button" onClick={retry}>
+            Yeniden dene
+          </button>
+        </div>
+      )}
+      {state.status === 'ready' && (
+        <ul className="qt-hist" aria-label="Geçmiş">
+          {state.events.map((event, index) => (
+            <li key={`${event.occurredAt}-${String(index)}`}>
+              {eventLabel(event)}
+              <small>
+                {event.userName} · {formatTimestamp(event.occurredAt)}
+              </small>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}

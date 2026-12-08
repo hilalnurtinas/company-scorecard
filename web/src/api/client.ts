@@ -14,6 +14,14 @@ export type Quote = components['schemas']['Quote'];
 export type QuotePage = components['schemas']['QuotePage'];
 export type CreateQuoteRequest = components['schemas']['CreateQuoteRequest'];
 export type UpdateQuoteRequest = components['schemas']['UpdateQuoteRequest'];
+export type QuoteSummary = components['schemas']['QuoteSummary'];
+export type QuoteEvent = components['schemas']['QuoteEvent'];
+export type TransitionQuoteRequest = components['schemas']['TransitionQuoteRequest'];
+export type LossReason = NonNullable<Quote['lossReason']>;
+/** Teklif listesinin durum süzgeci (`GET /api/quotes?status=`). */
+export type QuoteStatusFilter = NonNullable<
+  NonNullable<paths['/api/quotes']['get']['parameters']['query']>['status']
+>;
 export type Assignee = components['schemas']['Assignee'];
 export type ProblemDetails = components['schemas']['ProblemDetails'];
 
