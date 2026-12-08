@@ -158,17 +158,17 @@ alanı), müşteri silme ve arşivleme, Excel içe aktarım (ayrı spec), teklif
   kart bulunamadığında panel kapanır ve liste kalır.
 
 ## Definition of Done
-- [ ] Every acceptance criterion mapped to proof (test or reproducible observation)
-- [ ] `scripts/check` green
-- [ ] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
-- [ ] Docs / ADRs updated if behavior or architecture changed
-- [ ] Spec moved to `specs/done/` (it becomes immutable there)
+- [x] Every acceptance criterion mapped to proof (test or reproducible observation)
+- [x] `scripts/check` green
+- [x] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
+- [x] Docs / ADRs updated if behavior or architecture changed
+- [x] Spec moved to `specs/done/` (it becomes immutable there)
 
 ## Scorecard (fill at ship — honest numbers make the process improvable)
 | Metric | Value |
 |---|---|
-| Spec revisions | |
-| Fix rounds | |
-| Review findings: real / noise / deferred | |
-| Regressions introduced | |
-| Bugs escaped to production | |
+| Spec revisions | 1 (A-1 kart paneli yükleme durumları, mockup sürüm 2) |
+| Fix rounds | 3 (R-06 sınırı) |
+| Review findings: real / noise / deferred | 14 / 5 / 1 (B-17) — review 4 tur + VERIFY 1 tur |
+| Regressions introduced | 0 |
+| Bugs escaped to production | 0 (henüz yayında değil) |
