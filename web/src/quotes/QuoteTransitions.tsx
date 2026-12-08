@@ -292,6 +292,9 @@ function TransitionDialog({ target, quote, onCancel, onDone, onReload }: Transit
 
   async function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
+    // Diyalog portalda ama React ağacında panel formunun içinde: gönderim olayı panel formuna
+    // kabarıp onu da kaydetmesin.
+    event.stopPropagation();
     if (saving) return;
     if (date === '') {
       // Boş tarih gövdeye yazılamaz: istek gönderilmeden alan altında söylenir.

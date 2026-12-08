@@ -563,6 +563,37 @@ describe('Revizyon paneli', () => {
     expect(within(panel).queryByRole('button', { name: 'Revize et' })).not.toBeInTheDocument();
   });
 
+  it('geçiş diyaloğu onaylandığında iken yalnız geçiş isteği gider; panel formu kaydedilmez', async () => {
+    const lost = {
+      ...QUOTE_040_REVISED,
+      status: 'lost',
+      closedDate: '2026-12-06',
+      lossReason: 'price',
+      ageDays: undefined,
+      draftRevision: undefined,
+      version: 8,
+    };
+    const { form, requests, user } = await openRevised('owner', {
+      save: () => json(200, SAVED),
+      transition: () => json(200, lost),
+    });
+
+    await user.click(within(form).getByRole('button', { name: 'Kaybedildi' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Kaybedildi olarak kapat' });
+    await user.click(within(dialog).getByRole('radio', { name: 'Fiyat' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Kaybedildi olarak kapat' }));
+
+    const heading = await screen.findByRole('heading', { level: 3, name: lost.subject });
+    await waitFor(() => {
+      expect(heading.closest('section')).toHaveTextContent('KAYBEDİLDİ');
+    });
+    // Diyalog portalda ama React ağacında panel formunun içinde: gönderim olayı panel formuna
+    // kabarıp PUT göndermemeli.
+    expect(writes(requests).map((r) => [r.method, r.path])).toEqual([
+      ['POST', `/api/quotes/${QUOTE_040_REVISED.id}/transitions`],
+    ]);
+  });
+
   it.each(['finance', 'viewer'] as const)(
     '%s rolünde iken GÖNDERİLDİ ve REVİZYONDA teklifte revizyon düğmesi ve düzenleme alanı yok',
     async (role) => {
