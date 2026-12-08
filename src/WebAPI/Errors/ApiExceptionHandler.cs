@@ -101,6 +101,15 @@ public sealed class ApiExceptionHandler(ILogger<ApiExceptionHandler> logger) : I
                     ProblemTitles.CustomerConcurrencyConflict
                 );
                 break;
+            // Yalnız teklif yolu: QuoteRepository DbUpdateConcurrencyException'ı buna çevirir.
+            case QuoteConcurrencyConflictException:
+                await ApiProblemWriter.WriteAsync(
+                    httpContext,
+                    StatusCodes.Status409Conflict,
+                    ErrorCodes.QuoteConcurrencyConflict,
+                    ProblemTitles.QuoteConcurrencyConflict
+                );
+                break;
             case BusinessException business:
                 await ApiProblemWriter.WriteAsync(
                     httpContext,

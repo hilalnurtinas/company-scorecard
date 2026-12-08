@@ -1,3 +1,4 @@
+using CompanyScorecard.Application.Features.Organizations.Queries.GetAssignees;
 using CompanyScorecard.Application.Features.Organizations.Queries.GetCurrentOrganization;
 using CompanyScorecard.Domain.Users;
 using CompanyScorecard.WebAPI.Contracts;
@@ -45,5 +46,24 @@ public sealed class OrganizationsController(ISender sender) : ControllerBase
                 },
             }
         );
+    }
+
+    /// <summary>
+    /// Teklif sorumlusu olabilecek kullanıcılar (spec 0006): oturumdaki kurumun Sahip ve Satış
+    /// kullanıcıları; yalnız kimlik ve ad (e-posta yok, KVKK). Dört rol okur.
+    /// </summary>
+    [HttpGet("current/assignees")]
+    [EndpointName("listAssignees")]
+    [EndpointSummary(
+        "Teklif sorumlusu olabilecek kullanıcılar (Sahip, Satış): ad ve kimlik; e-posta yok"
+    )]
+    [ProducesResponseType<IReadOnlyList<AssigneeBody>>(StatusCodes.Status200OK, "application/json")]
+    [ProducesResponseType<ApiProblem>(StatusCodes.Status401Unauthorized, ApiProblem.ContentType)]
+    public async Task<ActionResult<IReadOnlyList<AssigneeBody>>> ListAssignees(
+        CancellationToken cancellationToken
+    )
+    {
+        var result = await sender.Send(new GetAssigneesQuery(), cancellationToken);
+        return Ok(result.Select(a => new AssigneeBody { Id = a.Id, Name = a.Name }).ToList());
     }
 }

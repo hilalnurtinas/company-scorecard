@@ -1,0 +1,52 @@
+using CompanyScorecard.Application.Common.Persistence;
+using CompanyScorecard.Application.Features.Quotes.Rules;
+using CompanyScorecard.Domain.Customers;
+using CompanyScorecard.Domain.Users;
+using NArchitecture.Core.Application.Pipelines.Authorization;
+using NArchitecture.Core.Mediator;
+
+namespace CompanyScorecard.Application.Features.Quotes.Queries.ListQuotes;
+
+/// <summary>
+/// Kurumun teklifleri (dört rol, Req 7, 9): son değişiklik sırası (eşitlikte numara azalan), 50'lik
+/// sayfa; arama teklif no, müşteri ve konuda büyük/küçük harfe ve Türkçe karaktere duyarsız; isteğe
+/// bağlı müşteri süzgeci.
+/// </summary>
+public sealed record ListQuotesQuery(string? Search, Guid? CustomerId, int Page)
+    : IRequest<QuotePageResponse>,
+        ISecuredRequest
+{
+    public string[] Roles => [.. UserRoleNames.All];
+}
+
+public sealed record QuotePageResponse(
+    IReadOnlyList<QuoteResponse> Items,
+    int Total,
+    int Page,
+    int PageSize
+);
+
+public sealed class ListQuotesQueryHandler(QuoteBusinessRules rules, IQuoteRepository quotes)
+    : IRequestHandler<ListQuotesQuery, QuotePageResponse>
+{
+    public async Task<QuotePageResponse> Handle(
+        ListQuotesQuery request,
+        CancellationToken cancellationToken
+    )
+    {
+        rules.EnsureSession();
+        var search = CustomerText.Fold(request.Search);
+        var result = await quotes.ListAsync(
+            search.Length == 0 ? null : search,
+            request.CustomerId,
+            request.Page,
+            cancellationToken
+        );
+        return new QuotePageResponse(
+            [.. result.Items.Select(QuoteResponse.From)],
+            result.Total,
+            request.Page,
+            IQuoteRepository.PageSize
+        );
+    }
+}
