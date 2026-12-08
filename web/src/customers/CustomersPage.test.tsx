@@ -69,6 +69,8 @@ describe('CustomersPage', () => {
     expect(await screen.findByRole('button', { name: 'Yeni müşteri' })).toBeEnabled();
     const search = screen.getByRole('searchbox', { name: 'Müşteri ara' });
     expect(search).toHaveAttribute('placeholder', 'Unvan, yetkili kişi ya da etiket ara');
+    // Sunucu sınırı (ListCustomersQueryValidator): 200 karakter (review round 1 L-3).
+    expect(search).toHaveAttribute('maxlength', '200');
 
     expect(
       within(table)

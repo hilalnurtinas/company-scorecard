@@ -1,4 +1,5 @@
 using System.Net;
+using CompanyScorecard.Application.Features.Customers.Queries.ListCustomers;
 using CompanyScorecard.WebAPI.IntegrationTests.Infrastructure;
 
 namespace CompanyScorecard.WebAPI.IntegrationTests.Customers;
@@ -72,7 +73,27 @@ public sealed class CustomerListTests(ApiFactory factory)
             HttpStatusCode.BadRequest,
             "request.validation_failed"
         );
-        problem.GetProperty("errors").TryGetProperty("page", out _).ShouldBeTrue();
+        problem.GetProperty("errors").TryGetProperty("page", out var messages).ShouldBeTrue();
+        messages[0].GetString().ShouldBe("Geçerli bir sayfa numarası girin.");
+    }
+
+    [Fact]
+    public async Task ListCustomers_PageAboveMax_RejectedWithFieldError()
+    {
+        using var client = factory.CreateClient();
+        var session = await client.TokenForAsync(factory, factory.TenantA);
+
+        using var response = await client.ListCustomersAsync(
+            session,
+            page: ListCustomersQueryValidator.MaxPage + 1
+        );
+
+        var problem = await response.ShouldBeProblemAsync(
+            HttpStatusCode.BadRequest,
+            "request.validation_failed"
+        );
+        problem.GetProperty("errors").TryGetProperty("page", out var messages).ShouldBeTrue();
+        messages[0].GetString().ShouldBe("Geçerli bir sayfa numarası girin.");
     }
 
     [Fact]
