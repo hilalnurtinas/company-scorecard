@@ -492,6 +492,8 @@ describe('QuotesPage', () => {
     expect(within(rows[0] as HTMLElement).getAllByRole('cell')).toHaveLength(7);
     expect(screen.getByRole('searchbox', { name: 'Teklif ara' })).toBeInTheDocument();
     expect(screen.queryByText(/teklif · Tüm tutarlar/)).not.toBeInTheDocument();
+    // KDV notu sayı gelmeden de görünür (mockup #teklifler-yukleniyor; VERIFY round 1 F-1).
+    expect(screen.getByText('Tüm tutarlar KDV hariç')).toBeInTheDocument();
     expect(screen.queryByText('Henüz teklif yok')).not.toBeInTheDocument();
 
     pending.resolve(json(200, firstPage()));
@@ -516,6 +518,8 @@ describe('QuotesPage', () => {
     expect(alert).toHaveTextContent('Sunucuya ulaşılamadı. Verileriniz güvende.');
     expect(alert).not.toHaveTextContent('500');
     expect(screen.queryByRole('table')).not.toBeInTheDocument();
+    // KDV notu hata durumunda da görünür (mockup #teklifler-hata; VERIFY round 1 F-1).
+    expect(screen.getByText('Tüm tutarlar KDV hariç')).toBeInTheDocument();
 
     const user = userEvent.setup();
     await user.click(within(alert).getByRole('button', { name: 'Yeniden dene' }));

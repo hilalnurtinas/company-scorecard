@@ -104,7 +104,7 @@ export function QuotesPage({ role, userName, panel, customerId }: QuotesPageProp
           <div className="sk-cell-id">
             {state.status === 'ready' && allTotal !== undefined
               ? `${allTotal} teklif · Tüm tutarlar KDV hariç`
-              : ' '}
+              : 'Tüm tutarlar KDV hariç'}
           </div>
         </div>
         {newButton}
