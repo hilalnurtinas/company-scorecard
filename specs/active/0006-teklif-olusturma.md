@@ -1,6 +1,6 @@
 # Spec 0006 — Teklif oluşturma ve Teklif Hattı listesi
 
-- Status: Draft
+- Status: Approved
 - Mode: lite
 - Plan: `specs/plans/0006-plan.md`
 - Self-critique: done
