@@ -12,7 +12,7 @@ public sealed class ListCustomersQueryValidator : AbstractValidator<ListCustomer
     {
         RuleFor(x => x.Page)
             .InclusiveBetween(1, MaxPage)
-            .WithMessage("Sayfa numarası 1 ya da daha büyük olmalı.");
+            .WithMessage("Geçerli bir sayfa numarası girin.");
         RuleFor(x => x.Search)
             .MaximumLength(SearchMaxLength)
             .WithMessage($"Arama metni en çok {SearchMaxLength} karakter olabilir.");
