@@ -1,10 +1,15 @@
 namespace CompanyScorecard.Domain.EventLog;
 
-/// <summary>Olay türü (spec 0007, Req 7): teklif oluşturma ve geçişleri.</summary>
+/// <summary>
+/// Olay türü (spec 0007, Req 7): teklif oluşturma ve geçişleri; spec 0008 Req 10: revizyonun açılması
+/// (GÖNDERİLDİ → REVİZYONDA) ve gönderilmesi (REVİZYONDA → GÖNDERİLDİ).
+/// </summary>
 public enum EventLogType
 {
     Created = 1,
     Sent = 2,
     Lost = 3,
     Abandoned = 4,
+    RevisionOpened = 5,
+    RevisionSent = 6,
 }

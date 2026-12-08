@@ -378,7 +378,6 @@ public sealed class QuoteTransitionTests(ApiFactory factory)
     [InlineData("draft", "Sent")]
     [InlineData("sent", "sent")]
     [InlineData("sent", "draft")]
-    [InlineData("sent", "revised")]
     [InlineData("sent", "won")]
     [InlineData("lost", "sent")]
     [InlineData("lost", "lost")]

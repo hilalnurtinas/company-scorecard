@@ -23,7 +23,8 @@ namespace CompanyScorecard.Persistence.Seed;
 /// müşterilere, kurumun kullanıcısı sorumlu olarak ve gerçek numaralandırma yoluyla (sayaç) eklenir;
 /// kurumda hiç teklif yoksa; oluşturma olayıyla birlikte (spec 0007). Örneklerin bir kısmı gönderilir ve
 /// kapatılır (olaylarıyla); yalnız tohumun aynı çalıştırmada eklediği teklife uygulanır (kullanıcının
-/// teklifine dokunulmaz; tekrar çalıştırma güvenli).
+/// teklifine dokunulmaz; tekrar çalıştırma güvenli). Spec 0008: bir örnek revizyon zinciri (R0 ve R1
+/// gönderilmiş, R2 taslak; REVİZYONDA) aynı yolla, olaylarıyla eklenir.
 /// </summary>
 public sealed class DevelopmentDataSeeder(
     ScorecardDbContext dbContext,
@@ -161,6 +162,15 @@ public sealed class DevelopmentDataSeeder(
                     30,
                     null,
                     new(null, QuoteStatus.Abandoned, 3)
+                ),
+                new(
+                    "Çınar Mimarlık",
+                    "Ofis elektrik tesisatı yenileme",
+                    "90.000",
+                    9,
+                    30,
+                    "Ek kablo tavası dahil.",
+                    new(9, Revisions: [new("100.000", 5), new("120.000", null)])
                 ),
                 new(
                     "Defne Enerji Ltd.",
@@ -492,6 +502,32 @@ public sealed class DevelopmentDataSeeder(
                 );
             }
 
+            foreach (var revision in flow.Revisions ?? [])
+            {
+                quote.OpenRevision(today, now);
+                eventLog.Append(
+                    EventLogEntry.QuoteTransitioned(quote, QuoteStatus.Sent, userId, now)
+                );
+                var draft = quote.DraftRevision!;
+                quote.UpdateRevision(
+                    new QuoteContent(
+                        draft.Subject,
+                        QuoteAmount.Parse(revision.Amount),
+                        draft.QuoteDate,
+                        draft.ValidUntil,
+                        draft.Note
+                    ),
+                    now
+                );
+                if (revision.SentDaysAgo is { } revisionSentDaysAgo)
+                {
+                    quote.SendRevision(today.AddDays(-revisionSentDaysAgo), now);
+                    eventLog.Append(
+                        EventLogEntry.QuoteTransitioned(quote, QuoteStatus.Revised, userId, now)
+                    );
+                }
+            }
+
             var beforeClose = quote.Status;
             var closedDate = today.AddDays(-(flow.ClosedDaysAgo ?? 0));
             switch (flow.Close)
@@ -571,15 +607,20 @@ public sealed class DevelopmentDataSeeder(
     );
 
     /// <summary>
-    /// Örnek teklifin geçişleri: <see cref="SentDaysAgo"/> varsa gönderilir; <see cref="Close"/> varsa
-    /// kapatılır (kayıpta neden).
+    /// Örnek teklifin geçişleri: <see cref="SentDaysAgo"/> varsa gönderilir; <see cref="Revisions"/> sırayla
+    /// açılır (tutarı değişir, gönderim günü varsa gönderilir); <see cref="Close"/> varsa kapatılır (kayıpta
+    /// neden).
     /// </summary>
     private sealed record SampleFlow(
         int? SentDaysAgo,
         QuoteStatus? Close = null,
         int? ClosedDaysAgo = null,
-        LossReason? Reason = null
+        LossReason? Reason = null,
+        SampleRevision[]? Revisions = null
     );
+
+    /// <summary>Örnek revizyon: yeni tutar ve (gönderildiyse) kaç gün önce gönderildiği.</summary>
+    private sealed record SampleRevision(string Amount, int? SentDaysAgo);
 
     /// <summary>Tohumlama yalnız ilgili kurumun kiracı bağlamında yazar ve okur.</summary>
     private sealed record SeedTenant(Guid? OrganizationId) : ITenantContext

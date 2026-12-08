@@ -30,6 +30,7 @@ internal sealed class EventLog(ScorecardDbContext dbContext) : IEventLog
                 entry.ToStatus,
                 entry.Date,
                 entry.LossReason,
+                entry.RevisionNo,
                 entry.OccurredAt,
                 user.FullName
             )

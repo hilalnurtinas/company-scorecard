@@ -42,6 +42,9 @@ public sealed class EventLogEntry : ITenantOwned
     /// <summary>Kayıp nedeni kodu (yalnız KAYBEDİLDİ).</summary>
     public LossReason? LossReason { get; private init; }
 
+    /// <summary>Sürüm numarası: yalnız revizyon olaylarında (açılan ya da gönderilen sürüm).</summary>
+    public int? RevisionNo { get; private init; }
+
     /// <summary>İşlemi yapan kullanıcı.</summary>
     public Guid UserId { get; private init; }
 
@@ -52,12 +55,14 @@ public sealed class EventLogEntry : ITenantOwned
     public static EventLogEntry QuoteCreated(Quote quote, Guid userId, DateTimeOffset now)
     {
         ArgumentNullException.ThrowIfNull(quote);
-        return New(quote, EventLogType.Created, null, null, null, userId, now);
+        return New(quote, EventLogType.Created, null, null, null, null, userId, now);
     }
 
     /// <summary>
     /// Teklif geçişi uygulandıktan sonra: tür ve yeni durum teklifin şimdiki durumundan, tarih gönderim ya
-    /// da kapanış tarihinden, kayıp nedeni tekliften. Açıklama alınmaz.
+    /// da kapanış tarihinden, kayıp nedeni tekliften. Açıklama alınmaz. GÖNDERİLDİ → REVİZYONDA "revizyon
+    /// açıldı" (yeni taslak sürümün numarası, tarih yok); REVİZYONDA → GÖNDERİLDİ "revizyon gönderildi"
+    /// (gönderilen sürümün numarası ve gönderim tarihi) olur (spec 0008 Req 10).
     /// </summary>
     public static EventLogEntry QuoteTransitioned(
         Quote quote,
@@ -72,14 +77,24 @@ public sealed class EventLogEntry : ITenantOwned
             throw new InvalidOperationException("Olay, tanımlı bir geçişe karşılık gelmiyor.");
         }
 
-        var (type, date) = quote.Status switch
+        var (type, date, revisionNo) = (fromStatus, quote.Status) switch
         {
-            QuoteStatus.Sent => (EventLogType.Sent, quote.SentDate),
-            QuoteStatus.Lost => (EventLogType.Lost, quote.ClosedDate),
-            QuoteStatus.Abandoned => (EventLogType.Abandoned, quote.ClosedDate),
+            (QuoteStatus.Sent, QuoteStatus.Revised) => (
+                EventLogType.RevisionOpened,
+                (DateOnly?)null,
+                (int?)quote.DraftRevision!.RevisionNo
+            ),
+            (QuoteStatus.Revised, QuoteStatus.Sent) => (
+                EventLogType.RevisionSent,
+                quote.LastSentDate,
+                quote.CurrentRevisionNo
+            ),
+            (_, QuoteStatus.Sent) => (EventLogType.Sent, quote.SentDate, null),
+            (_, QuoteStatus.Lost) => (EventLogType.Lost, quote.ClosedDate, null),
+            (_, QuoteStatus.Abandoned) => (EventLogType.Abandoned, quote.ClosedDate, null),
             _ => throw new InvalidOperationException("Geçiş olayı türü bilinmiyor."),
         };
-        return New(quote, type, fromStatus, date, quote.LossReason, userId, now);
+        return New(quote, type, fromStatus, date, quote.LossReason, revisionNo, userId, now);
     }
 
     private static EventLogEntry New(
@@ -88,6 +103,7 @@ public sealed class EventLogEntry : ITenantOwned
         QuoteStatus? fromStatus,
         DateOnly? date,
         LossReason? lossReason,
+        int? revisionNo,
         Guid userId,
         DateTimeOffset now
     )
@@ -108,6 +124,7 @@ public sealed class EventLogEntry : ITenantOwned
             ToStatus = quote.Status,
             Date = date,
             LossReason = lossReason,
+            RevisionNo = revisionNo,
             UserId = userId,
             OccurredAt = now,
         };

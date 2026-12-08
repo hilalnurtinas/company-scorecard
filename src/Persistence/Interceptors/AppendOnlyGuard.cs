@@ -1,4 +1,5 @@
 using CompanyScorecard.Domain.EventLog;
+using CompanyScorecard.Domain.Quotes;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 
@@ -7,11 +8,17 @@ namespace CompanyScorecard.Persistence.Interceptors;
 /// <summary>
 /// Salt ekleme koruyucusu (docs/domain.md değişmez 3; spec 0007 plan R1, katman b): kayıt anında
 /// değiştirilmiş ya da silinmek üzere işaretlenmiş bir <see cref="EventLogEntry"/> varsa hiçbir şey
-/// yazılmadan istisna atılır. Durumsuzdur; tek örnek tüm bağlamlarda paylaşılır.
+/// yazılmadan istisna atılır. Spec 0008 (plan R1): gönderim tarihi (orijinal değeri) dolu bir
+/// <see cref="QuoteRevision"/>'ın değişikliği ve her <see cref="QuoteRevision"/> silmesi de reddedilir;
+/// taslak sürümün düzenlenmesi ve gönderilmesi (gönderim tarihinin ilk kez dolması) geçer. Durumsuzdur;
+/// tek örnek tüm bağlamlarda paylaşılır.
 /// </summary>
 public sealed class AppendOnlyGuard : SaveChangesInterceptor
 {
     public const string Message = "Olay kaydı salt eklemedir: güncellenemez ve silinemez.";
+
+    public const string RevisionMessage =
+        "Teklif sürümleri salt eklemedir: gönderilmiş sürüm güncellenemez, sürüm silinemez.";
 
     public static AppendOnlyGuard Instance { get; } = new();
 
@@ -49,6 +56,21 @@ public sealed class AppendOnlyGuard : SaveChangesInterceptor
         )
         {
             throw new InvalidOperationException(Message);
+        }
+
+        if (
+            context
+                .ChangeTracker.Entries<QuoteRevision>()
+                .Any(e =>
+                    e.State == EntityState.Deleted
+                    || (
+                        e.State == EntityState.Modified
+                        && e.Property(r => r.SentDate).OriginalValue is not null
+                    )
+                )
+        )
+        {
+            throw new InvalidOperationException(RevisionMessage);
         }
     }
 }

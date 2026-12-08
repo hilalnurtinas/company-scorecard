@@ -7,7 +7,9 @@ namespace CompanyScorecard.WebAPI.Contracts;
 /// <summary>
 /// <c>contracts/openapi.json</c> → <c>Quote</c>. <see cref="Amount"/> değişmez kültürde tam tutar
 /// (<c>1250000.50</c>), <see cref="AmountWhole"/> kuruşsuz (<c>1250001</c>); önyüz yalnız biçimlendirir.
-/// Geçiş alanları spec 0007'dendir; <see cref="AgeDays"/> yalnız açık tekliflerde.
+/// Geçiş alanları spec 0007'dendir; <see cref="AgeDays"/> yalnız açık tekliflerde. Spec 0008: konu,
+/// tutar, geçerlilik, not ve gönderim tarihi geçerli (son gönderilmiş) sürümdendir; REVİZYONDA'da taslak
+/// sürüm <see cref="DraftRevision"/>'dadır.
 /// </summary>
 public sealed class QuoteBody
 {
@@ -16,7 +18,7 @@ public sealed class QuoteBody
     /// <summary>TKF-YYYY-NNN</summary>
     public required string Number { get; init; }
 
-    /// <summary>R0</summary>
+    /// <summary>Görünen sürüm (R0); geçerli sürümle aynı (spec 0008 R-10 kararı, plan A-4).</summary>
     public required string Revision { get; init; }
 
     public required QuoteStatusName Status { get; init; }
@@ -59,15 +61,26 @@ public sealed class QuoteBody
 
     public string? ClosingNote { get; init; }
 
-    /// <summary>Açık tekliflerde gönderimden bugüne gün; diğerlerinde yok.</summary>
+    /// <summary>Açık tekliflerde ilk gönderimden bugüne gün; diğerlerinde yok.</summary>
     public int? AgeDays { get; init; }
+
+    /// <summary>Geçerli (son gönderilmiş) sürüm; TASLAK'ta R0.</summary>
+    public required string CurrentRevision { get; init; }
+
+    /// <summary>
+    /// REVİZYONDA'daki taslak sürüm; diğer durumlarda <c>null</c> ve yazılmaz. Tip bilerek null olamaz
+    /// bildirilir: null olabilir başvuru üretilen OpenAPI'de <c>oneOf[null, $ref]</c> olur ve sözleşmedeki
+    /// <c>$ref</c>'i karşılamaz (Known traps, <c>Nullable&lt;enum&gt;</c> ile aynı tuzak).
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public DraftRevisionBody DraftRevision { get; init; } = null!;
 
     public static QuoteBody From(QuoteResponse quote) =>
         new()
         {
             Id = quote.Id,
             Number = quote.Number,
-            Revision = quote.Revision,
+            Revision = quote.CurrentRevision,
             Status = ToName(quote.Status),
             CustomerId = quote.CustomerId,
             CustomerTitle = quote.CustomerTitle,
@@ -86,6 +99,15 @@ public sealed class QuoteBody
             LossReason = quote.LossReason is { } reason ? ToName(reason) : default,
             ClosingNote = quote.ClosingNote,
             AgeDays = quote.AgeDays,
+            CurrentRevision = quote.CurrentRevision,
+            DraftRevision = quote.DraftRevision is { } draft
+                ? new DraftRevisionBody
+                {
+                    Revision = draft.Revision,
+                    Amount = draft.Amount,
+                    AmountWhole = draft.AmountWhole,
+                }
+                : null!,
         };
 
     public static QuoteStatusName ToName(QuoteStatus status) =>
@@ -93,6 +115,7 @@ public sealed class QuoteBody
         {
             QuoteStatus.Draft => QuoteStatusName.Draft,
             QuoteStatus.Sent => QuoteStatusName.Sent,
+            QuoteStatus.Revised => QuoteStatusName.Revised,
             QuoteStatus.Lost => QuoteStatusName.Lost,
             QuoteStatus.Abandoned => QuoteStatusName.Abandoned,
             _ => throw new InvalidOperationException("Bilinmeyen teklif durumu."),
@@ -127,6 +150,20 @@ public enum QuoteStatusName
 
     [JsonStringEnumMemberName("abandoned")]
     Abandoned,
+
+    [JsonStringEnumMemberName("revised")]
+    Revised,
+}
+
+/// <summary><c>contracts/openapi.json</c> → <c>DraftRevision</c>: REVİZYONDA'daki taslak sürüm.</summary>
+public sealed class DraftRevisionBody
+{
+    /// <summary>R2</summary>
+    public required string Revision { get; init; }
+
+    public required string Amount { get; init; }
+
+    public required string AmountWhole { get; init; }
 }
 
 /// <summary>

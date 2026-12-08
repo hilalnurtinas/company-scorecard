@@ -53,6 +53,32 @@ public sealed class QuoteAgeTests
         Average(12).ShouldBe(12);
     }
 
+    /// <summary>
+    /// Spec 0008 Req 8 (AC-8): yaş ilk gönderimden sayılır; R0 1 Aralık'ta, R1 5 Aralık'ta gönderilen
+    /// teklifin 8 Aralık'taki yaşı 7 gündür. Revizyon açmak ve göndermek ilk gönderim tarihini değiştirmez.
+    /// </summary>
+    [Fact]
+    public void Days_FromFirstSend_AfterRevision()
+    {
+        var now = new DateTimeOffset(2026, 12, 8, 9, 0, 0, TimeSpan.Zero);
+        var quote = Quote.Create(
+            Guid.CreateVersion7(),
+            new QuoteNumber(2026, 1),
+            Guid.CreateVersion7(),
+            Guid.CreateVersion7(),
+            new("Konu", QuoteAmount.Parse("100.000"), new DateOnly(2026, 11, 30), null, null),
+            now
+        );
+        quote.Send(new DateOnly(2026, 12, 1), now);
+        quote.OpenRevision(new DateOnly(2026, 12, 4), now);
+        quote.SentDate.ShouldBe(new DateOnly(2026, 12, 1));
+        quote.SendRevision(new DateOnly(2026, 12, 5), now);
+
+        quote.SentDate.ShouldBe(new DateOnly(2026, 12, 1));
+        quote.LastSentDate.ShouldBe(new DateOnly(2026, 12, 5));
+        QuoteAge.Days(quote.SentDate!.Value, new DateOnly(2026, 12, 8)).ShouldBe(7);
+    }
+
     [Fact]
     public void AverageDays_NoOpenQuotes_Null() => QuoteAge.AverageDays([], Today).ShouldBeNull();
 
