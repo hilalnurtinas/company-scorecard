@@ -1,6 +1,7 @@
 using CompanyScorecard.Application.Common.Persistence;
 using CompanyScorecard.Application.Features.Quotes.Rules;
 using CompanyScorecard.Domain.EventLog;
+using CompanyScorecard.Domain.Quotes;
 using CompanyScorecard.Domain.Users;
 using NArchitecture.Core.Application.Pipelines.Authorization;
 using NArchitecture.Core.Mediator;
@@ -12,7 +13,7 @@ namespace CompanyScorecard.Application.Features.Quotes.Queries.GetQuoteHistory;
 /// "bulunamadı"dır (Req 13). Açıklama metni yoktur (Req 7).
 /// </summary>
 public sealed record GetQuoteHistoryQuery(Guid Id)
-    : IRequest<IReadOnlyList<EventLogView>>,
+    : IRequest<IReadOnlyList<QuoteEventResponse>>,
         ISecuredRequest
 {
     public string[] Roles => [.. UserRoleNames.All];
@@ -22,19 +23,42 @@ public sealed class GetQuoteHistoryQueryHandler(
     QuoteBusinessRules rules,
     IQuoteRepository quotes,
     IEventLog eventLog
-) : IRequestHandler<GetQuoteHistoryQuery, IReadOnlyList<EventLogView>>
+) : IRequestHandler<GetQuoteHistoryQuery, IReadOnlyList<QuoteEventResponse>>
 {
-    public async Task<IReadOnlyList<EventLogView>> Handle(
+    public async Task<IReadOnlyList<QuoteEventResponse>> Handle(
         GetQuoteHistoryQuery request,
         CancellationToken cancellationToken
     )
     {
         rules.EnsureSession();
         rules.EnsureFound(await quotes.GetViewAsync(request.Id, cancellationToken));
-        return await eventLog.ListForEntityAsync(
+        var events = await eventLog.ListForEntityAsync(
             EventLogEntry.QuoteEntityType,
             request.Id,
             cancellationToken
         );
+        return
+        [
+            .. events.Select(e => new QuoteEventResponse(
+                e.Type,
+                e.FromStatus,
+                e.ToStatus,
+                e.Date,
+                e.LossReason,
+                e.OccurredAt,
+                e.UserName
+            )),
+        ];
     }
 }
+
+/// <summary>Geçmiş satırı: kod, tarih, kim, ne zaman (açıklama metni yok).</summary>
+public sealed record QuoteEventResponse(
+    EventLogType Type,
+    QuoteStatus? FromStatus,
+    QuoteStatus ToStatus,
+    DateOnly? Date,
+    LossReason? LossReason,
+    DateTimeOffset OccurredAt,
+    string UserName
+);

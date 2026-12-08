@@ -1,5 +1,5 @@
 using System.Text.Json.Serialization;
-using CompanyScorecard.Application.Common.Persistence;
+using CompanyScorecard.Application.Features.Quotes.Queries.GetQuoteHistory;
 using CompanyScorecard.Domain.EventLog;
 
 namespace CompanyScorecard.WebAPI.Contracts;
@@ -29,7 +29,7 @@ public sealed class QuoteEventBody
 
     public required string UserName { get; init; }
 
-    public static QuoteEventBody From(EventLogView view) =>
+    public static QuoteEventBody From(QuoteEventResponse view) =>
         new()
         {
             Type = view.Type switch
