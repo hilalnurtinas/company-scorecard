@@ -1,6 +1,6 @@
 # Spec 0006 — Teklif oluşturma ve Teklif Hattı listesi
 
-- Status: In progress
+- Status: Shipped
 - Mode: lite
 - Plan: `specs/plans/0006-plan.md`
 - Self-critique: done
@@ -121,46 +121,46 @@ zinciri (R1…), işe dönüştürme, teklif silme, teklif PDF'i, kalemler, Exce
   spec'ler için netleştirme kararları").
 
 ## Acceptance criteria
-- [ ] AC-1 — Sahip ve Satış rolündeki kullanıcı zorunlu alanlarla da, tüm alanlar doluyken de
+- [x] AC-1 — Sahip ve Satış rolündeki kullanıcı zorunlu alanlarla da, tüm alanlar doluyken de
   teklif oluşturur; teklif TASLAK, R0 ve `TKF-YYYY-NNN` numarasıyla listenin başında görünür;
   teklif tarihi varsayılanı kurumun saat dilimine göre bugün, sorumlu varsayılanı oluşturan.
-- [ ] AC-2 — Numara kurum ve yıl başına 001'den boşluksuz artar: iki kurumun sayaçları
+- [x] AC-2 — Numara kurum ve yıl başına 001'den boşluksuz artar: iki kurumun sayaçları
   birbirinden bağımsızdır; kurumun saat diliminde 31 Aralık 23:59'da oluşturulan teklif o yılın,
   1 Ocak 00:00'da oluşturulan yeni yılın 001'ini alır (teklif tarihi önceki yılın Aralık'ı olsa
   da); 999'dan sonraki numara `1000`'dir; aynı
   anda oluşturulan 10 teklif 10 farklı ve ardışık numara alır.
-- [ ] AC-3 — Kurala uymayan girişler kaydedilmez ve alanın yanında mesajla reddedilir: müşteri
+- [x] AC-3 — Kurala uymayan girişler kaydedilmez ve alanın yanında mesajla reddedilir: müşteri
   yok, konu boş ya da 201 karakter, tutar 0, negatif, 3 ondalıklı ya da `1.000.000.000.000,00`,
   tr-TR dışı biçim (`1,250,000.50`), teklif tarihi yarın, geçerlilik teklif tarihinden önce,
   sorumlu Finans ya da Görüntüleyici, not 2.001 karakter. Sınırlar kabul edilir: konu 200
   karakter, tutar `0,01` ve `999.999.999.999,99`, teklif tarihi bugün, geçerlilik = teklif
   tarihi, not 2.000 karakter. Sorumlusu artık Satış olmayan bir teklif sorumlu değiştirilmeden
   düzenlenebilir.
-- [ ] AC-4 — Tutar kuruşuyla saklanır ve geri okunur (`1.250.000,50` aynen); listede
+- [x] AC-4 — Tutar kuruşuyla saklanır ve geri okunur (`1.250.000,50` aynen); listede
   `₺1.250.001` (`,50` yukarı) ve `₺1.250.000` (`,49` aşağı), formda `1.250.000,50` görünür.
-- [ ] AC-5 — Sahip ve Satış TASLAK teklifin tüm düzenlenebilir alanlarını değiştirir; numara ve
+- [x] AC-5 — Sahip ve Satış TASLAK teklifin tüm düzenlenebilir alanlarını değiştirir; numara ve
   R0 değişmez; AC-3 kuralları düzenlemede de geçerlidir.
-- [ ] AC-6 — İki kullanıcı aynı teklifi açar ve ardışık kaydeder: ikinci kayıt reddedilir,
+- [x] AC-6 — İki kullanıcı aynı teklifi açar ve ardışık kaydeder: ikinci kayıt reddedilir,
   birincinin değişikliği korunur, ikinci kullanıcı çakışma mesajını görür.
-- [ ] AC-7 — Teklifler listesi son değişiklik sırasıyla (düzenlenen teklif başa gelir; eşitlikte
+- [x] AC-7 — Teklifler listesi son değişiklik sırasıyla (düzenlenen teklif başa gelir; eşitlikte
   numara azalan) 50'lik sayfalanır ve toplamı gösterir (51. teklif ikinci sayfada); arama teklif no, müşteri ve konuda Türkçe karaktere duyarsız
   eşleşir ("cinar" → "Çınar Mimarlık" teklifleri, "tkf-2026-00" → numaralar); müşteri süzgeci
   yalnız o müşterinin tekliflerini gösterir ve kaldırılabilir; müşteri kartındaki "Bu müşterinin
   teklifleri" süzülmüş listeyi açar.
-- [ ] AC-8 — Finans ve Görüntüleyici listeyi ve teklifi görür; oluşturma/düzenleme kontrolleri
+- [x] AC-8 — Finans ve Görüntüleyici listeyi ve teklifi görür; oluşturma/düzenleme kontrolleri
   gösterilmez; bu iki rolün oluşturma ve düzenleme istekleri sunucuda reddedilir (rol başına,
   istek başına test) ve veri değişmez.
-- [ ] AC-9 — A kurumunun kullanıcısı B kurumunun teklifini listede görmez, aramada bulmaz,
+- [x] AC-9 — A kurumunun kullanıcısı B kurumunun teklifini listede görmez, aramada bulmaz,
   kimliğiyle açamaz ve düzenleyemez; A'nın teklifine B'nin müşterisi ya da kullanıcısı
   bağlanamaz; bu durumlarda yanıt "bulunamadı" ile aynıdır ve B'nin verisi değişmez. Oturumsuz ya
   da süresi dolmuş oturumla teklif istekleri reddedilir. Oluşturma, düzenleme ve reddedilen
   istekler sırasında üretilen uygulama loglarında ve hata yanıtlarında teklifin konusu ve notu
   bulunmaz (log çıktısı üzerinde test).
-- [ ] AC-10 — Teklif Hattı'nda "Teklifler" ve "Müşteriler" sekmeleri vardır; yan menüdeki
+- [x] AC-10 — Teklif Hattı'nda "Teklifler" ve "Müşteriler" sekmeleri vardır; yan menüdeki
   "Teklif Hattı" Teklifler'i açar; Müşteriler sekmesi 0005'in kabul kriterlerini korur.
-- [ ] AC-11 — Teklifler listesinin başarı, boş, aramada sonuç yok, müşteriye süzülmüş,
+- [x] AC-11 — Teklifler listesinin başarı, boş, aramada sonuç yok, müşteriye süzülmüş,
   yükleniyor, hata ve salt okunur durumları mockup'la (yapısal kontrol listesi) uyumludur.
-- [ ] AC-12 — Teklif panelinin form, müşteri yok, doğrulama hatası, kaydediliyor, kayıt hatası,
+- [x] AC-12 — Teklif panelinin form, müşteri yok, doğrulama hatası, kaydediliyor, kayıt hatası,
   çakışma, salt okunur, yetki yok, teklif yükleniyor ve teklif yüklenemedi durumları mockup'la
   uyumludur; kayıt hatası ve çakışmada girilen değerler kaybolmaz; teklif bulunamadığında panel
   kapanır ve liste kalır.
