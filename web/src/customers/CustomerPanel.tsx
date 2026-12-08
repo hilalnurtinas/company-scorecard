@@ -9,7 +9,7 @@ import {
   type Role,
   type UpdateCustomerRequest,
 } from '../api/client';
-import { customerPath, CUSTOMERS_PATH, navigate } from '../router';
+import { customerPath, customerQuotesPath, CUSTOMERS_PATH, navigate } from '../router';
 import { ROLE_LABELS } from '../shell/AppShell';
 import { canWriteCustomers } from './permissions';
 import { useCustomer } from './useCustomers';
@@ -240,6 +240,23 @@ function PanelHead({
   );
 }
 
+/** "Bu müşterinin teklifleri →": Teklifler sekmesi bu müşteriye süzülmüş açılır (spec 0006 Req 8). */
+function CustomerQuotesLink({ customerId }: { customerId: string }) {
+  const href = customerQuotesPath(customerId);
+  return (
+    <a
+      className="qt-link"
+      href={href}
+      onClick={(event) => {
+        event.preventDefault();
+        navigate(href);
+      }}
+    >
+      Bu müşterinin teklifleri →
+    </a>
+  );
+}
+
 function PanelLoading({ onClose }: { onClose: () => void }) {
   useEscapeToClose(true, onClose);
   return (
@@ -303,6 +320,7 @@ function ReadOnlyCard({ customer, onClose }: { customer: Customer; onClose: () =
   return (
     <section className="cs-panel" aria-label="Müşteri kartı">
       <PanelHead title={customer.title} onClose={onClose} headingRef={headingRef} />
+      <CustomerQuotesLink customerId={customer.id} />
       <dl className="cs-dl">
         {rows.map(([label, value]) => (
           <Fragment key={label}>
@@ -395,6 +413,7 @@ function CustomerForm({ customer, onClose, onSaved, onReload }: CustomerFormProp
         disabled={saving}
         headingRef={customer !== undefined ? headingRef : undefined}
       />
+      {customer !== undefined && <CustomerQuotesLink customerId={customer.id} />}
       {alert.kind === 'duplicate' && (
         <div className="cs-alert cs-alert-danger" role="alert">
           <span>
