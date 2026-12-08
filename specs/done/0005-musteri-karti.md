@@ -1,6 +1,6 @@
 # Spec 0005 — Müşteri kartı
 
-- Status: In progress
+- Status: Shipped
 - Mode: lite
 - Plan: `specs/plans/0005-plan.md`
 - Self-critique: done
@@ -123,36 +123,36 @@ alanı), müşteri silme ve arşivleme, Excel içe aktarım (ayrı spec), teklif
     değişiklik sırası, 50'lik sayfa.
 
 ## Acceptance criteria
-- [ ] AC-1 — Sahip ve Satış rolündeki kullanıcı yalnız unvanla da, tüm alanlar doluyken de yeni
+- [x] AC-1 — Sahip ve Satış rolündeki kullanıcı yalnız unvanla da, tüm alanlar doluyken de yeni
   müşteri kartı oluşturur; kart listede Türkçe alfabe sırasındaki yerinde görünür ve boşluk
   düzeltmesi (Req 2) uygulanmış haliyle saklanır.
-- [ ] AC-2 — Kurala uymayan girişler kaydedilmez ve alanın yanında mesajla reddedilir: boş ya da
+- [x] AC-2 — Kurala uymayan girişler kaydedilmez ve alanın yanında mesajla reddedilir: boş ya da
   yalnız boşluk unvan, 201 karakter unvan, 101 karakter yetkili, 255 karakter ya da biçimsiz
   e-posta, 6 rakamlı ya da harf içeren telefon, 11. etiket, 31 karakter etiket; sınır değerleri
   (200, 100, 254, 30 karakter; 7 rakam; 10 etiket) kabul edilir.
-- [ ] AC-3 — Kurum içinde aynı unvanla ikinci kart açılamaz: büyük/küçük harf farkı, Türkçe
+- [x] AC-3 — Kurum içinde aynı unvanla ikinci kart açılamaz: büyük/küçük harf farkı, Türkçe
   `İ/i`–`I/ı` eşlemesi ("İLGAZ"/"ilgaz") ve baştaki/sondaki/ardışık boşluk farkı aynı unvan
   sayılır; noktalama farkı farklı unvandır; başka kurumdaki aynı unvan oluşturmayı engellemez.
   Mesaj mevcut kartın unvanını verir.
-- [ ] AC-4 — Sahip ve Satış mevcut kartın her alanını düzenler; kendi unvanını değiştirmeden
+- [x] AC-4 — Sahip ve Satış mevcut kartın her alanını düzenler; kendi unvanını değiştirmeden
   kaydetmek çakışma sayılmaz; başka bir kartın unvanına çevirmek AC-3'teki gibi reddedilir.
-- [ ] AC-5 — İki kullanıcı aynı kartı açar, ikisi ardışık kaydeder: ikinci kayıt reddedilir,
+- [x] AC-5 — İki kullanıcı aynı kartı açar, ikisi ardışık kaydeder: ikinci kayıt reddedilir,
   birincinin değişikliği korunur ve ikinci kullanıcı çakışma mesajını görür.
-- [ ] AC-6 — Liste unvana göre Türkçe alfabe sırasıyla (ör. "Çınar" "Cevher"den sonra, "Ilgaz"
+- [x] AC-6 — Liste unvana göre Türkçe alfabe sırasıyla (ör. "Çınar" "Cevher"den sonra, "Ilgaz"
   "İnci"den önce) 50'lik sayfalanır ve toplam sayıyı gösterir; 51. kart ikinci sayfadadır.
   Arama unvan, yetkili ve etikette büyük/küçük harf ve Türkçe karaktere duyarsız eşleşir
   ("cinar" → "Çınar Mimarlık").
-- [ ] AC-7 — Finans ve Görüntüleyici listeyi ve kartı görür; oluşturma/düzenleme kontrolleri
+- [x] AC-7 — Finans ve Görüntüleyici listeyi ve kartı görür; oluşturma/düzenleme kontrolleri
   gösterilmez; bu iki rolün oluşturma ve düzenleme istekleri sunucuda reddedilir (rol başına,
   istek başına test) ve veri değişmez.
-- [ ] AC-8 — A kurumunun kullanıcısı B kurumunun müşterisini listede görmez, aramada bulmaz,
+- [x] AC-8 — A kurumunun kullanıcısı B kurumunun müşterisini listede görmez, aramada bulmaz,
   kimliğiyle açamaz ve düzenleyemez; dört durumda da yanıt "bulunamadı" ile aynıdır ve B'nin
   verisi değişmez. Oturumsuz ya da süresi dolmuş oturumla müşteri istekleri reddedilir.
-- [ ] AC-9 — Müşteri oluşturma, düzenleme ve reddedilen istekler sırasında üretilen uygulama
+- [x] AC-9 — Müşteri oluşturma, düzenleme ve reddedilen istekler sırasında üretilen uygulama
   loglarında yetkili kişi adı, e-posta ve telefon bulunmaz (log çıktısı üzerinde test).
-- [ ] AC-10 — Müşteriler listesinin başarı, boş, aramada sonuç yok, yükleniyor, hata ve salt
+- [x] AC-10 — Müşteriler listesinin başarı, boş, aramada sonuç yok, yükleniyor, hata ve salt
   okunur durumları mockup'la (yapısal kontrol listesi) uyumludur.
-- [ ] AC-11 — Kart panelinin form, doğrulama hatası, aynı unvan, kaydediliyor, kayıt hatası,
+- [x] AC-11 — Kart panelinin form, doğrulama hatası, aynı unvan, kaydediliyor, kayıt hatası,
   çakışma, salt okunur, yetki yok, kart yükleniyor ve kart yüklenemedi durumları mockup'la
   (yapısal kontrol listesi) uyumludur; kayıt hatası ve çakışmada girilen değerler kaybolmaz;
   kart bulunamadığında panel kapanır ve liste kalır.
