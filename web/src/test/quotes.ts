@@ -124,3 +124,41 @@ export const QUOTE_040_REVISED = {
   draftRevision: { revision: 'R2', amount: '120000.00', amountWhole: '120000' },
   version: 7,
 };
+
+/** Teklif 040'ın sürümleri (mockup 0008): R0 ve R1 gönderilmiş, R2 taslak. */
+export const REVISION_040_R0 = {
+  revision: 'R0',
+  subject: 'Ofis elektrik tesisatı yenileme',
+  amount: '90000.00',
+  amountWhole: '90000',
+  validUntil: '2026-12-15',
+  note: 'Malzeme müşteriden.',
+  sentDate: '2026-11-29',
+  state: 'sent',
+};
+export const REVISION_040_R1 = {
+  revision: 'R1',
+  subject: 'Ofis elektrik tesisatı yenileme',
+  amount: '100000.00',
+  amountWhole: '100000',
+  validUntil: '2026-12-31',
+  sentDate: '2026-12-03',
+  state: 'sent',
+};
+export const REVISION_040_R2_DRAFT = {
+  revision: 'R2',
+  subject: 'Ofis elektrik tesisatı yenileme (ek kat)',
+  amount: '120000.00',
+  amountWhole: '120000',
+  validUntil: '2026-12-31',
+  note: 'Ek kablo tavası dahil.',
+  state: 'draft',
+};
+
+/** GÖNDERİLDİ teklif, geçerli sürüm R1 (R0 29.11.2026'da, R1 03.12.2026'da gönderildi). */
+export const QUOTE_040_SENT_R1 = {
+  ...QUOTE_040_REVISED,
+  status: 'sent',
+  draftRevision: undefined,
+  version: 6,
+};

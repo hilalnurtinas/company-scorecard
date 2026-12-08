@@ -1,4 +1,5 @@
 // Teklif paneli — spec 0006 Req 1–4, 9–10; UX "Teklif paneli" durumları (mockup #teklif-*).
+// Spec 0008: GÖNDERİLDİ'de "Revize et", REVİZYONDA paneli (yalnız sürüm alanları düzenlenir).
 // Doğrulamanın son sözü sunucuda: alan mesajları 400 yanıtının `errors` haritasından gelir.
 // Tutar tr-TR dizesi olarak olduğu gibi gönderilir; ayrıştırma ve yuvarlama sunucuda (plan R3).
 import {
@@ -16,6 +17,7 @@ import {
   type CreateQuoteRequest,
   type ProblemDetails,
   type Quote,
+  type QuoteRevision,
   type Role,
   type UpdateQuoteRequest,
 } from '../api/client';
@@ -27,7 +29,7 @@ import { canWriteQuotes } from './permissions';
 import { QuoteHistory } from './QuoteHistory';
 import { lossReasonLabel, QuoteTransitions, TRANSITION_CONFLICT_MESSAGE } from './QuoteTransitions';
 import { StatusBadge } from './StatusBadge';
-import { useAssignees, useCustomerCount, useQuote } from './useQuotes';
+import { useAssignees, useCustomerCount, useQuote, useQuoteRevisions } from './useQuotes';
 
 export const SAVE_ERROR_MESSAGE =
   'Teklif kaydedilemedi. Bağlantınızı kontrol edip tekrar deneyin. Girdiğiniz bilgiler korunuyor.';
@@ -43,6 +45,8 @@ const CUSTOMER_HINT = 'Yazdıkça arar; en çok 50 sonuç.';
 const AMOUNT_HINT = 'Örnek: 1.250.000,50';
 /** TASLAK formu değiştiyse geçiş düğmeleri pasif (kaydedilmemiş düzenleme atılmasın). */
 export const UNSAVED_CHANGES_HINT = 'Önce değişiklikleri kaydedin.';
+export const REVISION_SAVE_ERROR_MESSAGE =
+  'Revizyon kaydedilemedi. Bağlantınızı kontrol edip tekrar deneyin. Girdiğiniz bilgiler korunuyor.';
 
 type Field = 'customer' | 'subject' | 'amount' | 'quoteDate' | 'validUntil' | 'assignee' | 'note';
 type FieldErrors = Partial<Record<Field, string[]>>;
@@ -323,6 +327,21 @@ function ExistingQuote({
       <QuoteDetails key={quote.status} quote={quote} readOnlyRole onClose={onClose} />
     );
   }
+  if (quote.status === 'revised') {
+    return (
+      <RevisionPanel
+        key={quote.status}
+        quote={quote}
+        onClose={onClose}
+        onReload={reload}
+        onSaved={(saved) => {
+          replace(saved);
+          onSaved(saved, false);
+        }}
+        onTransitioned={handleTransitioned}
+      />
+    );
+  }
   if (quote.status !== 'draft') {
     return (
       <QuoteDetails
@@ -355,7 +374,7 @@ function QuoteMeta({ quote }: { quote: Quote | undefined }) {
   if (quote === undefined) return <div className="qt-meta">Numara kaydedince verilir · TASLAK</div>;
   return (
     <div className="qt-meta">
-      {quote.number} · {quote.revision} · <StatusBadge status={quote.status} />
+      {quote.number} · {quote.currentRevision} · <StatusBadge status={quote.status} />
     </div>
   );
 }
@@ -510,10 +529,35 @@ function ReadOnlyQuote({ quote, onClose }: { quote: Quote; onClose: () => void }
   );
 }
 
+/** Geçerli tutar ve geçerli sürüm: "₺100.000,00 (R1)" (spec 0008 Req 7). */
+function CurrentAmount({ quote }: { quote: Quote }) {
+  return (
+    <>
+      <span className="sk-amount">{formatAmountFull(quote.amount)}</span> ({quote.currentRevision})
+    </>
+  );
+}
+
 /**
- * GÖNDERİLDİ ve kapalı (KAYBEDİLDİ, VAZGEÇİLDİ) teklif: salt okunur ayrıntılar (mockup
- * #teklif-gonderildi, #teklif-kapali, #teklif-salt-okunur-rol). Sahip ve Satış GÖNDERİLDİ teklifte
- * "Kaybedildi" ve "Vazgeçildi" düğmelerini görür; kapalı teklifte düğme yok.
+ * Revizyon zinciri var mı (R0'dan başka sürüm)? Zincirde gönderim tarihleri sürümlerden okunur
+ * (mockup 0008 #teklif-gonderildi-revize, #teklif-kapali-gonderilmedi); tek sürümlü teklif 0007
+ * düzeninde kalır.
+ */
+function revisionChain(quote: Quote, revisions: QuoteRevision[] | undefined) {
+  const chain =
+    quote.currentRevision !== 'R0' ||
+    quote.status === 'revised' ||
+    (revisions !== undefined && revisions.length > 1);
+  const current = revisions?.find((revision) => revision.revision === quote.currentRevision);
+  const first = revisions?.[0];
+  return { chain, current, first };
+}
+
+/**
+ * GÖNDERİLDİ, REVİZYONDA (salt okunur rol) ve kapalı (KAYBEDİLDİ, VAZGEÇİLDİ) teklif: salt okunur
+ * ayrıntılar (mockup #teklif-gonderildi, #teklif-kapali, #teklif-salt-okunur-rol; 0008
+ * #teklif-gonderildi-revize, #teklif-kapali-gonderilmedi). Sahip ve Satış GÖNDERİLDİ teklifte
+ * "Revize et", "Kaybedildi" ve "Vazgeçildi" düğmelerini görür; kapalı teklifte düğme yok.
  */
 function QuoteDetails({
   quote,
@@ -531,8 +575,14 @@ function QuoteDetails({
   const [dialogOpen, setDialogOpen] = useState(false);
   useEscapeToClose(!dialogOpen, onClose);
   const headingRef = useFocusOnMount<HTMLHeadingElement>();
+  const revisions = useQuoteRevisions(quote.id, quote.version);
   const missing = <span className="cs-muted">—</span>;
   const closed = quote.status === 'lost' || quote.status === 'abandoned';
+  const { chain, current, first } = revisionChain(
+    quote,
+    revisions.state.status === 'ready' ? revisions.state.revisions : undefined,
+  );
+  const currentSent = current?.sentDate !== undefined ? formatDate(current.sentDate) : missing;
   return (
     <section className="cs-panel" aria-label="Teklif">
       <PanelHead
@@ -541,52 +591,97 @@ function QuoteDetails({
         onClose={onClose}
         headingRef={headingRef}
       />
-      <dl className="cs-dl">
-        <dt>Müşteri</dt>
-        <dd>{quote.customerTitle}</dd>
-        <dt>Tutar</dt>
-        <dd>
-          <span className="sk-amount">{formatAmountFull(quote.amount)}</span>
-        </dd>
-        {!closed && (
-          <>
-            <dt>Teklif tarihi</dt>
-            <dd>{formatDate(quote.quoteDate)}</dd>
-          </>
-        )}
-        {quote.sentDate !== undefined && (
-          <>
-            <dt>Gönderim tarihi</dt>
-            <dd>{formatDate(quote.sentDate)}</dd>
-          </>
-        )}
-        {!closed && (
-          <>
-            <dt>Yaş</dt>
-            <dd>{quote.ageDays !== undefined ? `${quote.ageDays} gün` : missing}</dd>
-          </>
-        )}
-        {closed && (
-          <>
-            <dt>Kapanış tarihi</dt>
-            <dd>{quote.closedDate !== undefined ? formatDate(quote.closedDate) : missing}</dd>
-          </>
-        )}
-        {quote.lossReason !== undefined && (
-          <>
-            <dt>Kayıp nedeni</dt>
-            <dd>{lossReasonLabel(quote.lossReason)}</dd>
-          </>
-        )}
-        {closed && quote.closingNote !== undefined && quote.closingNote !== '' && (
-          <>
-            <dt>Açıklama</dt>
-            <dd>{quote.closingNote}</dd>
-          </>
-        )}
-        <dt>Sorumlu</dt>
-        <dd>{quote.assigneeName}</dd>
-      </dl>
+      {quote.status === 'revised' ? (
+        <dl className="cs-dl">
+          <dt>Müşteri</dt>
+          <dd>{quote.customerTitle}</dd>
+          <dt>Teklif tarihi</dt>
+          <dd>{formatDate(quote.quoteDate)}</dd>
+          <dt>Sorumlu</dt>
+          <dd>{quote.assigneeName}</dd>
+          <dt>Geçerli tutar</dt>
+          <dd>
+            <CurrentAmount quote={quote} />
+          </dd>
+        </dl>
+      ) : (
+        <dl className="cs-dl">
+          <dt>Müşteri</dt>
+          <dd>{quote.customerTitle}</dd>
+          {closed && chain ? (
+            <>
+              <dt>Geçerli tutar</dt>
+              <dd>
+                <CurrentAmount quote={quote} />
+              </dd>
+            </>
+          ) : (
+            <>
+              <dt>Tutar</dt>
+              <dd>
+                <span className="sk-amount">{formatAmountFull(quote.amount)}</span>
+              </dd>
+            </>
+          )}
+          {!closed && (
+            <>
+              <dt>Teklif tarihi</dt>
+              <dd>{formatDate(quote.quoteDate)}</dd>
+            </>
+          )}
+          {quote.sentDate !== undefined && !chain && (
+            <>
+              <dt>Gönderim tarihi</dt>
+              <dd>{formatDate(quote.sentDate)}</dd>
+            </>
+          )}
+          {quote.sentDate !== undefined && chain && !closed && (
+            <>
+              <dt>Gönderim tarihi</dt>
+              <dd>
+                {currentSent} ({quote.currentRevision})
+              </dd>
+            </>
+          )}
+          {quote.sentDate !== undefined && chain && closed && (
+            <>
+              <dt>Son gönderim</dt>
+              <dd>{currentSent}</dd>
+            </>
+          )}
+          {!closed && (
+            <>
+              <dt>Yaş</dt>
+              <dd>
+                {quote.ageDays !== undefined ? `${quote.ageDays} gün` : missing}
+                {chain && first?.sentDate !== undefined && (
+                  <> (ilk gönderim {formatDate(first.sentDate)})</>
+                )}
+              </dd>
+            </>
+          )}
+          {closed && (
+            <>
+              <dt>Kapanış tarihi</dt>
+              <dd>{quote.closedDate !== undefined ? formatDate(quote.closedDate) : missing}</dd>
+            </>
+          )}
+          {quote.lossReason !== undefined && (
+            <>
+              <dt>Kayıp nedeni</dt>
+              <dd>{lossReasonLabel(quote.lossReason)}</dd>
+            </>
+          )}
+          {closed && quote.closingNote !== undefined && quote.closingNote !== '' && (
+            <>
+              <dt>Açıklama</dt>
+              <dd>{quote.closingNote}</dd>
+            </>
+          )}
+          <dt>Sorumlu</dt>
+          <dd>{quote.assigneeName}</dd>
+        </dl>
+      )}
       {readOnlyRole && <p className="cs-note">Bu teklifi yalnız görüntüleyebilirsiniz.</p>}
       {!readOnlyRole &&
         quote.status === 'sent' &&
@@ -603,6 +698,335 @@ function QuoteDetails({
         )}
       <QuoteHistory quoteId={quote.id} version={quote.version} />
     </section>
+  );
+}
+
+type RevisionField = 'subject' | 'amount' | 'validUntil' | 'note';
+type RevisionErrors = Partial<Record<RevisionField, string[]>>;
+const REVISION_FIELDS: readonly RevisionField[] = ['subject', 'amount', 'validUntil', 'note'];
+
+interface RevisionValues {
+  subject: string;
+  /** tr-TR biçiminde, kullanıcının yazdığı gibi ("120.000"). */
+  amount: string;
+  validUntil: string;
+  note: string;
+}
+
+type RevisionAlert =
+  | { kind: 'none' }
+  | { kind: 'save-error' }
+  | { kind: 'conflict' }
+  | { kind: 'other'; messages: string[] };
+
+/** Taslak sürümün değerleri; sürüm listesinde taslak yoksa teklifin değerleri (savunma). */
+function toRevisionValues(quote: Quote, revisions: QuoteRevision[]): RevisionValues {
+  const draft = revisions.find((revision) => revision.state === 'draft');
+  return {
+    subject: draft?.subject ?? quote.subject,
+    amount: toAmountInput(draft?.amount ?? quote.draftRevision?.amount ?? quote.amount),
+    validUntil: draft?.validUntil ?? '',
+    note: draft?.note ?? '',
+  };
+}
+
+/**
+ * REVİZYONDA teklif (Sahip, Satış): taslak sürümün verileri yüklenir, sonra düzenleme formu açılır.
+ * Sürümler kayıt ve geçişten sonra yeniden yüklenir; form yenilemede yerinde kalır.
+ */
+function RevisionPanel({
+  quote,
+  onClose,
+  onReload,
+  onSaved,
+  onTransitioned,
+}: {
+  quote: Quote;
+  onClose: () => void;
+  onReload: () => void;
+  onSaved: (quote: Quote) => void;
+  onTransitioned: (quote: Quote) => void;
+}) {
+  const revisions = useQuoteRevisions(quote.id, quote.version);
+  if (revisions.state.status === 'loading')
+    return <PanelLoading label="Teklif" onClose={onClose} />;
+  if (revisions.state.status === 'error') {
+    return <PanelLoadError onClose={onClose} onRetry={revisions.retry} />;
+  }
+  return (
+    <RevisionForm
+      quote={quote}
+      revisions={revisions.state.revisions}
+      onClose={onClose}
+      onReload={onReload}
+      onSaved={onSaved}
+      onTransitioned={onTransitioned}
+    />
+  );
+}
+
+/**
+ * REVİZYONDA paneli (mockup 0008 #teklif-revizyonda, #teklif-revizyon-*): teklif alanları (müşteri,
+ * teklif tarihi, sorumlu) salt okunur; konu, tutar, geçerlilik ve not taslak sürümde düzenlenir
+ * (spec 0008 Req 2). Kaydedilmemiş değişiklik varken geçiş düğmeleri pasif (0007 M-1 deseni).
+ */
+function RevisionForm({
+  quote,
+  revisions,
+  onClose,
+  onReload,
+  onSaved,
+  onTransitioned,
+}: {
+  quote: Quote;
+  revisions: QuoteRevision[];
+  onClose: () => void;
+  onReload: () => void;
+  onSaved: (quote: Quote) => void;
+  onTransitioned: (quote: Quote) => void;
+}) {
+  const [values, setValues] = useState<RevisionValues>(() => toRevisionValues(quote, revisions));
+  const [dirty, setDirty] = useState(false);
+  const [errors, setErrors] = useState<RevisionErrors>({});
+  const [alert, setAlert] = useState<RevisionAlert>({ kind: 'none' });
+  const [saving, setSaving] = useState(false);
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const idPrefix = useId();
+  const inputs = useRef<Partial<Record<RevisionField, HTMLElement | null>>>({});
+  const pendingFocus = useRef<RevisionField | null>(null);
+  const headingRef = useFocusOnMount<HTMLHeadingElement>();
+
+  useEscapeToClose(!dirty && !saving && !dialogOpen, onClose);
+
+  useEffect(() => {
+    // Hata yanıtından sonra ilk hatalı alana odak (alanlar yeniden etkinleştikten sonra).
+    if (saving || pendingFocus.current === null) return;
+    inputs.current[pendingFocus.current]?.focus();
+    pendingFocus.current = null;
+  }, [saving, errors]);
+
+  function update<K extends keyof RevisionValues>(field: K, value: RevisionValues[K]) {
+    setValues((current) => ({ ...current, [field]: value }));
+    setDirty(true);
+  }
+
+  async function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (saving) return;
+    setSaving(true);
+    setAlert({ kind: 'none' });
+    // Teklif düzeyindeki alanlar olduğu gibi geri gider; sunucu değişikliği reddeder (plan R6).
+    const body: UpdateQuoteRequest = {
+      customerId: quote.customerId,
+      subject: values.subject,
+      amount: values.amount,
+      quoteDate: quote.quoteDate,
+      assigneeId: quote.assigneeId,
+      version: quote.version,
+    };
+    if (values.validUntil !== '') body.validUntil = values.validUntil;
+    if (values.note.trim() !== '') body.note = values.note;
+    const outcome = await send(
+      api.PUT('/api/quotes/{id}', { params: { path: { id: quote.id } }, body }),
+    );
+    if (outcome.kind === 'saved') {
+      setErrors({});
+      setDirty(false);
+      setSaving(false);
+      onSaved(outcome.quote);
+      return;
+    }
+    if (outcome.kind === 'invalid') {
+      const fields: RevisionErrors = {};
+      const other = [...outcome.other];
+      for (const [field, messages] of Object.entries(outcome.fields)) {
+        if ((REVISION_FIELDS as readonly string[]).includes(field)) {
+          fields[field as RevisionField] = messages;
+        } else {
+          other.push(...messages);
+        }
+      }
+      setErrors(fields);
+      setAlert(other.length > 0 ? { kind: 'other', messages: other } : { kind: 'none' });
+      pendingFocus.current = REVISION_FIELDS.find((field) => fields[field] !== undefined) ?? null;
+    } else {
+      setErrors({});
+      // Teklif bu arada değişti, gönderildi, kapandı ya da yok: güncel hali yeniden açılarak görülür.
+      setAlert(outcome.kind === 'save-error' ? { kind: 'save-error' } : { kind: 'conflict' });
+    }
+    setSaving(false);
+  }
+
+  function describe(field: RevisionField, hint?: string) {
+    const id = `${idPrefix}-${field}`;
+    const fieldErrors = errors[field];
+    const invalid = fieldErrors !== undefined;
+    const noteId = `${id}-${invalid ? 'err' : 'hint'}`;
+    const note = invalid ? (
+      <div className="cs-err" id={noteId}>
+        {fieldErrors.join(' ')}
+      </div>
+    ) : hint !== undefined ? (
+      <div className="cs-hint" id={noteId}>
+        {hint}
+      </div>
+    ) : null;
+    return {
+      id,
+      note,
+      attrs: {
+        id,
+        disabled: saving,
+        className: invalid ? 'is-invalid' : undefined,
+        'aria-invalid': invalid ? true : undefined,
+        'aria-describedby': invalid || hint !== undefined ? noteId : undefined,
+      },
+    };
+  }
+
+  const draftLabel =
+    quote.draftRevision?.revision ??
+    revisions.find((revision) => revision.state === 'draft')?.revision ??
+    'Revizyon';
+  const subject = describe('subject');
+  const amount = describe('amount', AMOUNT_HINT);
+  const validUntil = describe('validUntil');
+  const note = describe('note');
+  const required = <span className="cs-req"> (zorunlu)</span>;
+  const unsavedHintId = `${idPrefix}-unsaved`;
+
+  return (
+    <form
+      className="cs-panel"
+      aria-label="Teklif"
+      aria-busy={saving}
+      noValidate
+      onSubmit={(event) => void handleSubmit(event)}
+    >
+      <PanelHead
+        title={quote.subject}
+        meta={
+          <div className="qt-meta">
+            {quote.number} · {draftLabel} taslak · <StatusBadge status={quote.status} />
+          </div>
+        }
+        onClose={onClose}
+        disabled={saving}
+        headingRef={headingRef}
+      />
+      {alert.kind === 'save-error' && (
+        <div className="cs-alert cs-alert-danger" role="alert">
+          <span>{REVISION_SAVE_ERROR_MESSAGE}</span>
+        </div>
+      )}
+      {alert.kind === 'conflict' && (
+        <div className="cs-alert cs-alert-warning" role="alert">
+          <span>{TRANSITION_CONFLICT_MESSAGE}</span>
+          <button className="sk-btn" type="button" onClick={onReload}>
+            Teklifi yeniden aç
+          </button>
+        </div>
+      )}
+      {alert.kind === 'other' && (
+        <div className="cs-alert cs-alert-danger" role="alert">
+          {alert.messages.map((message) => (
+            <span key={message}>{message}</span>
+          ))}
+        </div>
+      )}
+      <dl className="cs-dl">
+        <dt>Müşteri</dt>
+        <dd>{quote.customerTitle}</dd>
+        <dt>Teklif tarihi</dt>
+        <dd>{formatDate(quote.quoteDate)}</dd>
+        <dt>Sorumlu</dt>
+        <dd>{quote.assigneeName}</dd>
+        <dt>Geçerli tutar</dt>
+        <dd>
+          <CurrentAmount quote={quote} />
+        </dd>
+      </dl>
+      <div className="fld">
+        <label htmlFor={subject.id}>Konu{required}</label>
+        <input
+          ref={(element) => {
+            inputs.current.subject = element;
+          }}
+          type="text"
+          {...subject.attrs}
+          value={values.subject}
+          onChange={(event) => {
+            update('subject', event.target.value);
+          }}
+        />
+        {subject.note}
+      </div>
+      <div className="fld">
+        <label htmlFor={amount.id}>Tutar (₺, KDV hariç){required}</label>
+        <input
+          ref={(element) => {
+            inputs.current.amount = element;
+          }}
+          type="text"
+          inputMode="decimal"
+          autoComplete="off"
+          {...amount.attrs}
+          value={values.amount}
+          onChange={(event) => {
+            update('amount', event.target.value);
+          }}
+        />
+        {amount.note}
+      </div>
+      <div className="fld">
+        <label htmlFor={validUntil.id}>Geçerlilik tarihi</label>
+        <input
+          ref={(element) => {
+            inputs.current.validUntil = element;
+          }}
+          type="date"
+          {...validUntil.attrs}
+          value={values.validUntil}
+          onChange={(event) => {
+            update('validUntil', event.target.value);
+          }}
+        />
+        {validUntil.note}
+      </div>
+      <div className="fld">
+        <label htmlFor={note.id}>Not</label>
+        <textarea
+          ref={(element) => {
+            inputs.current.note = element;
+          }}
+          {...note.attrs}
+          value={values.note}
+          onChange={(event) => {
+            update('note', event.target.value);
+          }}
+        />
+        {note.note}
+      </div>
+      <div className="cs-actions">
+        <button className="sk-btn sk-btn-primary" type="submit" disabled={saving}>
+          {saving ? 'Kaydediliyor…' : 'Kaydet'}
+        </button>
+        <QuoteTransitions
+          quote={quote}
+          disabled={saving || dirty}
+          describedBy={dirty ? unsavedHintId : undefined}
+          onOpenChange={setDialogOpen}
+          onTransitioned={onTransitioned}
+          onReload={onReload}
+        />
+      </div>
+      {dirty && (
+        <div className="cs-hint" id={unsavedHintId}>
+          {UNSAVED_CHANGES_HINT}
+        </div>
+      )}
+      <QuoteHistory quoteId={quote.id} version={quote.version} />
+    </form>
   );
 }
 

@@ -260,7 +260,7 @@ describe('QuoteTransitions', () => {
       within(panel)
         .getAllByRole('button')
         .map((button) => button.textContent),
-    ).toEqual(['×', 'Kaybedildi', 'Vazgeçildi']);
+    ).toEqual(['×', 'Revize et', 'Kaybedildi', 'Vazgeçildi']);
     expect(screen.queryByText('Bu teklifi yalnız görüntüleyebilirsiniz.')).not.toBeInTheDocument();
   });
 
