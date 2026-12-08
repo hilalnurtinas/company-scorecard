@@ -1,6 +1,6 @@
 # Spec 0008 — Teklif revizyon zinciri
 
-- Status: Draft
+- Status: Approved
 - Mode: lite
 - Plan: `specs/plans/0008-plan.md`
 - Self-critique: done
