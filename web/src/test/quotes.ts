@@ -68,3 +68,39 @@ export const QUOTE_038 = {
 export function quotePage(items: unknown[], total = items.length, page = 1) {
   return { items, total, page, pageSize: 50 };
 }
+
+/** Açık hat özeti: açık teklif yok (spec 0007 — `₺0`, `0`, `—`). */
+export const SUMMARY_NONE = { openTotal: '0.00', openTotalWhole: '0', openCount: 0 };
+
+/** Açık hat özeti: bilinen veri (spec 0007 AC-8: 1.250.000,50 + 395.000 → ₺1.645.001; 6 gün). */
+export const SUMMARY_OPEN = {
+  openTotal: '1645000.50',
+  openTotalWhole: '1645001',
+  openCount: 2,
+  averageAgeDays: 6,
+};
+
+/** GÖNDERİLDİ teklif (spec 0007): gönderim 03.12.2026, yaş 3 gün. */
+export const QUOTE_041_SENT = {
+  ...QUOTE_041,
+  status: 'sent',
+  sentDate: '2026-12-03',
+  ageDays: 3,
+  version: 5,
+};
+
+/** KAYBEDİLDİ teklif (spec 0007): fiyat nedeniyle, kapanış açıklamalı. */
+export const QUOTE_037_LOST = {
+  ...QUOTE_040,
+  id: 'c0000037-0000-4000-8000-000000000037',
+  number: 'TKF-2026-037',
+  subject: 'Trafo bakım sözleşmesi',
+  amount: '148750.00',
+  amountWhole: '148750',
+  status: 'lost',
+  sentDate: '2026-11-20',
+  closedDate: '2026-12-02',
+  lossReason: 'price',
+  closingNote: 'Rakip yüzde on daha ucuz verdi.',
+  version: 3,
+};

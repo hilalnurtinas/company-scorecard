@@ -507,3 +507,41 @@ body {
   line-height: 16px;
   color: var(--ink-muted);
 }
+
+/* Teklif durum geçişleri — mockup 0007 (docs/design/mockups/0007/index.html): özet kartlar, durum
+   süzgeci. */
+.qt-kpis {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+@media (max-width: 560px) {
+  .qt-kpis {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.qt-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+.qt-filters button {
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 4px var(--space-3);
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--line);
+  background: var(--surface-raised);
+  color: var(--ink-muted);
+  cursor: pointer;
+}
+.qt-filters button[aria-pressed='true'] {
+  background: var(--brand-soft);
+  border-color: var(--brand);
+  color: var(--brand);
+}
+.qt-filters button:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}

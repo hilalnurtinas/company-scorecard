@@ -11,6 +11,7 @@ import {
   QUOTE_041,
   quotePage,
   SELIM,
+  SUMMARY_NONE,
 } from '../test/quotes';
 import { freezeClock, NOW, renderAt, signIn } from '../test/render';
 import { PICKER_DEBOUNCE_MS } from './CustomerPicker';
@@ -41,6 +42,8 @@ function quoteApi(role: 'owner' | 'sales' | 'finance' | 'viewer', quotes: Handle
     const path = new URL(request.url).pathname;
     if (path === `/api/customers/${CINAR.id}`) return json(200, CINAR);
     if (path === '/api/quotes') return quotes(request);
+    if (path === '/api/quotes/summary') return json(200, SUMMARY_NONE);
+    if (path.endsWith('/history')) return json(200, []);
     const quote = [QUOTE_041, QUOTE_040].find((q) => path === `/api/quotes/${q.id}`);
     return quote !== undefined ? json(200, quote) : problem(404, 'Bulunamadı');
   });
@@ -152,7 +155,7 @@ describe('QuotesPage', () => {
       within(table)
         .getAllByRole('columnheader')
         .map((th) => th.textContent),
-    ).toEqual(['No', 'Müşteri', 'Konu', 'Tutar', 'Durum', 'Sorumlu', 'Teklif tarihi']);
+    ).toEqual(['No', 'Müşteri', 'Konu', 'Tutar', 'Durum', 'Yaş', 'Sorumlu', 'Teklif tarihi']);
     const rows = within(table).getAllByRole('row').slice(1);
     expect(rows).toHaveLength(50);
     const cells = within(rows[0] as HTMLElement).getAllByRole('cell');
@@ -162,6 +165,7 @@ describe('QuotesPage', () => {
       'Şantiye aydınlatma projesi',
       '₺1.250.001',
       'TASLAK',
+      '—',
       'Gizem Yalın',
       '06.12.2026',
     ]);
@@ -500,7 +504,7 @@ describe('QuotesPage', () => {
     expect(busy).toHaveAttribute('aria-busy', 'true');
     const rows = within(busy).getAllByTestId('quote-skeleton-row');
     expect(rows).toHaveLength(6);
-    expect(within(rows[0] as HTMLElement).getAllByRole('cell')).toHaveLength(7);
+    expect(within(rows[0] as HTMLElement).getAllByRole('cell')).toHaveLength(8);
     expect(screen.getByRole('searchbox', { name: 'Teklif ara' })).toBeInTheDocument();
     expect(screen.queryByText(/teklif · Tüm tutarlar/)).not.toBeInTheDocument();
     // KDV notu sayı gelmeden de görünür (mockup #teklifler-yukleniyor; VERIFY round 1 F-1).

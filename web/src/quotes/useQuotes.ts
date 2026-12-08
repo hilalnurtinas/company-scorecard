@@ -1,11 +1,20 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { api, type Assignee, type Quote, type QuotePage } from '../api/client';
+import {
+  api,
+  type Assignee,
+  type Quote,
+  type QuotePage,
+  type QuoteStatusFilter,
+  type QuoteSummary,
+} from '../api/client';
 
 export interface QuoteListQuery {
   /** Sunucuya giden arama metni ('' = arama yok). */
   search: string;
   /** Müşteri süzgeci (müşteri kartındaki "Bu müşterinin teklifleri"); yoksa tüm teklifler. */
   customerId: string | undefined;
+  /** Durum süzgeci (spec 0007 Req 10); 'all' = süzgeç yok. Adreste tutulmaz. */
+  status: QuoteStatusFilter;
   page: number;
   /** Değişince liste yeniden yüklenir (ör. teklif kaydedildikten sonra). */
   reloadKey: number;
@@ -14,7 +23,7 @@ export interface QuoteListQuery {
 export type QuoteListState =
   | { status: 'loading' }
   | { status: 'error' }
-  | { status: 'ready'; search: string; data: QuotePage };
+  | { status: 'ready'; search: string; filter: QuoteStatusFilter; data: QuotePage };
 
 function isQuotePage(data: QuotePage | undefined): data is QuotePage {
   // Sözleşme dışı gövde (ör. vekil sunucunun sayfası) hata sayılır; liste çökmez.
@@ -25,10 +34,11 @@ function isQuotePage(data: QuotePage | undefined): data is QuotePage {
  * GET /api/quotes — sıralama, arama, süzgeç ve sayfalama sunucuda (önyüz iş hesabı yapmaz).
  * İlk yüklemede ve "Yeniden dene"de iskelet; arama/sayfa değişirken önceki sonuç ekranda kalır.
  */
-export function useQuotes({ search, customerId, page, reloadKey }: QuoteListQuery) {
+export function useQuotes({ search, customerId, status, page, reloadKey }: QuoteListQuery) {
   const [attempt, setAttempt] = useState(0);
   const [state, setState] = useState<QuoteListState>({ status: 'loading' });
-  // Başlıktaki "N teklif": aramasız son yanıtın toplamı (süzgeç içinde; aramada sonuç yokken de).
+  // Başlıktaki "N teklif": aramasız ve durum süzgeçsiz son yanıtın toplamı (müşteri süzgeci
+  // içinde; aramada ya da durum süzgecinde sonuç yokken de).
   const [allTotal, setAllTotal] = useState<number | undefined>(undefined);
 
   useEffect(() => {
@@ -37,6 +47,7 @@ export function useQuotes({ search, customerId, page, reloadKey }: QuoteListQuer
       page,
       ...(search === '' ? {} : { search }),
       ...(customerId === undefined ? {} : { customerId }),
+      ...(status === 'all' ? {} : { status }),
     };
     api
       .GET('/api/quotes', { params: { query } })
@@ -46,8 +57,8 @@ export function useQuotes({ search, customerId, page, reloadKey }: QuoteListQuer
           setState({ status: 'error' });
           return;
         }
-        setState({ status: 'ready', search, data });
-        if (search === '') setAllTotal(data.total);
+        setState({ status: 'ready', search, filter: status, data });
+        if (search === '' && status === 'all') setAllTotal(data.total);
       })
       .catch(() => {
         if (active) setState({ status: 'error' });
@@ -55,17 +66,20 @@ export function useQuotes({ search, customerId, page, reloadKey }: QuoteListQuer
     return () => {
       active = false;
     };
-  }, [search, customerId, page, reloadKey, attempt]);
+  }, [search, customerId, status, page, reloadKey, attempt]);
 
-  // Kayıttan sonra arama açıkken liste aramalı yenilenir; başlık toplamı ayrıca aramasız istenir.
+  // Kayıttan sonra arama ya da durum süzgeci açıkken liste süzülmüş yenilenir; başlık toplamı
+  // ayrıca aramasız ve durum süzgeçsiz istenir.
   const searchRef = useRef(search);
+  const statusRef = useRef(status);
   const customerRef = useRef(customerId);
   useEffect(() => {
     searchRef.current = search;
+    statusRef.current = status;
     customerRef.current = customerId;
-  }, [search, customerId]);
+  }, [search, status, customerId]);
   useEffect(() => {
-    if (reloadKey === 0 || searchRef.current === '') return;
+    if (reloadKey === 0 || (searchRef.current === '' && statusRef.current === 'all')) return;
     let active = true;
     const filter = customerRef.current;
     api
@@ -87,6 +101,52 @@ export function useQuotes({ search, customerId, page, reloadKey }: QuoteListQuer
   }, []);
 
   return { state, allTotal, retry };
+}
+
+export type QuoteSummaryState =
+  { status: 'loading' } | { status: 'error' } | { status: 'ready'; summary: QuoteSummary };
+
+function isQuoteSummary(data: QuoteSummary | undefined): data is QuoteSummary {
+  return (
+    data !== undefined &&
+    typeof data.openTotalWhole === 'string' &&
+    typeof data.openCount === 'number'
+  );
+}
+
+/**
+ * GET /api/quotes/summary — açık hat özeti (spec 0007 Req 9). Hesap sunucuda; yalnız müşteri
+ * süzgecine uyar (arama ve durum süzgeci gönderilmez). İlk yüklemede ve "Yeniden dene"de iskelet;
+ * yenilemede (geçişten sonra) önceki değerler ekranda kalır.
+ */
+export function useQuoteSummary(customerId: string | undefined, reloadKey: number) {
+  const [attempt, setAttempt] = useState(0);
+  const [state, setState] = useState<QuoteSummaryState>({ status: 'loading' });
+
+  useEffect(() => {
+    let active = true;
+    api
+      .GET('/api/quotes/summary', {
+        params: { query: customerId === undefined ? {} : { customerId } },
+      })
+      .then(({ data }) => {
+        if (!active) return;
+        setState(isQuoteSummary(data) ? { status: 'ready', summary: data } : { status: 'error' });
+      })
+      .catch(() => {
+        if (active) setState({ status: 'error' });
+      });
+    return () => {
+      active = false;
+    };
+  }, [customerId, reloadKey, attempt]);
+
+  const retry = useCallback(() => {
+    setState({ status: 'loading' });
+    setAttempt((n) => n + 1);
+  }, []);
+
+  return { state, retry };
 }
 
 export type QuoteState =

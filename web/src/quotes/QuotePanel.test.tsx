@@ -3,7 +3,15 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { CINAR, customerPage, SELVI, withOrganization } from '../test/customers';
 import { deferred, json, mockFetch, problem, type Handler } from '../test/fetch';
-import { DORUKKAYA, GIZEM, QUOTE_040, QUOTE_041, quotePage, SELIM } from '../test/quotes';
+import {
+  DORUKKAYA,
+  GIZEM,
+  QUOTE_040,
+  QUOTE_041,
+  quotePage,
+  SELIM,
+  SUMMARY_NONE,
+} from '../test/quotes';
 import { freezeClock, NOW, renderAt, signIn } from '../test/render';
 import { PICKER_DEBOUNCE_MS } from './CustomerPicker';
 import { CONFLICT_MESSAGE, NOT_FOUND_MESSAGE, SAVE_ERROR_MESSAGE } from './QuotePanel';
@@ -64,6 +72,8 @@ function quoteApi(
       return json(200, customerPage(items, search === '' ? 62 : items.length));
     }
     if (path === '/api/quotes') return json(200, quotePage([QUOTE_041, QUOTE_040]));
+    if (path === '/api/quotes/summary') return json(200, SUMMARY_NONE);
+    if (path.endsWith('/history')) return json(200, []);
     if (options.quote !== undefined) return options.quote(request);
     const id = path.split('/').at(-1) ?? '';
     const quote = options.quotes?.[id];
