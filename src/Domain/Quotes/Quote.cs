@@ -177,6 +177,10 @@ public sealed class Quote : ITenantOwned
         return date < CurrentRevision.QuoteDate ? QuoteTransitionDateError.BeforeQuoteDate : null;
     }
 
+    /// <summary>Revizyon açma tarihinin tek kuralı (plan 0008 A-5): bugünden ileri olamaz.</summary>
+    public static QuoteTransitionDateError? CheckRevisionOpenDate(DateOnly date, DateOnly today) =>
+        date > today ? QuoteTransitionDateError.Future : null;
+
     /// <summary>
     /// TASLAK → GÖNDERİLDİ (Req 1): gönderim tarihi saklanır, R0 donar. REVİZYONDA teklifte
     /// <see cref="SendRevision"/> ile aynıdır.
@@ -198,12 +202,22 @@ public sealed class Quote : ITenantOwned
 
     /// <summary>
     /// GÖNDERİLDİ → REVİZYONDA (spec 0008 Req 1): son gönderilmiş sürümün kopyası olarak R(n+1) taslağı
-    /// açılır; numara teklif içinde boşluksuz artar. Geçerli sürüm ve tutar değişmez. <paramref name="date"/>
-    /// saklanmaz; yalnız geçiş tarihi kuralına (bugünden ileri değil, son gönderimden önce değil) uymalı.
+    /// açılır; numara teklif içinde boşluksuz artar. Geçerli sürüm ve tutar değişmez.
+    /// <paramref name="date"/> yalnız "bugünden ileri olamaz" diye denetlenir; saklanmaz ve başka kuralda
+    /// kullanılmaz (plan 0008 A-5).
     /// </summary>
     public void OpenRevision(DateOnly date, DateTimeOffset now)
     {
-        EnsureTransition(QuoteStatus.Revised, date, now);
+        if (!QuoteTransition.IsAllowed(Status, QuoteStatus.Revised))
+        {
+            throw new InvalidOperationException("Bu durum geçişi tanımlı değil.");
+        }
+
+        if (CheckRevisionOpenDate(date, OrganizationClock.Today(now)) is not null)
+        {
+            throw new ArgumentOutOfRangeException(nameof(date), "Geçiş tarihi kurala uymuyor.");
+        }
+
         _revisions.Add(QuoteRevision.CopyOf(CurrentRevision, LatestRevision.RevisionNo + 1, now));
         Status = QuoteStatus.Revised;
         UpdatedAt = now;

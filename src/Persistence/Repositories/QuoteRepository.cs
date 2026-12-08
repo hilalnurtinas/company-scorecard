@@ -73,15 +73,46 @@ internal sealed class QuoteRepository(ScorecardDbContext dbContext) : IQuoteRepo
     )
     {
         var open = QuoteStatuses.Open;
-        var query = Rows().Where(r => open.Contains(r.Status) && r.SentDate != null);
+        var query = Rows().Where(r => open.Contains(r.Status) && r.FirstSentDate != null);
         if (customerId is { } customer)
         {
             query = query.Where(r => r.CustomerId == customer);
         }
 
         return await query
-            .Select(r => new OpenQuote(r.Amount, r.SentDate!.Value))
+            .Select(r => new OpenQuote(r.Amount, r.FirstSentDate!.Value))
             .ToListAsync(cancellationToken);
+    }
+
+    public async Task<QuoteRevisionsView?> ListRevisionsAsync(
+        Guid quoteId,
+        CancellationToken cancellationToken
+    )
+    {
+        var status = await dbContext
+            .Quotes.AsNoTracking()
+            .Where(q => q.Id == quoteId)
+            .Select(q => (QuoteStatus?)q.Status)
+            .SingleOrDefaultAsync(cancellationToken);
+        if (status is not { } quoteStatus)
+        {
+            return null;
+        }
+
+        var revisions = await dbContext
+            .QuoteRevisions.AsNoTracking()
+            .Where(r => r.QuoteId == quoteId)
+            .OrderBy(r => r.RevisionNo)
+            .Select(r => new QuoteRevisionView(
+                r.RevisionNo,
+                r.Subject,
+                r.Amount,
+                r.ValidUntil,
+                r.Note,
+                r.SentDate
+            ))
+            .ToListAsync(cancellationToken);
+        return new QuoteRevisionsView(quoteStatus, revisions);
     }
 
     public async Task<Quote> AddWithNextNumberAsync(
@@ -204,6 +235,12 @@ internal sealed class QuoteRepository(ScorecardDbContext dbContext) : IQuoteRepo
         join revision in dbContext.QuoteRevisions.AsNoTracking() on quote.Id equals revision.QuoteId
         join customer in dbContext.Customers.AsNoTracking() on quote.CustomerId equals customer.Id
         join assignee in dbContext.Users.AsNoTracking() on quote.AssigneeUserId equals assignee.Id
+        from draft in dbContext
+            .QuoteRevisions.AsNoTracking()
+            .Where(d =>
+                d.QuoteId == quote.Id && d.SentDate == null && quote.Status == QuoteStatus.Revised
+            )
+            .DefaultIfEmpty()
         where revision.RevisionNo == quote.CurrentRevisionNo
         select new QuoteRow
         {
@@ -212,6 +249,9 @@ internal sealed class QuoteRepository(ScorecardDbContext dbContext) : IQuoteRepo
             Year = quote.Year,
             Sequence = quote.Sequence,
             RevisionNo = revision.RevisionNo,
+            LatestRevisionNo = dbContext
+                .QuoteRevisions.Where(l => l.QuoteId == quote.Id)
+                .Max(l => l.RevisionNo),
             Status = quote.Status,
             CustomerId = quote.CustomerId,
             CustomerTitle = customer.Title,
@@ -226,10 +266,13 @@ internal sealed class QuoteRepository(ScorecardDbContext dbContext) : IQuoteRepo
             Note = revision.Note,
             UpdatedAt = quote.UpdatedAt,
             Version = quote.Version,
-            SentDate = quote.SentDate,
+            SentDate = revision.SentDate,
+            FirstSentDate = quote.SentDate,
             ClosedDate = quote.ClosedDate,
             LossReason = quote.LossReason,
             ClosingNote = quote.ClosingNote,
+            DraftRevisionNo = draft == null ? null : draft.RevisionNo,
+            DraftAmount = draft == null ? null : draft.Amount,
         };
 
     private static readonly System.Linq.Expressions.Expression<Func<QuoteRow, QuoteView>> ToView =
@@ -237,6 +280,7 @@ internal sealed class QuoteRepository(ScorecardDbContext dbContext) : IQuoteRepo
             r.Id,
             r.Number,
             r.RevisionNo,
+            r.LatestRevisionNo,
             r.Status,
             r.CustomerId,
             r.CustomerTitle,
@@ -250,9 +294,12 @@ internal sealed class QuoteRepository(ScorecardDbContext dbContext) : IQuoteRepo
             r.UpdatedAt,
             r.Version,
             r.SentDate,
+            r.FirstSentDate,
             r.ClosedDate,
             r.LossReason,
-            r.ClosingNote
+            r.ClosingNote,
+            r.DraftRevisionNo,
+            r.DraftAmount
         );
 
     private static bool IsCounterKeyViolation(DbUpdateException exception) =>
@@ -296,6 +343,8 @@ internal sealed class QuoteRepository(ScorecardDbContext dbContext) : IQuoteRepo
 
         public int RevisionNo { get; init; }
 
+        public int LatestRevisionNo { get; init; }
+
         public QuoteStatus Status { get; init; }
 
         public Guid CustomerId { get; init; }
@@ -326,10 +375,16 @@ internal sealed class QuoteRepository(ScorecardDbContext dbContext) : IQuoteRepo
 
         public DateOnly? SentDate { get; init; }
 
+        public DateOnly? FirstSentDate { get; init; }
+
         public DateOnly? ClosedDate { get; init; }
 
         public LossReason? LossReason { get; init; }
 
         public string? ClosingNote { get; init; }
+
+        public int? DraftRevisionNo { get; init; }
+
+        public decimal? DraftAmount { get; init; }
     }
 }

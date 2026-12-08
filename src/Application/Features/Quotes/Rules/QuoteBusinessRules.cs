@@ -20,6 +20,14 @@ public sealed class QuoteBusinessRules(
     /// <summary>Geçiş tarihinin alan adı (istekteki <c>date</c>).</summary>
     public const string DateField = "Date";
 
+    /// <summary>Teklif düzeyindeki alanların adları (istekteki <c>customerId</c>, <c>quoteDate</c>).</summary>
+    public const string CustomerField = "CustomerId";
+
+    public const string QuoteDateField = "QuoteDate";
+
+    /// <summary>REVİZYONDA teklif düzeyindeki alan değişikliğinin mesajı (spec 0008 Req 2, plan R6).</summary>
+    public const string NotChangeableInRevisionMessage = "Revizyonda değiştirilemez.";
+
     public const string AssigneeRoleMessage =
         "Sorumlu, Sahip ya da Satış rolünde bir kullanıcı olmalı.";
 
@@ -81,14 +89,54 @@ public sealed class QuoteBusinessRules(
     }
 
     /// <summary>
-    /// Yalnız TASLAK teklif düzenlenir (spec 0007 Req 1; 0006 I-3): gönderilmiş ya da kapatılmış teklifin
-    /// düzenlemesi 409 <c>quote.not_editable</c>, teklif değişmez.
+    /// Yalnız TASLAK teklif ve REVİZYONDA teklifin taslak sürümü düzenlenir (spec 0007 Req 1; 0006 I-3;
+    /// spec 0008 Req 2): gönderilmiş ya da kapatılmış teklifin düzenlemesi 409 <c>quote.not_editable</c>,
+    /// teklif değişmez.
     /// </summary>
     public void EnsureEditable(Quote quote)
     {
-        if (quote.Status != QuoteStatus.Draft)
+        if (quote.Status is not (QuoteStatus.Draft or QuoteStatus.Revised))
         {
             throw new QuoteNotEditableException();
+        }
+    }
+
+    /// <summary>
+    /// REVİZYONDA'da teklif düzeyindeki müşteri, sorumlu ve teklif tarihi değişmez (spec 0008 Req 2, plan
+    /// R6): kayıtlı değerden farklı olan her alan için alan hatası; aynı değer serbesttir.
+    /// </summary>
+    public void EnsureQuoteFieldsUnchanged(
+        Quote quote,
+        Guid customerId,
+        Guid assigneeId,
+        DateOnly quoteDate
+    )
+    {
+        var changed = new List<string>();
+        if (customerId != quote.CustomerId)
+        {
+            changed.Add(CustomerField);
+        }
+
+        if (assigneeId != quote.AssigneeUserId)
+        {
+            changed.Add(AssigneeField);
+        }
+
+        if (quoteDate != quote.CurrentRevision.QuoteDate)
+        {
+            changed.Add(QuoteDateField);
+        }
+
+        if (changed.Count > 0)
+        {
+            throw new ValidationException([
+                .. changed.Select(field => new ValidationExceptionModel
+                {
+                    Property = field,
+                    Errors = [NotChangeableInRevisionMessage],
+                }),
+            ]);
         }
     }
 
@@ -111,18 +159,32 @@ public sealed class QuoteBusinessRules(
 
     /// <summary>
     /// Gönderim/kapanış tarihi kuralı (Req 1–3): alan hatası (<c>date</c>), mesaj değeri içermez.
+    /// Revizyon açmada yalnız "bugünden ileri olamaz" (plan 0008 A-5); revizyon gönderiminde alt sınır
+    /// önceki sürümün gönderim tarihidir (spec 0008 Req 3).
     /// </summary>
     public void EnsureTransitionDate(Quote quote, QuoteStatus target, DateOnly date, DateOnly today)
     {
-        if (quote.CheckTransitionDate(date, today) is not { } error)
+        var check =
+            target == QuoteStatus.Revised
+                ? Quote.CheckRevisionOpenDate(date, today)
+                : quote.CheckTransitionDate(date, today);
+        if (check is not { } error)
         {
             return;
         }
 
-        var subject = target == QuoteStatus.Sent ? "Gönderim tarihi" : "Kapanış tarihi";
+        var subject = target switch
+        {
+            QuoteStatus.Sent => "Gönderim tarihi",
+            QuoteStatus.Revised => "Revizyon tarihi",
+            _ => "Kapanış tarihi",
+        };
         var message = error switch
         {
             QuoteTransitionDateError.Future => $"{subject} bugünden ileri olamaz.",
+            QuoteTransitionDateError.BeforeSentDate
+                when target == QuoteStatus.Sent && quote.Status == QuoteStatus.Revised =>
+                $"{subject} önceki sürümün gönderim tarihinden önce olamaz.",
             QuoteTransitionDateError.BeforeSentDate =>
                 $"{subject} gönderim tarihinden önce olamaz.",
             _ => $"{subject} teklif tarihinden önce olamaz.",

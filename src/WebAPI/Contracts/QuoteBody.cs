@@ -67,7 +67,7 @@ public sealed class QuoteBody
         {
             Id = quote.Id,
             Number = quote.Number,
-            Revision = quote.Revision,
+            Revision = quote.CurrentRevision,
             Status = ToName(quote.Status),
             CustomerId = quote.CustomerId,
             CustomerTitle = quote.CustomerTitle,

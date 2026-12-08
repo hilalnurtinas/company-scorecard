@@ -11,7 +11,8 @@ namespace CompanyScorecard.Application.Features.Quotes.Commands.TransitionQuote;
 
 /// <summary>
 /// Teklif durum geçişi (Sahip, Satış; spec 0007 Req 1–4, 6, 7): <c>sent</c> · <c>lost</c> ·
-/// <c>abandoned</c>. <see cref="Target"/> serbest dizedir; tanımsız hedef ve tablo dışı geçiş 409
+/// <c>abandoned</c>; spec 0008: <c>revised</c> (GÖNDERİLDİ → REVİZYONDA, revizyon açılır) ve REVİZYONDA'da
+/// <c>sent</c> (revizyon gönderilir). <see cref="Target"/> serbest dizedir; tanımsız hedef ve tablo dışı geçiş 409
 /// <c>quote.invalid_transition</c> (plan R4). <see cref="Version"/> teklifin açıldığı andaki sürümüdür
 /// (plan R3). Geçiş ve olay satırı tek kayıtta yazılır (plan R2). Kurum kimliği taşımaz (yasak 6).
 /// </summary>
@@ -52,8 +53,14 @@ public sealed class TransitionQuoteCommandHandler(
         var from = quote.Status;
         switch (target)
         {
+            case QuoteStatus.Sent when from == QuoteStatus.Revised:
+                quote.SendRevision(request.Date, now);
+                break;
             case QuoteStatus.Sent:
                 quote.Send(request.Date, now);
+                break;
+            case QuoteStatus.Revised:
+                quote.OpenRevision(request.Date, now);
                 break;
             case QuoteStatus.Lost:
                 // Doğrulayıcı "lost" için nedeni zorunlu ve tanımlı kılmıştır.

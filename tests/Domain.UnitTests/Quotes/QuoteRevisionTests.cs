@@ -97,6 +97,22 @@ public sealed class QuoteRevisionTests
         quote.Revisions.Count.ShouldBe(1);
     }
 
+    /// <summary>Plan 0008 A-5: açma tarihi yalnız "bugünden ileri olamaz" kuralına tabidir.</summary>
+    [Fact]
+    public void OpenRevision_PastDate_OnlyFutureRuleApplies()
+    {
+        var quote = Sent(Today.AddDays(-2));
+
+        Quote.CheckRevisionOpenDate(Today, Today).ShouldBeNull();
+        Quote
+            .CheckRevisionOpenDate(Today.AddDays(1), Today)
+            .ShouldBe(QuoteTransitionDateError.Future);
+        quote.OpenRevision(QuoteDate.AddDays(-30), Now);
+
+        quote.Status.ShouldBe(QuoteStatus.Revised);
+        quote.LastSentDate.ShouldBe(Today.AddDays(-2));
+    }
+
     [Fact]
     public void UpdateRevision_Draft_OnlyDraftChanges()
     {

@@ -45,6 +45,7 @@ public sealed class GetQuoteHistoryQueryHandler(
                 e.ToStatus,
                 e.Date,
                 e.LossReason,
+                e.RevisionNo is { } no ? QuoteRevision.LabelOf(no) : null,
                 e.OccurredAt,
                 e.UserName
             )),
@@ -52,13 +53,17 @@ public sealed class GetQuoteHistoryQueryHandler(
     }
 }
 
-/// <summary>Geçmiş satırı: kod, tarih, kim, ne zaman (açıklama metni yok).</summary>
+/// <summary>
+/// Geçmiş satırı: kod, tarih, kim, ne zaman (açıklama metni yok); revizyon olaylarında sürüm etiketi
+/// (spec 0008 Req 10).
+/// </summary>
 public sealed record QuoteEventResponse(
     EventLogType Type,
     QuoteStatus? FromStatus,
     QuoteStatus ToStatus,
     DateOnly? Date,
     LossReason? LossReason,
+    string? Revision,
     DateTimeOffset OccurredAt,
     string UserName
 );
