@@ -24,6 +24,7 @@ import { ROLE_LABELS } from '../shell/AppShell';
 import { CustomerPicker, type PickedCustomer } from './CustomerPicker';
 import { formatAmountFull, formatDate, toAmountInput, todayInOrganization } from './formatAmount';
 import { canWriteQuotes } from './permissions';
+import { QuoteHistory } from './QuoteHistory';
 import { lossReasonLabel, QuoteTransitions, TRANSITION_CONFLICT_MESSAGE } from './QuoteTransitions';
 import { StatusBadge } from './StatusBadge';
 import { useAssignees, useCustomerCount, useQuote } from './useQuotes';
@@ -502,6 +503,7 @@ function ReadOnlyQuote({ quote, onClose }: { quote: Quote; onClose: () => void }
         <dd>{quote.note !== undefined && quote.note !== '' ? quote.note : missing}</dd>
       </dl>
       <p className="cs-note">Bu teklifi yalnız görüntüleyebilirsiniz.</p>
+      <QuoteHistory quoteId={quote.id} version={quote.version} />
     </section>
   );
 }
@@ -597,6 +599,7 @@ function QuoteDetails({
             />
           </div>
         )}
+      <QuoteHistory quoteId={quote.id} version={quote.version} />
     </section>
   );
 }
@@ -956,6 +959,7 @@ function QuoteForm({
           Vazgeç
         </button>
       </div>
+      {quote !== undefined && <QuoteHistory quoteId={quote.id} version={quote.version} />}
     </form>
   );
 }

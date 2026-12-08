@@ -3,6 +3,7 @@ import {
   api,
   type Assignee,
   type Quote,
+  type QuoteEvent,
   type QuotePage,
   type QuoteStatusFilter,
   type QuoteSummary,
@@ -244,4 +245,39 @@ export function useCustomerCount() {
   }, []);
 
   return state;
+}
+
+export type QuoteHistoryState =
+  { status: 'loading' } | { status: 'error' } | { status: 'ready'; events: QuoteEvent[] };
+
+/**
+ * GET /api/quotes/{id}/history — olay kaydı, sunucunun sırasıyla (eskiden yeniye). `version`
+ * değişince (geçişten sonra) yeniden yüklenir; yenilemede önceki satırlar ekranda kalır.
+ */
+export function useQuoteHistory(id: string, version: number) {
+  const [attempt, setAttempt] = useState(0);
+  const [state, setState] = useState<QuoteHistoryState>({ status: 'loading' });
+
+  useEffect(() => {
+    let active = true;
+    api
+      .GET('/api/quotes/{id}/history', { params: { path: { id } } })
+      .then(({ data }) => {
+        if (!active) return;
+        setState(Array.isArray(data) ? { status: 'ready', events: data } : { status: 'error' });
+      })
+      .catch(() => {
+        if (active) setState({ status: 'error' });
+      });
+    return () => {
+      active = false;
+    };
+  }, [id, version, attempt]);
+
+  const retry = useCallback(() => {
+    setState({ status: 'loading' });
+    setAttempt((n) => n + 1);
+  }, []);
+
+  return { state, retry };
 }
