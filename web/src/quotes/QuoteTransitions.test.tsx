@@ -567,6 +567,19 @@ describe('QuoteTransitions', () => {
     expect(trigger).toHaveFocus();
   });
 
+  it('kayıp nedeni seçiliyken iken radyo grubu tek sekme durağıdır; seçili radyodan Shift+Tab diyaloğun son öğesine döner', async () => {
+    const { dialog, user } = await openLoseDialog(() => json(200, LOST_RESULT));
+
+    const competitor = within(dialog).getByRole('radio', { name: 'Rakip' });
+    await user.click(competitor);
+    expect(competitor).toHaveFocus();
+
+    await user.tab({ shift: true });
+    expect(within(dialog).getByRole('button', { name: 'İptal' })).toHaveFocus();
+    await user.tab();
+    expect(competitor).toHaveFocus();
+  });
+
   it('geçişten sonra iken durum süzgeci korunur ve liste süzgeçle yenilenir', async () => {
     let current: unknown = QUOTE_041_SENT;
     const fake = transitionApi('owner', {

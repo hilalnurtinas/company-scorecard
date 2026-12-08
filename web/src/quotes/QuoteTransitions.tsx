@@ -107,6 +107,23 @@ async function transition(id: string, body: TransitionQuoteRequest): Promise<Out
 const FOCUSABLE =
   'button:not([disabled]), input:not([disabled]), textarea:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
+/**
+ * Sekme durakları: aynı adlı radyo grubu tek duraktır (seçili radyo; seçili yoksa ilki), böylece
+ * odak tuzağının ilk/son öğesi tarayıcının Tab sırasıyla örtüşür.
+ */
+function tabStops(elements: HTMLElement[]): HTMLElement[] {
+  return elements.filter((element) => {
+    if (!(element instanceof HTMLInputElement) || element.type !== 'radio' || element.name === '')
+      return true;
+    const group = elements.filter(
+      (other): other is HTMLInputElement =>
+        other instanceof HTMLInputElement && other.type === 'radio' && other.name === element.name,
+    );
+    const stop = group.find((radio) => radio.checked) ?? group[0];
+    return stop === element;
+  });
+}
+
 interface TransitionDialogProps {
   target: Target;
   quote: Quote;
@@ -166,7 +183,7 @@ function TransitionDialog({ target, quote, onCancel, onDone, onReload }: Transit
     }
     if (event.key !== 'Tab' || dialogRef.current === null) return;
     // Odak tuzağı: Tab ve Shift+Tab diyalog içinde döner.
-    const focusable = [...dialogRef.current.querySelectorAll<HTMLElement>(FOCUSABLE)];
+    const focusable = tabStops([...dialogRef.current.querySelectorAll<HTMLElement>(FOCUSABLE)]);
     const first = focusable[0];
     const last = focusable.at(-1);
     if (first === undefined || last === undefined) return;
