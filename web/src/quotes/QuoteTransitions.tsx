@@ -153,6 +153,7 @@ function TransitionDialog({ target, quote, onCancel, onDone, onReload }: Transit
   const noteRef = useRef<HTMLTextAreaElement>(null);
   const reasonRef = useRef<HTMLInputElement>(null);
   const pendingFocus = useRef<Field | null>(null);
+  const alertRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     // Açılışta odak ilk alana: kayıp nedeni, açıklama ya da gönderim tarihi.
@@ -173,6 +174,12 @@ function TransitionDialog({ target, quote, onCancel, onDone, onReload }: Transit
     else dateRef.current?.focus();
   }, [saving, errors]);
 
+  useEffect(() => {
+    // Hata ya da çakışmada odak uyarıya: pasifleşen gönder düğmesinden body'ye düşmez, Esc/Tab
+    // diyalogda çalışmaya devam eder.
+    if (!saving && (alert.kind === 'error' || alert.kind === 'conflict')) alertRef.current?.focus();
+  }, [saving, alert]);
+
   function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
     if (event.key === 'Escape') {
       // Panelin Esc'i çalışmaz: yalnız diyalog kapanır.
@@ -187,7 +194,8 @@ function TransitionDialog({ target, quote, onCancel, onDone, onReload }: Transit
     const first = focusable[0];
     const last = focusable.at(-1);
     if (first === undefined || last === undefined) return;
-    if (event.shiftKey && document.activeElement === first) {
+    const onAlert = alertRef.current !== null && document.activeElement === alertRef.current;
+    if (event.shiftKey && (document.activeElement === first || onAlert)) {
       event.preventDefault();
       last.focus();
     } else if (!event.shiftKey && document.activeElement === last) {
@@ -277,12 +285,12 @@ function TransitionDialog({ target, quote, onCancel, onDone, onReload }: Transit
         <form noValidate onSubmit={(event) => void handleSubmit(event)}>
           <h3 id={titleId}>{dialog.title}</h3>
           {alert.kind === 'error' && (
-            <div className="cs-alert cs-alert-danger" role="alert">
+            <div ref={alertRef} className="cs-alert cs-alert-danger" role="alert" tabIndex={-1}>
               <span>{TRANSITION_ERROR_MESSAGE}</span>
             </div>
           )}
           {alert.kind === 'conflict' && (
-            <div className="cs-alert cs-alert-warning" role="alert">
+            <div ref={alertRef} className="cs-alert cs-alert-warning" role="alert" tabIndex={-1}>
               <span>{TRANSITION_CONFLICT_MESSAGE}</span>
               <button className="sk-btn" type="button" onClick={onReload}>
                 Teklifi yeniden aç

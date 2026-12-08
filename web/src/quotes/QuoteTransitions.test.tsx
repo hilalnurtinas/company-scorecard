@@ -491,6 +491,12 @@ describe('QuoteTransitions', () => {
       expect(within(dialog).getByRole('radio', { name: 'Zamanlama' })).toBeChecked();
       expect(within(dialog).getByRole('button', { name: 'Kaybedildi olarak kapat' })).toBeEnabled();
       expect(panel).toHaveTextContent('GÖNDERİLDİ');
+      // Odak uyarıda: Shift+Tab diyalogda kalır, Esc diyaloğu kapatır.
+      expect(alert).toHaveFocus();
+      await user.tab({ shift: true });
+      expect(within(dialog).getByRole('button', { name: 'İptal' })).toHaveFocus();
+      await user.keyboard('{Escape}');
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     },
   );
 
@@ -507,6 +513,9 @@ describe('QuoteTransitions', () => {
       const alert = await within(dialog).findByRole('alert');
       expect(alert).toHaveTextContent(TRANSITION_CONFLICT_MESSAGE);
       expect(alert).toHaveClass('cs-alert-warning');
+      expect(alert).toHaveFocus();
+      await user.tab();
+      expect(within(alert).getByRole('button', { name: 'Teklifi yeniden aç' })).toHaveFocus();
       const reads = () =>
         requests.filter((r) => r.method === 'GET' && r.path === `/api/quotes/${QUOTE_041_SENT.id}`);
       expect(reads()).toHaveLength(1);
