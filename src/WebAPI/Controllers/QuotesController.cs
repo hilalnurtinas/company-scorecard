@@ -35,7 +35,7 @@ public sealed class QuotesController(ISender sender) : ControllerBase
     )
     {
         var result = await sender.Send(
-            new ListQuotesQuery(search, customerId, page),
+            new ListQuotesQuery(search, customerId, null, page),
             cancellationToken
         );
         return Ok(

@@ -29,6 +29,7 @@ internal sealed class QuoteRepository(ScorecardDbContext dbContext) : IQuoteRepo
     public async Task<QuotePageResult> ListAsync(
         string? foldedSearch,
         Guid? customerId,
+        IReadOnlyCollection<QuoteStatus>? statuses,
         int page,
         CancellationToken cancellationToken
     )
@@ -37,6 +38,12 @@ internal sealed class QuoteRepository(ScorecardDbContext dbContext) : IQuoteRepo
         if (customerId is { } customer)
         {
             query = query.Where(r => r.CustomerId == customer);
+        }
+
+        if (statuses is not null)
+        {
+            var selected = statuses.ToArray();
+            query = query.Where(r => selected.Contains(r.Status));
         }
 
         if (!string.IsNullOrEmpty(foldedSearch))
@@ -58,6 +65,23 @@ internal sealed class QuoteRepository(ScorecardDbContext dbContext) : IQuoteRepo
             .Select(ToView)
             .ToListAsync(cancellationToken);
         return new QuotePageResult(items, total);
+    }
+
+    public async Task<IReadOnlyList<OpenQuote>> ListOpenAsync(
+        Guid? customerId,
+        CancellationToken cancellationToken
+    )
+    {
+        var open = QuoteStatuses.Open;
+        var query = Rows().Where(r => open.Contains(r.Status) && r.SentDate != null);
+        if (customerId is { } customer)
+        {
+            query = query.Where(r => r.CustomerId == customer);
+        }
+
+        return await query
+            .Select(r => new OpenQuote(r.Amount, r.SentDate!.Value))
+            .ToListAsync(cancellationToken);
     }
 
     public async Task<Quote> AddWithNextNumberAsync(
@@ -186,6 +210,10 @@ internal sealed class QuoteRepository(ScorecardDbContext dbContext) : IQuoteRepo
             Note = revision.Note,
             UpdatedAt = quote.UpdatedAt,
             Version = quote.Version,
+            SentDate = quote.SentDate,
+            ClosedDate = quote.ClosedDate,
+            LossReason = quote.LossReason,
+            ClosingNote = quote.ClosingNote,
         };
 
     private static readonly System.Linq.Expressions.Expression<Func<QuoteRow, QuoteView>> ToView =
@@ -204,7 +232,11 @@ internal sealed class QuoteRepository(ScorecardDbContext dbContext) : IQuoteRepo
             r.AssigneeName,
             r.Note,
             r.UpdatedAt,
-            r.Version
+            r.Version,
+            r.SentDate,
+            r.ClosedDate,
+            r.LossReason,
+            r.ClosingNote
         );
 
     private static bool IsCounterKeyViolation(DbUpdateException exception) =>
@@ -259,5 +291,13 @@ internal sealed class QuoteRepository(ScorecardDbContext dbContext) : IQuoteRepo
         public DateTimeOffset UpdatedAt { get; init; }
 
         public uint Version { get; init; }
+
+        public DateOnly? SentDate { get; init; }
+
+        public DateOnly? ClosedDate { get; init; }
+
+        public LossReason? LossReason { get; init; }
+
+        public string? ClosingNote { get; init; }
     }
 }

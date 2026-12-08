@@ -1,5 +1,6 @@
 using CompanyScorecard.Application.Common.Persistence;
 using CompanyScorecard.Application.Features.Quotes.Rules;
+using CompanyScorecard.Domain.Common;
 using CompanyScorecard.Domain.Users;
 using NArchitecture.Core.Application.Pipelines.Authorization;
 using NArchitecture.Core.Mediator;
@@ -12,8 +13,11 @@ public sealed record GetQuoteQuery(Guid Id) : IRequest<QuoteResponse>, ISecuredR
     public string[] Roles => [.. UserRoleNames.All];
 }
 
-public sealed class GetQuoteQueryHandler(QuoteBusinessRules rules, IQuoteRepository quotes)
-    : IRequestHandler<GetQuoteQuery, QuoteResponse>
+public sealed class GetQuoteQueryHandler(
+    QuoteBusinessRules rules,
+    IQuoteRepository quotes,
+    TimeProvider timeProvider
+) : IRequestHandler<GetQuoteQuery, QuoteResponse>
 {
     public async Task<QuoteResponse> Handle(
         GetQuoteQuery request,
@@ -22,6 +26,6 @@ public sealed class GetQuoteQueryHandler(QuoteBusinessRules rules, IQuoteReposit
     {
         rules.EnsureSession();
         var view = rules.EnsureFound(await quotes.GetViewAsync(request.Id, cancellationToken));
-        return QuoteResponse.From(view);
+        return QuoteResponse.From(view, OrganizationClock.Today(timeProvider));
     }
 }
