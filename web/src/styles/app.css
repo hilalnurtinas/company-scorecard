@@ -387,3 +387,30 @@ body {
   outline: 2px solid var(--brand);
   outline-offset: -2px;
 }
+
+/* Müşteri süzgeci çipi — mockup 0006 `.mk-chip`. */
+.pl-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  background: var(--brand-soft);
+  color: var(--brand);
+  border-radius: var(--radius-pill);
+  padding: 2px var(--space-2) 2px var(--space-3);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  align-self: center;
+}
+.pl-chip button {
+  font: inherit;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  padding: 0 4px;
+  border-radius: var(--radius-sm);
+}
+.pl-chip button:focus-visible {
+  outline: 2px solid var(--brand);
+}
