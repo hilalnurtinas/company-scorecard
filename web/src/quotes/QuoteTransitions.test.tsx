@@ -464,6 +464,12 @@ describe('QuoteTransitions', () => {
     for (const radio of within(dialog).getAllByRole('radio')) expect(radio).toBeDisabled();
     expect(within(dialog).getByLabelText('Açıklama')).toBeDisabled();
     expect(within(dialog).getByLabelText('Kapanış tarihi (zorunlu)')).toBeDisabled();
+    // Odak diyalogda kalır; Tab ve Shift+Tab sayfaya çıkmaz (VERIFY round 1 F-1).
+    expect(dialog).toHaveFocus();
+    await user.tab();
+    expect(dialog).toHaveFocus();
+    await user.tab({ shift: true });
+    expect(dialog).toHaveFocus();
     await user.keyboard('{Escape}');
     expect(screen.getByRole('dialog')).toBe(dialog);
 

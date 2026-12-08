@@ -189,6 +189,11 @@ function TransitionDialog({ target, quote, onCancel, onDone, onReload }: Transit
       return;
     }
     if (event.key !== 'Tab' || dialogRef.current === null) return;
+    if (saving) {
+      // Kaydedilirken alanlar pasif: odak diyalog kabında kalır, sayfaya çıkmaz (VERIFY round 1 F-1).
+      event.preventDefault();
+      return;
+    }
     // Odak tuzağı: Tab ve Shift+Tab diyalog içinde döner.
     const focusable = tabStops([...dialogRef.current.querySelectorAll<HTMLElement>(FOCUSABLE)]);
     const first = focusable[0];
@@ -217,6 +222,8 @@ function TransitionDialog({ target, quote, onCancel, onDone, onReload }: Transit
     const body: TransitionQuoteRequest = { target, date, version: quote.version };
     if (target === 'lost' && lossReason !== '') body.lossReason = lossReason;
     if (target !== 'sent' && note.trim() !== '') body.note = note;
+    // Odaklı gönder düğmesi pasifleşince odak body'ye düşer; önce diyalog kabına taşınır.
+    dialogRef.current?.focus();
     setSaving(true);
     setAlert({ kind: 'none' });
     const outcome = await transition(quote.id, body);
@@ -280,6 +287,7 @@ function TransitionDialog({ target, quote, onCancel, onDone, onReload }: Transit
         aria-modal="true"
         aria-labelledby={titleId}
         aria-busy={saving}
+        tabIndex={-1}
         onKeyDown={onKeyDown}
       >
         <form noValidate onSubmit={(event) => void handleSubmit(event)}>
