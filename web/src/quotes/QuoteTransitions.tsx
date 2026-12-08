@@ -1,6 +1,7 @@
 // Teklif durum geçişleri — spec 0007 Req 1–6, UX "Teklif paneli" (mockup #teklif-gonder-onay,
-// #teklif-kaybedildi-formu, #teklif-vazgecildi-formu, #teklif-gecis-*). Geçiş kurallarının ve
-// tarih doğrulamasının son sözü sunucuda: alan mesajları 400 yanıtının `errors` haritasından gelir.
+// #teklif-kaybedildi-formu, #teklif-vazgecildi-formu, #teklif-gecis-*); spec 0008 Req 1, 3–5
+// (mockup 0008 #teklif-revize-onay, #teklif-revizyon-gonder). Geçiş kurallarının ve tarih
+// doğrulamasının son sözü sunucuda: alan mesajları 400 yanıtının `errors` haritasından gelir.
 import {
   useEffect,
   useId,
@@ -38,21 +39,95 @@ export function lossReasonLabel(reason: LossReason): string {
   return LOSS_REASONS.find((option) => option.value === reason)?.label ?? reason;
 }
 
-type Target = 'sent' | 'lost' | 'abandoned';
+type Target = 'sent' | 'revised' | 'lost' | 'abandoned';
 
-const DIALOGS: Record<Target, { title: string; submit: string; dateLabel: string }> = {
-  sent: { title: 'Teklifi gönder', submit: 'Gönder', dateLabel: 'Gönderim tarihi' },
-  lost: {
-    title: 'Kaybedildi olarak kapat',
-    submit: 'Kaybedildi olarak kapat',
-    dateLabel: 'Kapanış tarihi',
-  },
-  abandoned: {
-    title: 'Vazgeçildi olarak kapat',
-    submit: 'Vazgeçildi olarak kapat',
-    dateLabel: 'Kapanış tarihi',
-  },
-};
+interface DialogText {
+  title: string;
+  submit: string;
+  /** Tarih alanının etiketi; revize onayında tarih sorulmaz (kurumun bugünü gider). */
+  dateLabel: string | undefined;
+  notes: string[];
+}
+
+/** "R2" → 2; tanınmayan biçimde undefined. */
+export function revisionNumber(revision: string): number | undefined {
+  const match = /^R(\d+)$/.exec(revision);
+  return match === null ? undefined : Number(match[1]);
+}
+
+/** Sayının okunuşuna göre ilgi hâli eki: R0'ın, R1'in, R2'nin, R3'ün, R9'un, R10'un, R40'ın. */
+export function genitive(revision: string): string {
+  const n = revisionNumber(revision);
+  if (n === undefined) return `${revision}'in`;
+  const ones = ['ın', 'in', 'nin', 'ün', 'ün', 'in', 'nın', 'nin', 'in', 'un'];
+  const tens = ['', 'un', 'nin', 'un', 'ın', 'nin', 'ın', 'in', 'in', 'ın'];
+  let suffix: string;
+  if (n % 10 !== 0 || n === 0) suffix = ones[n % 10] ?? 'in';
+  else if (n % 100 !== 0) suffix = tens[(n / 10) % 10] ?? 'in';
+  else if (n % 1000 !== 0) suffix = 'ün';
+  else suffix = 'in';
+  return `${revision}'${suffix}`;
+}
+
+/**
+ * Revizyon açılırken gönderilen tarih (sözleşmede `date` zorunlu, revize onayında tarih sorulmaz):
+ * kurumun bugünü. Tek yer — anlamı insan kararını bekliyor (plan 0008, G2 raporu).
+ */
+function revisionOpenDate(): string {
+  return todayInOrganization();
+}
+
+/** Açılacak revizyon: geçerli sürümden bir sonraki (GÖNDERİLDİ'de her sürüm gönderilmiştir). */
+export function nextRevision(quote: Quote): string {
+  const n = revisionNumber(quote.currentRevision);
+  return n === undefined ? 'Yeni sürüm' : `R${String(n + 1)}`;
+}
+
+function dialogText(target: Target, quote: Quote): DialogText {
+  switch (target) {
+    case 'sent': {
+      if (quote.status === 'revised') {
+        const draft = quote.draftRevision?.revision ?? 'Revizyon';
+        return {
+          title: 'Revizyonu gönder',
+          submit: 'Revizyonu gönder',
+          dateLabel: 'Gönderim tarihi',
+          notes: [`${draft} gönderilince donar ve geçerli sürüm olur. ${IRREVERSIBLE}`],
+        };
+      }
+      return {
+        title: 'Teklifi gönder',
+        submit: 'Gönder',
+        dateLabel: 'Gönderim tarihi',
+        notes: [`Gönderildikten sonra teklif düzenlenemez. ${IRREVERSIBLE}`],
+      };
+    }
+    case 'revised':
+      return {
+        title: 'Teklifi revize et',
+        submit: 'Revize et',
+        dateLabel: undefined,
+        notes: [
+          `${nextRevision(quote)} açılır ve düzenlenebilir. Gönderilene kadar müşteriye giden tutar ${genitive(quote.currentRevision)} tutarıdır.`,
+          'Revizyon iptal edilemez; gönderilir ya da teklif kapatılır.',
+        ],
+      };
+    case 'lost':
+      return {
+        title: 'Kaybedildi olarak kapat',
+        submit: 'Kaybedildi olarak kapat',
+        dateLabel: 'Kapanış tarihi',
+        notes: [IRREVERSIBLE],
+      };
+    case 'abandoned':
+      return {
+        title: 'Vazgeçildi olarak kapat',
+        submit: 'Vazgeçildi olarak kapat',
+        dateLabel: 'Kapanış tarihi',
+        notes: [IRREVERSIBLE],
+      };
+  }
+}
 
 type Field = 'lossReason' | 'note' | 'date';
 type FieldErrors = Partial<Record<Field, string[]>>;
@@ -140,7 +215,7 @@ type Alert =
   | { kind: 'other'; messages: string[] };
 
 function TransitionDialog({ target, quote, onCancel, onDone, onReload }: TransitionDialogProps) {
-  const dialog = DIALOGS[target];
+  const dialog = dialogText(target, quote);
   const [date, setDate] = useState(() => todayInOrganization());
   const [lossReason, setLossReason] = useState<LossReason | ''>('');
   const [note, setNote] = useState('');
@@ -152,16 +227,20 @@ function TransitionDialog({ target, quote, onCancel, onDone, onReload }: Transit
   const dateRef = useRef<HTMLInputElement>(null);
   const noteRef = useRef<HTMLTextAreaElement>(null);
   const reasonRef = useRef<HTMLInputElement>(null);
+  const submitRef = useRef<HTMLButtonElement>(null);
   const pendingFocus = useRef<Field | null>(null);
   const alertRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    // Açılışta odak ilk alana: kayıp nedeni, açıklama ya da gönderim tarihi.
+    // Açılışta odak ilk alana: kayıp nedeni, açıklama ya da gönderim tarihi; alansız revize
+    // onayında onay düğmesine.
     (target === 'lost'
       ? reasonRef.current
       : target === 'abandoned'
         ? noteRef.current
-        : dateRef.current
+        : target === 'revised'
+          ? submitRef.current
+          : dateRef.current
     )?.focus();
   }, [target]);
 
@@ -213,6 +292,9 @@ function TransitionDialog({ target, quote, onCancel, onDone, onReload }: Transit
 
   async function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
+    // Diyalog portalda ama React ağacında panel formunun içinde: gönderim olayı panel formuna
+    // kabarıp onu da kaydetmesin.
+    event.stopPropagation();
     if (saving) return;
     if (date === '') {
       // Boş tarih gövdeye yazılamaz: istek gönderilmeden alan altında söylenir.
@@ -221,9 +303,14 @@ function TransitionDialog({ target, quote, onCancel, onDone, onReload }: Transit
       pendingFocus.current = 'date';
       return;
     }
-    const body: TransitionQuoteRequest = { target, date, version: quote.version };
+    const body: TransitionQuoteRequest = {
+      target,
+      date: target === 'revised' ? revisionOpenDate() : date,
+      version: quote.version,
+    };
     if (target === 'lost' && lossReason !== '') body.lossReason = lossReason;
-    if (target !== 'sent' && note.trim() !== '') body.note = note;
+    const closing = target === 'lost' || target === 'abandoned';
+    if (closing && note.trim() !== '') body.note = note;
     // Odaklı gönder düğmesi pasifleşince odak body'ye düşer; önce diyalog kabına taşınır.
     dialogRef.current?.focus();
     setSaving(true);
@@ -233,7 +320,12 @@ function TransitionDialog({ target, quote, onCancel, onDone, onReload }: Transit
       onDone(outcome.quote);
       return;
     }
-    if (outcome.kind === 'invalid') {
+    if (outcome.kind === 'invalid' && target === 'revised') {
+      // Revize onayında alan yok: her mesaj diyaloğun üstünde gösterilir.
+      const messages = [...Object.values(outcome.fields).flat(), ...outcome.other];
+      setErrors({});
+      setAlert({ kind: 'other', messages });
+    } else if (outcome.kind === 'invalid') {
       setErrors(outcome.fields);
       setAlert(
         outcome.other.length > 0 ? { kind: 'other', messages: outcome.other } : { kind: 'none' },
@@ -343,7 +435,7 @@ function TransitionDialog({ target, quote, onCancel, onDone, onReload }: Transit
             </fieldset>
           )}
           {target === 'lost' && reason.text}
-          {target !== 'sent' && (
+          {(target === 'lost' || target === 'abandoned') && (
             <div className="fld">
               <label htmlFor={noteField.id}>Açıklama</label>
               <textarea
@@ -361,33 +453,40 @@ function TransitionDialog({ target, quote, onCancel, onDone, onReload }: Transit
               {noteField.text}
             </div>
           )}
-          <div className="fld">
-            <label htmlFor={dateField.id}>
-              {dialog.dateLabel}
-              {required}
-            </label>
-            <input
-              ref={dateRef}
-              id={dateField.id}
-              type="date"
-              className={dateField.invalid ? 'is-invalid' : undefined}
-              aria-invalid={dateField.invalid ? true : undefined}
-              aria-describedby={dateField.describedBy}
-              disabled={saving}
-              value={date}
-              onChange={(event) => {
-                setDate(event.target.value);
-              }}
-            />
-            {dateField.text}
-          </div>
-          <p className="cs-note">
-            {target === 'sent'
-              ? `Gönderildikten sonra teklif düzenlenemez. ${IRREVERSIBLE}`
-              : IRREVERSIBLE}
-          </p>
+          {dialog.dateLabel !== undefined && (
+            <div className="fld">
+              <label htmlFor={dateField.id}>
+                {dialog.dateLabel}
+                {required}
+              </label>
+              <input
+                ref={dateRef}
+                id={dateField.id}
+                type="date"
+                className={dateField.invalid ? 'is-invalid' : undefined}
+                aria-invalid={dateField.invalid ? true : undefined}
+                aria-describedby={dateField.describedBy}
+                disabled={saving}
+                value={date}
+                onChange={(event) => {
+                  setDate(event.target.value);
+                }}
+              />
+              {dateField.text}
+            </div>
+          )}
+          {dialog.notes.map((text) => (
+            <p key={text} className="cs-note">
+              {text}
+            </p>
+          ))}
           <div className="cs-actions">
-            <button className="sk-btn sk-btn-primary" type="submit" disabled={saving}>
+            <button
+              ref={submitRef}
+              className="sk-btn sk-btn-primary"
+              type="submit"
+              disabled={saving}
+            >
               {saving ? 'Kaydediliyor…' : dialog.submit}
             </button>
             <button className="sk-btn" type="button" disabled={saving} onClick={onCancel}>
@@ -401,12 +500,25 @@ function TransitionDialog({ target, quote, onCancel, onDone, onReload }: Transit
   );
 }
 
-const ACTIONS: Partial<Record<Quote['status'], { target: Target; label: string }[]>> = {
+interface Action {
+  target: Target;
+  label: string;
+  primary?: boolean;
+}
+
+const ACTIONS: Partial<Record<Quote['status'], Action[]>> = {
   draft: [
     { target: 'sent', label: 'Gönder' },
     { target: 'abandoned', label: 'Vazgeçildi' },
   ],
   sent: [
+    { target: 'revised', label: 'Revize et', primary: true },
+    { target: 'lost', label: 'Kaybedildi' },
+    { target: 'abandoned', label: 'Vazgeçildi' },
+  ],
+  // REVİZYONDA: taslak sürüm gönderilir ya da teklif kapatılır; revizyon iptali yok (spec 0008 Req 5).
+  revised: [
+    { target: 'sent', label: 'Revizyonu gönder' },
     { target: 'lost', label: 'Kaybedildi' },
     { target: 'abandoned', label: 'Vazgeçildi' },
   ],
@@ -425,8 +537,9 @@ interface QuoteTransitionsProps {
 }
 
 /**
- * Teklifin durumuna göre geçiş düğmeleri (TASLAK: Gönder · Vazgeçildi; GÖNDERİLDİ: Kaybedildi ·
- * Vazgeçildi; kapalı: yok) ve onay/kapanış diyaloğu. Yalnız Sahip ve Satış için gösterilir; yetkinin
+ * Teklifin durumuna göre geçiş düğmeleri (TASLAK: Gönder · Vazgeçildi; GÖNDERİLDİ: Revize et ·
+ * Kaybedildi · Vazgeçildi; REVİZYONDA: Revizyonu gönder · Kaybedildi · Vazgeçildi; kapalı: yok) ve
+ * onay/kapanış diyaloğu. Yalnız Sahip ve Satış için gösterilir; yetkinin
  * son sözü sunucuda. Düğmeler çağıranın eylem satırına yerleşir (sarmalayıcı yok).
  */
 export function QuoteTransitions({
@@ -458,7 +571,7 @@ export function QuoteTransitions({
       {actions.map((action) => (
         <button
           key={action.target}
-          className="sk-btn"
+          className={action.primary === true ? 'sk-btn sk-btn-primary' : 'sk-btn'}
           type="button"
           disabled={disabled}
           aria-describedby={describedBy}

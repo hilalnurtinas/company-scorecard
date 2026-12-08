@@ -5,6 +5,7 @@ import {
   type Quote,
   type QuoteEvent,
   type QuotePage,
+  type QuoteRevision,
   type QuoteStatusFilter,
   type QuoteSummary,
 } from '../api/client';
@@ -265,6 +266,41 @@ export function useQuoteHistory(id: string, version: number) {
       .then(({ data }) => {
         if (!active) return;
         setState(Array.isArray(data) ? { status: 'ready', events: data } : { status: 'error' });
+      })
+      .catch(() => {
+        if (active) setState({ status: 'error' });
+      });
+    return () => {
+      active = false;
+    };
+  }, [id, version, attempt]);
+
+  const retry = useCallback(() => {
+    setState({ status: 'loading' });
+    setAttempt((n) => n + 1);
+  }, []);
+
+  return { state, retry };
+}
+
+export type QuoteRevisionsState =
+  { status: 'loading' } | { status: 'error' } | { status: 'ready'; revisions: QuoteRevision[] };
+
+/**
+ * GET /api/quotes/{id}/revisions — sürümler R0'dan başlayarak (spec 0008 Req 11). `version`
+ * değişince (kayıt ya da geçişten sonra) yeniden yüklenir; yenilemede önceki sürümler ekranda kalır.
+ */
+export function useQuoteRevisions(id: string, version: number) {
+  const [attempt, setAttempt] = useState(0);
+  const [state, setState] = useState<QuoteRevisionsState>({ status: 'loading' });
+
+  useEffect(() => {
+    let active = true;
+    api
+      .GET('/api/quotes/{id}/revisions', { params: { path: { id } } })
+      .then(({ data }) => {
+        if (!active) return;
+        setState(Array.isArray(data) ? { status: 'ready', revisions: data } : { status: 'error' });
       })
       .catch(() => {
         if (active) setState({ status: 'error' });

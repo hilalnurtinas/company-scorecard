@@ -16,6 +16,7 @@ export type CreateQuoteRequest = components['schemas']['CreateQuoteRequest'];
 export type UpdateQuoteRequest = components['schemas']['UpdateQuoteRequest'];
 export type QuoteSummary = components['schemas']['QuoteSummary'];
 export type QuoteEvent = components['schemas']['QuoteEvent'];
+export type QuoteRevision = components['schemas']['QuoteRevision'];
 export type TransitionQuoteRequest = components['schemas']['TransitionQuoteRequest'];
 export type LossReason = NonNullable<Quote['lossReason']>;
 /** Teklif listesinin durum süzgeci (`GET /api/quotes?status=`). */

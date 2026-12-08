@@ -8,6 +8,7 @@ import {
   GIZEM,
   QUOTE_038,
   QUOTE_040,
+  QUOTE_040_REVISED,
   QUOTE_041,
   quotePage,
   SELIM,
@@ -194,6 +195,39 @@ describe('QuotesPage', () => {
     const amounts = [...table.querySelectorAll('.sk-amount')].map((el) => el.textContent);
     // ,50 yukarı (sunucu: 1250001), ,49 aşağı (sunucu: 1250000); 13 hane hassasiyet kaybı olmadan.
     expect(amounts).toEqual(['₺1.250.001', '₺1.250.000', '₺1.000.000.000.000']);
+  });
+
+  it('REVİZYONDA teklif geldiğinde iken satırda geçerli sürümü, geçerli tutarı, uyarı rozetini ve "R2 taslak: ₺120.000" gösterir', async () => {
+    mockFetch(quoteApi('sales', () => json(200, quotePage([QUOTE_041, QUOTE_040_REVISED]))));
+    renderAt(LIST_PATH);
+
+    const table = await screen.findByRole('table', { name: 'Teklifler' });
+    const rows = within(table).getAllByRole('row').slice(1);
+    const cells = within(rows[1] as HTMLElement).getAllByRole('cell');
+    expect(cells.map((cell) => cell.textContent)).toEqual([
+      'TKF-2026-040R1',
+      'Çınar Mimarlık',
+      'Ofis elektrik tesisatı yenileme',
+      '₺100.000R2 taslak: ₺120.000',
+      'REVİZYONDA',
+      '7 g',
+      'Selim Boreas',
+      '29.11.2026',
+    ]);
+    // Geçerli sürüm No altında; taslak tutarı ayrı satırda, geçerli tutarın yerini almaz (AC-7).
+    expect(within(cells[0] as HTMLElement).getByText('R1')).toHaveClass('sk-cell-id');
+    expect(within(cells[3] as HTMLElement).getByText('₺100.000')).toHaveClass('sk-amount');
+    expect(within(cells[3] as HTMLElement).getByText('R2 taslak: ₺120.000')).toHaveClass(
+      'sk-cell-id',
+    );
+    expect(within(cells[4] as HTMLElement).getByText('REVİZYONDA')).toHaveAttribute(
+      'class',
+      'sk-badge sk-badge-warning',
+    );
+    // TASLAK satırında taslak satırı yok; geçerli sürüm R0.
+    const draftCells = within(rows[0] as HTMLElement).getAllByRole('cell');
+    expect(within(draftCells[0] as HTMLElement).getByText('R0')).toHaveClass('sk-cell-id');
+    expect(draftCells[3]).toHaveTextContent(/^₺1\.250\.001$/);
   });
 
   it('Sonraki tıklandığında iken ikinci sayfayı sunucudan ister ve 51. teklifi gösterir', async () => {
