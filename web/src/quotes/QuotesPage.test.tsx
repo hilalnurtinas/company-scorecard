@@ -26,13 +26,14 @@ function secondPage() {
   return quotePage([{ ...QUOTE_040, id: 'c0000001-0000-4000-8000-000000000001' }], 51, 2);
 }
 
-/** /api/quotes → `quotes`; /api/customers/<id> → Çınar; organizasyon → `role`. */
+/** /api/quotes → `quotes`; teklif ve Çınar kartı kimlikle; organizasyon → `role`. */
 function quoteApi(role: 'owner' | 'sales' | 'finance' | 'viewer', quotes: Handler) {
   return withOrganization(role, (request) => {
     const path = new URL(request.url).pathname;
     if (path === `/api/customers/${CINAR.id}`) return json(200, CINAR);
     if (path === '/api/quotes') return quotes(request);
-    return problem(404, 'Bulunamadı');
+    const quote = [QUOTE_041, QUOTE_040].find((q) => path === `/api/quotes/${q.id}`);
+    return quote !== undefined ? json(200, quote) : problem(404, 'Bulunamadı');
   });
 }
 

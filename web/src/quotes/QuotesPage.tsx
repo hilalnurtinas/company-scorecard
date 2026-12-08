@@ -1,13 +1,15 @@
 // Teklifler listesi — spec 0006 Req 6–9, UX "Teklifler listesi" durumları (mockup #teklifler-*).
 // Sıralama, arama, süzgeç ve sayfalama sunucuda; tutar yuvarlaması sunucuda (`amountWhole`);
 // önyüz yalnız gösterir ve biçimlendirir (docs/architecture.md, yasak 7).
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import type { Quote, Role } from '../api/client';
 import { useCustomer } from '../customers/useCustomers';
 import { PipelineTabs } from '../pipeline/PipelineTabs';
 import { navigate, NEW_QUOTE_PATH, quotePath, QUOTES_PATH, type QuotePanelRoute } from '../router';
 import { formatAmountWhole, formatDate } from './formatAmount';
 import { canWriteQuotes } from './permissions';
+import { QuotePanel } from './QuotePanel';
+import { StatusBadge } from './StatusBadge';
 import { useQuotes } from './useQuotes';
 
 export const SEARCH_DEBOUNCE_MS = 300;
@@ -16,32 +18,23 @@ const SEARCH_MAX_LENGTH = 200;
 const SKELETON_ROWS = 6;
 const COLUMNS = ['No', 'Müşteri', 'Konu', 'Tutar', 'Durum', 'Sorumlu', 'Teklif tarihi'];
 
-/** Durum rozeti — tek kaynak: design-system Badge README (TASLAK = nötr `sk-badge`). */
-const STATUS_BADGES: Record<Quote['status'], { label: string; className: string }> = {
-  draft: { label: 'TASLAK', className: 'sk-badge' },
-};
-
-export function StatusBadge({ status }: { status: Quote['status'] }) {
-  const badge = STATUS_BADGES[status];
-  return <span className={badge.className}>{badge.label}</span>;
-}
-
 interface QuotesPageProps {
-  /** Oturumdaki kullanıcının rolü; kurum bilgisi yüklenirken yok. */
+  /** Oturumdaki kullanıcının rolü ve adı; kurum bilgisi yüklenirken yok. */
   role: Role | undefined;
+  userName: string | undefined;
   panel: QuotePanelRoute;
   /** Müşteri süzgeci (`/teklif-hatti/teklifler/musteri/<id>`); yoksa tüm teklifler. */
   customerId: string | undefined;
 }
 
-export function QuotesPage({ role, panel, customerId }: QuotesPageProps) {
+export function QuotesPage({ role, userName, panel, customerId }: QuotesPageProps) {
   const canWrite = canWriteQuotes(role);
   const readOnly = role !== undefined && !canWrite;
 
   const [query, setQuery] = useState('');
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
-  const [reloadKey] = useState(0);
+  const [reloadKey, setReloadKey] = useState(0);
   const { state, allTotal, retry } = useQuotes({ search, customerId, page, reloadKey });
 
   // Yazarken her tuşta istek atılmaz: son tuştan SEARCH_DEBOUNCE_MS sonra sunucuda aranır.
@@ -62,6 +55,16 @@ export function QuotesPage({ role, panel, customerId }: QuotesPageProps) {
     setSearch('');
     setPage(1);
   }
+
+  const closePanel = useCallback(() => {
+    navigate(QUOTES_PATH);
+  }, []);
+  const handleSaved = useCallback((quote: Quote, created: boolean) => {
+    // Teklif listede yerini alır (son değişiklik sırası sunucuda): liste yeniden yüklenir;
+    // yeni teklifin paneli kendi adresinde açılır.
+    setReloadKey((n) => n + 1);
+    if (created) navigate(quotePath(quote.id), { replace: true });
+  }, []);
 
   const selectedId = panel.kind === 'quote' ? panel.id : undefined;
   const newButton = canWrite ? (
@@ -205,7 +208,22 @@ export function QuotesPage({ role, panel, customerId }: QuotesPageProps) {
     </>
   );
 
-  return <main className="ct">{list}</main>;
+  if (panel.kind === 'none') return <main className="ct">{list}</main>;
+  return (
+    <main className="ct">
+      <div className="cs-split">
+        <div className="cs-left">{list}</div>
+        <QuotePanel
+          key={panel.kind === 'new' ? 'new' : panel.id}
+          route={panel}
+          role={role}
+          userName={userName}
+          onClose={closePanel}
+          onSaved={handleSaved}
+        />
+      </div>
+    </main>
+  );
 }
 
 /** "Müşteri: <unvan> ×" — süzgeç görünür ve tek dokunuşla kaldırılır (Req 7). */

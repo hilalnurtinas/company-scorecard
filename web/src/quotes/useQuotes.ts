@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { api, type Quote, type QuotePage } from '../api/client';
+import { api, type Assignee, type Quote, type QuotePage } from '../api/client';
 
 export interface QuoteListQuery {
   /** Sunucuya giden arama metni ('' = arama yok). */
@@ -129,4 +129,59 @@ export function useQuote(id: string) {
   }, []);
 
   return { state, reload, replace };
+}
+
+export type AssigneesState =
+  { status: 'loading' } | { status: 'error' } | { status: 'ready'; items: Assignee[] };
+
+/** GET /api/organizations/current/assignees — teklif sorumlusu olabilecek Sahip/Satış kullanıcıları. */
+export function useAssignees() {
+  const [state, setState] = useState<AssigneesState>({ status: 'loading' });
+
+  useEffect(() => {
+    let active = true;
+    api
+      .GET('/api/organizations/current/assignees')
+      .then(({ data }) => {
+        if (!active) return;
+        setState(Array.isArray(data) ? { status: 'ready', items: data } : { status: 'error' });
+      })
+      .catch(() => {
+        if (active) setState({ status: 'error' });
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  return state;
+}
+
+export type CustomerCountState =
+  { status: 'loading' } | { status: 'error' } | { status: 'ready'; total: number };
+
+/**
+ * Kurumda müşteri kartı var mı (yeni teklif paneli, "müşteri yok" durumu)? GET /api/customers
+ * ilk sayfasının toplamı; sayım sunucuda.
+ */
+export function useCustomerCount() {
+  const [state, setState] = useState<CustomerCountState>({ status: 'loading' });
+
+  useEffect(() => {
+    let active = true;
+    api
+      .GET('/api/customers', { params: { query: { page: 1 } } })
+      .then(({ data }) => {
+        if (!active) return;
+        setState(data !== undefined ? { status: 'ready', total: data.total } : { status: 'error' });
+      })
+      .catch(() => {
+        if (active) setState({ status: 'error' });
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  return state;
 }

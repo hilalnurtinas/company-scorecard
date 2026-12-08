@@ -58,6 +58,7 @@ function QuotesRoute({
       <QuotesPage
         key={customerId ?? 'all'}
         role={current.status === 'ready' ? current.organization.role : undefined}
+        userName={current.status === 'ready' ? current.organization.userName : undefined}
         panel={panel}
         customerId={customerId}
       />
