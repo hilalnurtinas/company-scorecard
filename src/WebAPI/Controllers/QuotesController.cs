@@ -1,6 +1,9 @@
 using CompanyScorecard.Application.Features.Quotes.Commands.CreateQuote;
+using CompanyScorecard.Application.Features.Quotes.Commands.TransitionQuote;
 using CompanyScorecard.Application.Features.Quotes.Commands.UpdateQuote;
 using CompanyScorecard.Application.Features.Quotes.Queries.GetQuote;
+using CompanyScorecard.Application.Features.Quotes.Queries.GetQuoteHistory;
+using CompanyScorecard.Application.Features.Quotes.Queries.GetQuoteSummary;
 using CompanyScorecard.Application.Features.Quotes.Queries.ListQuotes;
 using CompanyScorecard.WebAPI.Contracts;
 using CompanyScorecard.WebAPI.Errors;
@@ -11,8 +14,9 @@ using NArchitecture.Core.Mediator;
 namespace CompanyScorecard.WebAPI.Controllers;
 
 /// <summary>
-/// Teklifler (spec 0006). Kurum yalnız oturumdan belirlenir; başka kurumun teklifi, müşterisi ya da
-/// kullanıcısı "bulunamadı" yanıtıyla aynıdır. Yazma yalnız Sahip ve Satış (komutların rol listesi).
+/// Teklifler (spec 0006) ve durum geçişleri, geçmiş, açık hat özeti (spec 0007). Kurum yalnız oturumdan
+/// belirlenir; başka kurumun teklifi, müşterisi ya da kullanıcısı "bulunamadı" yanıtıyla aynıdır. Yazma
+/// yalnız Sahip ve Satış (komutların rol listesi).
 /// </summary>
 [ApiController]
 [Authorize]
@@ -24,18 +28,20 @@ public sealed class QuotesController(ISender sender) : ControllerBase
     [EndpointSummary(
         "Kurumun teklifleri: son değişiklik sırası, 50'lik sayfa, Türkçe karaktere duyarsız arama (no, müşteri, konu), müşteri süzgeci"
     )]
+    [EndpointDescription("status: all (varsayılan) · open · draft · sent · lost · abandoned")]
     [ProducesResponseType<QuotePageBody>(StatusCodes.Status200OK, "application/json")]
     [ProducesResponseType<ApiProblem>(StatusCodes.Status400BadRequest, ApiProblem.ContentType)]
     [ProducesResponseType<ApiProblem>(StatusCodes.Status401Unauthorized, ApiProblem.ContentType)]
     public async Task<ActionResult<QuotePageBody>> List(
         [FromQuery] string? search,
         [FromQuery] Guid? customerId,
+        [FromQuery] string? status,
         CancellationToken cancellationToken,
         [FromQuery] int page = 1
     )
     {
         var result = await sender.Send(
-            new ListQuotesQuery(search, customerId, null, page),
+            new ListQuotesQuery(search, customerId, status, page),
             cancellationToken
         );
         return Ok(
@@ -119,5 +125,66 @@ public sealed class QuotesController(ISender sender) : ControllerBase
             cancellationToken
         );
         return Ok(QuoteBody.From(result));
+    }
+
+    [HttpGet("summary")]
+    [EndpointName("getQuoteSummary")]
+    [EndpointSummary("Açık hat özeti (GÖNDERİLDİ + REVİZYONDA); müşteri süzgecine uyar")]
+    [ProducesResponseType<QuoteSummaryBody>(StatusCodes.Status200OK, "application/json")]
+    [ProducesResponseType<ApiProblem>(StatusCodes.Status401Unauthorized, ApiProblem.ContentType)]
+    public async Task<ActionResult<QuoteSummaryBody>> Summary(
+        [FromQuery] Guid? customerId,
+        CancellationToken cancellationToken
+    )
+    {
+        var result = await sender.Send(new GetQuoteSummaryQuery(customerId), cancellationToken);
+        return Ok(QuoteSummaryBody.From(result));
+    }
+
+    [HttpPost("{id:guid}/transitions")]
+    [EndpointName("transitionQuote")]
+    [EndpointSummary("Teklif durum geçişi (Sahip, Satış): sent · lost · abandoned")]
+    [ProducesResponseType<QuoteBody>(StatusCodes.Status200OK, "application/json")]
+    [ProducesResponseType<ApiProblem>(StatusCodes.Status400BadRequest, ApiProblem.ContentType)]
+    [ProducesResponseType<ApiProblem>(StatusCodes.Status401Unauthorized, ApiProblem.ContentType)]
+    [ProducesResponseType<ApiProblem>(StatusCodes.Status403Forbidden, ApiProblem.ContentType)]
+    [ProducesResponseType<ApiProblem>(StatusCodes.Status404NotFound, ApiProblem.ContentType)]
+    [ProducesResponseType<ApiProblem>(StatusCodes.Status409Conflict, ApiProblem.ContentType)]
+    public async Task<ActionResult<QuoteBody>> Transition(
+        Guid id,
+        [FromBody] TransitionQuoteRequest request,
+        CancellationToken cancellationToken
+    )
+    {
+        var result = await sender.Send(
+            new TransitionQuoteCommand(
+                id,
+                request.Target,
+                request.Date,
+                request.LossReason,
+                request.Note,
+                request.Version
+            ),
+            cancellationToken
+        );
+        return Ok(QuoteBody.From(result));
+    }
+
+    [HttpGet("{id:guid}/history")]
+    [EndpointName("getQuoteHistory")]
+    [EndpointSummary("Teklifin olay kaydı, eskiden yeniye")]
+    [ProducesResponseType<IReadOnlyList<QuoteEventBody>>(
+        StatusCodes.Status200OK,
+        "application/json"
+    )]
+    [ProducesResponseType<ApiProblem>(StatusCodes.Status401Unauthorized, ApiProblem.ContentType)]
+    [ProducesResponseType<ApiProblem>(StatusCodes.Status404NotFound, ApiProblem.ContentType)]
+    public async Task<ActionResult<IReadOnlyList<QuoteEventBody>>> History(
+        Guid id,
+        CancellationToken cancellationToken
+    )
+    {
+        var result = await sender.Send(new GetQuoteHistoryQuery(id), cancellationToken);
+        return Ok(result.Select(QuoteEventBody.From).ToList());
     }
 }
