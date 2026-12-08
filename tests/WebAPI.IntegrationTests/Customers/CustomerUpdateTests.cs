@@ -1,5 +1,11 @@
 using System.Net;
+using CompanyScorecard.Application.Common.Errors;
+using CompanyScorecard.Application.Common.Persistence;
+using CompanyScorecard.Application.Common.Security;
 using CompanyScorecard.WebAPI.IntegrationTests.Infrastructure;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace CompanyScorecard.WebAPI.IntegrationTests.Customers;
 
@@ -213,4 +219,58 @@ public sealed class CustomerUpdateTests(ApiFactory factory)
         stored.Tags().ShouldBeEmpty();
         stored.Version().ShouldBe((await first.ReadElementAsync()).Version());
     }
+
+    /// <summary>
+    /// AC-5'in ikinci katmanı (VERIFY round 1 F-1): sürüm ön kontrolünü atlayan bir kayıt, eski sürümle
+    /// veritabanının iyimser kilidine (<c>xmin</c>) takılır ve aradaki değişiklik korunur.
+    /// </summary>
+    [Fact]
+    public async Task UpdateCustomer_StaleVersionPastPreCheck_RejectedByRowVersion()
+    {
+        using var client = factory.CreateClient();
+        var token = CustomerRequests.NewToken();
+        var owner = await client.TokenForAsync(factory, factory.TenantA);
+        var title = $"Kilit Kart {token}";
+        var created = await client.CreateCustomerOkAsync(
+            owner,
+            new { title, phone = "0212 555 00 01" }
+        );
+        using (
+            var bumped = await client.UpdateCustomerAsync(
+                owner,
+                created.Id(),
+                new
+                {
+                    title,
+                    phone = "0212 555 00 02",
+                    version = created.Version(),
+                }
+            )
+        )
+        {
+            bumped.StatusCode.ShouldBe(HttpStatusCode.OK);
+        }
+
+        var tenant = new FixedTenantContext(factory.TenantA.OrganizationId, factory.TenantA.UserId);
+        using var app = factory.WithWebHostBuilder(builder =>
+            builder.ConfigureTestServices(services =>
+            {
+                services.RemoveAll<ITenantContext>();
+                services.AddScoped<ITenantContext>(_ => tenant);
+            })
+        );
+        await using var scope = app.Services.CreateAsyncScope();
+        var repository = scope.ServiceProvider.GetRequiredService<ICustomerRepository>();
+        var customer = (await repository.GetForUpdateAsync(created.Id(), CancellationToken.None))!;
+        customer.Update(title, null, null, "0212 555 00 03", null, factory.Clock.GetUtcNow());
+
+        await Should.ThrowAsync<CustomerConcurrencyConflictException>(() =>
+            repository.UpdateAsync(customer, (uint)created.Version(), CancellationToken.None)
+        );
+
+        var current = await client.GetCustomerOkAsync(owner, created.Id());
+        current.GetProperty("phone").GetString().ShouldBe("0212 555 00 02");
+    }
+
+    private sealed record FixedTenantContext(Guid? OrganizationId, Guid? UserId) : ITenantContext;
 }
