@@ -13,4 +13,6 @@ public static class ErrorCodes
     public const string CustomerDuplicateTitle = "customer.duplicate_title";
     public const string CustomerConcurrencyConflict = "customer.concurrency_conflict";
     public const string QuoteConcurrencyConflict = "quote.concurrency_conflict";
+    public const string QuoteInvalidTransition = "quote.invalid_transition";
+    public const string QuoteNotEditable = "quote.not_editable";
 }

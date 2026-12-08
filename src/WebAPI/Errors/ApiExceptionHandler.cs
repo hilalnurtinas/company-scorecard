@@ -110,6 +110,22 @@ public sealed class ApiExceptionHandler(ILogger<ApiExceptionHandler> logger) : I
                     ProblemTitles.QuoteConcurrencyConflict
                 );
                 break;
+            case QuoteInvalidTransitionException:
+                await ApiProblemWriter.WriteAsync(
+                    httpContext,
+                    StatusCodes.Status409Conflict,
+                    ErrorCodes.QuoteInvalidTransition,
+                    ProblemTitles.QuoteInvalidTransition
+                );
+                break;
+            case QuoteNotEditableException:
+                await ApiProblemWriter.WriteAsync(
+                    httpContext,
+                    StatusCodes.Status409Conflict,
+                    ErrorCodes.QuoteNotEditable,
+                    ProblemTitles.QuoteNotEditable
+                );
+                break;
             case BusinessException business:
                 await ApiProblemWriter.WriteAsync(
                     httpContext,

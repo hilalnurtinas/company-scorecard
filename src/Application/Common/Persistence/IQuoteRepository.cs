@@ -21,11 +21,22 @@ public interface IQuoteRepository
     /// Son değişiklik sırası (en yeni üstte; eşitlikte numara azalan), sayfa başına
     /// <see cref="PageSize"/>. <paramref name="foldedSearch"/> <c>CustomerText.Fold</c> ile katlanmış
     /// arama metnidir; teklif no + konu ve müşterinin arama anahtarında aranır.
+    /// <paramref name="statuses"/> <c>null</c> ise tüm durumlar (spec 0007, Req 10).
     /// </summary>
     Task<QuotePageResult> ListAsync(
         string? foldedSearch,
         Guid? customerId,
+        IReadOnlyCollection<QuoteStatus>? statuses,
         int page,
+        CancellationToken cancellationToken
+    );
+
+    /// <summary>
+    /// Açık tekliflerin (<see cref="QuoteStatuses.Open"/>) geçerli tutarları ve gönderim tarihleri
+    /// (spec 0007, Req 9); isteğe bağlı müşteri süzgeci, arama ve durum süzgeci yok.
+    /// </summary>
+    Task<IReadOnlyList<OpenQuote>> ListOpenAsync(
+        Guid? customerId,
         CancellationToken cancellationToken
     );
 
@@ -65,7 +76,14 @@ public sealed record QuoteView(
     string AssigneeName,
     string? Note,
     DateTimeOffset UpdatedAt,
-    uint Version
+    uint Version,
+    DateOnly? SentDate,
+    DateOnly? ClosedDate,
+    LossReason? LossReason,
+    string? ClosingNote
 );
 
 public sealed record QuotePageResult(IReadOnlyList<QuoteView> Items, int Total);
+
+/// <summary>Açık teklif: geçerli tutar (kuruşuyla) ve gönderim tarihi.</summary>
+public sealed record OpenQuote(decimal Amount, DateOnly SentDate);

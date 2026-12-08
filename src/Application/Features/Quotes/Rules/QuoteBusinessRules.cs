@@ -17,6 +17,9 @@ public sealed class QuoteBusinessRules(
     /// <summary>Sorumlu alanının adı (istekteki <c>assigneeId</c>).</summary>
     public const string AssigneeField = "AssigneeId";
 
+    /// <summary>Geçiş tarihinin alan adı (istekteki <c>date</c>).</summary>
+    public const string DateField = "Date";
+
     public const string AssigneeRoleMessage =
         "Sorumlu, Sahip ya da Satış rolünde bir kullanıcı olmalı.";
 
@@ -75,6 +78,58 @@ public sealed class QuoteBusinessRules(
                 },
             ]);
         }
+    }
+
+    /// <summary>
+    /// Yalnız TASLAK teklif düzenlenir (spec 0007 Req 1; 0006 I-3): gönderilmiş ya da kapatılmış teklifin
+    /// düzenlemesi 409 <c>quote.not_editable</c>, teklif değişmez.
+    /// </summary>
+    public void EnsureEditable(Quote quote)
+    {
+        if (quote.Status != QuoteStatus.Draft)
+        {
+            throw new QuoteNotEditableException();
+        }
+    }
+
+    /// <summary>
+    /// Hedef kodu tanımlı ve geçiş izinli olmalı (Req 4, <see cref="QuoteTransition"/>); tanımsız hedef de
+    /// aynı yanıtı alır (plan R4).
+    /// </summary>
+    public QuoteStatus EnsureTransitionAllowed(Quote quote, string? target)
+    {
+        if (
+            !QuoteCodes.TryParseStatus(target, out var to)
+            || !QuoteTransition.IsAllowed(quote.Status, to)
+        )
+        {
+            throw new QuoteInvalidTransitionException();
+        }
+
+        return to;
+    }
+
+    /// <summary>
+    /// Gönderim/kapanış tarihi kuralı (Req 1–3): alan hatası (<c>date</c>), mesaj değeri içermez.
+    /// </summary>
+    public void EnsureTransitionDate(Quote quote, QuoteStatus target, DateOnly date, DateOnly today)
+    {
+        if (quote.CheckTransitionDate(date, today) is not { } error)
+        {
+            return;
+        }
+
+        var subject = target == QuoteStatus.Sent ? "Gönderim tarihi" : "Kapanış tarihi";
+        var message = error switch
+        {
+            QuoteTransitionDateError.Future => $"{subject} bugünden ileri olamaz.",
+            QuoteTransitionDateError.BeforeSentDate =>
+                $"{subject} gönderim tarihinden önce olamaz.",
+            _ => $"{subject} teklif tarihinden önce olamaz.",
+        };
+        throw new ValidationException([
+            new ValidationExceptionModel { Property = DateField, Errors = [message] },
+        ]);
     }
 
     /// <summary>Kullanıcının açtığı sürüm güncel değilse kayıt reddedilir (Req 4).</summary>

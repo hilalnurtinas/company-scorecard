@@ -22,6 +22,8 @@ internal sealed class QuoteConfiguration : IEntityTypeConfiguration<Quote>
         builder.Property(q => q.SearchKey).IsRequired();
         builder.Property(q => q.CreatedAt).IsRequired();
         builder.Property(q => q.UpdatedAt).IsRequired();
+        builder.Property(q => q.LossReason).HasConversion<string>().HasMaxLength(32);
+        builder.Property(q => q.ClosingNote).HasMaxLength(QuoteTransition.NoteMaxLength);
 
         // İyimser kilit: PostgreSQL sistem sütunu xmin (docs/conventions.md, Eşzamanlılık).
         builder.Property(q => q.Version).IsRowVersion();

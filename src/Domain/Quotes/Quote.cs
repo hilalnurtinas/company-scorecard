@@ -7,6 +7,8 @@ namespace CompanyScorecard.Domain.Quotes;
 /// Teklif (spec 0006). Oluşturulduğu anda TASLAK, R0 ve <c>TKF-YYYY-NNN</c> numarasını alır; numara ve
 /// sürüm sonradan değişmez (Req 2). TASLAK'ta düzenleme R0'ın kendisini değiştirir (Req 4). Teklif
 /// silinmez (Req 5). Müşteri ve sorumlunun kurumdan olduğu Application kurallarında denetlenir.
+/// Durum geçişleri (spec 0007): <see cref="Send"/>, <see cref="Lose"/>, <see cref="Abandon"/>; izinli
+/// çiftler <see cref="QuoteTransition"/>'da. Gönderilen teklif donar: hiçbir alanı düzenlenemez.
 /// </summary>
 public sealed class Quote : ITenantOwned
 {
@@ -39,6 +41,21 @@ public sealed class Quote : ITenantOwned
 
     /// <summary>Son değişiklik anı; liste bu alana göre sıralanır (Req 7).</summary>
     public DateTimeOffset UpdatedAt { get; private set; }
+
+    /// <summary>Gönderim tarihi (kurum takvimi); TASLAK'ta yok.</summary>
+    public DateOnly? SentDate { get; private set; }
+
+    /// <summary>Kapanış tarihi (KAYBEDİLDİ ya da VAZGEÇİLDİ).</summary>
+    public DateOnly? ClosedDate { get; private set; }
+
+    /// <summary>Kayıp nedeni; yalnız KAYBEDİLDİ'de.</summary>
+    public LossReason? LossReason { get; private set; }
+
+    /// <summary>
+    /// Kayıp/vazgeçme açıklaması (en çok 500). Kişisel bilgi içerebilir: olay kaydına girmez, hiçbir
+    /// istisna mesajı içermez (KVKK, Req 7 ve 14).
+    /// </summary>
+    public string? ClosingNote { get; private set; }
 
     /// <summary>İyimser kilit sürümü (PostgreSQL <c>xmin</c>); veritabanı üretir.</summary>
     public uint Version { get; private set; }
@@ -113,6 +130,102 @@ public sealed class Quote : ITenantOwned
         Apply(customerId, assigneeUserId, now);
     }
 
+    /// <summary>
+    /// Geçiş tarihinin kuralı (Req 1–3): kurumun bugününden ileri olamaz; TASLAK'ta teklif tarihinden,
+    /// GÖNDERİLDİ'de gönderim tarihinden önce olamaz. Uygunsa <c>null</c>.
+    /// </summary>
+    public QuoteTransitionDateError? CheckTransitionDate(DateOnly date, DateOnly today)
+    {
+        if (date > today)
+        {
+            return QuoteTransitionDateError.Future;
+        }
+
+        if (Status == QuoteStatus.Sent && SentDate is { } sentDate && date < sentDate)
+        {
+            return QuoteTransitionDateError.BeforeSentDate;
+        }
+
+        return date < CurrentRevision.QuoteDate ? QuoteTransitionDateError.BeforeQuoteDate : null;
+    }
+
+    /// <summary>TASLAK → GÖNDERİLDİ (Req 1): gönderim tarihi saklanır, R0 donar.</summary>
+    public void Send(DateOnly sentDate, DateTimeOffset now)
+    {
+        EnsureTransition(QuoteStatus.Sent, sentDate, now);
+        SentDate = sentDate;
+        Status = QuoteStatus.Sent;
+        UpdatedAt = now;
+    }
+
+    /// <summary>
+    /// GÖNDERİLDİ → KAYBEDİLDİ (Req 2, BR-2): kayıp nedeni zorunlu; "diğer"de açıklama zorunlu.
+    /// </summary>
+    public void Lose(LossReason reason, string? note, DateOnly closedDate, DateTimeOffset now)
+    {
+        if (!Enum.IsDefined(reason))
+        {
+            throw new ArgumentOutOfRangeException(nameof(reason), "Kayıp nedeni geçersiz.");
+        }
+
+        var normalized = NormalizeClosingNote(note);
+        if (reason == Quotes.LossReason.Other && normalized is null)
+        {
+            throw new ArgumentException("\"Diğer\" nedeninde açıklama zorunludur.", nameof(note));
+        }
+
+        EnsureTransition(QuoteStatus.Lost, closedDate, now);
+        Close(QuoteStatus.Lost, reason, normalized, closedDate, now);
+    }
+
+    /// <summary>TASLAK ya da GÖNDERİLDİ → VAZGEÇİLDİ (Req 3): açıklama isteğe bağlı.</summary>
+    public void Abandon(string? note, DateOnly closedDate, DateTimeOffset now)
+    {
+        var normalized = NormalizeClosingNote(note);
+        EnsureTransition(QuoteStatus.Abandoned, closedDate, now);
+        Close(QuoteStatus.Abandoned, null, normalized, closedDate, now);
+    }
+
+    private void Close(
+        QuoteStatus status,
+        LossReason? reason,
+        string? note,
+        DateOnly closedDate,
+        DateTimeOffset now
+    )
+    {
+        ClosedDate = closedDate;
+        LossReason = reason;
+        ClosingNote = note;
+        Status = status;
+        UpdatedAt = now;
+    }
+
+    /// <summary>Son savunma: asıl kullanıcı denetimi Application kurallarındadır.</summary>
+    private void EnsureTransition(QuoteStatus target, DateOnly date, DateTimeOffset now)
+    {
+        if (!QuoteTransition.IsAllowed(Status, target))
+        {
+            throw new InvalidOperationException("Bu durum geçişi tanımlı değil.");
+        }
+
+        if (CheckTransitionDate(date, OrganizationClock.Today(now)) is not null)
+        {
+            throw new ArgumentOutOfRangeException(nameof(date), "Geçiş tarihi kurala uymuyor.");
+        }
+    }
+
+    private static string? NormalizeClosingNote(string? note)
+    {
+        var normalized = QuoteTransition.NormalizeNote(note);
+        if (normalized is { Length: > QuoteTransition.NoteMaxLength })
+        {
+            throw new ArgumentException("Açıklama çok uzun.", nameof(note));
+        }
+
+        return normalized;
+    }
+
     private void Apply(Guid customerId, Guid assigneeUserId, DateTimeOffset now)
     {
         if (customerId == Guid.Empty)
@@ -133,5 +246,24 @@ public sealed class Quote : ITenantOwned
             CustomerText.Fold(CurrentRevision.Subject)
         );
         UpdatedAt = now;
+    }
+}
+
+/// <summary>
+/// Açık teklifin yaşı (spec 0007, Req 9): gönderim tarihinden kurumun bugününe takvim günü farkı;
+/// bugün gönderilen teklifin yaşı 0. Ortalama tam güne yarım yukarı (<c>AwayFromZero</c>) yuvarlanır.
+/// </summary>
+public static class QuoteAge
+{
+    public static int Days(DateOnly sentDate, DateOnly today) =>
+        today.DayNumber - sentDate.DayNumber;
+
+    /// <summary>Ortalama yaş; açık teklif yoksa <c>null</c> ("—").</summary>
+    public static int? AverageDays(IEnumerable<DateOnly> sentDates, DateOnly today)
+    {
+        var ages = sentDates.Select(d => (decimal)Days(d, today)).ToList();
+        return ages.Count == 0
+            ? null
+            : (int)Math.Round(ages.Sum() / ages.Count, 0, MidpointRounding.AwayFromZero);
     }
 }

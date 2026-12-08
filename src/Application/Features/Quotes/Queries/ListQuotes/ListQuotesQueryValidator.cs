@@ -16,5 +16,8 @@ public sealed class ListQuotesQueryValidator : AbstractValidator<ListQuotesQuery
         RuleFor(x => x.Search)
             .MaximumLength(SearchMaxLength)
             .WithMessage($"Arama metni en çok {SearchMaxLength} karakter olabilir.");
+        RuleFor(x => x.Status)
+            .Must(status => QuoteCodes.TryParseStatusFilter(status, out _))
+            .WithMessage("Geçerli bir durum seçin.");
     }
 }
