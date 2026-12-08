@@ -41,7 +41,13 @@ internal sealed class QuoteConfiguration : IEntityTypeConfiguration<Quote>
         builder.HasIndex(q => q.CustomerId);
         builder.HasIndex(q => q.AssigneeUserId);
 
+        // Geçerli sürüm göstergesi (spec 0008, plan R2): gönderimle aynı kayıtta ilerler.
+        builder.Property(q => q.CurrentRevisionNo).IsRequired();
+
         builder.Ignore(q => q.CurrentRevision);
+        builder.Ignore(q => q.LatestRevision);
+        builder.Ignore(q => q.DraftRevision);
+        builder.Ignore(q => q.LastSentDate);
         builder
             .HasMany(q => q.Revisions)
             .WithOne()

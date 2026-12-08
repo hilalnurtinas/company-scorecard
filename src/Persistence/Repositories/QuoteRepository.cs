@@ -111,7 +111,7 @@ internal sealed class QuoteRepository(ScorecardDbContext dbContext) : IQuoteRepo
         var entry = dbContext.Entry(quote);
         entry.Property(q => q.Version).OriginalValue = expectedVersion;
 
-        // Yalnız R0 alanları değişse de teklif satırı güncellenir: xmin denetlenir ve ilerler.
+        // Yalnız sürüm alanları değişse de teklif satırı güncellenir: xmin denetlenir ve ilerler.
         entry.Property(q => q.UpdatedAt).IsModified = true;
         try
         {
@@ -119,6 +119,19 @@ internal sealed class QuoteRepository(ScorecardDbContext dbContext) : IQuoteRepo
         }
         catch (DbUpdateConcurrencyException)
         {
+            throw new QuoteConcurrencyConflictException();
+        }
+        catch (DbUpdateException exception) when (IsRevisionNoViolation(exception))
+        {
+            // Eşzamanlı revizyon aynı numarayı bizden önce aldı (spec 0008 plan R4): aynı çakışma.
+            throw new QuoteConcurrencyConflictException();
+        }
+        catch (DbUpdateException exception) when (IsFrozenRevisionRejection(exception))
+        {
+            // Sürüm satırı teklif satırından önce yazılır: eşzamanlı bir istek sürümü bizden önce
+            // gönderdiyse (dondurduysa) tetikleyici sürüm güncellememizi xmin denetimine varmadan
+            // reddeder. Domain ve koruyucu gönderilmiş sürüme değişikliği burada yazdırmaz; bu yalnız
+            // yarışta olur ve aynı çakışmadır. İşlem geri alınır.
             throw new QuoteConcurrencyConflictException();
         }
     }
@@ -182,13 +195,16 @@ internal sealed class QuoteRepository(ScorecardDbContext dbContext) : IQuoteRepo
     private IQueryable<QuoteCounter> Counter(Guid organizationId, int year) =>
         dbContext.QuoteCounters.Where(c => c.OrganizationId == organizationId && c.Year == year);
 
-    /// <summary>Teklif + geçerli sürüm (v1: R0) + müşteri unvanı + sorumlu adı; hepsi kiracı süzgeçli.</summary>
+    /// <summary>
+    /// Teklif + geçerli sürüm (son gönderilmiş; TASLAK'ta R0 — spec 0008 Req 7, plan R2) + müşteri unvanı
+    /// + sorumlu adı; hepsi kiracı süzgeçli.
+    /// </summary>
     private IQueryable<QuoteRow> Rows() =>
         from quote in dbContext.Quotes.AsNoTracking()
         join revision in dbContext.QuoteRevisions.AsNoTracking() on quote.Id equals revision.QuoteId
         join customer in dbContext.Customers.AsNoTracking() on quote.CustomerId equals customer.Id
         join assignee in dbContext.Users.AsNoTracking() on quote.AssigneeUserId equals assignee.Id
-        where revision.RevisionNo == QuoteRevision.InitialRevisionNo
+        where revision.RevisionNo == quote.CurrentRevisionNo
         select new QuoteRow
         {
             Id = quote.Id,
@@ -245,6 +261,22 @@ internal sealed class QuoteRepository(ScorecardDbContext dbContext) : IQuoteRepo
             {
                 SqlState: PostgresErrorCodes.UniqueViolation,
                 ConstraintName: QuoteCounterConfiguration.KeyName,
+            };
+
+    private static bool IsRevisionNoViolation(DbUpdateException exception) =>
+        exception.InnerException
+            is PostgresException
+            {
+                SqlState: PostgresErrorCodes.UniqueViolation,
+                ConstraintName: QuoteRevisionConfiguration.RevisionNoIndexName,
+            };
+
+    private static bool IsFrozenRevisionRejection(DbUpdateException exception) =>
+        exception.InnerException
+            is PostgresException
+            {
+                SqlState: PostgresErrorCodes.RaiseException,
+                TableName: QuoteRevisionConfiguration.TableName,
             };
 
     private static string EscapeLike(string text) =>
