@@ -94,7 +94,8 @@ Kodda İngilizce karşılık, arayüzde ve belgelerde Türkçe terim kullanılı
 2. Bir işin satır toplamı = sözleşme tutarı, her an (BR-6, BR-8).
 3. Revizyon, EventLog ve hedef tarihçesi salt eklemedir: güncelleme ve silme yoktur.
    EventLog için üç katmanda uygulanır: domain'de değiştirme metodu yok, kayıt anında koruyucu,
-   veritabanında UPDATE/DELETE'i reddeden tetikleyici (spec 0007).
+   veritabanında UPDATE/DELETE'i reddeden tetikleyici (spec 0007). Kurum silme (KVKK) bu kayıtlar
+   için ayrı, ADR'li bir yol ister.
    Revizyonda salt ekleme **gönderilmiş** sürümler içindir: TASLAK teklifin sürümü (R0) gönderilene
    kadar düzenlenebilir, GÖNDERİLDİ anında donar (spec 0006; 0005 netleştirme kararı).
 4. Karne, GECİKTİ ve roll-up'lar hesaplanır; saklanmaz, ayrı tabloda tutulmaz (önbellek ADR ister).
