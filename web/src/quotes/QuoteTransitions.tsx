@@ -200,7 +200,9 @@ function TransitionDialog({ target, quote, onCancel, onDone, onReload }: Transit
     const last = focusable.at(-1);
     if (first === undefined || last === undefined) return;
     const onAlert = alertRef.current !== null && document.activeElement === alertRef.current;
-    if (event.shiftKey && (document.activeElement === first || onAlert)) {
+    // Kabın kendisi de odakta olabilir (kaydetme sonrası ya da etkileşimsiz alana tıklama).
+    const onContainer = document.activeElement === dialogRef.current;
+    if (event.shiftKey && (document.activeElement === first || onAlert || onContainer)) {
       event.preventDefault();
       last.focus();
     } else if (!event.shiftKey && document.activeElement === last) {

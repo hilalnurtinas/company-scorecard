@@ -438,6 +438,27 @@ describe('QuoteTransitions', () => {
     expect(screen.getByRole('dialog')).toBe(dialog);
   });
 
+  it('sunucu alan dışı bir hata döndürdüğünde iken odak diyalogda kalır; Shift+Tab diyaloğun son öğesine döner', async () => {
+    const { dialog, user } = await openLoseDialog(() =>
+      json(400, {
+        title: 'Doğrulama hatası',
+        status: 400,
+        errors: { $: ['Geçersiz değer.'] },
+      }),
+    );
+
+    await user.click(within(dialog).getByRole('radio', { name: 'Rakip' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Kaybedildi olarak kapat' }));
+
+    await waitFor(() => {
+      expect(within(dialog).getByRole('button', { name: 'Kaybedildi olarak kapat' })).toBeEnabled();
+    });
+    // Alan hatası yok: odak kaydetmeden önce taşındığı diyalog kabında kalır (review round 3 L-1).
+    expect(dialog).toHaveFocus();
+    await user.tab({ shift: true });
+    expect(within(dialog).getByRole('button', { name: 'İptal' })).toHaveFocus();
+  });
+
   it('tarih boşken gönderildiğinde iken istek göndermeden "Tarih zorunludur." gösterir ve alana odaklanır', async () => {
     const { dialog, user, requests } = await openLoseDialog(() => json(200, LOST_RESULT));
 
