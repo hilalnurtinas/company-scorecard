@@ -36,6 +36,7 @@ export const NOT_FOUND_MESSAGE =
   'Seçilen müşteri ya da sorumlu bulunamadı. Listeyi yenileyip tekrar seçin.';
 /** Seçilmemiş müşteri: sunucu "Müşteri seçin." alan hatasıyla reddeder. */
 const NO_CUSTOMER_ID = '00000000-0000-0000-0000-000000000000';
+const QUOTE_DATE_REQUIRED_MESSAGE = 'Teklif tarihi zorunludur.';
 const CUSTOMER_HINT = 'Yazdıkça arar; en çok 50 sonuç.';
 const AMOUNT_HINT = 'Örnek: 1.250.000,50';
 
@@ -123,17 +124,20 @@ type SaveOutcome =
   | { kind: 'save-error' };
 
 /**
- * Yeni teklifin gövdesi. Teklif tarihi değiştirilmediyse gönderilmez: varsayılan kurumun bugünüdür
- * ve sunucu belirler. Sorumlu seçilmemişse gönderilmez: varsayılan oluşturan kullanıcıdır.
+ * Yeni teklifin gövdesi. Teklif tarihi her zaman ekrandaki değerdir (boşsa istek gönderilmez).
+ * Sorumlu seçilmemişse gönderilmez: varsayılan oluşturan kullanıcıdır.
  */
 function toCreateRequest(
   values: Values,
   customerId: string,
   assigneeId: string,
-  today: string,
 ): CreateQuoteRequest {
-  const body: CreateQuoteRequest = { customerId, subject: values.subject, amount: values.amount };
-  if (values.quoteDate !== '' && values.quoteDate !== today) body.quoteDate = values.quoteDate;
+  const body: CreateQuoteRequest = {
+    customerId,
+    subject: values.subject,
+    amount: values.amount,
+    quoteDate: values.quoteDate,
+  };
   if (values.validUntil !== '') body.validUntil = values.validUntil;
   if (assigneeId !== '') body.assigneeId = assigneeId;
   if (values.note.trim() !== '') body.note = values.note;
@@ -540,6 +544,14 @@ function QuoteForm({ quote, userName, onClose, onSaved, onReload }: QuoteFormPro
   async function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
     if (saving) return;
+    if (values.quoteDate === '') {
+      // Boş tarih gövdede tarih olarak yazılamaz (sunucu yalnız "Geçersiz değer." der): istek
+      // gönderilmeden alan altında söylenir.
+      setErrors({ quoteDate: [QUOTE_DATE_REQUIRED_MESSAGE] });
+      setAlert({ kind: 'none' });
+      pendingFocus.current = 'quoteDate';
+      return;
+    }
     // Müşteri seçilmemişse boş kimlik gider: sunucu "Müşteri seçin." ile birlikte tüm alan
     // hatalarını tek yanıtta döndürür (son söz sunucuda).
     const customerId = values.customer?.id ?? NO_CUSTOMER_ID;
@@ -548,7 +560,7 @@ function QuoteForm({ quote, userName, onClose, onSaved, onReload }: QuoteFormPro
     const outcome = await send(
       quote === undefined
         ? api.POST('/api/quotes', {
-            body: toCreateRequest(values, customerId, assigneeId, today),
+            body: toCreateRequest(values, customerId, assigneeId),
           })
         : api.PUT('/api/quotes/{id}', {
             params: { path: { id: quote.id } },

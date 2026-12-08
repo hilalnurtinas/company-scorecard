@@ -163,6 +163,8 @@ describe('QuotePanel', () => {
           subject: 'Toplantı salonu ses sistemi',
           // tr-TR dizesi olduğu gibi gider; ayrıştırma sunucuda (plan R3).
           amount: '86.500',
+          // Ekrandaki teklif tarihi (varsayılan: kurumun bugünü) her zaman gider.
+          quoteDate: '2026-12-06',
           assigneeId: SELIM.id,
         },
       },
@@ -365,6 +367,49 @@ describe('QuotePanel', () => {
       customerId: '00000000-0000-0000-0000-000000000000',
       subject: '',
     });
+  });
+
+  it('teklif tarihi boşken kaydedildiğinde iken istek göndermeden "Teklif tarihi zorunludur." gösterir ve alana odaklanır', async () => {
+    const fake = quoteApi('sales', { write: () => json(201, CREATED) });
+    mockFetch(fake.handler);
+    renderAt(NEW_PATH);
+
+    const form = await screen.findByRole('form', { name: 'Yeni teklif' });
+    const fields = formValues(form);
+    fireEvent.change(fields.quoteDate, { target: { value: '' } });
+    const user = userEvent.setup();
+    await user.click(within(form).getByRole('button', { name: 'Kaydet' }));
+
+    expect(await within(form).findByText('Teklif tarihi zorunludur.')).toBeVisible();
+    expect(fields.quoteDate).toHaveAttribute('aria-invalid', 'true');
+    expect(fields.quoteDate).toHaveAccessibleDescription('Teklif tarihi zorunludur.');
+    await waitFor(() => {
+      expect(fields.quoteDate).toHaveFocus();
+    });
+    // Boş tarih sessizce sunucunun bugününe dönmez: istek gitmez.
+    expect(writes(fake.requests)).toHaveLength(0);
+  });
+
+  it('teklif tarihi ekranda bugünken kaydedildiğinde iken gösterilen tarihi gönderir', async () => {
+    const fake = quoteApi('sales', {
+      quotes: { [CREATED.id]: CREATED },
+      write: () => json(201, CREATED),
+    });
+    mockFetch(fake.handler);
+    renderAt(NEW_PATH);
+
+    const form = await screen.findByRole('form', { name: 'Yeni teklif' });
+    const fields = formValues(form);
+    expect(fields.quoteDate).toHaveValue('2026-12-06');
+    typeCustomer(fields.customer, 'dor');
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('option', { name: DORUKKAYA.title }));
+    await user.type(fields.subject, 'Toplantı salonu ses sistemi');
+    await user.type(fields.amount, '86.500');
+    await user.click(within(form).getByRole('button', { name: 'Kaydet' }));
+
+    await screen.findByRole('form', { name: CREATED.subject });
+    expect(writes(fake.requests)[0]?.body).toMatchObject({ quoteDate: '2026-12-06' });
   });
 
   it('kaydedilirken iken alanlar ve düğmeler pasif, düğme "Kaydediliyor…" ve form aria-busy olur', async () => {
