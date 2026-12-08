@@ -49,6 +49,10 @@ function transitionApi(
     if (path === '/api/quotes/summary') return json(200, SUMMARY_OPEN);
     if (path === '/api/quotes') return json(200, quotePage([QUOTE_041, QUOTE_040]));
     if (path.endsWith('/history')) return json(200, []);
+    if (path.endsWith('/revisions')) {
+      const { amount, amountWhole, subject, sentDate } = options.quote() as Record<string, string>;
+      return json(200, [{ revision: 'R0', subject, amount, amountWhole, sentDate, state: 'sent' }]);
+    }
     const quote = options.quote() as { id: string };
     return path === `/api/quotes/${quote.id}` ? json(200, quote) : problem(404, 'Bulunamadı');
   };
@@ -256,11 +260,18 @@ describe('QuoteTransitions', () => {
       Sorumlu: 'Gizem Yalın',
     });
     expect(within(panel).getByText('GÖNDERİLDİ')).toHaveClass('sk-badge-info');
+    await within(panel).findByRole('list', { name: 'Sürümler' });
     expect(
       within(panel)
         .getAllByRole('button')
         .map((button) => button.textContent),
-    ).toEqual(['×', 'Revize et', 'Kaybedildi', 'Vazgeçildi']);
+    ).toEqual([
+      '×',
+      'Revize et',
+      'Kaybedildi',
+      'Vazgeçildi',
+      'R0₺1.250.000,50 · gönderim 03.12.2026gönderildi',
+    ]);
     expect(screen.queryByText('Bu teklifi yalnız görüntüleyebilirsiniz.')).not.toBeInTheDocument();
   });
 
@@ -326,11 +337,12 @@ describe('QuoteTransitions', () => {
       Açıklama: 'Rakip yüzde on daha ucuz verdi.',
       Sorumlu: 'Selim Boreas',
     });
+    await within(panel).findByRole('list', { name: 'Sürümler' });
     expect(
       within(panel)
         .getAllByRole('button')
         .map((button) => button.textContent),
-    ).toEqual(['×']);
+    ).toEqual(['×', 'R0₺148.750,00 · gönderim 20.11.2026gönderildi']);
   });
 
   it('taslaktan vazgeçilmiş teklifte iken gönderim tarihi ve açıklama satırı yoktur', async () => {
