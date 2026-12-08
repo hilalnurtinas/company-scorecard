@@ -16,7 +16,6 @@ public sealed class QuoteEventBody
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public QuoteStatusName FromStatus { get; init; }
 
-    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public QuoteStatusName ToStatus { get; init; }
 
     public DateOnly? Date { get; init; }
