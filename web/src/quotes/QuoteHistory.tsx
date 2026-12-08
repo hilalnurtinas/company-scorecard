@@ -24,7 +24,7 @@ export function formatTimestamp(iso: string): string {
   return `${part('day')}.${part('month')}.${part('year')} ${part('hour')}:${part('minute')}`;
 }
 
-/** "Oluşturuldu", "Gönderildi · 05.12.2026", "Kaybedildi · Fiyat", "Vazgeçildi · 02.12.2026". */
+/** "Oluşturuldu", "Gönderildi · 05.12.2026", "Kaybedildi · Fiyat", "Vazgeçildi · 02.12.2026", "R2 açıldı", "R2 gönderildi · 10.12.2026". */
 export function eventLabel(event: QuoteEvent): string {
   switch (event.type) {
     case 'created':
@@ -37,6 +37,12 @@ export function eventLabel(event: QuoteEvent): string {
         : `Kaybedildi · ${lossReasonLabel(event.lossReason)}`;
     case 'abandoned':
       return event.date === undefined ? 'Vazgeçildi' : `Vazgeçildi · ${formatDate(event.date)}`;
+    case 'revision_opened':
+      return `${event.revision ?? 'Revizyon'} açıldı`;
+    case 'revision_sent':
+      return event.date === undefined
+        ? `${event.revision ?? 'Revizyon'} gönderildi`
+        : `${event.revision ?? 'Revizyon'} gönderildi · ${formatDate(event.date)}`;
   }
 }
 

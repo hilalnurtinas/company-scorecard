@@ -3,7 +3,7 @@
   "info": {
     "title": "Şirket Karnesi API",
     "version": "0.1.0",
-    "description": "Spec 0004 walking skeleton + spec 0005 müşteri kartı + spec 0006 teklif + spec 0007 durum geçişleri sözleşmesi. Önyüz istemcisi bu dosyadan üretilir; backend'in ürettiği OpenAPI bu sözleşmeyi kapsamalıdır (sözleşme testi)."
+    "description": "Spec 0004 walking skeleton + spec 0005 müşteri kartı + spec 0006 teklif + spec 0007 durum geçişleri + spec 0008 revizyon zinciri sözleşmesi. Önyüz istemcisi bu dosyadan üretilir; backend'in ürettiği OpenAPI bu sözleşmeyi kapsamalıdır (sözleşme testi)."
   },
   "paths": {
     "/api/auth/login": {
@@ -900,6 +900,126 @@
           }
         }
       }
+    },
+    "/api/quotes/{id}/revisions": {
+      "get": {
+        "operationId": "listQuoteRevisions",
+        "summary": "Teklifin sürümleri, R0'dan başlayarak",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Sürümler",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/QuoteRevision"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Oturum yok ya da süresi dolmuş",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Teklif yok ya da başka kurumun (aynı yanıt)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/quotes/{id}/revisions/{no}": {
+      "get": {
+        "operationId": "getQuoteRevision",
+        "summary": "Tek sürüm (salt okunur)",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "no",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Sürüm",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QuoteRevision"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Oturum yok ya da süresi dolmuş",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Teklif ya da sürüm yok ya da başka kurumun (aynı yanıt)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -927,7 +1047,8 @@
           "assigneeId",
           "assigneeName",
           "updatedAt",
-          "version"
+          "version",
+          "currentRevision"
         ],
         "properties": {
           "id": {
@@ -947,6 +1068,7 @@
             "enum": [
               "draft",
               "sent",
+              "revised",
               "lost",
               "abandoned"
             ]
@@ -1017,6 +1139,13 @@
           "ageDays": {
             "type": "integer",
             "description": "Açık tekliflerde gönderimden bugüne gün; diğerlerinde yok"
+          },
+          "currentRevision": {
+            "type": "string",
+            "description": "Geçerli (son gönderilmiş) sürüm; TASLAK'ta R0"
+          },
+          "draftRevision": {
+            "$ref": "#/components/schemas/DraftRevision"
           }
         }
       },
@@ -1372,7 +1501,7 @@
         "properties": {
           "target": {
             "type": "string",
-            "description": "sent · lost · abandoned; tanımsız hedef 409 quote.invalid_transition"
+            "description": "sent · revised · lost · abandoned; tanımsız hedef 409 quote.invalid_transition"
           },
           "date": {
             "type": "string",
@@ -1406,7 +1535,9 @@
               "created",
               "sent",
               "lost",
-              "abandoned"
+              "abandoned",
+              "revision_opened",
+              "revision_sent"
             ]
           },
           "fromStatus": {
@@ -1414,6 +1545,7 @@
             "enum": [
               "draft",
               "sent",
+              "revised",
               "lost",
               "abandoned"
             ]
@@ -1423,6 +1555,7 @@
             "enum": [
               "draft",
               "sent",
+              "revised",
               "lost",
               "abandoned"
             ]
@@ -1446,6 +1579,10 @@
           },
           "userName": {
             "type": "string"
+          },
+          "revision": {
+            "type": "string",
+            "description": "Revizyon olaylarında sürüm (R2)"
           }
         }
       },
@@ -1471,6 +1608,69 @@
           "averageAgeDays": {
             "type": "integer",
             "description": "Açık teklif yoksa yok"
+          }
+        }
+      },
+      "DraftRevision": {
+        "type": "object",
+        "required": [
+          "revision",
+          "amount",
+          "amountWhole"
+        ],
+        "description": "REVİZYONDA'daki taslak sürüm",
+        "properties": {
+          "revision": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "string"
+          },
+          "amountWhole": {
+            "type": "string"
+          }
+        }
+      },
+      "QuoteRevision": {
+        "type": "object",
+        "required": [
+          "revision",
+          "subject",
+          "amount",
+          "amountWhole",
+          "state"
+        ],
+        "properties": {
+          "revision": {
+            "type": "string"
+          },
+          "subject": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "string"
+          },
+          "amountWhole": {
+            "type": "string"
+          },
+          "validUntil": {
+            "type": "string",
+            "format": "date"
+          },
+          "note": {
+            "type": "string"
+          },
+          "sentDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "sent",
+              "draft",
+              "unsent"
+            ]
           }
         }
       }
