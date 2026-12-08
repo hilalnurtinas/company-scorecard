@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import type { CurrentOrganization, Role } from '../api/client';
-import { CUSTOMERS_PATH, navigate, usePathname } from '../router';
+import { navigate, PIPELINE_PATH, QUOTES_PATH, usePathname } from '../router';
 
 export const ROLE_LABELS: Record<Role, string> = {
   owner: 'Sahip',
@@ -9,7 +9,7 @@ export const ROLE_LABELS: Record<Role, string> = {
   viewer: 'Görüntüleyici',
 };
 
-// Karne ve Teklif Hattı (müşteriler, spec 0005) çalışır; diğer öğeler görünür ama pasif
+// Karne ve Teklif Hattı (teklifler spec 0006, müşteriler spec 0005) çalışır; diğer öğeler görünür ama pasif
 // (çalışmayan bağlantı yok).
 const UPCOMING_ITEMS = ['İş ve Gelir Planı', 'Giderler', 'Hedefler', 'Ayarlar'];
 
@@ -33,7 +33,7 @@ interface AppShellProps {
 
 export function AppShell({ organization, loading, children }: AppShellProps) {
   const pathname = usePathname();
-  const pipelineActive = pathname.startsWith('/teklif-hatti/');
+  const pipelineActive = pathname === PIPELINE_PATH || pathname.startsWith(`${PIPELINE_PATH}/`);
   return (
     <div className="sk-shell">
       <nav className="sk-nav" aria-label="Ana menü">
@@ -52,11 +52,11 @@ export function AppShell({ organization, loading, children }: AppShellProps) {
           Karne
         </a>
         <a
-          href={CUSTOMERS_PATH}
+          href={QUOTES_PATH}
           aria-current={pipelineActive ? 'page' : undefined}
           onClick={(event) => {
             event.preventDefault();
-            navigate(CUSTOMERS_PATH);
+            navigate(QUOTES_PATH);
           }}
         >
           Teklif Hattı

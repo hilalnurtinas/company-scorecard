@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { customerPage, MAVIKENT, SELVI, withOrganization } from '../test/customers';
 import { deferred, json, mockFetch, problem, type Handler } from '../test/fetch';
+import { QUOTE_038, quotePage } from '../test/quotes';
 import { freezeClock, renderAt, signIn } from '../test/render';
 import { CONFLICT_MESSAGE, SAVE_ERROR_MESSAGE } from './CustomerPanel';
 
@@ -441,5 +442,48 @@ describe('CustomerPanel', () => {
     await user.click(within(form).getByRole('button', { name: 'Vazgeç' }));
     expect(window.location.pathname).toBe(LIST_PATH);
     expect(requests.some((r) => r.method !== 'GET')).toBe(false);
+  });
+
+  it.each(['owner', 'sales', 'finance', 'viewer'] as const)(
+    '%s rolünde kart açıkken iken "Bu müşterinin teklifleri" bağlantısı süzülmüş Teklifler sekmesini açar',
+    async (role) => {
+      const fake = customerApi({ cards: { [SELVI.id]: SELVI } });
+      const spy = mockFetch(
+        withOrganization(role, (request) =>
+          new URL(request.url).pathname === '/api/quotes'
+            ? json(200, quotePage([QUOTE_038]))
+            : fake.handler(request),
+        ),
+      );
+      renderAt(SELVI_PATH);
+
+      expect(await screen.findByRole('heading', { name: SELVI.title })).toBeVisible();
+      const link = screen.getByRole('link', { name: 'Bu müşterinin teklifleri →' });
+      const quotesPath = `/teklif-hatti/teklifler/musteri/${SELVI.id}`;
+      expect(link).toHaveAttribute('href', quotesPath);
+
+      const user = userEvent.setup();
+      await user.click(link);
+      expect(window.location.pathname).toBe(quotesPath);
+      expect(await screen.findByRole('table', { name: 'Teklifler' })).toHaveTextContent(
+        QUOTE_038.subject,
+      );
+      const chip = screen.getByRole('button', { name: 'Müşteri süzgecini kaldır' }).parentElement;
+      await waitFor(() => {
+        expect(chip).toHaveTextContent(`Müşteri: ${SELVI.title}`);
+      });
+      const quoteRequests = spy.mock.calls
+        .map(([request]) => new URL(request.url))
+        .filter((url) => url.pathname === '/api/quotes');
+      expect(quoteRequests.at(-1)?.searchParams.get('customerId')).toBe(SELVI.id);
+    },
+  );
+
+  it('yeni kart formunda iken "Bu müşterinin teklifleri" bağlantısı yoktur', async () => {
+    mockFetch(withOrganization('owner', customerApi({}).handler));
+    renderAt(NEW_PATH);
+
+    await screen.findByRole('form', { name: 'Yeni müşteri' });
+    expect(screen.queryByRole('link', { name: /Bu müşterinin teklifleri/ })).toBeNull();
   });
 });

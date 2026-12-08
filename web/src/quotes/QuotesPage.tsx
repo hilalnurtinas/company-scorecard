@@ -1,0 +1,329 @@
+// Teklifler listesi — spec 0006 Req 6–9, UX "Teklifler listesi" durumları (mockup #teklifler-*).
+// Sıralama, arama, süzgeç ve sayfalama sunucuda; tutar yuvarlaması sunucuda (`amountWhole`);
+// önyüz yalnız gösterir ve biçimlendirir (docs/architecture.md, yasak 7).
+import { useCallback, useEffect, useState } from 'react';
+import type { Quote, Role } from '../api/client';
+import { useCustomer } from '../customers/useCustomers';
+import { PipelineTabs } from '../pipeline/PipelineTabs';
+import { navigate, NEW_QUOTE_PATH, quotePath, QUOTES_PATH, type QuotePanelRoute } from '../router';
+import { formatAmountWhole, formatDate } from './formatAmount';
+import { canWriteQuotes } from './permissions';
+import { QuotePanel } from './QuotePanel';
+import { StatusBadge } from './StatusBadge';
+import { useQuotes } from './useQuotes';
+
+export const SEARCH_DEBOUNCE_MS = 300;
+/** Sunucu sınırı: ListQuotesQueryValidator (0005 ile aynı, 200). */
+const SEARCH_MAX_LENGTH = 200;
+const SKELETON_ROWS = 6;
+const COLUMNS = ['No', 'Müşteri', 'Konu', 'Tutar', 'Durum', 'Sorumlu', 'Teklif tarihi'];
+
+interface QuotesPageProps {
+  /** Oturumdaki kullanıcının rolü ve adı; kurum bilgisi yüklenirken yok. */
+  role: Role | undefined;
+  userName: string | undefined;
+  panel: QuotePanelRoute;
+  /** Müşteri süzgeci (`/teklif-hatti/teklifler/musteri/<id>`); yoksa tüm teklifler. */
+  customerId: string | undefined;
+}
+
+export function QuotesPage({ role, userName, panel, customerId }: QuotesPageProps) {
+  const canWrite = canWriteQuotes(role);
+  const readOnly = role !== undefined && !canWrite;
+
+  const [query, setQuery] = useState('');
+  const [search, setSearch] = useState('');
+  const [page, setPage] = useState(1);
+  const [reloadKey, setReloadKey] = useState(0);
+  const { state, allTotal, retry } = useQuotes({ search, customerId, page, reloadKey });
+
+  // Yazarken her tuşta istek atılmaz: son tuştan SEARCH_DEBOUNCE_MS sonra sunucuda aranır.
+  useEffect(() => {
+    const next = query.trim();
+    if (next === search) return;
+    const timer = setTimeout(() => {
+      setSearch(next);
+      setPage(1);
+    }, SEARCH_DEBOUNCE_MS);
+    return () => {
+      clearTimeout(timer);
+    };
+  }, [query, search]);
+
+  function clearSearch() {
+    setQuery('');
+    setSearch('');
+    setPage(1);
+  }
+
+  const closePanel = useCallback(() => {
+    navigate(QUOTES_PATH);
+  }, []);
+  const handleSaved = useCallback((quote: Quote, created: boolean) => {
+    // Teklif listede yerini alır (son değişiklik sırası sunucuda): liste yeniden yüklenir;
+    // yeni teklifin paneli kendi adresinde açılır.
+    setReloadKey((n) => n + 1);
+    if (created) navigate(quotePath(quote.id), { replace: true });
+  }, []);
+
+  const selectedId = panel.kind === 'quote' ? panel.id : undefined;
+  const newButton = canWrite ? (
+    <button
+      className="sk-btn sk-btn-primary"
+      type="button"
+      onClick={() => {
+        navigate(NEW_QUOTE_PATH);
+      }}
+    >
+      Yeni teklif
+    </button>
+  ) : null;
+
+  const list = (
+    <>
+      <div className="cs-head">
+        <div>
+          <div className="sk-kpi-eyebrow">Teklif Hattı</div>
+          <h2>Teklifler</h2>
+          <div className="sk-cell-id">
+            {state.status === 'ready' && allTotal !== undefined
+              ? `${allTotal} teklif · Tüm tutarlar KDV hariç`
+              : ' '}
+          </div>
+        </div>
+        {newButton}
+      </div>
+      <PipelineTabs active="quotes" />
+      <div className="cs-tools">
+        <label className="cs-sr" htmlFor="quote-search">
+          Teklif ara
+        </label>
+        <input
+          className="cs-search"
+          id="quote-search"
+          type="search"
+          placeholder="Teklif no, müşteri ya da konu ara"
+          maxLength={SEARCH_MAX_LENGTH}
+          value={query}
+          onChange={(event) => {
+            setQuery(event.target.value);
+          }}
+        />
+        {customerId !== undefined && <CustomerFilterChip customerId={customerId} />}
+      </div>
+      {readOnly && <p className="cs-note">Teklifleri yalnız görüntüleyebilirsiniz.</p>}
+      {state.status === 'loading' && (
+        <div className="sk-table-wrap" aria-busy="true" aria-label="Teklifler yükleniyor">
+          <table className="sk-table">
+            <thead>
+              <tr>
+                {COLUMNS.map((column) => (
+                  <th key={column} scope="col">
+                    {column}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {Array.from({ length: SKELETON_ROWS }, (_, row) => (
+                <tr key={row} data-testid="quote-skeleton-row">
+                  {COLUMNS.map((column) => (
+                    <td key={column}>
+                      <div className="sk-skeleton" />
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      {state.status === 'error' && (
+        <div className="sk-state sk-state-error" role="alert">
+          <h3>Teklifler yüklenemedi</h3>
+          <p>Sunucuya ulaşılamadı. Verileriniz güvende.</p>
+          <button className="sk-btn" type="button" onClick={retry}>
+            Yeniden dene
+          </button>
+        </div>
+      )}
+      {state.status === 'ready' &&
+        state.data.items.length === 0 &&
+        state.search === '' &&
+        customerId === undefined && (
+          <div className="sk-state">
+            <h3>Henüz teklif yok</h3>
+            <p>İlk teklifinizi bir müşteri kartına bağlayarak oluşturun.</p>
+            {newButton}
+          </div>
+        )}
+      {state.status === 'ready' &&
+        state.data.items.length === 0 &&
+        state.search === '' &&
+        customerId !== undefined && (
+          <div className="sk-state">
+            <h3>Bu müşterinin henüz teklifi yok</h3>
+            {newButton}
+          </div>
+        )}
+      {state.status === 'ready' && state.data.items.length === 0 && state.search !== '' && (
+        <div className="sk-state">
+          <h3>“{state.search}” ile eşleşen teklif yok</h3>
+          <p>Yazımı kontrol edin ya da aramayı temizleyip tüm listeye dönün.</p>
+          <button className="sk-btn" type="button" onClick={clearSearch}>
+            Aramayı temizle
+          </button>
+        </div>
+      )}
+      {state.status === 'ready' && state.data.items.length > 0 && (
+        <>
+          <div className="sk-table-wrap">
+            <table className="sk-table">
+              <caption className="cs-sr">Teklifler</caption>
+              <thead>
+                <tr>
+                  {COLUMNS.map((column) => (
+                    <th key={column} scope="col">
+                      {column}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {state.data.items.map((quote) => (
+                  <QuoteRow key={quote.id} quote={quote} selected={quote.id === selectedId} />
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <Pager
+            page={state.data.page}
+            pageSize={state.data.pageSize}
+            total={state.data.total}
+            shown={state.data.items.length}
+            onPage={setPage}
+          />
+        </>
+      )}
+    </>
+  );
+
+  if (panel.kind === 'none') return <main className="ct">{list}</main>;
+  return (
+    <main className="ct">
+      <div className="cs-split">
+        <div className="cs-left">{list}</div>
+        <QuotePanel
+          key={panel.kind === 'new' ? 'new' : panel.id}
+          route={panel}
+          role={role}
+          userName={userName}
+          onClose={closePanel}
+          onSaved={handleSaved}
+        />
+      </div>
+    </main>
+  );
+}
+
+/** "Müşteri: <unvan> ×" — süzgeç görünür ve tek dokunuşla kaldırılır (Req 7). */
+function CustomerFilterChip({ customerId }: { customerId: string }) {
+  const { state } = useCustomer(customerId);
+
+  useEffect(() => {
+    // Müşteri yok ya da başka kurumun: varlığı söylenmez, süzgeçsiz listeye dönülür (Req 10).
+    if (state.status === 'not-found') navigate(QUOTES_PATH, { replace: true });
+  }, [state.status]);
+
+  return (
+    <span className="pl-chip" aria-busy={state.status === 'loading'}>
+      Müşteri: {state.status === 'ready' ? state.customer.title : '…'}
+      <button
+        type="button"
+        aria-label="Müşteri süzgecini kaldır"
+        onClick={() => {
+          navigate(QUOTES_PATH);
+        }}
+      >
+        ×
+      </button>
+    </span>
+  );
+}
+
+function QuoteRow({ quote, selected }: { quote: Quote; selected: boolean }) {
+  const open = () => {
+    navigate(quotePath(quote.id));
+  };
+  return (
+    <tr
+      tabIndex={0}
+      className={selected ? 'is-selected' : undefined}
+      aria-current={selected ? 'true' : undefined}
+      onClick={open}
+      onKeyDown={(event) => {
+        if (event.key === 'Enter') {
+          event.preventDefault();
+          open();
+        }
+      }}
+    >
+      <td>
+        <span className="sk-cell-title">{quote.number}</span>
+        <span className="sk-cell-id">{quote.revision}</span>
+      </td>
+      <td>{quote.customerTitle}</td>
+      <td>{quote.subject}</td>
+      <td>
+        <span className="sk-amount">{formatAmountWhole(quote.amountWhole)}</span>
+      </td>
+      <td>
+        <StatusBadge status={quote.status} />
+      </td>
+      <td>{quote.assigneeName}</td>
+      <td>{formatDate(quote.quoteDate)}</td>
+    </tr>
+  );
+}
+
+interface PagerProps {
+  page: number;
+  pageSize: number;
+  total: number;
+  shown: number;
+  onPage: (page: number) => void;
+}
+
+function Pager({ page, pageSize, total, shown, onPage }: PagerProps) {
+  const first = (page - 1) * pageSize + 1;
+  const last = first + shown - 1;
+  return (
+    <div className="cs-pager">
+      <span>
+        {first}–{last} / {total} teklif
+      </span>
+      <span className="sk-row">
+        <button
+          className="sk-btn"
+          type="button"
+          disabled={page <= 1}
+          onClick={() => {
+            onPage(page - 1);
+          }}
+        >
+          Önceki
+        </button>
+        <button
+          className="sk-btn"
+          type="button"
+          disabled={last >= total}
+          onClick={() => {
+            onPage(page + 1);
+          }}
+        >
+          Sonraki
+        </button>
+      </span>
+    </div>
+  );
+}
