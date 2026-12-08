@@ -127,6 +127,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/quotes/{id}/transitions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Teklif durum geçişi (Sahip, Satış): sent · lost · abandoned */
+        post: operations["transitionQuote"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/quotes/{id}/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Teklifin olay kaydı, eskiden yeniye */
+        get: operations["getQuoteHistory"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/quotes/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Açık hat özeti (GÖNDERİLDİ + REVİZYONDA); müşteri süzgecine uyar */
+        get: operations["getQuoteSummary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -139,7 +190,7 @@ export interface components {
             /** @description R0 */
             revision: string;
             /** @enum {string} */
-            status: "draft";
+            status: "draft" | "sent" | "lost" | "abandoned";
             /** Format: uuid */
             customerId: string;
             customerTitle: string;
@@ -159,6 +210,15 @@ export interface components {
             /** Format: date-time */
             updatedAt: string;
             version: number;
+            /** Format: date */
+            sentDate?: string;
+            /** Format: date */
+            closedDate?: string;
+            /** @enum {string} */
+            lossReason?: "price" | "competitor" | "timing" | "other";
+            closingNote?: string;
+            /** @description Açık tekliflerde gönderimden bugüne gün; diğerlerinde yok */
+            ageDays?: number;
         };
         QuotePage: {
             items: components["schemas"]["Quote"][];
@@ -272,6 +332,44 @@ export interface components {
             existingCustomerId?: string;
             /** @description customer.duplicate_title: mevcut kartın unvanı */
             existingTitle?: string;
+        };
+        TransitionQuoteRequest: {
+            /** @description sent · lost · abandoned; tanımsız hedef 409 quote.invalid_transition */
+            target: string;
+            /**
+             * Format: date
+             * @description Gönderim ya da kapanış tarihi
+             */
+            date: string;
+            /** @description price · competitor · timing · other (lost için zorunlu) */
+            lossReason?: string;
+            /** @description En çok 500 karakter; lossReason=other ise zorunlu */
+            note?: string;
+            version: number;
+        };
+        QuoteEvent: {
+            /** @enum {string} */
+            type: "created" | "sent" | "lost" | "abandoned";
+            /** @enum {string} */
+            fromStatus?: "draft" | "sent" | "lost" | "abandoned";
+            /** @enum {string} */
+            toStatus?: "draft" | "sent" | "lost" | "abandoned";
+            /** Format: date */
+            date?: string;
+            /** @enum {string} */
+            lossReason?: "price" | "competitor" | "timing" | "other";
+            /** Format: date-time */
+            occurredAt: string;
+            userName: string;
+        };
+        QuoteSummary: {
+            /** @description Değişmez kültür, 2 ondalık */
+            openTotal: string;
+            /** @description Kuruşsuz, AwayFromZero */
+            openTotalWhole: string;
+            openCount: number;
+            /** @description Açık teklif yoksa yok */
+            averageAgeDays?: number;
         };
     };
     responses: never;
@@ -570,6 +668,7 @@ export interface operations {
             query?: {
                 search?: string;
                 customerId?: string;
+                status?: "all" | "open" | "draft" | "sent" | "lost" | "abandoned";
                 page?: number;
             };
             header?: never;
@@ -767,7 +866,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Teklif bu arada değişti (quote.concurrency_conflict) */
+            /** @description Teklif bu arada değişti (quote.concurrency_conflict) ya da TASLAK değil (quote.not_editable) */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -794,6 +893,148 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Assignee"][];
+                };
+            };
+            /** @description Oturum yok ya da süresi dolmuş */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    transitionQuote: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TransitionQuoteRequest"];
+            };
+        };
+        responses: {
+            /** @description Geçişten sonraki teklif */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Quote"];
+                };
+            };
+            /** @description Alan kurala uymuyor (errors: alan → mesajlar) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Oturum yok ya da süresi dolmuş */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rol geçiş yapamaz (Finans, Görüntüleyici) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Teklif yok ya da başka kurumun (aynı yanıt) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Geçersiz geçiş (quote.invalid_transition) ya da teklif bu arada değişti (quote.concurrency_conflict) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    getQuoteHistory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Olaylar */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuoteEvent"][];
+                };
+            };
+            /** @description Oturum yok ya da süresi dolmuş */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Teklif yok ya da başka kurumun (aynı yanıt) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    getQuoteSummary: {
+        parameters: {
+            query?: {
+                customerId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Özet */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuoteSummary"];
                 };
             };
             /** @description Oturum yok ya da süresi dolmuş */
