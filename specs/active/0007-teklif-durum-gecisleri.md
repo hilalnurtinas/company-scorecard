@@ -3,7 +3,7 @@
 - Status: Draft
 - Mode: lite
 - Plan: `specs/plans/0007-plan.md`
-- Self-critique: pending
+- Self-critique: done
 
 ## Intent
 Satış sorumlusu ve şirket sahibi, teklifin müşteriye gönderildiğini, kaybedildiğini ya da
@@ -20,7 +20,8 @@ oranı.
 ## Requirements
 1. Sahip veya Satış rolündeki kullanıcı TASLAK bir teklifi **gönderir**: gönderim tarihi seçer
    (varsayılan kurumun saat dilimine göre bugün; bugünden ileri ve teklif tarihinden önce olamaz).
-   Teklif GÖNDERİLDİ olur ve sürümü (R0) donar: bundan sonra teklifin alanları düzenlenemez; düzenleme
+   Teklif GÖNDERİLDİ olur ve sürümü (R0) donar: bundan sonra teklifin hiçbir alanı (sorumlu dahil)
+   düzenlenemez; tutar değişikliği revizyon spec'iyle gelir; düzenleme
    isteği reddedilir ve kullanıcıya teklifin gönderildiği söylenir.
 2. Sahip veya Satış, GÖNDERİLDİ bir teklifi **kaybedildi** olarak kapatır: kayıp nedeni zorunludur
    (fiyat · rakip · zamanlama · diğer); açıklama isteğe bağlıdır, en çok 500 karakter; neden "diğer"
@@ -39,7 +40,8 @@ oranı.
    diğerine teklifin değiştiği söylenir (0005/0006 deseni).
 7. **Olay kaydı:** teklifin oluşturulması ve her geçişi kuruma ait, salt ekleme bir olay kaydına
    yazılır: teklif, olay türü, eski ve yeni durum, işlemi yapan kullanıcı, işlem zamanı (sunucu
-   saati) ve ek bilgi (seçilen tarih, kayıp nedeni). Geçiş ile olay kaydı birlikte yazılır: biri
+   saati) ve ek bilgi (seçilen tarih, kayıp nedeni kodu). Kayıp/vazgeçme açıklaması olay kaydına
+   değil teklifin kapanış bilgisine yazılır ve kapalı teklifin panelinde görünür. Geçiş ile olay kaydı birlikte yazılır: biri
    yazılamazsa ikisi de yazılmaz. Olay kaydı güncellenemez ve silinemez. Açıklama metinleri olay
    kaydının görünen özetine girmez.
 8. Teklif panelinde **Geçmiş** bölümü olay kaydını eskiden yeniye gösterir: olay (ör.
@@ -49,11 +51,14 @@ oranı.
      (`₺1.250.001`; kısaltma yok).
    - Açık teklif sayısı.
    - Ortalama yaş: açık tekliflerin gönderim tarihinden kurumun bugününe gün sayısının ortalaması,
-     tam güne yarım yukarı yuvarlanmış ("12 gün"); açık teklif yoksa "—".
+     tam güne yarım yukarı yuvarlanmış ("12 gün"); açık teklif yoksa "—". Yaş, kurumun saat
+     dilimine göre takvim günü farkıdır; bugün gönderilen teklifin yaşı 0'dır.
    Kartlar müşteri süzgecine uyar; arama ve durum süzgecinden etkilenmez. Hesap sunucudadır.
 10. Listede **yaş** sütunu açık tekliflerde "N g", diğerlerinde "—" gösterir. **Durum süzgeci** tek
     seçimlidir: Tümü · Açık (GÖNDERİLDİ + REVİZYONDA) · TASLAK · GÖNDERİLDİ · KAYBEDİLDİ ·
-    VAZGEÇİLDİ; varsayılan Tümü; arama ve müşteri süzgeciyle birlikte çalışır.
+    VAZGEÇİLDİ; varsayılan Tümü; arama ve müşteri süzgeciyle birlikte çalışır. Süzgeç adreste
+    tutulmaz; panel açılıp kapanınca ve geçişten sonra korunur. Başarılı geçişten sonra liste ve
+    özet kartlar yenilenir, teklif son değişiklik sırasında başa gelir.
 11. Durum rozetleri `docs/design/design-system/project/components/Badge/README.md` eşlemesini
     izler (GÖNDERİLDİ bilgi, KAYBEDİLDİ tehlike, VAZGEÇİLDİ ve TASLAK nötr).
 12. Finans ve Görüntüleyici geçiş yapamaz: geçiş düğmeleri gösterilmez, sunucu bu rollerin her
@@ -85,7 +90,7 @@ oranı.
     değişti…", "Teklifi yeniden aç") · kapalı teklif (KAYBEDİLDİ/VAZGEÇİLDİ: salt okunur, kayıp
     nedeni ve kapanış tarihi, Geçmiş, düğme yok) · salt okunur rol (Finans/Görüntüleyici: düğme
     yok, Geçmiş görünür).
-- Design reference: Mockup: [NEEDS CLARIFICATION: önceki mockup artifact'ları kaldırıldı — bu mockup Artifacts'a özel yayımlansın mı?] · kaynak: docs/design/mockups/0007/index.html
+- Design reference: Mockup: yayımlanmadı (insan kararı) · kaynak: docs/design/mockups/0007/index.html @e761914
 - Accessibility: onay ve kapanış formları odak tuzaklı diyalog (`role="dialog"`, `aria-modal`,
   Esc kapatır, odak tetikleyen düğmeye döner); kayıp nedeni radyo grubu (`fieldset`/`legend`);
   özet kartlar `aria-live="polite"` ile güncellenir; rozetler metin taşır; kontrast ≥ 4.5:1.
@@ -95,6 +100,10 @@ oranı.
   Kişisel veri (KVKK) (`docs/domain.md`, hassas alan 1, 2, 3, 4, 6).
 - Bu spec `docs/domain.md`'yi günceller: BR-1'e TASLAK → VAZGEÇİLDİ; EventLog tanımına "teklif
   oluşturma" (0006'da yoktu).
+- Mockup Artifacts'a yayımlanmaz; onaylı sürüm repodaki kaynağın commit'idir, ship galerisi yerel
+  dosyadır (`docs/process.md` adım 2'den sapma; insan kararı — hilalnurtinas, 2026-12-08).
+- Size: 14 kriter; kept as one — hilalnurtinas, 2026-12-08, olay kaydının tek tüketicisi bu iş,
+  geçiş ve olay kaydı aynı işlemde doğrulanmalı.
 - Bu spec olay kaydını (EventLog) kurar; BR-12 ve hedef tarihçesi sonraki spec'lerde aynı kaydı
   kullanır.
 - 0006'dan devralınan notlar: TASLAK olmayan teklifin düzenlenmesi sunucuda kuralla reddedilir
@@ -125,7 +134,8 @@ oranı.
   gösterir; açıklama metni Geçmiş özetinde görünmez.
 - [ ] AC-8 — Özet kartlar bilinen veriyle doğru hesaplanır (ör. açık `1.250.000,50` + `395.000`
   → `₺1.645.001`; yaşlar 3, 4, 10 gün → "6 gün"; 2,5 → 3); TASLAK ve kapalı teklifler sayılmaz;
-  müşteri süzgecine uyar, arama ve durum süzgecinden etkilenmez; açık teklif yokken `₺0`, `0`, `—`.
+  müşteri süzgecine uyar, arama ve durum süzgecinden etkilenmez; açık teklif yokken `₺0`, `0`, `—`;
+  bugün gönderilen teklifin yaşı 0'dır.
 - [ ] AC-9 — Yaş sütunu açık tekliflerde gün, diğerlerinde "—" gösterir; durum süzgeci her seçenekte
   yalnız o durumdaki teklifleri gösterir ("Açık" = GÖNDERİLDİ + REVİZYONDA), arama ve müşteri
   süzgeciyle birleşir.
@@ -140,7 +150,8 @@ oranı.
   durum süzgecinde sonuç yok durumları mockup'la (yapısal kontrol listesi) uyumludur.
 - [ ] AC-14 — Teklif panelinin TASLAK, gönder onayı, GÖNDERİLDİ, kaybedildi formu, vazgeçildi
   formu, geçiş doğrulama hatası, kaydediliyor, geçiş hatası, geçiş çakışması, kapalı teklif ve salt
-  okunur rol durumları mockup'la uyumludur; onay ve formlar klavyeyle kullanılır (Esc, odak dönüşü).
+  okunur rol durumları mockup'la uyumludur; onay ve formlar klavyeyle kullanılır (Esc, odak dönüşü);
+  durum süzgeci panel açılıp kapanınca ve geçişten sonra korunur.
 
 ## Definition of Done
 - [ ] Every acceptance criterion mapped to proof (test or reproducible observation)
