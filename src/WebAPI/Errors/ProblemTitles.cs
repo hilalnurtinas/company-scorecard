@@ -13,4 +13,5 @@ public static class ProblemTitles
     public const string CustomerDuplicateTitle = DuplicateCustomerTitleException.UserMessage;
     public const string CustomerConcurrencyConflict =
         CustomerConcurrencyConflictException.UserMessage;
+    public const string QuoteConcurrencyConflict = QuoteConcurrencyConflictException.UserMessage;
 }
