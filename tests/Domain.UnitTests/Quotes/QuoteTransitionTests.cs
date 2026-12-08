@@ -16,7 +16,7 @@ public sealed class QuoteTransitionTests
     private static readonly DateOnly QuoteDate = Today.AddDays(-10);
 
     [Fact]
-    public void IsAllowed_Table_OnlyFourTransitions()
+    public void IsAllowed_Table_OnlyEightTransitions()
     {
         var allowed = new HashSet<(QuoteStatus, QuoteStatus)>
         {
@@ -24,6 +24,10 @@ public sealed class QuoteTransitionTests
             (QuoteStatus.Draft, QuoteStatus.Abandoned),
             (QuoteStatus.Sent, QuoteStatus.Lost),
             (QuoteStatus.Sent, QuoteStatus.Abandoned),
+            (QuoteStatus.Sent, QuoteStatus.Revised),
+            (QuoteStatus.Revised, QuoteStatus.Sent),
+            (QuoteStatus.Revised, QuoteStatus.Lost),
+            (QuoteStatus.Revised, QuoteStatus.Abandoned),
         };
 
         foreach (var from in Enum.GetValues<QuoteStatus>())
@@ -40,15 +44,16 @@ public sealed class QuoteTransitionTests
     }
 
     [Fact]
-    public void Statuses_ClosedHaveNoOutgoingTransition_OpenIsSentOnly()
+    public void Statuses_ClosedHaveNoOutgoingTransition_OpenIsSentAndRevised()
     {
         foreach (var closed in QuoteStatuses.Closed)
         {
             QuoteTransition.All.ShouldNotContain(t => t.From == closed);
         }
 
-        QuoteStatuses.Open.ShouldBe([QuoteStatus.Sent]);
+        QuoteStatuses.Open.ShouldBe([QuoteStatus.Sent, QuoteStatus.Revised]);
         QuoteStatuses.IsOpen(QuoteStatus.Sent).ShouldBeTrue();
+        QuoteStatuses.IsOpen(QuoteStatus.Revised).ShouldBeTrue();
         QuoteStatuses.IsOpen(QuoteStatus.Draft).ShouldBeFalse();
         QuoteStatuses.IsOpen(QuoteStatus.Lost).ShouldBeFalse();
         QuoteStatuses.IsOpen(QuoteStatus.Abandoned).ShouldBeFalse();
