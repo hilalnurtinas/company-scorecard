@@ -11,5 +11,6 @@ public static class ProblemTitles
     public const string NotFound = "Kayıt bulunamadı.";
     public const string ServerError = "Beklenmeyen bir hata oluştu.";
     public const string CustomerDuplicateTitle = DuplicateCustomerTitleException.UserMessage;
-    public const string CustomerConcurrencyConflict = ConcurrencyConflictException.UserMessage;
+    public const string CustomerConcurrencyConflict =
+        CustomerConcurrencyConflictException.UserMessage;
 }

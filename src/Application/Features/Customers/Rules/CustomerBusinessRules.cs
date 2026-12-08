@@ -53,7 +53,7 @@ public sealed class CustomerBusinessRules(
     {
         if (customer.Version != expectedVersion)
         {
-            throw new ConcurrencyConflictException();
+            throw new CustomerConcurrencyConflictException();
         }
     }
 }

@@ -79,7 +79,7 @@ internal sealed class CustomerRepository(ScorecardDbContext dbContext) : ICustom
         }
         catch (DbUpdateConcurrencyException)
         {
-            throw new ConcurrencyConflictException();
+            throw new CustomerConcurrencyConflictException();
         }
         catch (DbUpdateException exception)
             when (PersistenceErrors.IsDuplicateCustomerTitle(exception))

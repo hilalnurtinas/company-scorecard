@@ -5,7 +5,7 @@ namespace CompanyScorecard.Application.Common.Persistence;
 /// <summary>
 /// Kiracı filtresine tabi müşteri erişimi: yalnız oturumdaki kurumun kartları görünür ve değişir.
 /// Yazma metotları kaydeder; aynı unvan <c>DuplicateCustomerTitleException</c>, sürüm uyuşmazlığı
-/// <c>ConcurrencyConflictException</c> olarak döner.
+/// <c>CustomerConcurrencyConflictException</c> olarak döner.
 /// </summary>
 public interface ICustomerRepository
 {

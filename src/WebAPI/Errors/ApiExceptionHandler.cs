@@ -91,8 +91,9 @@ public sealed class ApiExceptionHandler(ILogger<ApiExceptionHandler> logger) : I
                     ProblemTitles.CustomerDuplicateTitle
                 );
                 break;
-            case ConcurrencyConflictException:
-            case DbUpdateConcurrencyException:
+            // Yalnız müşteri yolu: CustomerRepository DbUpdateConcurrencyException'ı buna çevirir;
+            // başka yerden kaçan DbUpdateConcurrencyException genel 500 yoluna düşer.
+            case CustomerConcurrencyConflictException:
                 await ApiProblemWriter.WriteAsync(
                     httpContext,
                     StatusCodes.Status409Conflict,

@@ -6,10 +6,10 @@ namespace CompanyScorecard.Application.Common.Errors;
 /// Kart, kullanıcı açtıktan sonra başkası tarafından kaydedilmiş (iyimser kilit, spec 0005 Req 5):
 /// ikinci kayıt reddedilir, birincinin değişikliği korunur.
 /// </summary>
-public sealed class ConcurrencyConflictException : BusinessException
+public sealed class CustomerConcurrencyConflictException : BusinessException
 {
     public const string UserMessage = "Bu kart siz düzenlerken başka biri tarafından değiştirildi.";
 
-    public ConcurrencyConflictException()
+    public CustomerConcurrencyConflictException()
         : base(UserMessage) { }
 }
