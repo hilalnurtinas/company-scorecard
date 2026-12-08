@@ -32,7 +32,7 @@ interface QuotesPageProps {
   panel: QuotePanelRoute;
   /**
    * Müşteri süzgeci (`/teklif-hatti/teklifler/musteri/<id>`, panel açıkken de); yoksa tüm teklifler.
-   * Satır, "Yeni teklif", kapatma ve kayıt sonrası adresler süzgeci korur.
+   * Satır, "Yeni teklif", kapatma ve (teklif o müşterininse) kayıt sonrası adresler süzgeci korur.
    */
   customerId: string | undefined;
 }
@@ -72,9 +72,12 @@ export function QuotesPage({ role, userName, panel, customerId }: QuotesPageProp
   const handleSaved = useCallback(
     (quote: Quote, created: boolean) => {
       // Teklif listede yerini alır (son değişiklik sırası sunucuda): liste yeniden yüklenir;
-      // yeni teklifin paneli kendi adresinde açılır.
+      // yeni teklifin paneli kendi adresinde açılır. Başka müşteriye kaydedildiyse süzülmüş
+      // listede görünmez: süzgeçsiz teklif adresine geçilir.
       setReloadKey((n) => n + 1);
-      if (created) navigate(quotePath(quote.id, customerId), { replace: true });
+      if (!created) return;
+      const filter = quote.customerId === customerId ? customerId : undefined;
+      navigate(quotePath(quote.id, filter), { replace: true });
     },
     [customerId],
   );

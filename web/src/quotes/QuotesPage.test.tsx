@@ -412,6 +412,20 @@ describe('QuotesPage', () => {
     ).toHaveTextContent('Müşteri: Çınar Mimarlık');
   });
 
+  it('süzülmüş listede yeni teklif başka müşteriye kaydedildiğinde iken süzgeçsiz teklif adresine geçer; süzgeç etiketi kalkar', async () => {
+    const created = createdFor(DORUKKAYA);
+    mockFetch(saveApi(created));
+    renderAt(`${CINAR_PATH}/yeni`);
+
+    await fillAndSave(DORUKKAYA, 'dor');
+
+    expect(await screen.findByRole('form', { name: created.subject })).toBeInTheDocument();
+    expect(window.location.pathname).toBe(`${LIST_PATH}/${created.id}`);
+    await waitFor(() => {
+      expect(screen.queryByRole('button', { name: 'Müşteri süzgecini kaldır' })).toBeNull();
+    });
+  });
+
   it('süzülmüş listede olmayan teklif açıldığında iken varlığı söylenmeden süzülmüş listeye döner', async () => {
     const cinarQuotes = [QUOTE_040, { ...QUOTE_040, id: QUOTE_038.id, number: 'TKF-2026-035' }];
     mockFetch(
