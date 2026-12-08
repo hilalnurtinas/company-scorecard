@@ -379,8 +379,10 @@ const ACTIONS: Partial<Record<Quote['status'], { target: Target; label: string }
 
 interface QuoteTransitionsProps {
   quote: Quote;
-  /** Panel kaydederken düğmeler pasif. */
+  /** Panel kaydederken ya da kaydedilmemiş değişiklik varken düğmeler pasif. */
   disabled?: boolean;
+  /** Düğmelerin neden pasif olduğunu söyleyen ipucunun kimliği. */
+  describedBy?: string | undefined;
   /** Diyalog açılıp kapandı (açıkken panelin Esc'i çalışmaz). */
   onOpenChange?: (open: boolean) => void;
   onTransitioned: (quote: Quote) => void;
@@ -395,6 +397,7 @@ interface QuoteTransitionsProps {
 export function QuoteTransitions({
   quote,
   disabled = false,
+  describedBy,
   onOpenChange,
   onTransitioned,
   onReload,
@@ -423,6 +426,7 @@ export function QuoteTransitions({
           className="sk-btn"
           type="button"
           disabled={disabled}
+          aria-describedby={describedBy}
           onClick={(event) => {
             trigger.current = event.currentTarget;
             setOpen(action.target);

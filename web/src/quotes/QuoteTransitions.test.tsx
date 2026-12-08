@@ -14,6 +14,7 @@ import {
   SUMMARY_OPEN,
 } from '../test/quotes';
 import { freezeClock, renderAt, signIn } from '../test/render';
+import { UNSAVED_CHANGES_HINT } from './QuotePanel';
 import { TRANSITION_CONFLICT_MESSAGE, TRANSITION_ERROR_MESSAGE } from './QuoteTransitions';
 
 type Role = 'owner' | 'sales' | 'finance' | 'viewer';
@@ -139,6 +140,47 @@ describe('QuoteTransitions', () => {
       'Vazgeçildi',
       'Vazgeç',
     ]);
+  });
+
+  it('TASLAK formu değiştirildiğinde iken "Gönder" ve "Vazgeçildi" pasif, "Önce değişiklikleri kaydedin." ipucuna bağlı; kaydedince etkin', async () => {
+    const saved = { ...QUOTE_041, subject: 'Yeni konu', version: QUOTE_041.version + 1 };
+    let current: unknown = QUOTE_041;
+    const fake = transitionApi('sales', {
+      quote: () => current,
+      save: () => {
+        current = saved;
+        return json(200, saved);
+      },
+    });
+    mockFetch(fake.handler);
+    renderAt(`${LIST_PATH}/${QUOTE_041.id}`);
+    const form = await screen.findByRole('form', { name: QUOTE_041.subject });
+    await within(form).findByRole('option', { name: SELIM.name });
+    const user = userEvent.setup();
+    const send = () => within(screen.getByRole('form')).getByRole('button', { name: 'Gönder' });
+    const abandon = () =>
+      within(screen.getByRole('form')).getByRole('button', { name: 'Vazgeçildi' });
+    expect(send()).toBeEnabled();
+    expect(abandon()).toBeEnabled();
+    expect(screen.queryByText(UNSAVED_CHANGES_HINT)).not.toBeInTheDocument();
+
+    const subject = within(form).getByLabelText('Konu (zorunlu)');
+    await user.clear(subject);
+    await user.type(subject, 'Yeni konu');
+
+    expect(send()).toBeDisabled();
+    expect(abandon()).toBeDisabled();
+    expect(send()).toHaveAccessibleDescription(UNSAVED_CHANGES_HINT);
+    expect(abandon()).toHaveAccessibleDescription(UNSAVED_CHANGES_HINT);
+
+    await user.click(within(form).getByRole('button', { name: 'Kaydet' }));
+
+    await waitFor(() => {
+      expect(send()).toBeEnabled();
+    });
+    expect(abandon()).toBeEnabled();
+    expect(send()).not.toHaveAccessibleDescription(UNSAVED_CHANGES_HINT);
+    expect(screen.queryByText(UNSAVED_CHANGES_HINT)).not.toBeInTheDocument();
   });
 
   it('"Gönder" onaylandığında iken bugünü ve sürümü gönderir, paneli GÖNDERİLDİ olarak gösterir, liste ve özeti yeniler', async () => {

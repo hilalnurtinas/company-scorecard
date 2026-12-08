@@ -41,6 +41,8 @@ const NO_CUSTOMER_ID = '00000000-0000-0000-0000-000000000000';
 const QUOTE_DATE_REQUIRED_MESSAGE = 'Teklif tarihi zorunludur.';
 const CUSTOMER_HINT = 'Yazdıkça arar; en çok 50 sonuç.';
 const AMOUNT_HINT = 'Örnek: 1.250.000,50';
+/** TASLAK formu değiştiyse geçiş düğmeleri pasif (kaydedilmemiş düzenleme atılmasın). */
+export const UNSAVED_CHANGES_HINT = 'Önce değişiklikleri kaydedin.';
 
 type Field = 'customer' | 'subject' | 'amount' | 'quoteDate' | 'validUntil' | 'assignee' | 'note';
 type FieldErrors = Partial<Record<Field, string[]>>;
@@ -780,6 +782,8 @@ function QuoteForm({
   const assignee = describe('assignee');
   const note = describe('note');
   const required = <span className="cs-req"> (zorunlu)</span>;
+  // Kaydedilmemiş düzenleme geçişle sessizce atılmasın: önce kaydedilir.
+  const unsavedHintId = `${idPrefix}-unsaved`;
 
   return (
     <form
@@ -949,7 +953,8 @@ function QuoteForm({
         {quote !== undefined && onTransitioned !== undefined && (
           <QuoteTransitions
             quote={quote}
-            disabled={saving}
+            disabled={saving || dirty}
+            describedBy={dirty ? unsavedHintId : undefined}
             onOpenChange={setDialogOpen}
             onTransitioned={onTransitioned}
             onReload={onReload}
@@ -959,6 +964,11 @@ function QuoteForm({
           Vazgeç
         </button>
       </div>
+      {quote !== undefined && onTransitioned !== undefined && dirty && (
+        <div className="cs-hint" id={unsavedHintId}>
+          {UNSAVED_CHANGES_HINT}
+        </div>
+      )}
       {quote !== undefined && <QuoteHistory quoteId={quote.id} version={quote.version} />}
     </form>
   );
