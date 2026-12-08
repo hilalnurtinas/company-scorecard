@@ -132,9 +132,9 @@ describe('CustomersPage', () => {
     expect(await screen.findByRole('region', { name: 'Müşteri kartı' })).toHaveTextContent(
       'Selvi Yapı Ltd. Şti.',
     );
-    expect(
-      screen.getByText('Selvi Yapı Ltd. Şti.', { selector: 'td *' }).closest('tr'),
-    ).toHaveClass('is-selected');
+    const selviRow = screen.getByText('Selvi Yapı Ltd. Şti.', { selector: 'td *' }).closest('tr');
+    expect(selviRow).toHaveClass('is-selected');
+    expect(selviRow).toHaveAttribute('aria-current', 'true');
 
     const cinarRow = screen.getByText('Çınar Mimarlık').closest('tr') as HTMLElement;
     cinarRow.focus();

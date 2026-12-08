@@ -223,7 +223,7 @@ function CustomerRow({ customer, selected }: { customer: Customer; selected: boo
     <tr
       tabIndex={0}
       className={selected ? 'is-selected' : undefined}
-      aria-selected={selected ? true : undefined}
+      aria-current={selected ? 'true' : undefined}
       onClick={open}
       onKeyDown={(event) => {
         if (event.key === 'Enter') {
