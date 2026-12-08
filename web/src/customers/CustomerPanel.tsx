@@ -243,10 +243,18 @@ function PanelLoading({ onClose }: { onClose: () => void }) {
   useEscapeToClose(true, onClose);
   return (
     <section className="cs-panel" aria-label="Müşteri kartı" aria-busy="true">
-      <div className="sk-skeleton" style={{ width: '60%', height: 20 }} />
-      <div className="sk-skeleton" />
-      <div className="sk-skeleton" />
-      <div className="sk-skeleton" />
+      <div className="cs-panel-head">
+        <div className="sk-skeleton" style={{ width: '60%', height: 18, margin: 0 }} />
+        <button className="cs-x" type="button" aria-label="Paneli kapat" onClick={onClose}>
+          ×
+        </button>
+      </div>
+      {FIELDS.map(({ name }) => (
+        <div key={name}>
+          <div className="sk-skeleton" style={{ width: '30%' }} />
+          <div className="sk-skeleton" style={{ height: 28 }} />
+        </div>
+      ))}
     </section>
   );
 }
