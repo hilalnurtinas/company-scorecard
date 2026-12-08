@@ -1,6 +1,6 @@
 # Spec 0007 — Teklif durum geçişleri ve açık hat özeti
 
-- Status: In progress
+- Status: Shipped
 - Mode: lite
 - Plan: `specs/plans/0007-plan.md`
 - Self-critique: done
@@ -114,41 +114,41 @@ oranı.
   bildirimler.
 
 ## Acceptance criteria
-- [ ] AC-1 — Sahip ve Satış TASLAK teklifi gönderir: durum GÖNDERİLDİ, gönderim tarihi saklanır
+- [x] AC-1 — Sahip ve Satış TASLAK teklifi gönderir: durum GÖNDERİLDİ, gönderim tarihi saklanır
   (varsayılan bugün); yarın ve teklif tarihinden önceki tarih reddedilir, bugün ve teklif tarihi
   kabul edilir; gönderilmiş teklifin düzenleme isteği reddedilir ve teklif değişmez.
-- [ ] AC-2 — GÖNDERİLDİ teklif kayıp nedeniyle KAYBEDİLDİ olur; nedensiz istek, "diğer" +
+- [x] AC-2 — GÖNDERİLDİ teklif kayıp nedeniyle KAYBEDİLDİ olur; nedensiz istek, "diğer" +
   açıklamasız istek, 501 karakter açıklama ve gönderimden önceki kapanış tarihi reddedilir;
   "fiyat" açıklamasız ve 500 karakter açıklama kabul edilir.
-- [ ] AC-3 — TASLAK ve GÖNDERİLDİ teklif VAZGEÇİLDİ olur; kapanış tarihi kuralları (TASLAK'ta teklif
+- [x] AC-3 — TASLAK ve GÖNDERİLDİ teklif VAZGEÇİLDİ olur; kapanış tarihi kuralları (TASLAK'ta teklif
   tarihi, GÖNDERİLDİ'de gönderim tarihi alt sınır) uygulanır.
-- [ ] AC-4 — Geçersiz geçişler reddedilir ve teklif ile olay kaydı değişmez: TASLAK → KAYBEDİLDİ,
+- [x] AC-4 — Geçersiz geçişler reddedilir ve teklif ile olay kaydı değişmez: TASLAK → KAYBEDİLDİ,
   GÖNDERİLDİ → GÖNDERİLDİ, KAYBEDİLDİ ya da VAZGEÇİLDİ'den herhangi bir geçiş, tanımsız hedef
   (REVİZYONDA, KAZANILDI).
-- [ ] AC-5 — Aynı teklifte iki eşzamanlı geçiş (ya da geçiş + düzenleme) yapıldığında yalnız biri
+- [x] AC-5 — Aynı teklifte iki eşzamanlı geçiş (ya da geçiş + düzenleme) yapıldığında yalnız biri
   uygulanır, olay kaydında yalnız onun satırı vardır, diğer istek çakışma alır.
-- [ ] AC-6 — Oluşturma ve her geçiş olay kaydına tam bir satır yazar (teklif, tür, eski → yeni,
+- [x] AC-6 — Oluşturma ve her geçiş olay kaydına tam bir satır yazar (teklif, tür, eski → yeni,
   kullanıcı, zaman, ek bilgi); olay kaydı yazılamazsa geçiş de uygulanmaz; olay kaydı satırını
   güncelleme ve silme girişimi reddedilir.
-- [ ] AC-7 — Teklif panelindeki Geçmiş, olayları eskiden yeniye kim ve ne zaman bilgisiyle
+- [x] AC-7 — Teklif panelindeki Geçmiş, olayları eskiden yeniye kim ve ne zaman bilgisiyle
   gösterir; açıklama metni Geçmiş özetinde görünmez.
-- [ ] AC-8 — Özet kartlar bilinen veriyle doğru hesaplanır (ör. açık `1.250.000,50` + `395.000`
+- [x] AC-8 — Özet kartlar bilinen veriyle doğru hesaplanır (ör. açık `1.250.000,50` + `395.000`
   → `₺1.645.001`; yaşlar 3, 4, 10 gün → "6 gün"; 2,5 → 3); TASLAK ve kapalı teklifler sayılmaz;
   müşteri süzgecine uyar, arama ve durum süzgecinden etkilenmez; açık teklif yokken `₺0`, `0`, `—`;
   bugün gönderilen teklifin yaşı 0'dır.
-- [ ] AC-9 — Yaş sütunu açık tekliflerde gün, diğerlerinde "—" gösterir; durum süzgeci her seçenekte
+- [x] AC-9 — Yaş sütunu açık tekliflerde gün, diğerlerinde "—" gösterir; durum süzgeci her seçenekte
   yalnız o durumdaki teklifleri gösterir ("Açık" = GÖNDERİLDİ + REVİZYONDA), arama ve müşteri
   süzgeciyle birleşir.
-- [ ] AC-10 — Finans ve Görüntüleyici geçiş düğmelerini görmez; bu iki rolün her geçiş isteği
+- [x] AC-10 — Finans ve Görüntüleyici geçiş düğmelerini görmez; bu iki rolün her geçiş isteği
   sunucuda reddedilir (rol × geçiş testi) ve teklif ile olay kaydı değişmez.
-- [ ] AC-11 — A kurumunun kullanıcısı B'nin teklifinde geçiş yapamaz ve geçmişini göremez; yanıt
+- [x] AC-11 — A kurumunun kullanıcısı B'nin teklifinde geçiş yapamaz ve geçmişini göremez; yanıt
   "bulunamadı" ile aynıdır, B'nin verisi değişmez; özet kartlar yalnız kendi kurumunun verisini
   sayar; oturumsuz ya da süresi dolmuş oturumla geçiş reddedilir.
-- [ ] AC-12 — Kayıp ve vazgeçme açıklamaları, geçiş istekleri ve reddedilen istekler sırasında
+- [x] AC-12 — Kayıp ve vazgeçme açıklamaları, geçiş istekleri ve reddedilen istekler sırasında
   üretilen loglarda ve hata yanıtlarında bulunmaz (log çıktısı üzerinde test).
-- [ ] AC-13 — Teklifler listesinin özet kartlar (dolu, açık yok, yükleniyor, hata), yaş sütunu ve
+- [x] AC-13 — Teklifler listesinin özet kartlar (dolu, açık yok, yükleniyor, hata), yaş sütunu ve
   durum süzgecinde sonuç yok durumları mockup'la (yapısal kontrol listesi) uyumludur.
-- [ ] AC-14 — Teklif panelinin TASLAK, gönder onayı, GÖNDERİLDİ, kaybedildi formu, vazgeçildi
+- [x] AC-14 — Teklif panelinin TASLAK, gönder onayı, GÖNDERİLDİ, kaybedildi formu, vazgeçildi
   formu, geçiş doğrulama hatası, kaydediliyor, geçiş hatası, geçiş çakışması, kapalı teklif ve salt
   okunur rol durumları mockup'la uyumludur; onay ve formlar klavyeyle kullanılır (Esc, odak dönüşü);
   durum süzgeci panel açılıp kapanınca ve geçişten sonra korunur.
