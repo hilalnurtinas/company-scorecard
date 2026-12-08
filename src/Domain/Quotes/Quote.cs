@@ -9,6 +9,9 @@ namespace CompanyScorecard.Domain.Quotes;
 /// silinmez (Req 5). Müşteri ve sorumlunun kurumdan olduğu Application kurallarında denetlenir.
 /// Durum geçişleri (spec 0007): <see cref="Send"/>, <see cref="Lose"/>, <see cref="Abandon"/>; izinli
 /// çiftler <see cref="QuoteTransition"/>'da. Gönderilen teklif donar: hiçbir alanı düzenlenemez.
+/// Revizyon (spec 0008): <see cref="OpenRevision"/> GÖNDERİLDİ teklifte son gönderilmiş sürümün kopyası
+/// olarak yeni taslak sürüm açar; <see cref="UpdateRevision"/> yalnız taslağın sürüm alanlarını,
+/// <see cref="SendRevision"/> taslağı dondurur ve geçerli sürüm yapar. Gönderilmiş sürüm değişmez.
 /// </summary>
 public sealed class Quote : ITenantOwned
 {
@@ -42,8 +45,17 @@ public sealed class Quote : ITenantOwned
     /// <summary>Son değişiklik anı; liste bu alana göre sıralanır (Req 7).</summary>
     public DateTimeOffset UpdatedAt { get; private set; }
 
-    /// <summary>Gönderim tarihi (kurum takvimi); TASLAK'ta yok.</summary>
+    /// <summary>
+    /// İlk gönderim tarihi (R0'ın, kurum takvimi); TASLAK'ta yok. Yaş buradan sayılır, revizyon onu
+    /// değiştirmez (spec 0008 Req 8).
+    /// </summary>
     public DateOnly? SentDate { get; private set; }
+
+    /// <summary>
+    /// Geçerli sürümün numarası: son gönderilmiş sürüm; TASLAK'ta R0 (spec 0008 Req 7, plan R2).
+    /// Gönderimle aynı kayıtta ilerler.
+    /// </summary>
+    public int CurrentRevisionNo { get; private set; }
 
     /// <summary>Kapanış tarihi (KAYBEDİLDİ ya da VAZGEÇİLDİ).</summary>
     public DateOnly? ClosedDate { get; private set; }
@@ -62,8 +74,18 @@ public sealed class Quote : ITenantOwned
 
     public IReadOnlyList<QuoteRevision> Revisions => _revisions;
 
-    /// <summary>Geçerli sürüm: en yüksek sürüm numaralı (v1'de yalnız R0).</summary>
-    public QuoteRevision CurrentRevision => _revisions.MaxBy(r => r.RevisionNo)!;
+    /// <summary>Geçerli sürüm: son gönderilmiş sürüm; TASLAK'ta R0 (spec 0008 Req 7).</summary>
+    public QuoteRevision CurrentRevision =>
+        _revisions.Single(r => r.RevisionNo == CurrentRevisionNo);
+
+    /// <summary>En yüksek numaralı sürüm (REVİZYONDA'da taslak, aksi halde çoğunlukla geçerli sürüm).</summary>
+    public QuoteRevision LatestRevision => _revisions.MaxBy(r => r.RevisionNo)!;
+
+    /// <summary>REVİZYONDA'daki taslak sürüm; başka durumda yok.</summary>
+    public QuoteRevision? DraftRevision => Status == QuoteStatus.Revised ? LatestRevision : null;
+
+    /// <summary>Son gönderim tarihi: geçerli sürümün gönderim tarihi; TASLAK'ta yok.</summary>
+    public DateOnly? LastSentDate => CurrentRevision.SentDate;
 
     public static Quote Create(
         Guid organizationId,
@@ -95,6 +117,7 @@ public sealed class Quote : ITenantOwned
             Sequence = number.Sequence,
             Number = number.ToString(),
             Status = QuoteStatus.Draft,
+            CurrentRevisionNo = QuoteRevision.InitialRevisionNo,
             CreatedAt = now,
         };
         quote._revisions.Add(
@@ -132,7 +155,8 @@ public sealed class Quote : ITenantOwned
 
     /// <summary>
     /// Geçiş tarihinin kuralı (Req 1–3): kurumun bugününden ileri olamaz; TASLAK'ta teklif tarihinden,
-    /// GÖNDERİLDİ'de gönderim tarihinden önce olamaz. Uygunsa <c>null</c>.
+    /// GÖNDERİLDİ ve REVİZYONDA'da son gönderim tarihinden (geçerli sürümün; spec 0008 Req 3, 4) önce
+    /// olamaz — aynı gün olabilir. Uygunsa <c>null</c>.
     /// </summary>
     public QuoteTransitionDateError? CheckTransitionDate(DateOnly date, DateOnly today)
     {
@@ -141,7 +165,11 @@ public sealed class Quote : ITenantOwned
             return QuoteTransitionDateError.Future;
         }
 
-        if (Status == QuoteStatus.Sent && SentDate is { } sentDate && date < sentDate)
+        if (
+            Status is QuoteStatus.Sent or QuoteStatus.Revised
+            && LastSentDate is { } sentDate
+            && date < sentDate
+        )
         {
             return QuoteTransitionDateError.BeforeSentDate;
         }
@@ -149,12 +177,82 @@ public sealed class Quote : ITenantOwned
         return date < CurrentRevision.QuoteDate ? QuoteTransitionDateError.BeforeQuoteDate : null;
     }
 
-    /// <summary>TASLAK → GÖNDERİLDİ (Req 1): gönderim tarihi saklanır, R0 donar.</summary>
+    /// <summary>
+    /// TASLAK → GÖNDERİLDİ (Req 1): gönderim tarihi saklanır, R0 donar. REVİZYONDA teklifte
+    /// <see cref="SendRevision"/> ile aynıdır.
+    /// </summary>
     public void Send(DateOnly sentDate, DateTimeOffset now)
     {
+        if (Status == QuoteStatus.Revised)
+        {
+            SendRevision(sentDate, now);
+            return;
+        }
+
         EnsureTransition(QuoteStatus.Sent, sentDate, now);
+        CurrentRevision.MarkSent(sentDate);
         SentDate = sentDate;
         Status = QuoteStatus.Sent;
+        UpdatedAt = now;
+    }
+
+    /// <summary>
+    /// GÖNDERİLDİ → REVİZYONDA (spec 0008 Req 1): son gönderilmiş sürümün kopyası olarak R(n+1) taslağı
+    /// açılır; numara teklif içinde boşluksuz artar. Geçerli sürüm ve tutar değişmez. <paramref name="date"/>
+    /// saklanmaz; yalnız geçiş tarihi kuralına (bugünden ileri değil, son gönderimden önce değil) uymalı.
+    /// </summary>
+    public void OpenRevision(DateOnly date, DateTimeOffset now)
+    {
+        EnsureTransition(QuoteStatus.Revised, date, now);
+        _revisions.Add(QuoteRevision.CopyOf(CurrentRevision, LatestRevision.RevisionNo + 1, now));
+        Status = QuoteStatus.Revised;
+        UpdatedAt = now;
+    }
+
+    /// <summary>
+    /// REVİZYONDA teklifin taslak sürümünü düzenler (spec 0008 Req 2): yalnız konu, tutar, geçerlilik
+    /// tarihi ve not. Teklif tarihi teklif düzeyindedir: farklı bir değer reddedilir. Arama anahtarı geçerli
+    /// sürümün konusunda kalır (Req 12).
+    /// </summary>
+    public void UpdateRevision(QuoteContent content, DateTimeOffset now)
+    {
+        ArgumentNullException.ThrowIfNull(content);
+        if (DraftRevision is not { } draft)
+        {
+            throw new InvalidOperationException(
+                "Yalnız REVİZYONDA teklifin taslak sürümü düzenlenir."
+            );
+        }
+
+        if (content.QuoteDate != draft.QuoteDate)
+        {
+            throw new ArgumentException(
+                "Teklif tarihi revizyonda değiştirilemez.",
+                nameof(content)
+            );
+        }
+
+        draft.Apply(content, OrganizationClock.Today(now));
+        UpdatedAt = now;
+    }
+
+    /// <summary>
+    /// REVİZYONDA → GÖNDERİLDİ (spec 0008 Req 3): taslak sürüm gönderim tarihiyle donar ve geçerli sürüm
+    /// olur. Tarih bugünden ileri ve önceki sürümün gönderim tarihinden önce olamaz (aynı gün olabilir).
+    /// İlk gönderim tarihi (yaş) değişmez.
+    /// </summary>
+    public void SendRevision(DateOnly sentDate, DateTimeOffset now)
+    {
+        if (Status != QuoteStatus.Revised || DraftRevision is not { } draft)
+        {
+            throw new InvalidOperationException("Bu durum geçişi tanımlı değil.");
+        }
+
+        EnsureTransition(QuoteStatus.Sent, sentDate, now);
+        draft.MarkSent(sentDate);
+        CurrentRevisionNo = draft.RevisionNo;
+        Status = QuoteStatus.Sent;
+        RefreshSearchKey();
         UpdatedAt = now;
     }
 
@@ -178,7 +276,10 @@ public sealed class Quote : ITenantOwned
         Close(QuoteStatus.Lost, reason, normalized, closedDate, now);
     }
 
-    /// <summary>TASLAK ya da GÖNDERİLDİ → VAZGEÇİLDİ (Req 3): açıklama isteğe bağlı.</summary>
+    /// <summary>
+    /// TASLAK, GÖNDERİLDİ ya da REVİZYONDA → VAZGEÇİLDİ (Req 3; spec 0008 Req 4): açıklama isteğe bağlı.
+    /// REVİZYONDA'da taslak sürüm silinmez, gönderilmemiş olarak kalır.
+    /// </summary>
     public void Abandon(string? note, DateOnly closedDate, DateTimeOffset now)
     {
         var normalized = NormalizeClosingNote(note);
@@ -240,13 +341,17 @@ public sealed class Quote : ITenantOwned
 
         CustomerId = customerId;
         AssigneeUserId = assigneeUserId;
+        RefreshSearchKey();
+        UpdatedAt = now;
+    }
+
+    /// <summary>Arama anahtarı: numara + geçerli sürümün konusu (spec 0008 Req 12).</summary>
+    private void RefreshSearchKey() =>
         SearchKey = string.Join(
             '\n',
             CustomerText.Fold(Number),
             CustomerText.Fold(CurrentRevision.Subject)
         );
-        UpdatedAt = now;
-    }
 }
 
 /// <summary>
