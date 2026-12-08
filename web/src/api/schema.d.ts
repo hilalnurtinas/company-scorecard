@@ -221,7 +221,7 @@ export interface components {
             id: string;
             /** @description TKF-YYYY-NNN */
             number: string;
-            /** @description R0 */
+            /** @description Geçerli (son gönderilmiş) sürüm — currentRevision ile aynı (plan 0008 A-4); TASLAK'ta R0 */
             revision: string;
             /** @enum {string} */
             status: "draft" | "sent" | "revised" | "lost" | "abandoned";

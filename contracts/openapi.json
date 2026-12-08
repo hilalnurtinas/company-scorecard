@@ -1061,7 +1061,7 @@
           },
           "revision": {
             "type": "string",
-            "description": "R0"
+            "description": "Geçerli (son gönderilmiş) sürüm — currentRevision ile aynı (plan 0008 A-4); TASLAK'ta R0"
           },
           "status": {
             "type": "string",
