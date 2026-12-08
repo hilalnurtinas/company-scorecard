@@ -7,6 +7,7 @@ import {
   type Customer,
   type ProblemDetails,
   type Role,
+  type UpdateCustomerRequest,
 } from '../api/client';
 import { customerPath, CUSTOMERS_PATH, navigate } from '../router';
 import { ROLE_LABELS } from '../shell/AppShell';
@@ -102,7 +103,7 @@ async function saveCustomer(values: Values, existing: Customer | undefined): Pro
         ? await api.POST('/api/customers', { body })
         : await api.PUT('/api/customers/{id}', {
             params: { path: { id: existing.id } },
-            body: { ...body, version: existing.version },
+            body: { ...body, version: existing.version } satisfies UpdateCustomerRequest,
           });
     if (data !== undefined) return { kind: 'saved', customer: data };
     const problem: ProblemDetails = error;
