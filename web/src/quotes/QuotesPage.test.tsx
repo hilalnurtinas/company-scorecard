@@ -1,10 +1,19 @@
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { CINAR, withOrganization } from '../test/customers';
+import { CINAR, customerPage, withOrganization } from '../test/customers';
 import { deferred, json, mockFetch, problem, type Handler } from '../test/fetch';
-import { QUOTE_038, QUOTE_040, QUOTE_041, quotePage } from '../test/quotes';
+import {
+  DORUKKAYA,
+  GIZEM,
+  QUOTE_038,
+  QUOTE_040,
+  QUOTE_041,
+  quotePage,
+  SELIM,
+} from '../test/quotes';
 import { freezeClock, NOW, renderAt, signIn } from '../test/render';
+import { PICKER_DEBOUNCE_MS } from './CustomerPicker';
 import { SEARCH_DEBOUNCE_MS } from './QuotesPage';
 
 const LIST_PATH = '/teklif-hatti/teklifler';
@@ -35,6 +44,65 @@ function quoteApi(role: 'owner' | 'sales' | 'finance' | 'viewer', quotes: Handle
     const quote = [QUOTE_041, QUOTE_040].find((q) => path === `/api/quotes/${q.id}`);
     return quote !== undefined ? json(200, quote) : problem(404, 'Bulunamadı');
   });
+}
+
+/** Kaydedilen yeni teklif: verilen müşterinin (sunucunun döndürdüğü gibi). */
+function createdFor(customer: { id: string; title: string }) {
+  return {
+    ...QUOTE_040,
+    id: 'c0000042-0000-4000-8000-000000000042',
+    number: 'TKF-2026-042',
+    customerId: customer.id,
+    customerTitle: customer.title,
+    subject: 'Toplantı salonu ses sistemi',
+  };
+}
+
+/** Yeni teklif kaydı için sahte API: müşteri araması, sorumlular, POST → `created`. */
+function saveApi(created: ReturnType<typeof createdFor>) {
+  const cinarQuotes = [QUOTE_040, { ...QUOTE_040, id: QUOTE_038.id, number: 'TKF-2026-035' }];
+  return withOrganization('owner', (request) => {
+    const url = new URL(request.url);
+    const path = url.pathname;
+    if (request.method === 'POST' && path === '/api/quotes') return json(201, created);
+    if (path === '/api/organizations/current/assignees') return json(200, [GIZEM, SELIM]);
+    if (path === '/api/customers') {
+      const search = url.searchParams.get('search')?.toLocaleLowerCase('tr-TR') ?? '';
+      const items = [DORUKKAYA, CINAR].filter((c) =>
+        c.title.toLocaleLowerCase('tr-TR').includes(search),
+      );
+      return json(200, customerPage(items));
+    }
+    if (path === `/api/customers/${CINAR.id}`) return json(200, CINAR);
+    if (path === '/api/quotes') {
+      return url.searchParams.get('customerId') === CINAR.id
+        ? json(200, quotePage(cinarQuotes))
+        : json(200, firstPage());
+    }
+    if (path === `/api/quotes/${created.id}`) return json(200, created);
+    return problem(404, 'Bulunamadı');
+  });
+}
+
+/** Açık "Yeni teklif" formunda müşteriyi seçer, zorunlu alanları doldurur ve kaydeder. */
+async function fillAndSave(customer: { title: string }, search: string) {
+  const form = await screen.findByRole('form', { name: 'Yeni teklif' });
+  await within(form).findByRole('option', { name: SELIM.name });
+  vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'] });
+  vi.setSystemTime(NOW);
+  fireEvent.change(within(form).getByLabelText('Müşteri (zorunlu)'), {
+    target: { value: search },
+  });
+  act(() => {
+    vi.advanceTimersByTime(PICKER_DEBOUNCE_MS);
+  });
+  vi.useRealTimers();
+  freezeClock();
+  const user = userEvent.setup();
+  await user.click(await screen.findByRole('option', { name: customer.title }));
+  await user.type(within(form).getByLabelText('Konu (zorunlu)'), 'Toplantı salonu ses sistemi');
+  await user.type(within(form).getByLabelText('Tutar (₺, KDV hariç) (zorunlu)'), '86.500');
+  await user.click(within(form).getByRole('button', { name: 'Kaydet' }));
 }
 
 function listRequests(spy: ReturnType<typeof mockFetch>) {
@@ -328,6 +396,45 @@ describe('QuotesPage', () => {
     expect(listRequests(spy).every((url) => url.searchParams.get('customerId') === CINAR.id)).toBe(
       true,
     );
+  });
+
+  it('süzülmüş listede yeni teklif o müşteriye kaydedildiğinde iken süzülmüş teklif adresine geçer; süzgeç etiketi kalır', async () => {
+    const created = createdFor(CINAR);
+    mockFetch(saveApi(created));
+    renderAt(`${CINAR_PATH}/yeni`);
+
+    await fillAndSave(CINAR, 'çınar');
+
+    expect(await screen.findByRole('form', { name: created.subject })).toBeInTheDocument();
+    expect(window.location.pathname).toBe(`${CINAR_PATH}/${created.id}`);
+    expect(
+      screen.getByRole('button', { name: 'Müşteri süzgecini kaldır' }).parentElement,
+    ).toHaveTextContent('Müşteri: Çınar Mimarlık');
+  });
+
+  it('süzülmüş listede olmayan teklif açıldığında iken varlığı söylenmeden süzülmüş listeye döner', async () => {
+    const cinarQuotes = [QUOTE_040, { ...QUOTE_040, id: QUOTE_038.id, number: 'TKF-2026-035' }];
+    mockFetch(
+      quoteApi('sales', (request) =>
+        new URL(request.url).searchParams.get('customerId') === CINAR.id
+          ? json(200, quotePage(cinarQuotes))
+          : json(200, firstPage()),
+      ),
+    );
+    renderAt(`${CINAR_PATH}/c0000099-0000-4000-8000-000000000099`);
+
+    await waitFor(() => {
+      expect(window.location.pathname).toBe(CINAR_PATH);
+    });
+    expect(screen.queryByRole('form')).not.toBeInTheDocument();
+    expect(
+      within(await screen.findByRole('table', { name: 'Teklifler' }))
+        .getAllByRole('row')
+        .slice(1),
+    ).toHaveLength(2);
+    expect(screen.getByRole('button', { name: 'Müşteri süzgecini kaldır' })).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(screen.queryByText(/bulunamadı/i)).not.toBeInTheDocument();
   });
 
   it('süzülen müşterinin teklifi yokken iken "Bu müşterinin henüz teklifi yok" gösterir', async () => {
