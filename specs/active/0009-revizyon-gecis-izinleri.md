@@ -1,6 +1,6 @@
 # Spec 0009 — Revizyon geçiş izinleri (mini)
 
-- Status: Draft
+- Status: Approved
 - Mode: lite
 - Plan: `specs/plans/0009-plan.md`
 - Self-critique: done
