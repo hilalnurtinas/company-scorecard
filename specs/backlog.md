@@ -34,3 +34,5 @@ step 7). Nothing lands here without that decision; noise is rejected in the tria
   — Recommendation: `brew install node@24`, `check.conf` requires ≥ 24, `docs/conventions.md` sürüm satırı — Deferred by: hilalnurtinas, 2026-12-06, iskelet mevcut Node 22 ile
 - **B-16** — Mobilde (≤560 px) yan menü şeridi içerik kısaldıkça uzuyor (hata durumunda ekranın ~%36'sı); mockup'ta da aynı — Source: spec 0004, VERIFY round 1 (web/src/styles/bundle.css:48-50, web/src/styles/app.css:99-101) — Severity: Low
   — Recommendation: tasarım sistemi `bundle.css` mobil kuralına `grid-template-rows: auto 1fr` (ya da `align-content: start`); mockup yeni spec'te birlikte düzeltilsin (R-08) — Deferred by: hilalnurtinas, 2026-12-06, onaylı mockup'la uyumlu, AC-7 ihlali değil
+- **B-17** — Plan 0005 criterion ↔ test map'inde AC-5 satırı `UpdateCustomer_StaleVersionPastPreCheck_RejectedByRowVersion` testini adlandırmıyor — Source: spec 0005, review round 4 (specs/plans/0005-plan.md:99) — Severity: Info
+  — Recommendation: AC-5 satırına yeni test adını ekleyin (belge-yalnız) — Deferred by: auto (ADR-0002), 2026-12-08, R-06 sınırı
