@@ -71,7 +71,7 @@ export function genitive(revision: string): string {
 
 /**
  * Revizyon açılırken gönderilen tarih (sözleşmede `date` zorunlu, revize onayında tarih sorulmaz):
- * kurumun bugünü. Tek yer — anlamı insan kararını bekliyor (plan 0008, G2 raporu).
+ * kurumun bugünü. Sunucu yalnız "bugünden ileri olamaz" diye doğrular, saklamaz (plan 0008, A-5).
  */
 function revisionOpenDate(): string {
   return todayInOrganization();
