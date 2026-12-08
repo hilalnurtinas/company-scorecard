@@ -3,7 +3,7 @@
 - Status: Draft
 - Mode: lite
 - Plan: `specs/plans/0008-plan.md`
-- Self-critique: pending
+- Self-critique: done
 
 ## Intent
 Satış sorumlusu, müşteriyle pazarlık sürerken gönderilmiş bir teklifi yeni bir sürümle (R1, R2, …)
@@ -18,13 +18,16 @@ revizyon iptali.
 
 ## Requirements
 1. Sahip veya Satış, GÖNDERİLDİ bir teklifi **revize eder**: teklif REVİZYONDA olur ve son sürümün
-   kopyası olarak yeni bir taslak sürüm R(n+1) açılır. Sürüm numarası teklif içinde boşluksuz artar.
+   kopyası olarak (konu, tutar, geçerlilik tarihi, not) yeni bir taslak sürüm R(n+1) açılır. Sürüm
+   numarası teklif içinde boşluksuz artar. Teklif son değişiklik sırasında başa gelir; geçerli tutar
+   değişmediği için özet kartlar değişmez.
    Revizyon yalnız GÖNDERİLDİ'den açılır.
 2. Taslak revizyonun yalnız sürüm alanları düzenlenir: konu, tutar, geçerlilik tarihi, not
    (0006 Req 1 kuralları; geçerlilik tarihi teklif tarihinden önce olamaz). Teklif düzeyindeki
    müşteri, sorumlu, teklif tarihi ve numara değişmez; değiştirme isteği reddedilir.
 3. Sahip veya Satış, REVİZYONDA teklifin taslak sürümünü **gönderir**: gönderim tarihi seçer
-   (varsayılan kurumun bugünü; bugünden ileri ve önceki sürümün gönderim tarihinden önce olamaz).
+   (varsayılan kurumun bugünü; bugünden ileri ve önceki sürümün gönderim tarihinden önce olamaz —
+   aynı gün olabilir).
    Teklif GÖNDERİLDİ olur, sürüm donar. Kaydedilmemiş değişiklik varken gönderilemez (0007 M-1
    deseni).
 4. REVİZYONDA teklif **kaybedildi** ya da **vazgeçildi** olarak kapatılabilir (0007 Req 2–3
@@ -35,10 +38,13 @@ revizyon iptali.
    geçiş (REVİZYONDA → REVİZYONDA, TASLAK → REVİZYONDA, son durumlardan herhangi bir geçiş, KAZANILDI)
    reddedilir; teklif, sürümler ve olay kaydı değişmez.
 6. **Salt ekleme:** gönderilmiş bir sürümün hiçbir alanı değiştirilemez ve hiçbir sürüm silinemez;
-   girişim reddedilir (0007'deki olay kaydının katmanlı korumasıyla aynı yaklaşım).
+   girişim reddedilir (0007'deki olay kaydının katmanlı korumasıyla aynı yaklaşım: domain'de
+   değiştirme metodu yok, veritabanında gönderilmiş sürümün UPDATE'ini ve her sürümün DELETE'ini
+   reddeden tetikleyici). Gönderilmemiş sürüm (TASLAK R0, revizyon taslağı) güncellenebilir.
 7. **Geçerli sürüm** son gönderilmiş sürümdür; **geçerli tutar** onun tutarıdır (`docs/domain.md`
    BR-3 bu spec'le bu açıklamayı alır). Açık hat toplamı REVİZYONDA teklifleri açık sayar ve geçerli
-   tutarla toplar; taslak sürümün tutarı toplama girmez.
+   tutarla toplar; taslak ya da gönderilmemiş sürümün tutarı hiçbir toplama girmez. Durum süzgecinin
+   "Açık" ve "REVİZYONDA" seçenekleri 0007'deki gibi çalışır.
 8. Teklifin **yaşı** ilk gönderimden (R0'ın gönderim tarihi) sayılır; revizyon onu sıfırlamaz.
 9. İki kullanıcı aynı teklifte aynı anda revizyon, düzenleme ya da geçiş yaparsa yalnız biri
    uygulanır; diğerine teklifin değiştiği söylenir.
@@ -72,7 +78,7 @@ revizyon iptali.
     revizyonu gönder diyaloğu · revizyon doğrulama hatası · revizyon kaydediliyor · revizyon hatası ·
     revizyon çakışması · Sürümler listesi · eski sürüm görünümü · kapalı teklif + "gönderilmedi"
     sürüm · salt okunur rol (Sürümler görünür, düğme yok).
-- Design reference: Mockup: [NEEDS CLARIFICATION: 0007'deki gibi yayımlanmasın mı?] · kaynak: docs/design/mockups/0008/index.html
+- Design reference: Mockup: yayımlanmadı (insan kararı) · kaynak: docs/design/mockups/0008/index.html @17e7870
 - Accessibility: 0007'nin diyalog kuralları (odak tuzağı, Esc, odak dönüşü); Sürümler listesi
   düğme ya da bağlantılardan oluşur, klavyeyle açılır; eski sürüm görünümünde odak başlığa gider,
   "Sürümlere dön" odağı listeye döndürür.
@@ -82,6 +88,12 @@ revizyon iptali.
   Kişisel veri (KVKK) (`docs/domain.md`, hassas alan 1, 2, 3, 4, 6).
 - Bu spec `docs/domain.md` BR-3'e "geçerli sürüm son gönderilmiş sürümdür; revizyon taslağı
   gönderilene kadar geçerli tutarı değiştirmez" açıklamasını ekler.
+- Mockup Artifacts'a yayımlanmaz; onaylı sürüm repodaki kaynağın commit'idir, ship galerisi yerel
+  dosyadır (insan kararı — hilalnurtinas, 2026-12-08).
+- Size: 14 kriter; kept as one — hilalnurtinas, 2026-12-08, tek yetenek (revizyon); geçiş, sürüm ve
+  olay kaydı aynı işlemde doğrulanmalı.
+- Sürüm tablosundaki silme engeli de ileride kurum silmeyi (KVKK) engeller: `specs/backlog.md` B-19
+  bu spec'le sürümleri de kapsayacak biçimde güncellenir.
 - 0006'dan devralınan not: liste ve okuma R0'a bağlıydı (0006 review round 1 I-1); bu spec geçerli
   sürüme çevirir.
 - Kapsam dışı: KAZANILDI ve işe dönüştürme (BR-4); sürümler arası fark; revizyon iptali; sürüm
