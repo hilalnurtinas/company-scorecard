@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, type Customer, type CustomerPage } from '../api/client';
 
 export interface CustomerListQuery {
@@ -45,6 +45,25 @@ export function useCustomers({ search, page, reloadKey }: CustomerListQuery) {
       active = false;
     };
   }, [search, page, reloadKey, attempt]);
+
+  // Kayıttan sonra arama açıkken liste aramalı yenilenir; başlık toplamı ayrıca aramasız istenir.
+  const searchRef = useRef(search);
+  useEffect(() => {
+    searchRef.current = search;
+  }, [search]);
+  useEffect(() => {
+    if (reloadKey === 0 || searchRef.current === '') return;
+    let active = true;
+    api
+      .GET('/api/customers', { params: { query: { page: 1 } } })
+      .then(({ data }) => {
+        if (active && data !== undefined) setAllTotal(data.total);
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, [reloadKey]);
 
   const retry = useCallback(() => {
     setState({ status: 'loading' });

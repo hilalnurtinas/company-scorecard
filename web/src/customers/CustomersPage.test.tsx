@@ -206,6 +206,39 @@ describe('CustomersPage', () => {
     expect(listRequests(spy).at(-1)?.searchParams.has('search')).toBe(false);
   });
 
+  it('arama açıkken yeni kart kaydedildiğinde iken başlıktaki müşteri sayısı da artar', async () => {
+    const poyraz = { id: '44444444-4444-4444-8444-444444444444', title: 'Poyraz Elektrik' };
+    let created = false;
+    mockFetch(
+      withOrganization('sales', (request) => {
+        const url = new URL(request.url);
+        if (request.method === 'POST') {
+          created = true;
+          return json(201, { ...poyraz, tags: [], version: 1 });
+        }
+        if (url.pathname.endsWith(poyraz.id)) return json(200, { ...poyraz, tags: [], version: 1 });
+        if (url.searchParams.has('search')) return json(200, customerPage([SELVI]));
+        return json(200, { ...firstPage(), total: created ? 63 : 62 });
+      }),
+    );
+    renderAt(LIST_PATH);
+    await screen.findByRole('table', { name: 'Müşteriler' });
+    expect(screen.getByText('62 müşteri')).toBeInTheDocument();
+
+    typeSearch(screen.getByRole('searchbox', { name: 'Müşteri ara' }), 'selvi');
+    expect(await screen.findByText('1–1 / 1 müşteri')).toBeInTheDocument();
+    expect(screen.getByText('62 müşteri')).toBeInTheDocument();
+
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: 'Yeni müşteri' }));
+    const form = await screen.findByRole('form', { name: 'Yeni müşteri' });
+    await user.type(within(form).getByLabelText('Unvan (zorunlu)'), poyraz.title);
+    await user.click(within(form).getByRole('button', { name: 'Kaydet' }));
+
+    expect(await screen.findByText('63 müşteri')).toBeInTheDocument();
+    expect(screen.getByRole('searchbox', { name: 'Müşteri ara' })).toHaveValue('selvi');
+  });
+
   it('liste yüklenirken iken iskelet satırları aria-busy ile gösterir', async () => {
     const pending = deferred();
     mockFetch(withOrganization('owner', () => pending.promise));
