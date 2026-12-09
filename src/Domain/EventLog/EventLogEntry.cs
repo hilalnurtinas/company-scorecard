@@ -1,4 +1,5 @@
 using CompanyScorecard.Domain.Common;
+using CompanyScorecard.Domain.Jobs;
 using CompanyScorecard.Domain.Quotes;
 
 namespace CompanyScorecard.Domain.EventLog;
@@ -44,6 +45,15 @@ public sealed class EventLogEntry : ITenantOwned
 
     /// <summary>Sürüm numarası: yalnız revizyon olaylarında (açılan ya da gönderilen sürüm).</summary>
     public int? RevisionNo { get; private init; }
+
+    /// <summary>Açılan işin numarası: yalnız kazanma olayında (spec 0011 Req 12).</summary>
+    public string? JobNumber { get; private init; }
+
+    /// <summary>Dağıtım şablonu: yalnız kazanma olayında.</summary>
+    public AllocationTemplate? AllocationTemplate { get; private init; }
+
+    /// <summary>Taksit sayısı (tek seferlikte 1): yalnız kazanma olayında.</summary>
+    public int? Installments { get; private init; }
 
     /// <summary>İşlemi yapan kullanıcı.</summary>
     public Guid UserId { get; private init; }
@@ -97,6 +107,56 @@ public sealed class EventLogEntry : ITenantOwned
         return New(quote, type, fromStatus, date, quote.LossReason, revisionNo, userId, now);
     }
 
+    /// <summary>
+    /// Teklif kazanıldıktan sonra (spec 0011 Req 12): GÖNDERİLDİ ya da REVİZYONDA → KAZANILDI; tarih kazanma
+    /// tarihi, ek bilgi açılan işin numarası, şablon ve taksit sayısı (tek seferlikte 1).
+    /// </summary>
+    public static EventLogEntry QuoteWon(
+        Quote quote,
+        QuoteStatus fromStatus,
+        string jobNumber,
+        AllocationTemplate template,
+        int installments,
+        Guid userId,
+        DateTimeOffset now
+    )
+    {
+        ArgumentNullException.ThrowIfNull(quote);
+        if (quote.Status != QuoteStatus.Won || !QuoteTransition.IsAllowed(fromStatus, quote.Status))
+        {
+            throw new InvalidOperationException(
+                "Olay, tanımlı bir kazanma geçişine karşılık gelmiyor."
+            );
+        }
+
+        if (string.IsNullOrWhiteSpace(jobNumber) || jobNumber.Length > Jobs.JobNumber.MaxLength)
+        {
+            throw new ArgumentException("İş numarası geçersiz.", nameof(jobNumber));
+        }
+
+        if (!Enum.IsDefined(template))
+        {
+            throw new ArgumentOutOfRangeException(nameof(template), "Dağıtım şablonu geçersiz.");
+        }
+
+        if (installments < 1)
+        {
+            throw new ArgumentOutOfRangeException(nameof(installments), "Taksit sayısı en az 1.");
+        }
+
+        return New(
+            quote,
+            EventLogType.Won,
+            fromStatus,
+            quote.ClosedDate,
+            null,
+            null,
+            userId,
+            now,
+            new WonDetails(jobNumber, template, installments)
+        );
+    }
+
     private static EventLogEntry New(
         Quote quote,
         EventLogType type,
@@ -105,7 +165,8 @@ public sealed class EventLogEntry : ITenantOwned
         LossReason? lossReason,
         int? revisionNo,
         Guid userId,
-        DateTimeOffset now
+        DateTimeOffset now,
+        WonDetails? won = null
     )
     {
         if (userId == Guid.Empty)
@@ -125,8 +186,18 @@ public sealed class EventLogEntry : ITenantOwned
             Date = date,
             LossReason = lossReason,
             RevisionNo = revisionNo,
+            JobNumber = won?.JobNumber,
+            AllocationTemplate = won?.Template,
+            Installments = won?.Installments,
             UserId = userId,
             OccurredAt = now,
         };
     }
+
+    /// <summary>Kazanma olayının ek bilgisi.</summary>
+    private sealed record WonDetails(
+        string JobNumber,
+        AllocationTemplate Template,
+        int Installments
+    );
 }

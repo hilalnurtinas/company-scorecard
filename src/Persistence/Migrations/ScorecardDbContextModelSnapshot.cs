@@ -99,6 +99,11 @@ namespace CompanyScorecard.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
+                    b.Property<string>("AllocationTemplate")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("allocation_template");
+
                     b.Property<DateOnly?>("Date")
                         .HasColumnType("date")
                         .HasColumnName("date");
@@ -117,6 +122,15 @@ namespace CompanyScorecard.Persistence.Migrations
                         .HasMaxLength(32)
                         .HasColumnType("character varying(32)")
                         .HasColumnName("from_status");
+
+                    b.Property<int?>("Installments")
+                        .HasColumnType("integer")
+                        .HasColumnName("installments");
+
+                    b.Property<string>("JobNumber")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("job_number");
 
                     b.Property<string>("LossReason")
                         .HasMaxLength(32)
@@ -168,6 +182,149 @@ namespace CompanyScorecard.Persistence.Migrations
                         .HasDatabaseName("ix_event_log_organization_id_entity_type_entity_id_sequence");
 
                     b.ToTable("event_log", (string)null);
+                });
+
+            modelBuilder.Entity("CompanyScorecard.Domain.Jobs.Job", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<decimal>("ContractAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("contract_amount");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("CustomerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("customer_id");
+
+                    b.Property<int>("Installments")
+                        .HasColumnType("integer")
+                        .HasColumnName("installments");
+
+                    b.Property<string>("Number")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("number");
+
+                    b.Property<Guid>("OrganizationId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("organization_id");
+
+                    b.Property<Guid>("QuoteId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("quote_id");
+
+                    b.Property<int>("Sequence")
+                        .HasColumnType("integer")
+                        .HasColumnName("sequence");
+
+                    b.Property<DateOnly>("StartPeriod")
+                        .HasColumnType("date")
+                        .HasColumnName("start_period");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("status");
+
+                    b.Property<string>("Template")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("template");
+
+                    b.Property<DateOnly>("WonDate")
+                        .HasColumnType("date")
+                        .HasColumnName("won_date");
+
+                    b.HasKey("Id")
+                        .HasName("pk_jobs");
+
+                    b.HasIndex("CustomerId")
+                        .HasDatabaseName("ix_jobs_customer_id");
+
+                    b.HasIndex("QuoteId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_jobs_quote_id");
+
+                    b.HasIndex("OrganizationId", "Sequence")
+                        .IsUnique()
+                        .HasDatabaseName("ux_jobs_organization_id_sequence");
+
+                    b.ToTable("jobs", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_jobs_contract_amount_positive", "contract_amount > 0");
+
+                            t.HasCheckConstraint("ck_jobs_installments_positive", "installments > 0");
+                        });
+                });
+
+            modelBuilder.Entity("CompanyScorecard.Domain.Jobs.JobCounter", b =>
+                {
+                    b.Property<Guid>("OrganizationId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("organization_id");
+
+                    b.Property<int>("Last")
+                        .HasColumnType("integer")
+                        .HasColumnName("last");
+
+                    b.HasKey("OrganizationId")
+                        .HasName("pk_job_counters");
+
+                    b.ToTable("job_counters", (string)null);
+                });
+
+            modelBuilder.Entity("CompanyScorecard.Domain.Jobs.RevenueLine", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("amount");
+
+                    b.Property<Guid>("JobId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("job_id");
+
+                    b.Property<Guid>("OrganizationId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("organization_id");
+
+                    b.Property<DateOnly>("Period")
+                        .HasColumnType("date")
+                        .HasColumnName("period");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("status");
+
+                    b.HasKey("Id")
+                        .HasName("pk_revenue_lines");
+
+                    b.HasIndex("JobId", "Period")
+                        .HasDatabaseName("ix_revenue_lines_job_id_period");
+
+                    b.HasIndex("OrganizationId", "Period")
+                        .HasDatabaseName("ix_revenue_lines_organization_id_period");
+
+                    b.ToTable("revenue_lines", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_revenue_lines_amount_positive", "amount > 0");
+                        });
                 });
 
             modelBuilder.Entity("CompanyScorecard.Domain.Organizations.Organization", b =>
@@ -454,6 +611,57 @@ namespace CompanyScorecard.Persistence.Migrations
                         .HasConstraintName("fk_event_log_users_user_id");
                 });
 
+            modelBuilder.Entity("CompanyScorecard.Domain.Jobs.Job", b =>
+                {
+                    b.HasOne("CompanyScorecard.Domain.Customers.Customer", null)
+                        .WithMany()
+                        .HasForeignKey("CustomerId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired()
+                        .HasConstraintName("fk_jobs_customers_customer_id");
+
+                    b.HasOne("CompanyScorecard.Domain.Organizations.Organization", null)
+                        .WithMany()
+                        .HasForeignKey("OrganizationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_jobs_organizations_organization_id");
+
+                    b.HasOne("CompanyScorecard.Domain.Quotes.Quote", null)
+                        .WithMany()
+                        .HasForeignKey("QuoteId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired()
+                        .HasConstraintName("fk_jobs_quotes_quote_id");
+                });
+
+            modelBuilder.Entity("CompanyScorecard.Domain.Jobs.JobCounter", b =>
+                {
+                    b.HasOne("CompanyScorecard.Domain.Organizations.Organization", null)
+                        .WithMany()
+                        .HasForeignKey("OrganizationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_job_counters_organizations_organization_id");
+                });
+
+            modelBuilder.Entity("CompanyScorecard.Domain.Jobs.RevenueLine", b =>
+                {
+                    b.HasOne("CompanyScorecard.Domain.Jobs.Job", null)
+                        .WithMany("Lines")
+                        .HasForeignKey("JobId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_revenue_lines_jobs_job_id");
+
+                    b.HasOne("CompanyScorecard.Domain.Organizations.Organization", null)
+                        .WithMany()
+                        .HasForeignKey("OrganizationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_revenue_lines_organizations_organization_id");
+                });
+
             modelBuilder.Entity("CompanyScorecard.Domain.Quotes.Quote", b =>
                 {
                     b.HasOne("CompanyScorecard.Domain.Users.User", null)
@@ -513,6 +721,11 @@ namespace CompanyScorecard.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_users_organizations_organization_id");
+                });
+
+            modelBuilder.Entity("CompanyScorecard.Domain.Jobs.Job", b =>
+                {
+                    b.Navigation("Lines");
                 });
 
             modelBuilder.Entity("CompanyScorecard.Domain.Quotes.Quote", b =>

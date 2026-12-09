@@ -7,7 +7,8 @@ namespace CompanyScorecard.Domain.Quotes;
 /// Teklif (spec 0006). Oluşturulduğu anda TASLAK, R0 ve <c>TKF-YYYY-NNN</c> numarasını alır; numara ve
 /// sürüm sonradan değişmez (Req 2). TASLAK'ta düzenleme R0'ın kendisini değiştirir (Req 4). Teklif
 /// silinmez (Req 5). Müşteri ve sorumlunun kurumdan olduğu Application kurallarında denetlenir.
-/// Durum geçişleri (spec 0007): <see cref="Send"/>, <see cref="Lose"/>, <see cref="Abandon"/>; izinli
+/// Durum geçişleri (spec 0007): <see cref="Send"/>, <see cref="Lose"/>, <see cref="Abandon"/>; spec 0011:
+/// <see cref="Win"/>; izinli
 /// çiftler <see cref="QuoteTransition"/>'da. Gönderilen teklif donar: hiçbir alanı düzenlenemez.
 /// Revizyon (spec 0008): <see cref="OpenRevision"/> GÖNDERİLDİ teklifte son gönderilmiş sürümün kopyası
 /// olarak yeni taslak sürüm açar; <see cref="UpdateRevision"/> yalnız taslağın sürüm alanlarını,
@@ -57,7 +58,7 @@ public sealed class Quote : ITenantOwned
     /// </summary>
     public int CurrentRevisionNo { get; private set; }
 
-    /// <summary>Kapanış tarihi (KAYBEDİLDİ ya da VAZGEÇİLDİ).</summary>
+    /// <summary>Kapanış tarihi (KAYBEDİLDİ ya da VAZGEÇİLDİ); KAZANILDI'da kazanma tarihi (plan 0011 R3).</summary>
     public DateOnly? ClosedDate { get; private set; }
 
     /// <summary>Kayıp nedeni; yalnız KAYBEDİLDİ'de.</summary>
@@ -299,6 +300,18 @@ public sealed class Quote : ITenantOwned
         var normalized = NormalizeClosingNote(note);
         EnsureTransition(QuoteStatus.Abandoned, closedDate, now);
         Close(QuoteStatus.Abandoned, null, normalized, closedDate, now);
+    }
+
+    /// <summary>
+    /// GÖNDERİLDİ ya da REVİZYONDA → KAZANILDI (spec 0011 Req 1–3): kazanma tarihi <see cref="ClosedDate"/>'te
+    /// saklanır (plan R3); bugünden ileri ve geçerli (son gönderilmiş) sürümün gönderim tarihinden önce
+    /// olamaz. REVİZYONDA'da taslak sürüm silinmez, gönderilmemiş olarak kalır. İşin açılması bu teklifin
+    /// değil Jobs modülünün işidir (yasak 5).
+    /// </summary>
+    public void Win(DateOnly wonDate, DateTimeOffset now)
+    {
+        EnsureTransition(QuoteStatus.Won, wonDate, now);
+        Close(QuoteStatus.Won, null, null, wonDate, now);
     }
 
     private void Close(

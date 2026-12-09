@@ -18,6 +18,12 @@ public interface IQuoteRepository
     Task<Quote?> GetForUpdateAsync(Guid id, CancellationToken cancellationToken);
 
     /// <summary>
+    /// Salt okuma için teklif ve sürümleri (izlenmez; kaydedilmez) — ör. kazanma önizlemesi (spec 0011
+    /// review round 1 F-4).
+    /// </summary>
+    Task<Quote?> GetWithRevisionsAsync(Guid id, CancellationToken cancellationToken);
+
+    /// <summary>
     /// Son değişiklik sırası (en yeni üstte; eşitlikte numara azalan), sayfa başına
     /// <see cref="PageSize"/>. <paramref name="foldedSearch"/> <c>CustomerText.Fold</c> ile katlanmış
     /// arama metnidir; teklif no + konu ve müşterinin arama anahtarında aranır.
@@ -70,7 +76,8 @@ public interface IQuoteRepository
 /// <summary>
 /// Teklifin geçerli sürümüyle okuma görünümü (spec 0008 Req 7): konu, tutar, geçerlilik, not ve
 /// <see cref="SentDate"/> geçerli (son gönderilmiş; TASLAK'ta R0) sürümdendir. <see cref="FirstSentDate"/>
-/// ilk gönderim (yaş). REVİZYONDA'da taslak sürümün numarası ve tutarı ayrıca verilir.
+/// ilk gönderim (yaş). REVİZYONDA'da taslak sürümün numarası ve tutarı ayrıca verilir. Spec 0011:
+/// kazanılmış teklifte işin numarası (<see cref="JobNumber"/>; Jobs'tan yalnız okunur).
 /// </summary>
 public sealed record QuoteView(
     Guid Id,
@@ -94,7 +101,8 @@ public sealed record QuoteView(
     LossReason? LossReason,
     string? ClosingNote,
     int? DraftRevisionNo,
-    decimal? DraftAmount
+    decimal? DraftAmount,
+    string? JobNumber
 );
 
 public sealed record QuotePageResult(IReadOnlyList<QuoteView> Items, int Total);

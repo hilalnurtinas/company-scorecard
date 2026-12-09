@@ -5,7 +5,7 @@ using NetArchTest.Rules;
 
 namespace CompanyScorecard.Architecture.Tests;
 
-/// <summary><c>docs/architecture.md</c> → Forbidden dependencies 1, 2, 3 ve 6.</summary>
+/// <summary><c>docs/architecture.md</c> → Forbidden dependencies 1, 2, 3, 5 (Quotes → Jobs) ve 6.</summary>
 public sealed class ForbiddenDependencyTests
 {
     private static readonly string[] Infrastructure =
@@ -154,6 +154,70 @@ public sealed class ForbiddenDependencyTests
             .ToList();
 
         offending.ShouldBeEmpty("Kurum kimliği istekten alınmaz (yasak 6)");
+    }
+
+    /// <summary>
+    /// Yasak 5 (spec 0011 plan R2): Quotes özellikleri işi ve gelir planı satırlarını kendisi yazmaz — iş
+    /// deposuna ve <c>Job</c>/<c>RevenueLine</c>/<c>JobCounter</c> tiplerine bağımlı değildir; zincir
+    /// adımı Jobs'un <c>CreateJobFromQuote</c> komutuyla yürür. Denetimin çalıştığı Jobs'ta sınanır.
+    /// </summary>
+    [Fact]
+    public void QuotesFeatures_DoNotWriteJobsOrRevenueLines()
+    {
+        string[] jobWrites =
+        [
+            "CompanyScorecard.Application.Common.Persistence.IJobRepository",
+            "CompanyScorecard.Domain.Jobs.Job",
+            "CompanyScorecard.Domain.Jobs.RevenueLine",
+            "CompanyScorecard.Domain.Jobs.JobCounter",
+        ];
+        var quotes = Types
+            .InAssembly(Layers.Application)
+            .That()
+            .ResideInNamespace("CompanyScorecard.Application.Features.Quotes");
+        quotes.GetTypes().ShouldNotBeEmpty();
+
+        var result = quotes.ShouldNot().HaveDependencyOnAny(jobWrites).GetResult();
+
+        result.IsSuccessful.ShouldBeTrue(Describe(result));
+
+        // Denetimin kendisi: iş yazan Jobs işleyicisi bu bağımlılıkla yakalanır.
+        var control = Types
+            .InAssembly(Layers.Application)
+            .That()
+            .HaveName("CreateJobFromQuoteCommandHandler");
+        control.GetTypes().Count().ShouldBe(1);
+        control.Should().HaveDependencyOnAny(jobWrites).GetResult().IsSuccessful.ShouldBeTrue();
+    }
+
+    /// <summary>
+    /// Savunma derinliği (spec 0011 review round 1 F-5): <c>CreateJobFromQuoteCommand</c> girdilerine
+    /// (teklif, müşteri, tutar) güvenir; kiracı süzgeciyle yüklenip kazanılabilirliği denetlenen teklifle
+    /// onu yalnız <c>WinQuoteCommandHandler</c> gönderir. Başka bir gönderici (HTTP ucu dahil) eklenirse
+    /// bu test kırılır ve teklifin doğrulanması o göndericiye taşınmalıdır.
+    /// </summary>
+    [Fact]
+    public void CreateJobFromQuote_SentOnlyByWinQuoteHandler()
+    {
+        // Kaynak taraması: komut async bir lambda içinde gönderilir; derleyicinin ürettiği iç içe tipleri
+        // NetArchTest bağımlılık olarak görmez (TenantFilterBypassTests'teki desen).
+        const string ownFolder = "src/Application/Features/Jobs/Commands/CreateJobFromQuote/";
+        var mentions = TenantFilterBypassTests
+            .SourceFiles()
+            .Where(f => !f.RelativePath.StartsWith(ownFolder, StringComparison.Ordinal))
+            .Where(f =>
+                File.ReadAllText(f.FullPath)
+                    .Contains("CreateJobFromQuoteCommand", StringComparison.Ordinal)
+            )
+            .Select(f => f.RelativePath)
+            .ToList();
+
+        mentions.ShouldBe(["src/Application/Features/Quotes/Commands/WinQuote/WinQuoteCommand.cs"]);
+        var winQuote = File.ReadAllText(
+            Path.Combine(TenantFilterBypassTests.RepositoryRoot(), mentions[0])
+        );
+        winQuote.ShouldContain("class WinQuoteCommandHandler");
+        winQuote.ShouldContain("new CreateJobFromQuoteCommand(");
     }
 
     private static bool IsOrganizationIdentifier(string name)

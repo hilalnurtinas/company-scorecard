@@ -12,6 +12,7 @@ public static class QuoteCodes
     public const string StatusOpen = "open";
     public const string TargetLost = "lost";
     public const string TargetRevised = "revised";
+    public const string StatusWon = "won";
     public const string LossReasonOther = "other";
 
     private static readonly Dictionary<string, QuoteStatus> Statuses = new(StringComparer.Ordinal)
@@ -21,6 +22,7 @@ public static class QuoteCodes
         [TargetRevised] = QuoteStatus.Revised,
         [TargetLost] = QuoteStatus.Lost,
         ["abandoned"] = QuoteStatus.Abandoned,
+        [StatusWon] = QuoteStatus.Won,
     };
 
     private static readonly Dictionary<string, LossReason> LossReasons = new(StringComparer.Ordinal)
@@ -31,7 +33,10 @@ public static class QuoteCodes
         [LossReasonOther] = LossReason.Other,
     };
 
-    /// <summary>Geçiş hedefi ya da durum kodu; tanımsız kod <c>false</c> (plan R4).</summary>
+    /// <summary>
+    /// Geçiş hedefi ya da durum kodu; tanımsız kod <c>false</c> (plan R4). <c>won</c> durum kodudur ama
+    /// geçiş ucunda hedef olamaz (spec 0011 plan R4: <c>QuoteBusinessRules.EnsureTransitionAllowed</c>).
+    /// </summary>
     public static bool TryParseStatus(string? code, out QuoteStatus status) =>
         Statuses.TryGetValue(code ?? string.Empty, out status);
 
@@ -42,7 +47,7 @@ public static class QuoteCodes
     /// Liste durum süzgeci (Req 10): boş ya da <c>all</c> → tüm durumlar (<c>null</c>); <c>open</c> →
     /// açık teklifler (REVİZYONDA dahil); tek durum kodu → o durum. Tanımsız kod <c>false</c>.
     /// <c>revised</c> ayrı bir süzgeç seçeneği değildir (spec 0008 plan R5, spec 0009 PB-3): REVİZYONDA
-    /// teklifler "Açık" ve "Tümü"de görünür.
+    /// teklifler "Açık" ve "Tümü"de görünür. <c>won</c> yalnız kazanılmışları süzer (spec 0011 Req 14).
     /// </summary>
     public static bool TryParseStatusFilter(
         string? code,

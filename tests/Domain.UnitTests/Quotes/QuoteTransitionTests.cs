@@ -16,7 +16,7 @@ public sealed class QuoteTransitionTests
     private static readonly DateOnly QuoteDate = Today.AddDays(-10);
 
     [Fact]
-    public void IsAllowed_Table_OnlyEightTransitions()
+    public void IsAllowed_Table_OnlyTenTransitions()
     {
         var allowed = new HashSet<(QuoteStatus, QuoteStatus)>
         {
@@ -28,6 +28,8 @@ public sealed class QuoteTransitionTests
             (QuoteStatus.Revised, QuoteStatus.Sent),
             (QuoteStatus.Revised, QuoteStatus.Lost),
             (QuoteStatus.Revised, QuoteStatus.Abandoned),
+            (QuoteStatus.Sent, QuoteStatus.Won),
+            (QuoteStatus.Revised, QuoteStatus.Won),
         };
 
         foreach (var from in Enum.GetValues<QuoteStatus>())

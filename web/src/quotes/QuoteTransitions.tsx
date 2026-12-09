@@ -199,6 +199,27 @@ function tabStops(elements: HTMLElement[]): HTMLElement[] {
   });
 }
 
+/**
+ * Odak tuzağı (Tab tuşunda çağrılır): Tab ve Shift+Tab diyalog içinde döner. Odak bir sekme
+ * durağında değilse (diyalog kabı, uyarı, adım başlığı) Shift+Tab son durağa gider. Geçiş
+ * diyalogları ve kazanma sihirbazı (spec 0011) ortak kullanır.
+ */
+export function trapTab(event: KeyboardEvent<HTMLElement>, container: HTMLElement): void {
+  const focusable = tabStops([...container.querySelectorAll<HTMLElement>(FOCUSABLE)]);
+  const first = focusable[0];
+  const last = focusable.at(-1);
+  if (first === undefined || last === undefined) return;
+  const active = document.activeElement;
+  const offStop = !focusable.some((element) => element === active);
+  if (event.shiftKey && (active === first || offStop)) {
+    event.preventDefault();
+    last.focus();
+  } else if (!event.shiftKey && active === last) {
+    event.preventDefault();
+    first.focus();
+  }
+}
+
 interface TransitionDialogProps {
   target: Target;
   quote: Quote;
@@ -273,21 +294,9 @@ function TransitionDialog({ target, quote, onCancel, onDone, onReload }: Transit
       event.preventDefault();
       return;
     }
-    // Odak tuzağı: Tab ve Shift+Tab diyalog içinde döner.
-    const focusable = tabStops([...dialogRef.current.querySelectorAll<HTMLElement>(FOCUSABLE)]);
-    const first = focusable[0];
-    const last = focusable.at(-1);
-    if (first === undefined || last === undefined) return;
-    const onAlert = alertRef.current !== null && document.activeElement === alertRef.current;
-    // Kabın kendisi de odakta olabilir (kaydetme sonrası ya da etkileşimsiz alana tıklama).
-    const onContainer = document.activeElement === dialogRef.current;
-    if (event.shiftKey && (document.activeElement === first || onAlert || onContainer)) {
-      event.preventDefault();
-      last.focus();
-    } else if (!event.shiftKey && document.activeElement === last) {
-      event.preventDefault();
-      first.focus();
-    }
+    // Odak tuzağı: Tab ve Shift+Tab diyalog içinde döner; uyarı ya da kabın kendisi odaktaysa
+    // (kaydetme sonrası, etkileşimsiz alana tıklama) Shift+Tab son öğeye gider.
+    trapTab(event, dialogRef.current);
   }
 
   async function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
@@ -512,7 +521,8 @@ const ACTIONS: Partial<Record<Quote['status'], Action[]>> = {
     { target: 'abandoned', label: 'Vazgeçildi' },
   ],
   sent: [
-    { target: 'revised', label: 'Revize et', primary: true },
+    // Birincil düğme "Kazanıldı"dır (spec 0011 mockup; plan 0011 A-3).
+    { target: 'revised', label: 'Revize et' },
     { target: 'lost', label: 'Kaybedildi' },
     { target: 'abandoned', label: 'Vazgeçildi' },
   ],

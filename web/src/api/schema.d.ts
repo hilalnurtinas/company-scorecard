@@ -212,6 +212,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/quotes/{id}/win": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Teklifi kazan ve iş aç (Sahip, Satış; spec 0011): geçiş, iş, gelir planı ve olay tek işlemde */
+        post: operations["winQuote"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/quotes/{id}/win-preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Kazanma gelir planı önizlemesi (Sahip, Satış; spec 0011 Req 6): hiçbir şey yazılmaz */
+        get: operations["previewQuoteWin"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/quotes/{id}/job": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Kazanılmış teklifin işi ve gelir planı (tüm roller; spec 0011 Req 13) */
+        get: operations["getQuoteJob"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -224,7 +275,7 @@ export interface components {
             /** @description Geçerli (son gönderilmiş) sürüm — currentRevision ile aynı (plan 0008 A-4); TASLAK'ta R0 */
             revision: string;
             /** @enum {string} */
-            status: "draft" | "sent" | "revised" | "lost" | "abandoned";
+            status: "draft" | "sent" | "revised" | "lost" | "abandoned" | "won";
             /** Format: uuid */
             customerId: string;
             customerTitle: string;
@@ -246,7 +297,10 @@ export interface components {
             version: number;
             /** Format: date */
             sentDate?: string;
-            /** Format: date */
+            /**
+             * Format: date
+             * @description Kapanış tarihi; KAZANILDI'da kazanma tarihi (plan 0011 R3)
+             */
             closedDate?: string;
             /** @enum {string} */
             lossReason?: "price" | "competitor" | "timing" | "other";
@@ -256,6 +310,8 @@ export interface components {
             /** @description Geçerli (son gönderilmiş) sürüm; TASLAK'ta R0 */
             currentRevision: string;
             draftRevision?: components["schemas"]["DraftRevision"];
+            /** @description Kazanılmış teklifte işin numarası (İŞ-001); diğerlerinde yok */
+            jobNumber?: string;
         };
         QuotePage: {
             items: components["schemas"]["Quote"][];
@@ -371,7 +427,7 @@ export interface components {
             existingTitle?: string;
         };
         TransitionQuoteRequest: {
-            /** @description sent · revised · lost · abandoned; tanımsız hedef 409 quote.invalid_transition */
+            /** @description sent · revised · lost · abandoned; tanımsız hedef 409 quote.invalid_transition. won bu uçta 409 alır: kazanma POST /api/quotes/{id}/win ile (plan 0011 R4) */
             target: string;
             /**
              * Format: date
@@ -386,11 +442,11 @@ export interface components {
         };
         QuoteEvent: {
             /** @enum {string} */
-            type: "created" | "sent" | "lost" | "abandoned" | "revision_opened" | "revision_sent";
+            type: "created" | "sent" | "lost" | "abandoned" | "revision_opened" | "revision_sent" | "won";
             /** @enum {string} */
-            fromStatus?: "draft" | "sent" | "revised" | "lost" | "abandoned";
+            fromStatus?: "draft" | "sent" | "revised" | "lost" | "abandoned" | "won";
             /** @enum {string} */
-            toStatus?: "draft" | "sent" | "revised" | "lost" | "abandoned";
+            toStatus?: "draft" | "sent" | "revised" | "lost" | "abandoned" | "won";
             /** Format: date */
             date?: string;
             /** @enum {string} */
@@ -400,6 +456,15 @@ export interface components {
             userName: string;
             /** @description Revizyon olaylarında sürüm (R2) */
             revision?: string;
+            /** @description Kazanma olayında açılan işin numarası (İŞ-001) */
+            jobNumber?: string;
+            /**
+             * @description Kazanma olayında dağıtım şablonu
+             * @enum {string}
+             */
+            template?: "one_time" | "equal_installments";
+            /** @description Kazanma olayında taksit sayısı (tek seferlikte 1) */
+            installments?: number;
         };
         QuoteSummary: {
             /** @description Değişmez kültür, 2 ondalık */
@@ -428,6 +493,60 @@ export interface components {
             sentDate?: string;
             /** @enum {string} */
             state: "sent" | "draft" | "unsent";
+        };
+        WinQuoteRequest: {
+            /**
+             * Format: date
+             * @description Kazanma tarihi: bugünden ileri ve geçerli sürümün gönderim tarihinden önce olamaz
+             */
+            date: string;
+            /** @description one_time · equal_installments; tanımsız değer 400 */
+            template: string;
+            /** @description equal_installments için zorunlu, 2–12; her taksit en az 0.01 */
+            installments?: number;
+            /** @description YYYY-AA; kazanma ayından önce olamaz, en fazla 12 ay ileri */
+            startPeriod: string;
+            version: number;
+        };
+        AllocationLine: {
+            /** @description YYYY-AA */
+            period: string;
+            /** @description Tam tutar, değişmez kültür (416666.83) */
+            amount: string;
+        };
+        AllocationPreview: {
+            /** @description Sözleşme tutarı = geçerli (son gönderilmiş) sürüm tutarı, değişmez kültür */
+            contractAmount: string;
+            lines: components["schemas"]["AllocationLine"][];
+            /** @description Satır toplamı (sözleşme tutarına eşit), değişmez kültür */
+            total: string;
+        };
+        RevenueLine: {
+            /** @description YYYY-AA */
+            period: string;
+            /** @description Tam tutar, değişmez kültür */
+            amount: string;
+            /** @enum {string} */
+            status: "pending";
+        };
+        Job: {
+            /** Format: uuid */
+            id: string;
+            /** @description İŞ-001 */
+            number: string;
+            /** @enum {string} */
+            status: "active";
+            /** @description Tam tutar, değişmez kültür */
+            contractAmount: string;
+            /** Format: date */
+            wonDate: string;
+            /** @enum {string} */
+            template: "one_time" | "equal_installments";
+            /** @description Tek seferlikte 1 */
+            installments: number;
+            /** @description YYYY-AA */
+            startPeriod: string;
+            lines: components["schemas"]["RevenueLine"][];
         };
     };
     responses: never;
@@ -726,7 +845,7 @@ export interface operations {
             query?: {
                 search?: string;
                 customerId?: string;
-                status?: "all" | "open" | "draft" | "sent" | "lost" | "abandoned";
+                status?: "all" | "open" | "draft" | "sent" | "lost" | "abandoned" | "won";
                 page?: number;
             };
             header?: never;
@@ -1177,6 +1296,189 @@ export interface operations {
                 };
             };
             /** @description Teklif ya da sürüm yok ya da başka kurumun (aynı yanıt) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    winQuote: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WinQuoteRequest"];
+            };
+        };
+        responses: {
+            /** @description Kazanılmış teklif (jobNumber dolu) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Quote"];
+                };
+            };
+            /** @description Alan kurala uymuyor (errors: alan → mesajlar) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Oturum yok ya da süresi dolmuş */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rol kazanma yapamaz (Finans, Görüntüleyici) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Teklif yok ya da başka kurumun (aynı yanıt) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Geçersiz geçiş (quote.invalid_transition) ya da teklif bu arada değişti (quote.concurrency_conflict) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    previewQuoteWin: {
+        parameters: {
+            query: {
+                date: string;
+                template: string;
+                installments?: number;
+                startPeriod: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Oluşacak satırlar ve toplam */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AllocationPreview"];
+                };
+            };
+            /** @description Alan kurala uymuyor (errors: alan → mesajlar) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Oturum yok ya da süresi dolmuş */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rol kazanma yapamaz (Finans, Görüntüleyici) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Teklif yok ya da başka kurumun (aynı yanıt) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Teklif kazanılabilir durumda değil (quote.invalid_transition) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    getQuoteJob: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description İş ve plan satırları (dönem sırasıyla) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Job"];
+                };
+            };
+            /** @description Oturum yok ya da süresi dolmuş */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Teklif yok, başka kurumun ya da işi yok (aynı yanıt) */
             404: {
                 headers: {
                     [name: string]: unknown;

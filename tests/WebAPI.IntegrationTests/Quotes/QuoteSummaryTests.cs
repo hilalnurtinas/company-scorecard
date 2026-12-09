@@ -265,8 +265,9 @@ public sealed class QuoteSummaryTests(ApiFactory factory)
             .Ids()
             .ShouldBe([lost.Id()]);
 
-        // Tanımsız süzgeç değeri alan hatasıdır.
-        foreach (var invalid in new[] { "won", "revised", "Sent", "OPEN", "closed" })
+        // Tanımsız süzgeç değeri alan hatasıdır. "won" spec 0011 Req 14 ile geçerli (plan 0011 A-5);
+        // kodlar büyük-küçük harfe duyarlıdır.
+        foreach (var invalid in new[] { "Won", "revised", "Sent", "OPEN", "closed" })
         {
             using var response = await client.ListByStatusAsync(owner, invalid);
             var problem = await response.ShouldBeProblemAsync(

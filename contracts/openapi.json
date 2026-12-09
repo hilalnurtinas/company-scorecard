@@ -405,7 +405,8 @@
                 "draft",
                 "sent",
                 "lost",
-                "abandoned"
+                "abandoned",
+                "won"
               ]
             }
           },
@@ -1020,6 +1021,271 @@
           }
         }
       }
+    },
+    "/api/quotes/{id}/win": {
+      "post": {
+        "operationId": "winQuote",
+        "summary": "Teklifi kazan ve iş aç (Sahip, Satış; spec 0011): geçiş, iş, gelir planı ve olay tek işlemde",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WinQuoteRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Kazanılmış teklif (jobNumber dolu)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Quote"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Alan kurala uymuyor (errors: alan → mesajlar)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Oturum yok ya da süresi dolmuş",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Rol kazanma yapamaz (Finans, Görüntüleyici)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Teklif yok ya da başka kurumun (aynı yanıt)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Geçersiz geçiş (quote.invalid_transition) ya da teklif bu arada değişti (quote.concurrency_conflict)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/quotes/{id}/win-preview": {
+      "get": {
+        "operationId": "previewQuoteWin",
+        "summary": "Kazanma gelir planı önizlemesi (Sahip, Satış; spec 0011 Req 6): hiçbir şey yazılmaz",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "date",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "template",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "installments",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "startPeriod",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Oluşacak satırlar ve toplam",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AllocationPreview"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Alan kurala uymuyor (errors: alan → mesajlar)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Oturum yok ya da süresi dolmuş",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Rol kazanma yapamaz (Finans, Görüntüleyici)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Teklif yok ya da başka kurumun (aynı yanıt)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Teklif kazanılabilir durumda değil (quote.invalid_transition)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/quotes/{id}/job": {
+      "get": {
+        "operationId": "getQuoteJob",
+        "summary": "Kazanılmış teklifin işi ve gelir planı (tüm roller; spec 0011 Req 13)",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "İş ve plan satırları (dönem sırasıyla)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Job"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Oturum yok ya da süresi dolmuş",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Teklif yok, başka kurumun ya da işi yok (aynı yanıt)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1070,7 +1336,8 @@
               "sent",
               "revised",
               "lost",
-              "abandoned"
+              "abandoned",
+              "won"
             ]
           },
           "customerId": {
@@ -1122,7 +1389,8 @@
           },
           "closedDate": {
             "type": "string",
-            "format": "date"
+            "format": "date",
+            "description": "Kapanış tarihi; KAZANILDI'da kazanma tarihi (plan 0011 R3)"
           },
           "lossReason": {
             "type": "string",
@@ -1146,6 +1414,10 @@
           },
           "draftRevision": {
             "$ref": "#/components/schemas/DraftRevision"
+          },
+          "jobNumber": {
+            "type": "string",
+            "description": "Kazanılmış teklifte işin numarası (İŞ-001); diğerlerinde yok"
           }
         }
       },
@@ -1501,7 +1773,7 @@
         "properties": {
           "target": {
             "type": "string",
-            "description": "sent · revised · lost · abandoned; tanımsız hedef 409 quote.invalid_transition"
+            "description": "sent · revised · lost · abandoned; tanımsız hedef 409 quote.invalid_transition. won bu uçta 409 alır: kazanma POST /api/quotes/{id}/win ile (plan 0011 R4)"
           },
           "date": {
             "type": "string",
@@ -1537,7 +1809,8 @@
               "lost",
               "abandoned",
               "revision_opened",
-              "revision_sent"
+              "revision_sent",
+              "won"
             ]
           },
           "fromStatus": {
@@ -1547,7 +1820,8 @@
               "sent",
               "revised",
               "lost",
-              "abandoned"
+              "abandoned",
+              "won"
             ]
           },
           "toStatus": {
@@ -1557,7 +1831,8 @@
               "sent",
               "revised",
               "lost",
-              "abandoned"
+              "abandoned",
+              "won"
             ]
           },
           "date": {
@@ -1583,6 +1858,22 @@
           "revision": {
             "type": "string",
             "description": "Revizyon olaylarında sürüm (R2)"
+          },
+          "jobNumber": {
+            "type": "string",
+            "description": "Kazanma olayında açılan işin numarası (İŞ-001)"
+          },
+          "template": {
+            "type": "string",
+            "enum": [
+              "one_time",
+              "equal_installments"
+            ],
+            "description": "Kazanma olayında dağıtım şablonu"
+          },
+          "installments": {
+            "type": "integer",
+            "description": "Kazanma olayında taksit sayısı (tek seferlikte 1)"
           }
         }
       },
@@ -1671,6 +1962,161 @@
               "draft",
               "unsent"
             ]
+          }
+        }
+      },
+      "WinQuoteRequest": {
+        "type": "object",
+        "required": [
+          "date",
+          "template",
+          "startPeriod",
+          "version"
+        ],
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date",
+            "description": "Kazanma tarihi: bugünden ileri ve geçerli sürümün gönderim tarihinden önce olamaz"
+          },
+          "template": {
+            "type": "string",
+            "description": "one_time · equal_installments; tanımsız değer 400"
+          },
+          "installments": {
+            "type": "integer",
+            "description": "equal_installments için zorunlu, 2–12; her taksit en az 0.01"
+          },
+          "startPeriod": {
+            "type": "string",
+            "description": "YYYY-AA; kazanma ayından önce olamaz, en fazla 12 ay ileri"
+          },
+          "version": {
+            "type": "integer"
+          }
+        }
+      },
+      "AllocationLine": {
+        "type": "object",
+        "required": [
+          "period",
+          "amount"
+        ],
+        "properties": {
+          "period": {
+            "type": "string",
+            "description": "YYYY-AA"
+          },
+          "amount": {
+            "type": "string",
+            "description": "Tam tutar, değişmez kültür (416666.83)"
+          }
+        }
+      },
+      "AllocationPreview": {
+        "type": "object",
+        "required": [
+          "contractAmount",
+          "lines",
+          "total"
+        ],
+        "properties": {
+          "contractAmount": {
+            "type": "string",
+            "description": "Sözleşme tutarı = geçerli (son gönderilmiş) sürüm tutarı, değişmez kültür"
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AllocationLine"
+            }
+          },
+          "total": {
+            "type": "string",
+            "description": "Satır toplamı (sözleşme tutarına eşit), değişmez kültür"
+          }
+        }
+      },
+      "RevenueLine": {
+        "type": "object",
+        "required": [
+          "period",
+          "amount",
+          "status"
+        ],
+        "properties": {
+          "period": {
+            "type": "string",
+            "description": "YYYY-AA"
+          },
+          "amount": {
+            "type": "string",
+            "description": "Tam tutar, değişmez kültür"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending"
+            ]
+          }
+        }
+      },
+      "Job": {
+        "type": "object",
+        "required": [
+          "id",
+          "number",
+          "status",
+          "contractAmount",
+          "wonDate",
+          "template",
+          "installments",
+          "startPeriod",
+          "lines"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "number": {
+            "type": "string",
+            "description": "İŞ-001"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "active"
+            ]
+          },
+          "contractAmount": {
+            "type": "string",
+            "description": "Tam tutar, değişmez kültür"
+          },
+          "wonDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "template": {
+            "type": "string",
+            "enum": [
+              "one_time",
+              "equal_installments"
+            ]
+          },
+          "installments": {
+            "type": "integer",
+            "description": "Tek seferlikte 1"
+          },
+          "startPeriod": {
+            "type": "string",
+            "description": "YYYY-AA"
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RevenueLine"
+            }
           }
         }
       }

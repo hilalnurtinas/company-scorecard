@@ -32,7 +32,10 @@ internal sealed class EventLog(ScorecardDbContext dbContext) : IEventLog
                 entry.LossReason,
                 entry.RevisionNo,
                 entry.OccurredAt,
-                user.FullName
+                user.FullName,
+                entry.JobNumber,
+                entry.AllocationTemplate,
+                entry.Installments
             )
         ).ToListAsync(cancellationToken);
 }

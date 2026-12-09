@@ -1,13 +1,17 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   api,
+  type AllocationPreview,
   type Assignee,
+  type Job,
+  type ProblemDetails,
   type Quote,
   type QuoteEvent,
   type QuotePage,
   type QuoteRevision,
   type QuoteStatusFilter,
   type QuoteSummary,
+  type WinQuoteRequest,
 } from '../api/client';
 
 export interface QuoteListQuery {
@@ -301,6 +305,133 @@ export function useQuoteRevisions(id: string, version: number) {
       .then(({ data }) => {
         if (!active) return;
         setState(Array.isArray(data) ? { status: 'ready', revisions: data } : { status: 'error' });
+      })
+      .catch(() => {
+        if (active) setState({ status: 'error' });
+      });
+    return () => {
+      active = false;
+    };
+  }, [id, version, attempt]);
+
+  const retry = useCallback(() => {
+    setState({ status: 'loading' });
+    setAttempt((n) => n + 1);
+  }, []);
+
+  return { state, retry };
+}
+
+/** Kazanma sihirbazının alanları (sunucunun 400 `errors` anahtarları bunlara eşlenir). */
+export type WinField = 'date' | 'template' | 'installments' | 'startPeriod';
+export type WinFieldErrors = Partial<Record<WinField, string[]>>;
+const WIN_FIELDS: readonly WinField[] = ['date', 'template', 'installments', 'startPeriod'];
+
+/** Dağıtım şablonu (spec 0011 Req 4). */
+export type WinTemplate = 'one_time' | 'equal_installments';
+
+/** Önizleme ve kazanma isteğinin ortak girdileri; taksit sayısı yalnız eşit taksitte. */
+export interface WinParams {
+  date: string;
+  template: WinTemplate;
+  installments?: number;
+  startPeriod: string;
+}
+
+export type WinOutcome<T> =
+  | { kind: 'ok'; data: T }
+  | { kind: 'invalid'; fields: WinFieldErrors; other: string[] }
+  | { kind: 'conflict' }
+  | { kind: 'error' };
+
+/** Sunucunun alan anahtarı ("StartPeriod", "$.installments", "date") → sihirbaz alanı. */
+function winFieldOf(key: string): WinField | undefined {
+  const base = key.replace(/^\$\./, '');
+  const name = base.charAt(0).toLowerCase() + base.slice(1);
+  return (WIN_FIELDS as readonly string[]).includes(name) ? (name as WinField) : undefined;
+}
+
+async function winOutcome<T>(
+  request: Promise<{ data?: T; error?: ProblemDetails; response: Response }>,
+  valid: (data: T) => boolean,
+): Promise<WinOutcome<T>> {
+  try {
+    const { data, error, response } = await request;
+    if (data !== undefined) return valid(data) ? { kind: 'ok', data } : { kind: 'error' };
+    if (response.status === 400 && error?.errors !== undefined) {
+      const fields: WinFieldErrors = {};
+      const other: string[] = [];
+      for (const [key, messages] of Object.entries(error.errors)) {
+        const field = winFieldOf(key);
+        if (field === undefined) other.push(...messages);
+        else fields[field] = [...new Set([...(fields[field] ?? []), ...messages])];
+      }
+      return { kind: 'invalid', fields, other };
+    }
+    // Teklif bu arada değişti, artık kazanılamaz ya da yok (404): güncel hali yeniden açılarak
+    // görülür (0007 deseni).
+    if (
+      response.status === 404 ||
+      (response.status === 409 &&
+        (error?.code === 'quote.concurrency_conflict' ||
+          error?.code === 'quote.invalid_transition' ||
+          error?.code === 'quote.not_editable'))
+    ) {
+      return { kind: 'conflict' };
+    }
+    return { kind: 'error' };
+  } catch {
+    // Ağ hatası, okunamayan yanıt.
+    return { kind: 'error' };
+  }
+}
+
+function isPreview(data: AllocationPreview): boolean {
+  return (
+    Array.isArray(data.lines) &&
+    typeof data.total === 'string' &&
+    typeof data.contractAmount === 'string'
+  );
+}
+
+/**
+ * GET /api/quotes/{id}/win-preview — oluşacak gelir planı (spec 0011 Req 6). Satır tutarları ve
+ * toplam sunucuda hesaplanır; önyüz yalnız biçimlendirir (docs/architecture.md, yasak 7).
+ */
+export function previewWin(id: string, params: WinParams): Promise<WinOutcome<AllocationPreview>> {
+  return winOutcome(
+    api.GET('/api/quotes/{id}/win-preview', { params: { path: { id }, query: params } }),
+    isPreview,
+  );
+}
+
+/** POST /api/quotes/{id}/win — teklif kazanılır, iş ve gelir planı tek işlemde yazılır (Req 7). */
+export function winQuote(id: string, body: WinQuoteRequest): Promise<WinOutcome<Quote>> {
+  return winOutcome(
+    api.POST('/api/quotes/{id}/win', { params: { path: { id } }, body }),
+    () => true,
+  );
+}
+
+export type QuoteJobState =
+  { status: 'loading' } | { status: 'error' } | { status: 'ready'; job: Job };
+
+function isJob(data: Job | undefined): data is Job {
+  return data !== undefined && typeof data.number === 'string' && Array.isArray(data.lines);
+}
+
+/** GET /api/quotes/{id}/job — kazanılmış teklifin işi ve gelir planı (spec 0011 Req 13; tüm roller). */
+export function useQuoteJob(id: string, version: number) {
+  const [attempt, setAttempt] = useState(0);
+  const [state, setState] = useState<QuoteJobState>({ status: 'loading' });
+
+  useEffect(() => {
+    let active = true;
+    api
+      .GET('/api/quotes/{id}/job', { params: { path: { id } } })
+      .then(({ data }) => {
+        if (!active) return;
+        setState(isJob(data) ? { status: 'ready', job: data } : { status: 'error' });
       })
       .catch(() => {
         if (active) setState({ status: 'error' });

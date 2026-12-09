@@ -3,6 +3,7 @@ import {
   formatAmountFull,
   formatAmountWhole,
   formatDate,
+  formatPeriod,
   toAmountInput,
   todayInOrganization,
 } from './formatAmount';
@@ -54,5 +55,12 @@ describe('formatAmount', () => {
   it("İstanbul'da gece yarısından sonra iken bugün yeni gündür", () => {
     expect(todayInOrganization(new Date('2026-12-06T21:30:00Z'))).toBe('2026-12-07');
     expect(todayInOrganization(new Date('2026-12-06T20:59:00Z'))).toBe('2026-12-06');
+  });
+
+  it('ay dönemi iken Türkçe ay adı ve yıl gösterir; tanınmayan değeri olduğu gibi bırakır', () => {
+    expect(formatPeriod('2026-12')).toBe('Aralık 2026');
+    expect(formatPeriod('2027-01')).toBe('Ocak 2027');
+    expect(formatPeriod('2027-02')).toBe('Şubat 2027');
+    expect(formatPeriod('2026-1')).toBe('2026-1');
   });
 });

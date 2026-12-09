@@ -1,22 +1,26 @@
+using CompanyScorecard.Application.Features.Jobs.Queries.GetJobForQuote;
 using CompanyScorecard.Application.Features.Quotes.Commands.CreateQuote;
 using CompanyScorecard.Application.Features.Quotes.Commands.TransitionQuote;
 using CompanyScorecard.Application.Features.Quotes.Commands.UpdateQuote;
+using CompanyScorecard.Application.Features.Quotes.Commands.WinQuote;
 using CompanyScorecard.Application.Features.Quotes.Queries.GetQuote;
 using CompanyScorecard.Application.Features.Quotes.Queries.GetQuoteHistory;
 using CompanyScorecard.Application.Features.Quotes.Queries.GetQuoteRevisions;
 using CompanyScorecard.Application.Features.Quotes.Queries.GetQuoteSummary;
+using CompanyScorecard.Application.Features.Quotes.Queries.GetWinPreview;
 using CompanyScorecard.Application.Features.Quotes.Queries.ListQuotes;
 using CompanyScorecard.WebAPI.Contracts;
 using CompanyScorecard.WebAPI.Errors;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 using NArchitecture.Core.Mediator;
 
 namespace CompanyScorecard.WebAPI.Controllers;
 
 /// <summary>
 /// Teklifler (spec 0006) ve durum geçişleri, geçmiş, açık hat özeti (spec 0007); revizyon zinciri ve
-/// sürümler (spec 0008). Kurum yalnız oturumdan
+/// sürümler (spec 0008); kazanma, önizlemesi ve teklifin işi (spec 0011). Kurum yalnız oturumdan
 /// belirlenir; başka kurumun teklifi, müşterisi ya da kullanıcısı "bulunamadı" yanıtıyla aynıdır. Yazma
 /// yalnız Sahip ve Satış (komutların rol listesi).
 /// </summary>
@@ -30,7 +34,7 @@ public sealed class QuotesController(ISender sender) : ControllerBase
     [EndpointSummary(
         "Kurumun teklifleri: son değişiklik sırası, 50'lik sayfa, Türkçe karaktere duyarsız arama (no, müşteri, konu), müşteri süzgeci"
     )]
-    [EndpointDescription("status: all (varsayılan) · open · draft · sent · lost · abandoned")]
+    [EndpointDescription("status: all (varsayılan) · open · draft · sent · lost · abandoned · won")]
     [ProducesResponseType<QuotePageBody>(StatusCodes.Status200OK, "application/json")]
     [ProducesResponseType<ApiProblem>(StatusCodes.Status400BadRequest, ApiProblem.ContentType)]
     [ProducesResponseType<ApiProblem>(StatusCodes.Status401Unauthorized, ApiProblem.ContentType)]
@@ -224,5 +228,75 @@ public sealed class QuotesController(ISender sender) : ControllerBase
     {
         var result = await sender.Send(new GetQuoteRevisionQuery(id, no), cancellationToken);
         return Ok(QuoteRevisionBody.From(result));
+    }
+
+    [HttpPost("{id:guid}/win")]
+    [EndpointName("winQuote")]
+    [EndpointSummary(
+        "Teklifi kazan ve iş aç (Sahip, Satış; spec 0011): geçiş, iş, gelir planı ve olay tek işlemde"
+    )]
+    [ProducesResponseType<QuoteBody>(StatusCodes.Status200OK, "application/json")]
+    [ProducesResponseType<ApiProblem>(StatusCodes.Status400BadRequest, ApiProblem.ContentType)]
+    [ProducesResponseType<ApiProblem>(StatusCodes.Status401Unauthorized, ApiProblem.ContentType)]
+    [ProducesResponseType<ApiProblem>(StatusCodes.Status403Forbidden, ApiProblem.ContentType)]
+    [ProducesResponseType<ApiProblem>(StatusCodes.Status404NotFound, ApiProblem.ContentType)]
+    [ProducesResponseType<ApiProblem>(StatusCodes.Status409Conflict, ApiProblem.ContentType)]
+    public async Task<ActionResult<QuoteBody>> Win(
+        Guid id,
+        [FromBody] WinQuoteRequest request,
+        CancellationToken cancellationToken
+    )
+    {
+        var result = await sender.Send(
+            new WinQuoteCommand(
+                id,
+                request.Date,
+                request.Template,
+                request.Installments,
+                request.StartPeriod,
+                request.Version
+            ),
+            cancellationToken
+        );
+        return Ok(QuoteBody.From(result));
+    }
+
+    [HttpGet("{id:guid}/win-preview")]
+    [EndpointName("previewQuoteWin")]
+    [EndpointSummary(
+        "Kazanma gelir planı önizlemesi (Sahip, Satış; spec 0011 Req 6): hiçbir şey yazılmaz"
+    )]
+    [ProducesResponseType<AllocationPreviewBody>(StatusCodes.Status200OK, "application/json")]
+    [ProducesResponseType<ApiProblem>(StatusCodes.Status400BadRequest, ApiProblem.ContentType)]
+    [ProducesResponseType<ApiProblem>(StatusCodes.Status401Unauthorized, ApiProblem.ContentType)]
+    [ProducesResponseType<ApiProblem>(StatusCodes.Status403Forbidden, ApiProblem.ContentType)]
+    [ProducesResponseType<ApiProblem>(StatusCodes.Status404NotFound, ApiProblem.ContentType)]
+    [ProducesResponseType<ApiProblem>(StatusCodes.Status409Conflict, ApiProblem.ContentType)]
+    public async Task<ActionResult<AllocationPreviewBody>> WinPreview(
+        Guid id,
+        [FromQuery, BindRequired] DateOnly date,
+        [FromQuery] string template,
+        [FromQuery] int? installments,
+        [FromQuery] string startPeriod,
+        CancellationToken cancellationToken
+    )
+    {
+        var result = await sender.Send(
+            new GetWinPreviewQuery(id, date, template, installments, startPeriod),
+            cancellationToken
+        );
+        return Ok(AllocationPreviewBody.From(result));
+    }
+
+    [HttpGet("{id:guid}/job")]
+    [EndpointName("getQuoteJob")]
+    [EndpointSummary("Kazanılmış teklifin işi ve gelir planı (tüm roller; spec 0011 Req 13)")]
+    [ProducesResponseType<JobBody>(StatusCodes.Status200OK, "application/json")]
+    [ProducesResponseType<ApiProblem>(StatusCodes.Status401Unauthorized, ApiProblem.ContentType)]
+    [ProducesResponseType<ApiProblem>(StatusCodes.Status404NotFound, ApiProblem.ContentType)]
+    public async Task<ActionResult<JobBody>> Job(Guid id, CancellationToken cancellationToken)
+    {
+        var result = await sender.Send(new GetJobForQuoteQuery(id), cancellationToken);
+        return Ok(JobBody.From(result));
     }
 }

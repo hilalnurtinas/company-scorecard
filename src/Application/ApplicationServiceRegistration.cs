@@ -1,5 +1,6 @@
 using CompanyScorecard.Application.Features.Auth.Rules;
 using CompanyScorecard.Application.Features.Customers.Rules;
+using CompanyScorecard.Application.Features.Jobs.Rules;
 using CompanyScorecard.Application.Features.Organizations.Rules;
 using CompanyScorecard.Application.Features.Quotes.Rules;
 using FluentValidation;
@@ -29,6 +30,7 @@ public static class ApplicationServiceRegistration
         services.AddScoped<OrganizationBusinessRules>();
         services.AddScoped<CustomerBusinessRules>();
         services.AddScoped<QuoteBusinessRules>();
+        services.AddScoped<JobBusinessRules>();
         return services;
     }
 }

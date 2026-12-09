@@ -69,7 +69,7 @@ describe('StatusFilter', () => {
       within(filterGroup())
         .getAllByRole('button')
         .map((button) => button.textContent),
-    ).toEqual(['Tümü', 'Açık', 'TASLAK', 'GÖNDERİLDİ', 'KAYBEDİLDİ', 'VAZGEÇİLDİ']);
+    ).toEqual(['Tümü', 'Açık', 'TASLAK', 'GÖNDERİLDİ', 'KAZANILDI', 'KAYBEDİLDİ', 'VAZGEÇİLDİ']);
     expect(pressed()).toEqual(['Tümü']);
     expect(listRequests(spy).every((url) => !url.searchParams.has('status'))).toBe(true);
   });
@@ -78,6 +78,7 @@ describe('StatusFilter', () => {
     ['Açık', 'open'],
     ['TASLAK', 'draft'],
     ['GÖNDERİLDİ', 'sent'],
+    ['KAZANILDI', 'won'],
     ['KAYBEDİLDİ', 'lost'],
     ['VAZGEÇİLDİ', 'abandoned'],
   ])(

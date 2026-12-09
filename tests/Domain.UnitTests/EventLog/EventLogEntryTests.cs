@@ -1,5 +1,6 @@
 using System.Reflection;
 using CompanyScorecard.Domain.EventLog;
+using CompanyScorecard.Domain.Jobs;
 using CompanyScorecard.Domain.Quotes;
 
 namespace CompanyScorecard.Domain.UnitTests.EventLog;
@@ -99,6 +100,121 @@ public sealed class EventLogEntryTests
             EventLogEntry.QuoteTransitioned(quote, QuoteStatus.Draft, Guid.CreateVersion7(), Now)
         );
         Should.Throw<ArgumentException>(() => EventLogEntry.QuoteCreated(quote, Guid.Empty, Now));
+    }
+
+    /// <summary>Spec 0011 — AC-10 (Req 12): kazanma olayı ek bilgisiyle; başka olaylarda bu alanlar yok.</summary>
+    [Fact]
+    public void QuoteWon_SentAndRevised_JobDetailsAndWinDate()
+    {
+        var userId = Guid.CreateVersion7();
+        var quote = NewQuote();
+        quote.Send(Today.AddDays(-2), Now);
+        var sent = EventLogEntry.QuoteTransitioned(quote, QuoteStatus.Draft, userId, Now);
+        sent.JobNumber.ShouldBeNull();
+        sent.AllocationTemplate.ShouldBeNull();
+        sent.Installments.ShouldBeNull();
+
+        quote.Win(Today.AddDays(-1), Now.AddMinutes(2));
+        var won = EventLogEntry.QuoteWon(
+            quote,
+            QuoteStatus.Sent,
+            "İŞ-001",
+            AllocationTemplate.EqualInstallments,
+            6,
+            userId,
+            Now.AddMinutes(2)
+        );
+
+        won.Id.Version.ShouldBe(7);
+        won.OrganizationId.ShouldBe(quote.OrganizationId);
+        won.EntityType.ShouldBe("quote");
+        won.EntityId.ShouldBe(quote.Id);
+        won.Type.ShouldBe(EventLogType.Won);
+        won.FromStatus.ShouldBe(QuoteStatus.Sent);
+        won.ToStatus.ShouldBe(QuoteStatus.Won);
+        won.Date.ShouldBe(Today.AddDays(-1));
+        won.LossReason.ShouldBeNull();
+        won.RevisionNo.ShouldBeNull();
+        won.JobNumber.ShouldBe("İŞ-001");
+        won.AllocationTemplate.ShouldBe(AllocationTemplate.EqualInstallments);
+        won.Installments.ShouldBe(6);
+        won.UserId.ShouldBe(userId);
+        won.OccurredAt.ShouldBe(Now.AddMinutes(2));
+
+        var revised = NewQuote();
+        revised.Send(Today.AddDays(-3), Now);
+        revised.OpenRevision(Today, Now);
+        revised.Win(Today, Now);
+        var oneTime = EventLogEntry.QuoteWon(
+            revised,
+            QuoteStatus.Revised,
+            "İŞ-002",
+            AllocationTemplate.OneTime,
+            1,
+            userId,
+            Now
+        );
+        oneTime.FromStatus.ShouldBe(QuoteStatus.Revised);
+        oneTime.AllocationTemplate.ShouldBe(AllocationTemplate.OneTime);
+        oneTime.Installments.ShouldBe(1);
+        oneTime.Date.ShouldBe(Today);
+    }
+
+    [Fact]
+    public void QuoteWon_NotWonOrNotAllowed_Throws()
+    {
+        var userId = Guid.CreateVersion7();
+        var sent = NewQuote();
+        sent.Send(Today, Now);
+        Should.Throw<InvalidOperationException>(() =>
+            EventLogEntry.QuoteWon(
+                sent,
+                QuoteStatus.Draft,
+                "İŞ-001",
+                AllocationTemplate.OneTime,
+                1,
+                userId,
+                Now
+            )
+        );
+
+        sent.Win(Today, Now);
+        Should.Throw<InvalidOperationException>(() =>
+            EventLogEntry.QuoteWon(
+                sent,
+                QuoteStatus.Draft,
+                "İŞ-001",
+                AllocationTemplate.OneTime,
+                1,
+                userId,
+                Now
+            )
+        );
+        Should.Throw<InvalidOperationException>(() =>
+            EventLogEntry.QuoteTransitioned(sent, QuoteStatus.Sent, userId, Now)
+        );
+        Should.Throw<ArgumentException>(() =>
+            EventLogEntry.QuoteWon(
+                sent,
+                QuoteStatus.Sent,
+                " ",
+                AllocationTemplate.OneTime,
+                1,
+                userId,
+                Now
+            )
+        );
+        Should.Throw<ArgumentException>(() =>
+            EventLogEntry.QuoteWon(
+                sent,
+                QuoteStatus.Sent,
+                "İŞ-001",
+                AllocationTemplate.OneTime,
+                1,
+                Guid.Empty,
+                Now
+            )
+        );
     }
 
     private static Quote NewQuote() =>

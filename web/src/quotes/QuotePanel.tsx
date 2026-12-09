@@ -27,12 +27,14 @@ import { CUSTOMERS_PATH, navigate } from '../router';
 import { ROLE_LABELS } from '../shell/AppShell';
 import { CustomerPicker, type PickedCustomer } from './CustomerPicker';
 import { formatAmountFull, formatDate, toAmountInput, todayInOrganization } from './formatAmount';
-import { canWriteQuotes } from './permissions';
+import { canWinQuotes, canWriteQuotes } from './permissions';
+import { JobSection } from './JobSection';
 import { QuoteHistory } from './QuoteHistory';
 import { lossReasonLabel, QuoteTransitions, TRANSITION_CONFLICT_MESSAGE } from './QuoteTransitions';
 import { QuoteVersions, useVersionView, VersionView } from './QuoteVersions';
-import { StatusBadge } from './StatusBadge';
+import { QuoteStatusBadge } from './QuoteStatusBadge';
 import { useAssignees, useCustomerCount, useQuote, useQuoteRevisions } from './useQuotes';
+import { WinAction } from './WinWizard';
 
 export const SAVE_ERROR_MESSAGE =
   'Teklif kaydedilemedi. Bağlantınızı kontrol edip tekrar deneyin. Girdiğiniz bilgiler korunuyor.';
@@ -337,6 +339,7 @@ function ExistingQuote({
       <RevisionPanel
         key={quote.status}
         quote={quote}
+        canWin={canWinQuotes(role)}
         onClose={onClose}
         onReload={reload}
         onSaved={(saved) => {
@@ -353,6 +356,7 @@ function ExistingQuote({
         key={quote.status}
         quote={quote}
         readOnlyRole={false}
+        canWin={canWinQuotes(role)}
         onClose={onClose}
         onTransitioned={handleTransitioned}
         onReload={reload}
@@ -379,7 +383,7 @@ function QuoteMeta({ quote }: { quote: Quote | undefined }) {
   if (quote === undefined) return <div className="qt-meta">Numara kaydedince verilir · TASLAK</div>;
   return (
     <div className="qt-meta">
-      {quote.number} · {quote.currentRevision} · <StatusBadge status={quote.status} />
+      {quote.number} · {quote.currentRevision} · <QuoteStatusBadge quote={quote} />
     </div>
   );
 }
@@ -559,20 +563,25 @@ function revisionChain(quote: Quote, revisions: QuoteRevision[] | undefined) {
 }
 
 /**
- * GÖNDERİLDİ, REVİZYONDA (salt okunur rol) ve kapalı (KAYBEDİLDİ, VAZGEÇİLDİ) teklif: salt okunur
+ * GÖNDERİLDİ, REVİZYONDA (salt okunur rol), kapalı (KAYBEDİLDİ, VAZGEÇİLDİ) ve kazanılmış teklif: salt okunur
  * ayrıntılar (mockup #teklif-gonderildi, #teklif-kapali, #teklif-salt-okunur-rol; 0008
  * #teklif-gonderildi-revize, #teklif-kapali-gonderilmedi). Sahip ve Satış GÖNDERİLDİ teklifte
- * "Revize et", "Kaybedildi" ve "Vazgeçildi" düğmelerini görür; kapalı teklifte düğme yok.
+ * "Kazanıldı", "Revize et", "Kaybedildi" ve "Vazgeçildi" düğmelerini görür; kapalı teklifte düğme
+ * yok. Kazanılmış teklif (spec 0011 Req 13, mockup 0011 #teklif-kazanildi): geçerli tutar, son
+ * gönderim, kazanma tarihi ve salt okunur İş bölümü; geçiş düğmesi yok, tüm roller aynı görür.
  */
 function QuoteDetails({
   quote,
   readOnlyRole,
+  canWin = false,
   onClose,
   onTransitioned,
   onReload,
 }: {
   quote: Quote;
   readOnlyRole: boolean;
+  /** "Kazanıldı" düğmesi (Sahip, Satış; spec 0011 Req 15). */
+  canWin?: boolean;
   onClose: () => void;
   onTransitioned?: (quote: Quote) => void;
   onReload?: () => void;
@@ -606,7 +615,23 @@ function QuoteDetails({
           onClose={onClose}
           headingRef={headingRef}
         />
-        {quote.status === 'revised' ? (
+        {quote.status === 'won' ? (
+          <dl className="cs-dl">
+            <dt>Müşteri</dt>
+            <dd>{quote.customerTitle}</dd>
+            <dt>Geçerli tutar</dt>
+            <dd>
+              <CurrentAmount quote={quote} />
+            </dd>
+            <dt>Son gönderim</dt>
+            <dd>{quote.sentDate !== undefined ? formatDate(quote.sentDate) : missing}</dd>
+            {/* Kazanma tarihi kapanış tarihinde saklanır (plan 0011 R3). */}
+            <dt>Kazanma tarihi</dt>
+            <dd>{quote.closedDate !== undefined ? formatDate(quote.closedDate) : missing}</dd>
+            <dt>Sorumlu</dt>
+            <dd>{quote.assigneeName}</dd>
+          </dl>
+        ) : quote.status === 'revised' ? (
           <dl className="cs-dl">
             <dt>Müşteri</dt>
             <dd>{quote.customerTitle}</dd>
@@ -703,6 +728,15 @@ function QuoteDetails({
           onTransitioned !== undefined &&
           onReload !== undefined && (
             <div className="cs-actions">
+              {canWin && (
+                <WinAction
+                  quote={quote}
+                  primary
+                  onOpenChange={setDialogOpen}
+                  onWon={onTransitioned}
+                  onReload={onReload}
+                />
+              )}
               <QuoteTransitions
                 quote={quote}
                 onOpenChange={setDialogOpen}
@@ -711,6 +745,7 @@ function QuoteDetails({
               />
             </div>
           )}
+        {quote.status === 'won' && <JobSection quoteId={quote.id} version={quote.version} />}
         <QuoteVersions
           quote={quote}
           state={revisions.state}
@@ -758,12 +793,14 @@ function toRevisionValues(quote: Quote, revisions: QuoteRevision[]): RevisionVal
  */
 function RevisionPanel({
   quote,
+  canWin,
   onClose,
   onReload,
   onSaved,
   onTransitioned,
 }: {
   quote: Quote;
+  canWin: boolean;
   onClose: () => void;
   onReload: () => void;
   onSaved: (quote: Quote) => void;
@@ -778,6 +815,7 @@ function RevisionPanel({
   return (
     <RevisionForm
       quote={quote}
+      canWin={canWin}
       revisions={revisions.state.revisions}
       onClose={onClose}
       onReload={onReload}
@@ -794,6 +832,7 @@ function RevisionPanel({
  */
 function RevisionForm({
   quote,
+  canWin,
   revisions,
   onClose,
   onReload,
@@ -801,6 +840,7 @@ function RevisionForm({
   onTransitioned,
 }: {
   quote: Quote;
+  canWin: boolean;
   revisions: QuoteRevision[];
   onClose: () => void;
   onReload: () => void;
@@ -940,7 +980,7 @@ function RevisionForm({
           title={quote.subject}
           meta={
             <div className="qt-meta">
-              {quote.number} · {draftLabel} taslak · <StatusBadge status={quote.status} />
+              {quote.number} · {draftLabel} taslak · <QuoteStatusBadge quote={quote} />
             </div>
           }
           onClose={onClose}
@@ -1044,6 +1084,17 @@ function RevisionForm({
           <button className="sk-btn sk-btn-primary" type="submit" disabled={saving}>
             {saving ? 'Kaydediliyor…' : 'Kaydet'}
           </button>
+          {/* Kaydedilmemiş taslak değişikliği kazanmayla sessizce atılmasın: önce kaydedilir. */}
+          {canWin && (
+            <WinAction
+              quote={quote}
+              disabled={saving || dirty}
+              describedBy={dirty ? unsavedHintId : undefined}
+              onOpenChange={setDialogOpen}
+              onWon={onTransitioned}
+              onReload={onReload}
+            />
+          )}
           <QuoteTransitions
             quote={quote}
             disabled={saving || dirty}

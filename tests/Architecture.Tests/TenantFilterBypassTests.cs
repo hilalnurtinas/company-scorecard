@@ -41,7 +41,7 @@ public sealed partial class TenantFilterBypassTests
         hits.ShouldBeEmpty("ham SQL kiracı filtresini atlar; yalnız ADR ile");
     }
 
-    private static IEnumerable<(string FullPath, string RelativePath)> SourceFiles()
+    internal static IEnumerable<(string FullPath, string RelativePath)> SourceFiles()
     {
         var root = RepositoryRoot();
         var src = Path.Combine(root, "src");
@@ -57,7 +57,7 @@ public sealed partial class TenantFilterBypassTests
         return files;
     }
 
-    private static string RepositoryRoot()
+    internal static string RepositoryRoot()
     {
         var directory = new DirectoryInfo(AppContext.BaseDirectory);
         while (
