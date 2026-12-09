@@ -44,7 +44,7 @@ body { margin: 0; font-family: var(--font-sans); font-size: 14px; line-height: 2
 .sk-nav a { color: var(--on-nav-muted); text-decoration: none; padding: var(--space-2) var(--space-4); font-size: 13px; }
 .sk-nav a[aria-current="page"] { background: var(--brand); color: var(--on-brand); font-weight: 600; }
 @media (max-width: 560px) {
-  .sk-shell { grid-template-columns: minmax(0, 1fr); }
+  .sk-shell { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; }
   .sk-nav { flex-direction: row; align-items: center; overflow-x: auto; padding: 0 var(--space-2); gap: 0; }
   .sk-nav-brand { padding: var(--space-3) var(--space-2); white-space: nowrap; }
   .sk-nav a { white-space: nowrap; padding: var(--space-3) var(--space-2); }
