@@ -1,16 +1,17 @@
 import type { ReactNode } from 'react';
 import type { CurrentOrganization, Role } from '../api/client';
-import { navigate } from '../router';
+import { CUSTOMERS_PATH, navigate, usePathname } from '../router';
 
-const ROLE_LABELS: Record<Role, string> = {
+export const ROLE_LABELS: Record<Role, string> = {
   owner: 'Sahip',
   sales: 'Satış',
   finance: 'Finans',
   viewer: 'Görüntüleyici',
 };
 
-// Bu dilimde yalnız Karne var; diğer öğeler görünür ama pasif (çalışmayan bağlantı yok).
-const UPCOMING_ITEMS = ['Teklif Hattı', 'İş ve Gelir Planı', 'Giderler', 'Hedefler', 'Ayarlar'];
+// Karne ve Teklif Hattı (müşteriler, spec 0005) çalışır; diğer öğeler görünür ama pasif
+// (çalışmayan bağlantı yok).
+const UPCOMING_ITEMS = ['İş ve Gelir Planı', 'Giderler', 'Hedefler', 'Ayarlar'];
 
 /** Ad soyaddan baş harfler (gösterim metni — Türkçe büyük harf). */
 export function initials(name: string): string {
@@ -31,6 +32,8 @@ interface AppShellProps {
 }
 
 export function AppShell({ organization, loading, children }: AppShellProps) {
+  const pathname = usePathname();
+  const pipelineActive = pathname.startsWith('/teklif-hatti/');
   return (
     <div className="sk-shell">
       <nav className="sk-nav" aria-label="Ana menü">
@@ -39,7 +42,7 @@ export function AppShell({ organization, loading, children }: AppShellProps) {
         </div>
         <a
           href="/"
-          aria-current="page"
+          aria-current={pathname === '/' ? 'page' : undefined}
           onClick={(event) => {
             // Tam sayfa yüklemesi bellekteki oturumu düşürür; yönlendirici içinde kal.
             event.preventDefault();
@@ -47,6 +50,16 @@ export function AppShell({ organization, loading, children }: AppShellProps) {
           }}
         >
           Karne
+        </a>
+        <a
+          href={CUSTOMERS_PATH}
+          aria-current={pipelineActive ? 'page' : undefined}
+          onClick={(event) => {
+            event.preventDefault();
+            navigate(CUSTOMERS_PATH);
+          }}
+        >
+          Teklif Hattı
         </a>
         {UPCOMING_ITEMS.map((item) => (
           <a key={item} aria-disabled="true">

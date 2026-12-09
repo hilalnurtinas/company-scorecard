@@ -1,5 +1,7 @@
 using CompanyScorecard.Application.Common.Errors;
+using CompanyScorecard.Persistence;
 using Microsoft.AspNetCore.Diagnostics;
+using Microsoft.EntityFrameworkCore;
 using NArchitecture.Core.CrossCuttingConcerns.Exception.Types;
 
 namespace CompanyScorecard.WebAPI.Errors;
@@ -67,6 +69,36 @@ public sealed class ApiExceptionHandler(ILogger<ApiExceptionHandler> logger) : I
                     StatusCodes.Status404NotFound,
                     ErrorCodes.NotFound,
                     ProblemTitles.NotFound
+                );
+                break;
+            case DuplicateCustomerTitleException duplicate:
+                await ApiProblemWriter.WriteAsync(
+                    httpContext,
+                    StatusCodes.Status409Conflict,
+                    ErrorCodes.CustomerDuplicateTitle,
+                    ProblemTitles.CustomerDuplicateTitle,
+                    existingCustomerId: duplicate.ExistingCustomerId,
+                    existingTitle: duplicate.ExistingTitle
+                );
+                break;
+            // Güvenlik ağı: repository bunları zaten çevirir; çevrilmemiş bir yol kalırsa 500 olmasın.
+            case DbUpdateException database
+                when PersistenceErrors.IsDuplicateCustomerTitle(database):
+                await ApiProblemWriter.WriteAsync(
+                    httpContext,
+                    StatusCodes.Status409Conflict,
+                    ErrorCodes.CustomerDuplicateTitle,
+                    ProblemTitles.CustomerDuplicateTitle
+                );
+                break;
+            // Yalnız müşteri yolu: CustomerRepository DbUpdateConcurrencyException'ı buna çevirir;
+            // başka yerden kaçan DbUpdateConcurrencyException genel 500 yoluna düşer.
+            case CustomerConcurrencyConflictException:
+                await ApiProblemWriter.WriteAsync(
+                    httpContext,
+                    StatusCodes.Status409Conflict,
+                    ErrorCodes.CustomerConcurrencyConflict,
+                    ProblemTitles.CustomerConcurrencyConflict
                 );
                 break;
             case BusinessException business:

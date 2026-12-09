@@ -1,20 +1,25 @@
 using CompanyScorecard.Application.Common.Persistence;
 using CompanyScorecard.Application.Common.Security;
+using CompanyScorecard.Domain.Customers;
 using CompanyScorecard.Domain.Organizations;
 using CompanyScorecard.Domain.Users;
 using CompanyScorecard.Persistence.Contexts;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 
 namespace CompanyScorecard.Persistence.Seed;
 
 /// <summary>
-/// Geliştirme verisi: iki uydurma kurum, her birinde bir kullanıcı (spec 0004, Req 9). Parola repoda
-/// değil, <c>Seed:Password</c> (user-secrets ya da ortam değişkeni) ayarından gelir; yoksa atlanır.
-/// Var olan kullanıcı ADR-0006 aramasıyla (<see cref="IUserCredentialLookup"/>) tespit edilir.
+/// Geliştirme verisi: iki uydurma kurum, her birinde bir kullanıcı (spec 0004, Req 9) ve uydurma
+/// müşteriler (spec 0005). Parola repoda değil, <c>Seed:Password</c> (user-secrets ya da ortam
+/// değişkeni) ayarından gelir; yoksa atlanır. Var olan kullanıcı ADR-0006 aramasıyla
+/// (<see cref="IUserCredentialLookup"/>) tespit edilir. Müşteriler kurumun kendi kiracı bağlamıyla
+/// yazılır (filtre atlanmaz); kurumda hiç müşteri yoksa eklenir.
 /// </summary>
 public sealed class DevelopmentDataSeeder(
     ScorecardDbContext dbContext,
+    DbContextOptions<ScorecardDbContext> dbContextOptions,
     IUserCredentialLookup credentialLookup,
     IPasswordHashService passwordHashService,
     IConfiguration configuration,
@@ -28,11 +33,170 @@ public sealed class DevelopmentDataSeeder(
         string Organization,
         string Email,
         string FullName,
-        UserRole Role
+        UserRole Role,
+        SampleCustomer[] Customers
     )[] Samples =
     [
-        ("Boreas Mühendislik A.Ş.", "ayse.demir@boreas.example", "Ayşe Demir", UserRole.Owner),
-        ("Vega Lojistik Ltd.", "mehmet.kaya@vega.example", "Mehmet Kaya", UserRole.Owner),
+        (
+            "Boreas Mühendislik A.Ş.",
+            "ayse.demir@boreas.example",
+            "Ayşe Demir",
+            UserRole.Owner,
+            [
+                new(
+                    "Akasya Yapı Denetim Ltd.",
+                    "Selin Aksoy",
+                    "selin.aksoy@akasya.example",
+                    "+90 212 555 01 01",
+                    ["inşaat", "öncelikli"]
+                ),
+                new(
+                    "Cevher Metal San. A.Ş.",
+                    "Okan Tekin",
+                    "okan.tekin@cevher.example",
+                    "+90 262 555 02 02",
+                    ["sanayi"]
+                ),
+                new(
+                    "Çınar Mimarlık",
+                    "Gülşen Işık",
+                    "gulsen.isik@cinar.example",
+                    "0532 555 03 03",
+                    ["mimarlık", "öncelikli"]
+                ),
+                new("Defne Enerji Ltd.", null, null, null, ["enerji"]),
+                new(
+                    "Ilgaz Yapı Kooperatifi",
+                    "Hakan Uçar",
+                    "hakan.ucar@ilgaz.example",
+                    "+90 312 555 05 05",
+                    ["inşaat"]
+                ),
+                new(
+                    "İnci Gıda San. Tic. A.Ş.",
+                    "Zeynep Kurt",
+                    "zeynep.kurt@inci.example",
+                    "+90 232 555 06 06",
+                    ["gıda"]
+                ),
+                new(
+                    "Kartal Makine Ltd.",
+                    "Emre Şahin",
+                    "emre.sahin@kartal.example",
+                    "0533 555 07 07",
+                    ["sanayi", "bakım"]
+                ),
+                new(
+                    "Lale Tekstil A.Ş.",
+                    "Derya Öztürk",
+                    "derya.ozturk@lale.example",
+                    null,
+                    ["tekstil"]
+                ),
+                new("Meltem Turizm Ltd.", null, null, null, []),
+                new(
+                    "Öykü Yazılım A.Ş.",
+                    "Burak Yıldız",
+                    "burak.yildiz@oyku.example",
+                    "+90 216 555 10 10",
+                    ["yazılım"]
+                ),
+                new(
+                    "Şimşek Elektrik Taahhüt",
+                    "Cem Arslan",
+                    null,
+                    "0535 555 11 11",
+                    ["enerji", "taahhüt"]
+                ),
+                new(
+                    "Zümrüt Peyzaj Ltd.",
+                    "Ece Polat",
+                    "ece.polat@zumrut.example",
+                    "+90 224 555 12 12",
+                    ["peyzaj"]
+                ),
+            ]
+        ),
+        (
+            "Vega Lojistik Ltd.",
+            "mehmet.kaya@vega.example",
+            "Mehmet Kaya",
+            UserRole.Owner,
+            [
+                new(
+                    "Ada Liman Hizmetleri A.Ş.",
+                    "Kerem Doğan",
+                    "kerem.dogan@ada.example",
+                    "+90 232 555 21 21",
+                    ["liman"]
+                ),
+                new(
+                    "Bora Soğuk Zincir Ltd.",
+                    "Nazlı Erdem",
+                    "nazli.erdem@bora.example",
+                    "0532 555 22 22",
+                    ["gıda", "soğuk zincir"]
+                ),
+                new(
+                    "Çağlayan Ambalaj A.Ş.",
+                    "Tolga Kaplan",
+                    "tolga.kaplan@caglayan.example",
+                    null,
+                    ["ambalaj"]
+                ),
+                new("Dere Tarım Ürünleri Ltd.", null, null, null, ["tarım"]),
+                new(
+                    "Güneş Depoculuk A.Ş.",
+                    "Pınar Aydın",
+                    "pinar.aydin@gunes.example",
+                    "+90 262 555 25 25",
+                    ["depo"]
+                ),
+                new(
+                    "Irmak Nakliyat Ltd.",
+                    "Serkan Güler",
+                    "serkan.guler@irmak.example",
+                    "0533 555 26 26",
+                    ["nakliye"]
+                ),
+                new(
+                    "İpek Yolu Dış Ticaret A.Ş.",
+                    "Elif Koç",
+                    "elif.koc@ipekyolu.example",
+                    "+90 212 555 27 27",
+                    ["ihracat", "öncelikli"]
+                ),
+                new(
+                    "Kuzey Gümrük Müşavirliği",
+                    "Volkan Demir",
+                    null,
+                    "+90 216 555 28 28",
+                    ["gümrük"]
+                ),
+                new("Liman Yedek Parça Ltd.", null, null, null, []),
+                new(
+                    "Mavi Kargo Dağıtım A.Ş.",
+                    "Seda Yalçın",
+                    "seda.yalcin@mavi.example",
+                    "0535 555 30 30",
+                    ["kargo"]
+                ),
+                new(
+                    "Poyraz Filo Kiralama Ltd.",
+                    "Onur Çelik",
+                    "onur.celik@poyraz.example",
+                    "+90 312 555 31 31",
+                    ["filo"]
+                ),
+                new(
+                    "Yaprak Kâğıt San. A.Ş.",
+                    "Melis Taş",
+                    "melis.tas@yaprak.example",
+                    null,
+                    ["ambalaj", "sanayi"]
+                ),
+            ]
+        ),
     ];
 
     public async Task SeedAsync(CancellationToken cancellationToken)
@@ -49,11 +213,14 @@ public sealed class DevelopmentDataSeeder(
 
         var now = timeProvider.GetUtcNow();
         var added = 0;
-        foreach (var sample in Samples)
+        var organizationIds = new Guid[Samples.Length];
+        for (var i = 0; i < Samples.Length; i++)
         {
+            var sample = Samples[i];
             var email = User.NormalizeEmail(sample.Email);
-            if (await credentialLookup.FindByEmailAsync(email, cancellationToken) is not null)
+            if (await credentialLookup.FindByEmailAsync(email, cancellationToken) is { } existing)
             {
+                organizationIds[i] = existing.OrganizationId;
                 continue;
             }
 
@@ -69,10 +236,71 @@ public sealed class DevelopmentDataSeeder(
                     now
                 )
             );
+            organizationIds[i] = organization.Id;
             added++;
         }
 
         await dbContext.SaveChangesAsync(cancellationToken);
         logger.LogInformation("Geliştirme verisi: {Count} kurum eklendi.", added);
+
+        var customers = 0;
+        for (var i = 0; i < Samples.Length; i++)
+        {
+            customers += await SeedCustomersAsync(
+                organizationIds[i],
+                Samples[i].Customers,
+                now,
+                cancellationToken
+            );
+        }
+
+        logger.LogInformation("Geliştirme verisi: {Count} müşteri eklendi.", customers);
+    }
+
+    private async Task<int> SeedCustomersAsync(
+        Guid organizationId,
+        SampleCustomer[] samples,
+        DateTimeOffset now,
+        CancellationToken cancellationToken
+    )
+    {
+        await using var tenantDb = new ScorecardDbContext(
+            dbContextOptions,
+            new SeedTenant(organizationId)
+        );
+        if (await tenantDb.Customers.AnyAsync(cancellationToken))
+        {
+            return 0;
+        }
+
+        tenantDb.Customers.AddRange(
+            samples.Select(s =>
+                Customer.Create(
+                    organizationId,
+                    s.Title,
+                    s.ContactName,
+                    s.Email,
+                    s.Phone,
+                    s.Tags,
+                    now
+                )
+            )
+        );
+        await tenantDb.SaveChangesAsync(cancellationToken);
+        return samples.Length;
+    }
+
+    private sealed record SampleCustomer(
+        string Title,
+        string? ContactName,
+        string? Email,
+        string? Phone,
+        string[] Tags
+    );
+
+    /// <summary>Tohumlama yalnız ilgili kurumun kiracı bağlamında yazar ve okur.</summary>
+    private sealed record SeedTenant(Guid? OrganizationId) : ITenantContext
+    {
+        public Guid? UserId => null;
     }
 }

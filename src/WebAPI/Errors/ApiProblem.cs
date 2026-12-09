@@ -21,4 +21,10 @@ public sealed class ApiProblem
     public string? TraceId { get; init; }
 
     public IDictionary<string, string[]>? Errors { get; init; }
+
+    /// <summary><c>customer.duplicate_title</c>: mevcut kartın kimliği ("Kartı aç").</summary>
+    public Guid? ExistingCustomerId { get; init; }
+
+    /// <summary><c>customer.duplicate_title</c>: mevcut kartın unvanı.</summary>
+    public string? ExistingTitle { get; init; }
 }

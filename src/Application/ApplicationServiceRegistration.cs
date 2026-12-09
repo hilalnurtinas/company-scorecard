@@ -1,4 +1,5 @@
 using CompanyScorecard.Application.Features.Auth.Rules;
+using CompanyScorecard.Application.Features.Customers.Rules;
 using CompanyScorecard.Application.Features.Organizations.Rules;
 using FluentValidation;
 using Microsoft.Extensions.DependencyInjection;
@@ -25,6 +26,7 @@ public static class ApplicationServiceRegistration
         services.AddValidatorsFromAssembly(assembly);
         services.AddScoped<AuthBusinessRules>();
         services.AddScoped<OrganizationBusinessRules>();
+        services.AddScoped<CustomerBusinessRules>();
         return services;
     }
 }

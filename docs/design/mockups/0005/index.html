@@ -1,0 +1,703 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Müşteri Kartı Mockup</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap">
+<style>
+/* Mockup 0005 — tasarım sistemi satır içi: tokens.json → :root, ardından components/bundle.css (docs/design/mockups/README.md) */
+:root{--surface:#f1f4f9;--surface-raised:#ffffff;--line:#e3e8f0;--ink:#111827;--ink-muted:#5b6576;--nav:#121a2b;--on-nav:#e6ebf3;--on-nav-muted:#9aa6b8;--brand:#2f5bea;--on-brand:#ffffff;--brand-soft:#e3eafd;--target:#c9d1de;--success:#15803d;--success-soft:#dcfce7;--danger:#b42318;--danger-soft:#fde4e1;--warning:#a15c07;--warning-soft:#fef3c7;--info:#1d4ed8;--info-soft:#dbe7ff;--neutral-soft:#e8ecf2;--space-1:4px;--space-2:8px;--space-3:12px;--space-4:16px;--space-6:24px;--radius-sm:6px;--radius-md:8px;--radius-pill:999px;--font-sans:"Inter", system-ui, -apple-system, "Segoe UI", sans-serif;}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--surface:#0d1320;--surface-raised:#161e2e;--line:#273246;--ink:#e8edf5;--ink-muted:#9aa6b8;--nav:#0a0f1a;--on-nav:#e6ebf3;--on-nav-muted:#8b97aa;--brand:#6b8cff;--on-brand:#0d1320;--brand-soft:#1c2a52;--target:#3a4760;--success:#4ade80;--success-soft:#0f2e1c;--danger:#f87171;--danger-soft:#3a1513;--warning:#fbbf24;--warning-soft:#33240a;--info:#93b4ff;--info-soft:#18264a;--neutral-soft:#232d40;color-scheme:dark}}
+:root[data-theme="dark"]{--surface:#0d1320;--surface-raised:#161e2e;--line:#273246;--ink:#e8edf5;--ink-muted:#9aa6b8;--nav:#0a0f1a;--on-nav:#e6ebf3;--on-nav-muted:#8b97aa;--brand:#6b8cff;--on-brand:#0d1320;--brand-soft:#1c2a52;--target:#3a4760;--success:#4ade80;--success-soft:#0f2e1c;--danger:#f87171;--danger-soft:#3a1513;--warning:#fbbf24;--warning-soft:#33240a;--info:#93b4ff;--info-soft:#18264a;--neutral-soft:#232d40;color-scheme:dark}
+
+body { margin: 0; font-family: var(--font-sans); font-size: 14px; line-height: 20px; background: var(--surface); color: var(--ink); font-variant-numeric: tabular-nums; }
+.sk-pad { padding: var(--space-4); }
+.sk-row { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; }
+
+/* Badge — durum rozeti */
+.sk-badge { display: inline-block; font-size: 11px; line-height: 16px; font-weight: 600; letter-spacing: .04em; padding: 2px var(--space-2); border-radius: var(--radius-sm); background: var(--neutral-soft); color: var(--ink-muted); white-space: nowrap; }
+.sk-badge-success { background: var(--success-soft); color: var(--success); }
+.sk-badge-danger { background: var(--danger-soft); color: var(--danger); }
+.sk-badge-warning { background: var(--warning-soft); color: var(--warning); }
+.sk-badge-info { background: var(--info-soft); color: var(--info); }
+
+/* KpiCard — kahraman sayı kartı */
+.sk-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-4); }
+@media (max-width: 560px) { .sk-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.sk-kpi { background: var(--surface-raised); border: 1px solid var(--line); border-radius: var(--radius-md); padding: var(--space-4); min-width: 0; }
+.sk-kpi-eyebrow { font-size: 11px; line-height: 16px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-muted); }
+.sk-kpi-value { font-size: 28px; line-height: 34px; font-weight: 700; margin-top: var(--space-1); }
+.sk-kpi-meta { font-size: 12px; line-height: 16px; color: var(--brand); font-weight: 600; margin-top: var(--space-1); }
+.sk-kpi-hero { background: var(--nav); border-color: var(--line); color: var(--on-nav); }
+.sk-kpi-hero .sk-kpi-eyebrow { color: var(--on-nav-muted); }
+.sk-kpi-hero .sk-kpi-meta { color: var(--on-nav); }
+.sk-kpi-danger .sk-kpi-value { color: var(--danger); }
+.sk-kpi-danger .sk-kpi-meta { color: var(--danger); }
+.sk-progress { height: 6px; border-radius: var(--radius-pill); background: color-mix(in srgb, var(--on-nav) 18%, transparent); margin-top: var(--space-3); overflow: hidden; }
+.sk-progress > span { display: block; height: 100%; border-radius: var(--radius-pill); background: var(--brand); }
+
+/* DataTable */
+.sk-table-wrap { background: var(--surface-raised); border: 1px solid var(--line); border-radius: var(--radius-md); overflow-x: auto; }
+.sk-table { width: 100%; border-collapse: collapse; }
+.sk-table th { text-align: left; font-size: 11px; line-height: 16px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-muted); padding: var(--space-3) var(--space-4); border-bottom: 1px solid var(--line); }
+.sk-table td { padding: var(--space-3) var(--space-4); border-bottom: 1px solid var(--line); vertical-align: middle; }
+.sk-table tr:last-child td { border-bottom: 0; }
+.sk-table tr.is-selected td { background: var(--brand-soft); }
+.sk-cell-title { font-weight: 600; }
+.sk-cell-id { display: block; font-size: 12px; line-height: 16px; color: var(--ink-muted); }
+.sk-amount { font-weight: 600; white-space: nowrap; }
+.sk-table tfoot td { font-weight: 600; background: var(--surface); }
+
+/* Sidebar */
+.sk-shell { display: grid; grid-template-columns: 220px minmax(0, 1fr); min-height: 100%; }
+.sk-nav { background: var(--nav); color: var(--on-nav-muted); padding: var(--space-4) 0; display: flex; flex-direction: column; gap: 2px; }
+.sk-nav-brand { color: var(--on-nav); font-weight: 700; letter-spacing: .02em; padding: var(--space-2) var(--space-4) var(--space-4); }
+.sk-nav-brand b { color: var(--on-nav); font-weight: 800; }
+.sk-nav a { color: var(--on-nav-muted); text-decoration: none; padding: var(--space-2) var(--space-4); font-size: 13px; }
+.sk-nav a[aria-current="page"] { background: var(--brand); color: var(--on-brand); font-weight: 600; }
+@media (max-width: 560px) {
+  .sk-shell { grid-template-columns: minmax(0, 1fr); }
+  .sk-nav { flex-direction: row; align-items: center; overflow-x: auto; padding: 0 var(--space-2); gap: 0; }
+  .sk-nav-brand { padding: var(--space-3) var(--space-2); white-space: nowrap; }
+  .sk-nav a { white-space: nowrap; padding: var(--space-3) var(--space-2); }
+}
+.sk-topbar { display: flex; justify-content: space-between; align-items: center; padding: var(--space-3) var(--space-6); background: var(--surface-raised); border-bottom: 1px solid var(--line); font-weight: 600; }
+.sk-user { display: flex; align-items: center; gap: var(--space-2); font-weight: 400; font-size: 12px; color: var(--ink-muted); }
+.sk-avatar { width: 24px; height: 24px; border-radius: var(--radius-pill); background: var(--brand); color: var(--on-brand); display: grid; place-items: center; font-size: 10px; font-weight: 700; }
+
+/* States */
+.sk-state { background: var(--surface-raised); border: 1px solid var(--line); border-radius: var(--radius-md); padding: var(--space-6); text-align: center; }
+.sk-state h3 { margin: 0 0 var(--space-1); font-size: 15px; line-height: 22px; }
+.sk-state p { margin: 0 0 var(--space-3); color: var(--ink-muted); }
+.sk-state-error h3 { color: var(--danger); }
+.sk-btn { font: inherit; font-weight: 600; font-size: 13px; height: 32px; padding: 0 var(--space-4); border-radius: var(--radius-md); border: 1px solid var(--line); background: var(--surface-raised); color: var(--ink); cursor: pointer; }
+.sk-btn-primary { background: var(--brand); border-color: var(--brand); color: var(--on-brand); }
+.sk-btn:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+.sk-skeleton { height: 12px; border-radius: var(--radius-sm); background: var(--neutral-soft); margin: var(--space-3) 0; }
+
+html, body { height: 100%; }
+.mk-bar { display: flex; flex-wrap: wrap; gap: var(--space-1); padding: var(--space-2) max(16px, env(safe-area-inset-right, 0px)) var(--space-2) max(16px, env(safe-area-inset-left, 0px)); background: var(--surface-raised); border-bottom: 1px dashed var(--line); font-size: 12px; }
+.mk-bar span { color: var(--ink-muted); margin-right: var(--space-2); align-self: center; }
+.mk-bar a { color: var(--ink-muted); text-decoration: none; padding: 2px var(--space-2); border-radius: var(--radius-sm); border: 1px solid var(--line); }
+.mk-bar a[aria-current="true"] { background: var(--brand); border-color: var(--brand); color: var(--on-brand); }
+.mk-view { min-height: calc(100% - 41px); }
+.mk-view[hidden] { display: none !important; }
+
+.ct { padding: var(--space-6); display: flex; flex-direction: column; gap: var(--space-4); }
+.ct h2 { margin: 0; font-size: 20px; line-height: 28px; }
+.sk-shell { min-height: calc(100vh - 41px); }
+.mk-head { display: flex; justify-content: space-between; align-items: flex-end; gap: var(--space-4); }
+.mk-tools { display: flex; gap: var(--space-2); }
+.mk-search { font: inherit; height: 36px; width: 100%; max-width: 360px; padding: 0 var(--space-3); border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface-raised); color: var(--ink); }
+.mk-search:focus-visible, .fld input:focus-visible, .sk-table tr:focus-visible { outline: 2px solid var(--brand); outline-offset: 1px; }
+.mk-note { color: var(--ink-muted); font-size: 13px; margin: 0; }
+.mk-muted { color: var(--ink-muted); }
+.mk-tags { color: var(--ink-muted); font-size: 13px; }
+.sk-table tbody tr { cursor: pointer; }
+.mk-pager { display: flex; justify-content: space-between; align-items: center; color: var(--ink-muted); font-size: 13px; }
+.mk-split { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: var(--space-4); align-items: start; }
+.mk-left { display: flex; flex-direction: column; gap: var(--space-4); min-width: 0; }
+.mk-panel { background: var(--surface-raised); border: 1px solid var(--line); border-radius: var(--radius-md); padding: var(--space-4); display: flex; flex-direction: column; gap: var(--space-3); position: sticky; top: var(--space-4); }
+.mk-panel .sk-state { border: 0; padding: var(--space-4) 0; }
+.mk-panel-head { display: flex; justify-content: space-between; align-items: center; }
+.mk-panel-head h3 { margin: 0; font-size: 16px; line-height: 24px; }
+.mk-x { font: inherit; font-size: 18px; width: 32px; height: 32px; border: 0; background: transparent; color: var(--ink-muted); border-radius: var(--radius-sm); cursor: pointer; }
+.mk-x:focus-visible { outline: 2px solid var(--brand); }
+.fld { display: flex; flex-direction: column; gap: var(--space-1); }
+.fld label { font-size: 12px; font-weight: 600; color: var(--ink-muted); }
+.fld input { font: inherit; height: 36px; padding: 0 var(--space-3); border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface-raised); color: var(--ink); }
+.fld input:disabled { background: var(--surface); color: var(--ink-muted); }
+.fld input.is-invalid { border-color: var(--danger); }
+.mk-req { font-weight: 400; }
+.mk-err { font-size: 12px; line-height: 16px; color: var(--danger); }
+.mk-hint { font-size: 12px; line-height: 16px; color: var(--ink-muted); }
+.mk-actions { display: flex; gap: var(--space-2); padding-top: var(--space-2); }
+.mk-alert { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-2); padding: var(--space-2) var(--space-3); border-radius: var(--radius-md); font-size: 13px; }
+.mk-alert-danger { background: var(--danger-soft); color: var(--danger); }
+.mk-alert-warning { background: var(--warning-soft); color: var(--warning); }
+.mk-dl { display: grid; grid-template-columns: 110px 1fr; gap: var(--space-2) var(--space-3); margin: 0; }
+.mk-dl dt { font-size: 12px; font-weight: 600; color: var(--ink-muted); }
+.mk-dl dd { margin: 0; overflow-wrap: anywhere; }
+.mk-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+@media (max-width: 900px) { .mk-split { grid-template-columns: minmax(0, 1fr); } .mk-panel { position: static; } }
+@media (prefers-reduced-motion: no-preference) { .sk-skeleton { animation: pulse 1.4s ease-in-out infinite; } @keyframes pulse { 50% { opacity: .5; } } }
+</style>
+</head>
+<body>
+<nav class="mk-bar" aria-label="Mockup durumları">
+  <span>Mockup 0005 ·</span>
+  <a href="#musteriler-basari">Liste · başarı</a>
+  <a href="#musteriler-bos">Liste · boş</a>
+  <a href="#musteriler-arama-sonuc-yok">Liste · aramada sonuç yok</a>
+  <a href="#musteriler-yukleniyor">Liste · yükleniyor</a>
+  <a href="#musteriler-hata">Liste · hata</a>
+  <a href="#musteriler-salt-okunur">Liste · salt okunur</a>
+  <a href="#kart-form">Kart · form (yeni)</a>
+  <a href="#kart-dogrulama-hatasi">Kart · doğrulama hatası</a>
+  <a href="#kart-ayni-unvan">Kart · aynı unvan</a>
+  <a href="#kart-kaydediliyor">Kart · kaydediliyor</a>
+  <a href="#kart-kayit-hatasi">Kart · kayıt hatası</a>
+  <a href="#kart-cakisma">Kart · çakışma</a>
+  <a href="#kart-salt-okunur">Kart · salt okunur</a>
+  <a href="#kart-yetki-yok">Kart · yetki yok</a>
+  <a href="#kart-yukleniyor">Kart · yükleniyor</a>
+  <a href="#kart-yuklenemedi">Kart · yüklenemedi</a>
+</nav>
+
+<!-- Liste · başarı -->
+<section class="mk-view" id="v-musteriler-basari" hidden>
+<div class="sk-shell">
+  <nav class="sk-nav" aria-label="Ana menü">
+    <div class="sk-nav-brand">ŞİRKET <b>KARNESİ</b></div>
+    <a href="#musteriler-basari">Karne</a>
+    <a href="#musteriler-basari" aria-current="page">Teklif Hattı</a>
+    <a href="#musteriler-basari">İş ve Gelir Planı</a>
+    <a href="#musteriler-basari">Giderler</a>
+    <a href="#musteriler-basari">Hedefler</a>
+    <a href="#musteriler-basari">Ayarlar</a>
+  </nav>
+  <div>
+    <div class="sk-topbar"><span>Boreas Mühendislik A.Ş.</span><span class="sk-user">Gizem Yalın (Satış) <span class="sk-avatar">GY</span></span></div>
+    <main class="ct">
+<div class="mk-head"><div><div class="sk-kpi-eyebrow">Teklif Hattı</div><h2>Müşteriler</h2><div class="sk-cell-id">62 müşteri</div></div><button class="sk-btn sk-btn-primary" type="button">Yeni müşteri</button></div>
+<div class="mk-tools"><label class="mk-sr" for="q">Müşteri ara</label><input class="mk-search" id="q" type="search" placeholder="Unvan, yetkili kişi ya da etiket ara" value=""></div><div class="sk-table-wrap"><table class="sk-table"><caption class="mk-sr">Müşteriler</caption><thead><tr><th scope="col">Unvan</th><th scope="col">Yetkili kişi</th><th scope="col">E-posta</th><th scope="col">Telefon</th><th scope="col">Etiketler</th></tr></thead><tbody>
+<tr tabindex="0"><td><span class="sk-cell-title">Akasya Peyzaj Ltd. Şti.</span></td><td>Derya Akasya</td><td>derya@akasya.example</td><td>+90 232 555 01 10</td><td class="mk-tags">peyzaj, ege</td></tr>
+<tr tabindex="0"><td><span class="sk-cell-title">Cevher Metal San.</span></td><td>Orhan Cevher</td><td>orhan@cevher.example</td><td>0262 555 02 20</td><td class="mk-tags">imalat</td></tr>
+<tr tabindex="0"><td><span class="sk-cell-title">Çınar Mimarlık</span></td><td>Elif Çınar</td><td>elif@cinar.example</td><td>0312 555 03 30</td><td class="mk-tags">mimari, kamu</td></tr>
+<tr tabindex="0"><td><span class="sk-cell-title">Dorukkaya İnşaat A.Ş.</span></td><td>Mert Doruk</td><td>mert@dorukkaya.example</td><td>0216 555 04 40</td><td class="mk-tags">inşaat, büyük</td></tr>
+<tr tabindex="0"><td><span class="sk-cell-title">Ilgaz Tarım Kooperatifi</span></td><td>Ayşe Ilgaz</td><td><span class="mk-muted">—</span></td><td>0366 555 05 50</td><td class="mk-tags">tarım</td></tr>
+<tr tabindex="0"><td><span class="sk-cell-title">İnci Kozmetik</span></td><td>Seda İnci</td><td>seda@inci.example</td><td><span class="mk-muted">—</span></td><td class="mk-tags"><span class="mk-muted">—</span></td></tr>
+<tr tabindex="0"><td><span class="sk-cell-title">Karayel Lojistik A.Ş.</span></td><td>Can Karayel</td><td>can@karayel.example</td><td>0224 555 07 70</td><td class="mk-tags">lojistik, büyük</td></tr>
+<tr tabindex="0"><td><span class="sk-cell-title">Mavikent Gıda</span></td><td><span class="mk-muted">—</span></td><td><span class="mk-muted">—</span></td><td>0242 555 08 80</td><td class="mk-tags">gıda</td></tr>
+<tr tabindex="0"><td><span class="sk-cell-title">Selvi Yapı Ltd. Şti.</span></td><td>Burak Selvi</td><td>burak@selvi.example</td><td>0232 555 09 90</td><td class="mk-tags">inşaat</td></tr>
+<tr tabindex="0"><td><span class="sk-cell-title">Toprak Enerji</span></td><td>Zeynep Toprak</td><td>zeynep@toprak.example</td><td>0322 555 10 00</td><td class="mk-tags">enerji, kamu</td></tr>
+</tbody></table></div>
+<div class="mk-pager"><span>1–50 / 62 müşteri</span><span class="sk-row"><button class="sk-btn" type="button" disabled>Önceki</button><button class="sk-btn" type="button">Sonraki</button></span></div>
+    </main>
+  </div>
+</div>
+</section>
+<!-- Liste · boş -->
+<section class="mk-view" id="v-musteriler-bos" hidden>
+<div class="sk-shell">
+  <nav class="sk-nav" aria-label="Ana menü">
+    <div class="sk-nav-brand">ŞİRKET <b>KARNESİ</b></div>
+    <a href="#musteriler-bos">Karne</a>
+    <a href="#musteriler-bos" aria-current="page">Teklif Hattı</a>
+    <a href="#musteriler-bos">İş ve Gelir Planı</a>
+    <a href="#musteriler-bos">Giderler</a>
+    <a href="#musteriler-bos">Hedefler</a>
+    <a href="#musteriler-bos">Ayarlar</a>
+  </nav>
+  <div>
+    <div class="sk-topbar"><span>Boreas Mühendislik A.Ş.</span><span class="sk-user">Gizem Yalın (Satış) <span class="sk-avatar">GY</span></span></div>
+    <main class="ct">
+<div class="mk-head"><div><div class="sk-kpi-eyebrow">Teklif Hattı</div><h2>Müşteriler</h2><div class="sk-cell-id">0 müşteri</div></div><button class="sk-btn sk-btn-primary" type="button">Yeni müşteri</button></div>
+<div class="mk-tools"><label class="mk-sr" for="q">Müşteri ara</label><input class="mk-search" id="q" type="search" placeholder="Unvan, yetkili kişi ya da etiket ara" value=""></div><div class="sk-state"><h3>Henüz müşteri yok</h3><p>Teklif hazırlamak için önce müşteri kartı açın.</p><button class="sk-btn sk-btn-primary" type="button">Yeni müşteri</button></div>
+    </main>
+  </div>
+</div>
+</section>
+<!-- Liste · aramada sonuç yok -->
+<section class="mk-view" id="v-musteriler-arama-sonuc-yok" hidden>
+<div class="sk-shell">
+  <nav class="sk-nav" aria-label="Ana menü">
+    <div class="sk-nav-brand">ŞİRKET <b>KARNESİ</b></div>
+    <a href="#musteriler-arama-sonuc-yok">Karne</a>
+    <a href="#musteriler-arama-sonuc-yok" aria-current="page">Teklif Hattı</a>
+    <a href="#musteriler-arama-sonuc-yok">İş ve Gelir Planı</a>
+    <a href="#musteriler-arama-sonuc-yok">Giderler</a>
+    <a href="#musteriler-arama-sonuc-yok">Hedefler</a>
+    <a href="#musteriler-arama-sonuc-yok">Ayarlar</a>
+  </nav>
+  <div>
+    <div class="sk-topbar"><span>Boreas Mühendislik A.Ş.</span><span class="sk-user">Gizem Yalın (Satış) <span class="sk-avatar">GY</span></span></div>
+    <main class="ct">
+<div class="mk-head"><div><div class="sk-kpi-eyebrow">Teklif Hattı</div><h2>Müşteriler</h2><div class="sk-cell-id">62 müşteri</div></div><button class="sk-btn sk-btn-primary" type="button">Yeni müşteri</button></div>
+<div class="mk-tools"><label class="mk-sr" for="q">Müşteri ara</label><input class="mk-search" id="q" type="search" placeholder="Unvan, yetkili kişi ya da etiket ara" value="poyraz"></div><div class="sk-state"><h3>“poyraz” ile eşleşen müşteri yok</h3><p>Yazımı kontrol edin ya da aramayı temizleyip tüm listeye dönün.</p><button class="sk-btn" type="button">Aramayı temizle</button></div>
+    </main>
+  </div>
+</div>
+</section>
+<!-- Liste · yükleniyor -->
+<section class="mk-view" id="v-musteriler-yukleniyor" hidden>
+<div class="sk-shell">
+  <nav class="sk-nav" aria-label="Ana menü">
+    <div class="sk-nav-brand">ŞİRKET <b>KARNESİ</b></div>
+    <a href="#musteriler-yukleniyor">Karne</a>
+    <a href="#musteriler-yukleniyor" aria-current="page">Teklif Hattı</a>
+    <a href="#musteriler-yukleniyor">İş ve Gelir Planı</a>
+    <a href="#musteriler-yukleniyor">Giderler</a>
+    <a href="#musteriler-yukleniyor">Hedefler</a>
+    <a href="#musteriler-yukleniyor">Ayarlar</a>
+  </nav>
+  <div>
+    <div class="sk-topbar"><span>Boreas Mühendislik A.Ş.</span><span class="sk-user">Gizem Yalın (Satış) <span class="sk-avatar">GY</span></span></div>
+    <main class="ct">
+<div class="mk-head"><div><div class="sk-kpi-eyebrow">Teklif Hattı</div><h2>Müşteriler</h2><div class="sk-cell-id">&nbsp;</div></div><button class="sk-btn sk-btn-primary" type="button">Yeni müşteri</button></div>
+<div class="mk-tools"><label class="mk-sr" for="q">Müşteri ara</label><input class="mk-search" id="q" type="search" placeholder="Unvan, yetkili kişi ya da etiket ara" value=""></div><div class="sk-table-wrap" aria-busy="true"><table class="sk-table"><thead><tr><th>Unvan</th><th>Yetkili kişi</th><th>E-posta</th><th>Telefon</th><th>Etiketler</th></tr></thead><tbody><tr><td><div class="sk-skeleton"></div></td><td><div class="sk-skeleton"></div></td><td><div class="sk-skeleton"></div></td><td><div class="sk-skeleton"></div></td><td><div class="sk-skeleton"></div></td></tr><tr><td><div class="sk-skeleton"></div></td><td><div class="sk-skeleton"></div></td><td><div class="sk-skeleton"></div></td><td><div class="sk-skeleton"></div></td><td><div class="sk-skeleton"></div></td></tr><tr><td><div class="sk-skeleton"></div></td><td><div class="sk-skeleton"></div></td><td><div class="sk-skeleton"></div></td><td><div class="sk-skeleton"></div></td><td><div class="sk-skeleton"></div></td></tr><tr><td><div class="sk-skeleton"></div></td><td><div class="sk-skeleton"></div></td><td><div class="sk-skeleton"></div></td><td><div class="sk-skeleton"></div></td><td><div class="sk-skeleton"></div></td></tr><tr><td><div class="sk-skeleton"></div></td><td><div class="sk-skeleton"></div></td><td><div class="sk-skeleton"></div></td><td><div class="sk-skeleton"></div></td><td><div class="sk-skeleton"></div></td></tr><tr><td><div class="sk-skeleton"></div></td><td><div class="sk-skeleton"></div></td><td><div class="sk-skeleton"></div></td><td><div class="sk-skeleton"></div></td><td><div class="sk-skeleton"></div></td></tr></tbody></table></div>
+    </main>
+  </div>
+</div>
+</section>
+<!-- Liste · hata -->
+<section class="mk-view" id="v-musteriler-hata" hidden>
+<div class="sk-shell">
+  <nav class="sk-nav" aria-label="Ana menü">
+    <div class="sk-nav-brand">ŞİRKET <b>KARNESİ</b></div>
+    <a href="#musteriler-hata">Karne</a>
+    <a href="#musteriler-hata" aria-current="page">Teklif Hattı</a>
+    <a href="#musteriler-hata">İş ve Gelir Planı</a>
+    <a href="#musteriler-hata">Giderler</a>
+    <a href="#musteriler-hata">Hedefler</a>
+    <a href="#musteriler-hata">Ayarlar</a>
+  </nav>
+  <div>
+    <div class="sk-topbar"><span>Boreas Mühendislik A.Ş.</span><span class="sk-user">Gizem Yalın (Satış) <span class="sk-avatar">GY</span></span></div>
+    <main class="ct">
+<div class="mk-head"><div><div class="sk-kpi-eyebrow">Teklif Hattı</div><h2>Müşteriler</h2><div class="sk-cell-id">&nbsp;</div></div><button class="sk-btn sk-btn-primary" type="button">Yeni müşteri</button></div>
+<div class="mk-tools"><label class="mk-sr" for="q">Müşteri ara</label><input class="mk-search" id="q" type="search" placeholder="Unvan, yetkili kişi ya da etiket ara" value=""></div><div class="sk-state sk-state-error" role="alert"><h3>Müşteriler yüklenemedi</h3><p>Sunucuya ulaşılamadı. Verileriniz güvende.</p><button class="sk-btn" type="button">Yeniden dene</button></div>
+    </main>
+  </div>
+</div>
+</section>
+<!-- Liste · salt okunur -->
+<section class="mk-view" id="v-musteriler-salt-okunur" hidden>
+<div class="sk-shell">
+  <nav class="sk-nav" aria-label="Ana menü">
+    <div class="sk-nav-brand">ŞİRKET <b>KARNESİ</b></div>
+    <a href="#musteriler-salt-okunur">Karne</a>
+    <a href="#musteriler-salt-okunur" aria-current="page">Teklif Hattı</a>
+    <a href="#musteriler-salt-okunur">İş ve Gelir Planı</a>
+    <a href="#musteriler-salt-okunur">Giderler</a>
+    <a href="#musteriler-salt-okunur">Hedefler</a>
+    <a href="#musteriler-salt-okunur">Ayarlar</a>
+  </nav>
+  <div>
+    <div class="sk-topbar"><span>Boreas Mühendislik A.Ş.</span><span class="sk-user">Kerem Aydın (Görüntüleyici) <span class="sk-avatar">KA</span></span></div>
+    <main class="ct">
+<div class="mk-head"><div><div class="sk-kpi-eyebrow">Teklif Hattı</div><h2>Müşteriler</h2><div class="sk-cell-id">62 müşteri</div></div></div>
+<div class="mk-tools"><label class="mk-sr" for="q">Müşteri ara</label><input class="mk-search" id="q" type="search" placeholder="Unvan, yetkili kişi ya da etiket ara" value=""></div><div class="mk-note">Müşterileri yalnız görüntüleyebilirsiniz.</div><div class="sk-table-wrap"><table class="sk-table"><caption class="mk-sr">Müşteriler</caption><thead><tr><th scope="col">Unvan</th><th scope="col">Yetkili kişi</th><th scope="col">E-posta</th><th scope="col">Telefon</th><th scope="col">Etiketler</th></tr></thead><tbody>
+<tr tabindex="0"><td><span class="sk-cell-title">Akasya Peyzaj Ltd. Şti.</span></td><td>Derya Akasya</td><td>derya@akasya.example</td><td>+90 232 555 01 10</td><td class="mk-tags">peyzaj, ege</td></tr>
+<tr tabindex="0"><td><span class="sk-cell-title">Cevher Metal San.</span></td><td>Orhan Cevher</td><td>orhan@cevher.example</td><td>0262 555 02 20</td><td class="mk-tags">imalat</td></tr>
+<tr tabindex="0"><td><span class="sk-cell-title">Çınar Mimarlık</span></td><td>Elif Çınar</td><td>elif@cinar.example</td><td>0312 555 03 30</td><td class="mk-tags">mimari, kamu</td></tr>
+<tr tabindex="0"><td><span class="sk-cell-title">Dorukkaya İnşaat A.Ş.</span></td><td>Mert Doruk</td><td>mert@dorukkaya.example</td><td>0216 555 04 40</td><td class="mk-tags">inşaat, büyük</td></tr>
+<tr tabindex="0"><td><span class="sk-cell-title">Ilgaz Tarım Kooperatifi</span></td><td>Ayşe Ilgaz</td><td><span class="mk-muted">—</span></td><td>0366 555 05 50</td><td class="mk-tags">tarım</td></tr>
+<tr tabindex="0"><td><span class="sk-cell-title">İnci Kozmetik</span></td><td>Seda İnci</td><td>seda@inci.example</td><td><span class="mk-muted">—</span></td><td class="mk-tags"><span class="mk-muted">—</span></td></tr>
+<tr tabindex="0"><td><span class="sk-cell-title">Karayel Lojistik A.Ş.</span></td><td>Can Karayel</td><td>can@karayel.example</td><td>0224 555 07 70</td><td class="mk-tags">lojistik, büyük</td></tr>
+<tr tabindex="0"><td><span class="sk-cell-title">Mavikent Gıda</span></td><td><span class="mk-muted">—</span></td><td><span class="mk-muted">—</span></td><td>0242 555 08 80</td><td class="mk-tags">gıda</td></tr>
+<tr tabindex="0"><td><span class="sk-cell-title">Selvi Yapı Ltd. Şti.</span></td><td>Burak Selvi</td><td>burak@selvi.example</td><td>0232 555 09 90</td><td class="mk-tags">inşaat</td></tr>
+<tr tabindex="0"><td><span class="sk-cell-title">Toprak Enerji</span></td><td>Zeynep Toprak</td><td>zeynep@toprak.example</td><td>0322 555 10 00</td><td class="mk-tags">enerji, kamu</td></tr>
+</tbody></table></div>
+<div class="mk-pager"><span>1–50 / 62 müşteri</span><span class="sk-row"><button class="sk-btn" type="button" disabled>Önceki</button><button class="sk-btn" type="button">Sonraki</button></span></div>
+    </main>
+  </div>
+</div>
+</section>
+<!-- Kart · form (yeni) -->
+<section class="mk-view" id="v-kart-form" hidden>
+<div class="sk-shell">
+  <nav class="sk-nav" aria-label="Ana menü">
+    <div class="sk-nav-brand">ŞİRKET <b>KARNESİ</b></div>
+    <a href="#kart-form">Karne</a>
+    <a href="#kart-form" aria-current="page">Teklif Hattı</a>
+    <a href="#kart-form">İş ve Gelir Planı</a>
+    <a href="#kart-form">Giderler</a>
+    <a href="#kart-form">Hedefler</a>
+    <a href="#kart-form">Ayarlar</a>
+  </nav>
+  <div>
+    <div class="sk-topbar"><span>Boreas Mühendislik A.Ş.</span><span class="sk-user">Gizem Yalın (Satış) <span class="sk-avatar">GY</span></span></div>
+    <main class="ct">
+<div class="mk-split"><div class="mk-left"><div class="mk-head"><div><div class="sk-kpi-eyebrow">Teklif Hattı</div><h2>Müşteriler</h2><div class="sk-cell-id">62 müşteri</div></div><button class="sk-btn sk-btn-primary" type="button">Yeni müşteri</button></div>
+<div class="mk-tools"><label class="mk-sr" for="q">Müşteri ara</label><input class="mk-search" id="q" type="search" placeholder="Unvan, yetkili kişi ya da etiket ara" value=""></div><div class="sk-table-wrap"><table class="sk-table"><caption class="mk-sr">Müşteriler</caption><thead><tr><th scope="col">Unvan</th><th scope="col">Yetkili kişi</th><th scope="col">E-posta</th><th scope="col">Telefon</th><th scope="col">Etiketler</th></tr></thead><tbody>
+<tr tabindex="0"><td><span class="sk-cell-title">Akasya Peyzaj Ltd. Şti.</span></td><td>Derya Akasya</td><td>derya@akasya.example</td><td>+90 232 555 01 10</td><td class="mk-tags">peyzaj, ege</td></tr>
+<tr tabindex="0"><td><span class="sk-cell-title">Cevher Metal San.</span></td><td>Orhan Cevher</td><td>orhan@cevher.example</td><td>0262 555 02 20</td><td class="mk-tags">imalat</td></tr>
+<tr tabindex="0"><td><span class="sk-cell-title">Çınar Mimarlık</span></td><td>Elif Çınar</td><td>elif@cinar.example</td><td>0312 555 03 30</td><td class="mk-tags">mimari, kamu</td></tr>
+<tr tabindex="0"><td><span class="sk-cell-title">Dorukkaya İnşaat A.Ş.</span></td><td>Mert Doruk</td><td>mert@dorukkaya.example</td><td>0216 555 04 40</td><td class="mk-tags">inşaat, büyük</td></tr>
+<tr tabindex="0"><td><span class="sk-cell-title">Ilgaz Tarım Kooperatifi</span></td><td>Ayşe Ilgaz</td><td><span class="mk-muted">—</span></td><td>0366 555 05 50</td><td class="mk-tags">tarım</td></tr>
+<tr tabindex="0"><td><span class="sk-cell-title">İnci Kozmetik</span></td><td>Seda İnci</td><td>seda@inci.example</td><td><span class="mk-muted">—</span></td><td class="mk-tags"><span class="mk-muted">—</span></td></tr>
+<tr tabindex="0"><td><span class="sk-cell-title">Karayel Lojistik A.Ş.</span></td><td>Can Karayel</td><td>can@karayel.example</td><td>0224 555 07 70</td><td class="mk-tags">lojistik, büyük</td></tr>
+<tr tabindex="0"><td><span class="sk-cell-title">Mavikent Gıda</span></td><td><span class="mk-muted">—</span></td><td><span class="mk-muted">—</span></td><td>0242 555 08 80</td><td class="mk-tags">gıda</td></tr>
+<tr tabindex="0"><td><span class="sk-cell-title">Selvi Yapı Ltd. Şti.</span></td><td>Burak Selvi</td><td>burak@selvi.example</td><td>0232 555 09 90</td><td class="mk-tags">inşaat</td></tr>
+<tr tabindex="0"><td><span class="sk-cell-title">Toprak Enerji</span></td><td>Zeynep Toprak</td><td>zeynep@toprak.example</td><td>0322 555 10 00</td><td class="mk-tags">enerji, kamu</td></tr>
+</tbody></table></div>
+<div class="mk-pager"><span>1–50 / 62 müşteri</span><span class="sk-row"><button class="sk-btn" type="button" disabled>Önceki</button><button class="sk-btn" type="button">Sonraki</button></span></div></div><form class="mk-panel" aria-label="Yeni müşteri" onsubmit="event.preventDefault()">
+<div class="mk-panel-head"><h3>Yeni müşteri</h3><button class="mk-x" type="button" aria-label="Paneli kapat">×</button></div>
+
+<div class="fld"><label for="au">Unvan <span class="mk-req">(zorunlu)</span></label><input id="au" type="text" value="Poyraz Elektrik"></div>
+<div class="fld"><label for="ay">Yetkili kişi</label><input id="ay" type="text" value="Hakan Poyraz"></div>
+<div class="fld"><label for="am">E-posta</label><input id="am" type="email" value="hakan@poyraz.example"></div>
+<div class="fld"><label for="at">Telefon</label><input id="at" type="tel" value="0212 555 11 22"></div>
+<div class="fld"><label for="ag">Etiketler</label><input id="ag" type="text" value="elektrik, taahhüt" aria-describedby="ag-hint"><div class="mk-hint" id="ag-hint">Virgülle ayırın; en çok 10 etiket.</div></div>
+<div class="mk-actions"><button class="sk-btn sk-btn-primary" type="submit">Kaydet</button><button class="sk-btn" type="button">Vazgeç</button></div>
+</form></div>
+    </main>
+  </div>
+</div>
+</section>
+<!-- Kart · doğrulama hatası -->
+<section class="mk-view" id="v-kart-dogrulama-hatasi" hidden>
+<div class="sk-shell">
+  <nav class="sk-nav" aria-label="Ana menü">
+    <div class="sk-nav-brand">ŞİRKET <b>KARNESİ</b></div>
+    <a href="#kart-dogrulama-hatasi">Karne</a>
+    <a href="#kart-dogrulama-hatasi" aria-current="page">Teklif Hattı</a>
+    <a href="#kart-dogrulama-hatasi">İş ve Gelir Planı</a>
+    <a href="#kart-dogrulama-hatasi">Giderler</a>
+    <a href="#kart-dogrulama-hatasi">Hedefler</a>
+    <a href="#kart-dogrulama-hatasi">Ayarlar</a>
+  </nav>
+  <div>
+    <div class="sk-topbar"><span>Boreas Mühendislik A.Ş.</span><span class="sk-user">Gizem Yalın (Satış) <span class="sk-avatar">GY</span></span></div>
+    <main class="ct">
+<div class="mk-split"><div class="mk-left"><div class="mk-head"><div><div class="sk-kpi-eyebrow">Teklif Hattı</div><h2>Müşteriler</h2><div class="sk-cell-id">62 müşteri</div></div><button class="sk-btn sk-btn-primary" type="button">Yeni müşteri</button></div>
+<div class="mk-tools"><label class="mk-sr" for="q">Müşteri ara</label><input class="mk-search" id="q" type="search" placeholder="Unvan, yetkili kişi ya da etiket ara" value=""></div><div class="sk-table-wrap"><table class="sk-table"><caption class="mk-sr">Müşteriler</caption><thead><tr><th scope="col">Unvan</th><th scope="col">Yetkili kişi</th><th scope="col">E-posta</th><th scope="col">Telefon</th><th scope="col">Etiketler</th></tr></thead><tbody>
+<tr tabindex="0"><td><span class="sk-cell-title">Akasya Peyzaj Ltd. Şti.</span></td><td>Derya Akasya</td><td>derya@akasya.example</td><td>+90 232 555 01 10</td><td class="mk-tags">peyzaj, ege</td></tr>
+<tr tabindex="0"><td><span class="sk-cell-title">Cevher Metal San.</span></td><td>Orhan Cevher</td><td>orhan@cevher.example</td><td>0262 555 02 20</td><td class="mk-tags">imalat</td></tr>
+<tr tabindex="0"><td><span class="sk-cell-title">Çınar Mimarlık</span></td><td>Elif Çınar</td><td>elif@cinar.example</td><td>0312 555 03 30</td><td class="mk-tags">mimari, kamu</td></tr>
+<tr tabindex="0"><td><span class="sk-cell-title">Dorukkaya İnşaat A.Ş.</span></td><td>Mert Doruk</td><td>mert@dorukkaya.example</td><td>0216 555 04 40</td><td class="mk-tags">inşaat, büyük</td></tr>
+<tr tabindex="0"><td><span class="sk-cell-title">Ilgaz Tarım Kooperatifi</span></td><td>Ayşe Ilgaz</td><td><span class="mk-muted">—</span></td><td>0366 555 05 50</td><td class="mk-tags">tarım</td></tr>
+<tr tabindex="0"><td><span class="sk-cell-title">İnci Kozmetik</span></td><td>Seda İnci</td><td>seda@inci.example</td><td><span class="mk-muted">—</span></td><td class="mk-tags"><span class="mk-muted">—</span></td></tr>
+<tr tabindex="0"><td><span class="sk-cell-title">Karayel Lojistik A.Ş.</span></td><td>Can Karayel</td><td>can@karayel.example</td><td>0224 555 07 70</td><td class="mk-tags">lojistik, büyük</td></tr>
+<tr tabindex="0"><td><span class="sk-cell-title">Mavikent Gıda</span></td><td><span class="mk-muted">—</span></td><td><span class="mk-muted">—</span></td><td>0242 555 08 80</td><td class="mk-tags">gıda</td></tr>
+<tr tabindex="0"><td><span class="sk-cell-title">Selvi Yapı Ltd. Şti.</span></td><td>Burak Selvi</td><td>burak@selvi.example</td><td>0232 555 09 90</td><td class="mk-tags">inşaat</td></tr>
+<tr tabindex="0"><td><span class="sk-cell-title">Toprak Enerji</span></td><td>Zeynep Toprak</td><td>zeynep@toprak.example</td><td>0322 555 10 00</td><td class="mk-tags">enerji, kamu</td></tr>
+</tbody></table></div>
+<div class="mk-pager"><span>1–50 / 62 müşteri</span><span class="sk-row"><button class="sk-btn" type="button" disabled>Önceki</button><button class="sk-btn" type="button">Sonraki</button></span></div></div><form class="mk-panel" aria-label="Yeni müşteri" onsubmit="event.preventDefault()">
+<div class="mk-panel-head"><h3>Yeni müşteri</h3><button class="mk-x" type="button" aria-label="Paneli kapat">×</button></div>
+
+<div class="fld"><label for="bu">Unvan <span class="mk-req">(zorunlu)</span></label><input id="bu" type="text" value="" aria-invalid="true" aria-describedby="bu-err" class="is-invalid"><div class="mk-err" id="bu-err">Unvan zorunludur.</div></div>
+<div class="fld"><label for="by">Yetkili kişi</label><input id="by" type="text" value="Hakan Poyraz"></div>
+<div class="fld"><label for="bm">E-posta</label><input id="bm" type="email" value="hakan@poyraz" aria-invalid="true" aria-describedby="bm-err" class="is-invalid"><div class="mk-err" id="bm-err">Geçerli bir e-posta adresi girin (ör. ad@alan.com).</div></div>
+<div class="fld"><label for="bt">Telefon</label><input id="bt" type="tel" value="555 11" aria-invalid="true" aria-describedby="bt-err" class="is-invalid"><div class="mk-err" id="bt-err">Telefon en az 7 rakam içermeli; yalnız rakam, boşluk, + ( ) - kullanılabilir.</div></div>
+<div class="fld"><label for="bg">Etiketler</label><input id="bg" type="text" value="elektrik" aria-describedby="bg-hint"><div class="mk-hint" id="bg-hint">Virgülle ayırın; en çok 10 etiket.</div></div>
+<div class="mk-actions"><button class="sk-btn sk-btn-primary" type="submit">Kaydet</button><button class="sk-btn" type="button">Vazgeç</button></div>
+</form></div>
+    </main>
+  </div>
+</div>
+</section>
+<!-- Kart · aynı unvan -->
+<section class="mk-view" id="v-kart-ayni-unvan" hidden>
+<div class="sk-shell">
+  <nav class="sk-nav" aria-label="Ana menü">
+    <div class="sk-nav-brand">ŞİRKET <b>KARNESİ</b></div>
+    <a href="#kart-ayni-unvan">Karne</a>
+    <a href="#kart-ayni-unvan" aria-current="page">Teklif Hattı</a>
+    <a href="#kart-ayni-unvan">İş ve Gelir Planı</a>
+    <a href="#kart-ayni-unvan">Giderler</a>
+    <a href="#kart-ayni-unvan">Hedefler</a>
+    <a href="#kart-ayni-unvan">Ayarlar</a>
+  </nav>
+  <div>
+    <div class="sk-topbar"><span>Boreas Mühendislik A.Ş.</span><span class="sk-user">Gizem Yalın (Satış) <span class="sk-avatar">GY</span></span></div>
+    <main class="ct">
+<div class="mk-split"><div class="mk-left"><div class="mk-head"><div><div class="sk-kpi-eyebrow">Teklif Hattı</div><h2>Müşteriler</h2><div class="sk-cell-id">62 müşteri</div></div><button class="sk-btn sk-btn-primary" type="button">Yeni müşteri</button></div>
+<div class="mk-tools"><label class="mk-sr" for="q">Müşteri ara</label><input class="mk-search" id="q" type="search" placeholder="Unvan, yetkili kişi ya da etiket ara" value=""></div><div class="sk-table-wrap"><table class="sk-table"><caption class="mk-sr">Müşteriler</caption><thead><tr><th scope="col">Unvan</th><th scope="col">Yetkili kişi</th><th scope="col">E-posta</th><th scope="col">Telefon</th><th scope="col">Etiketler</th></tr></thead><tbody>
+<tr tabindex="0"><td><span class="sk-cell-title">Akasya Peyzaj Ltd. Şti.</span></td><td>Derya Akasya</td><td>derya@akasya.example</td><td>+90 232 555 01 10</td><td class="mk-tags">peyzaj, ege</td></tr>
+<tr tabindex="0"><td><span class="sk-cell-title">Cevher Metal San.</span></td><td>Orhan Cevher</td><td>orhan@cevher.example</td><td>0262 555 02 20</td><td class="mk-tags">imalat</td></tr>
+<tr tabindex="0"><td><span class="sk-cell-title">Çınar Mimarlık</span></td><td>Elif Çınar</td><td>elif@cinar.example</td><td>0312 555 03 30</td><td class="mk-tags">mimari, kamu</td></tr>
+<tr tabindex="0"><td><span class="sk-cell-title">Dorukkaya İnşaat A.Ş.</span></td><td>Mert Doruk</td><td>mert@dorukkaya.example</td><td>0216 555 04 40</td><td class="mk-tags">inşaat, büyük</td></tr>
+<tr tabindex="0"><td><span class="sk-cell-title">Ilgaz Tarım Kooperatifi</span></td><td>Ayşe Ilgaz</td><td><span class="mk-muted">—</span></td><td>0366 555 05 50</td><td class="mk-tags">tarım</td></tr>
+<tr tabindex="0"><td><span class="sk-cell-title">İnci Kozmetik</span></td><td>Seda İnci</td><td>seda@inci.example</td><td><span class="mk-muted">—</span></td><td class="mk-tags"><span class="mk-muted">—</span></td></tr>
+<tr tabindex="0"><td><span class="sk-cell-title">Karayel Lojistik A.Ş.</span></td><td>Can Karayel</td><td>can@karayel.example</td><td>0224 555 07 70</td><td class="mk-tags">lojistik, büyük</td></tr>
+<tr tabindex="0"><td><span class="sk-cell-title">Mavikent Gıda</span></td><td><span class="mk-muted">—</span></td><td><span class="mk-muted">—</span></td><td>0242 555 08 80</td><td class="mk-tags">gıda</td></tr>
+<tr tabindex="0"><td><span class="sk-cell-title">Selvi Yapı Ltd. Şti.</span></td><td>Burak Selvi</td><td>burak@selvi.example</td><td>0232 555 09 90</td><td class="mk-tags">inşaat</td></tr>
+<tr tabindex="0"><td><span class="sk-cell-title">Toprak Enerji</span></td><td>Zeynep Toprak</td><td>zeynep@toprak.example</td><td>0322 555 10 00</td><td class="mk-tags">enerji, kamu</td></tr>
+</tbody></table></div>
+<div class="mk-pager"><span>1–50 / 62 müşteri</span><span class="sk-row"><button class="sk-btn" type="button" disabled>Önceki</button><button class="sk-btn" type="button">Sonraki</button></span></div></div><form class="mk-panel" aria-label="Yeni müşteri" onsubmit="event.preventDefault()">
+<div class="mk-panel-head"><h3>Yeni müşteri</h3><button class="mk-x" type="button" aria-label="Paneli kapat">×</button></div>
+<div class="mk-alert mk-alert-danger" role="alert"><span>Bu unvanla bir müşteri zaten var: <b>Selvi Yapı Ltd. Şti.</b></span><button class="sk-btn" type="button">Kartı aç</button></div>
+<div class="fld"><label for="cu">Unvan <span class="mk-req">(zorunlu)</span></label><input id="cu" type="text" value="selvi yapı  ltd. şti." aria-invalid="true" aria-describedby="cu-err" class="is-invalid"><div class="mk-err" id="cu-err">Bu unvanla bir müşteri zaten var.</div></div>
+<div class="fld"><label for="cy">Yetkili kişi</label><input id="cy" type="text" value="Burak Selvi"></div>
+<div class="fld"><label for="cm">E-posta</label><input id="cm" type="email" value=""></div>
+<div class="fld"><label for="ct">Telefon</label><input id="ct" type="tel" value=""></div>
+<div class="fld"><label for="cg">Etiketler</label><input id="cg" type="text" value="" aria-describedby="cg-hint"><div class="mk-hint" id="cg-hint">Virgülle ayırın; en çok 10 etiket.</div></div>
+<div class="mk-actions"><button class="sk-btn sk-btn-primary" type="submit">Kaydet</button><button class="sk-btn" type="button">Vazgeç</button></div>
+</form></div>
+    </main>
+  </div>
+</div>
+</section>
+<!-- Kart · kaydediliyor -->
+<section class="mk-view" id="v-kart-kaydediliyor" hidden>
+<div class="sk-shell">
+  <nav class="sk-nav" aria-label="Ana menü">
+    <div class="sk-nav-brand">ŞİRKET <b>KARNESİ</b></div>
+    <a href="#kart-kaydediliyor">Karne</a>
+    <a href="#kart-kaydediliyor" aria-current="page">Teklif Hattı</a>
+    <a href="#kart-kaydediliyor">İş ve Gelir Planı</a>
+    <a href="#kart-kaydediliyor">Giderler</a>
+    <a href="#kart-kaydediliyor">Hedefler</a>
+    <a href="#kart-kaydediliyor">Ayarlar</a>
+  </nav>
+  <div>
+    <div class="sk-topbar"><span>Boreas Mühendislik A.Ş.</span><span class="sk-user">Gizem Yalın (Satış) <span class="sk-avatar">GY</span></span></div>
+    <main class="ct">
+<div class="mk-split"><div class="mk-left"><div class="mk-head"><div><div class="sk-kpi-eyebrow">Teklif Hattı</div><h2>Müşteriler</h2><div class="sk-cell-id">62 müşteri</div></div><button class="sk-btn sk-btn-primary" type="button">Yeni müşteri</button></div>
+<div class="mk-tools"><label class="mk-sr" for="q">Müşteri ara</label><input class="mk-search" id="q" type="search" placeholder="Unvan, yetkili kişi ya da etiket ara" value=""></div><div class="sk-table-wrap"><table class="sk-table"><caption class="mk-sr">Müşteriler</caption><thead><tr><th scope="col">Unvan</th><th scope="col">Yetkili kişi</th><th scope="col">E-posta</th><th scope="col">Telefon</th><th scope="col">Etiketler</th></tr></thead><tbody>
+<tr tabindex="0"><td><span class="sk-cell-title">Akasya Peyzaj Ltd. Şti.</span></td><td>Derya Akasya</td><td>derya@akasya.example</td><td>+90 232 555 01 10</td><td class="mk-tags">peyzaj, ege</td></tr>
+<tr tabindex="0"><td><span class="sk-cell-title">Cevher Metal San.</span></td><td>Orhan Cevher</td><td>orhan@cevher.example</td><td>0262 555 02 20</td><td class="mk-tags">imalat</td></tr>
+<tr tabindex="0"><td><span class="sk-cell-title">Çınar Mimarlık</span></td><td>Elif Çınar</td><td>elif@cinar.example</td><td>0312 555 03 30</td><td class="mk-tags">mimari, kamu</td></tr>
+<tr tabindex="0"><td><span class="sk-cell-title">Dorukkaya İnşaat A.Ş.</span></td><td>Mert Doruk</td><td>mert@dorukkaya.example</td><td>0216 555 04 40</td><td class="mk-tags">inşaat, büyük</td></tr>
+<tr tabindex="0"><td><span class="sk-cell-title">Ilgaz Tarım Kooperatifi</span></td><td>Ayşe Ilgaz</td><td><span class="mk-muted">—</span></td><td>0366 555 05 50</td><td class="mk-tags">tarım</td></tr>
+<tr tabindex="0"><td><span class="sk-cell-title">İnci Kozmetik</span></td><td>Seda İnci</td><td>seda@inci.example</td><td><span class="mk-muted">—</span></td><td class="mk-tags"><span class="mk-muted">—</span></td></tr>
+<tr tabindex="0"><td><span class="sk-cell-title">Karayel Lojistik A.Ş.</span></td><td>Can Karayel</td><td>can@karayel.example</td><td>0224 555 07 70</td><td class="mk-tags">lojistik, büyük</td></tr>
+<tr tabindex="0"><td><span class="sk-cell-title">Mavikent Gıda</span></td><td><span class="mk-muted">—</span></td><td><span class="mk-muted">—</span></td><td>0242 555 08 80</td><td class="mk-tags">gıda</td></tr>
+<tr class="is-selected" aria-selected="true" tabindex="0"><td><span class="sk-cell-title">Selvi Yapı Ltd. Şti.</span></td><td>Burak Selvi</td><td>burak@selvi.example</td><td>0232 555 09 90</td><td class="mk-tags">inşaat</td></tr>
+<tr tabindex="0"><td><span class="sk-cell-title">Toprak Enerji</span></td><td>Zeynep Toprak</td><td>zeynep@toprak.example</td><td>0322 555 10 00</td><td class="mk-tags">enerji, kamu</td></tr>
+</tbody></table></div>
+<div class="mk-pager"><span>1–50 / 62 müşteri</span><span class="sk-row"><button class="sk-btn" type="button" disabled>Önceki</button><button class="sk-btn" type="button">Sonraki</button></span></div></div><form class="mk-panel" aria-label="Selvi Yapı Ltd. Şti." aria-busy="true" onsubmit="event.preventDefault()">
+<div class="mk-panel-head"><h3>Selvi Yapı Ltd. Şti.</h3><button class="mk-x" type="button" aria-label="Paneli kapat" disabled>×</button></div>
+
+<div class="fld"><label for="du">Unvan <span class="mk-req">(zorunlu)</span></label><input id="du" type="text" value="Selvi Yapı Ltd. Şti." disabled></div>
+<div class="fld"><label for="dy">Yetkili kişi</label><input id="dy" type="text" value="Burak Selvi" disabled></div>
+<div class="fld"><label for="dm">E-posta</label><input id="dm" type="email" value="burak@selvi.example" disabled></div>
+<div class="fld"><label for="dt">Telefon</label><input id="dt" type="tel" value="0232 555 09 90" disabled></div>
+<div class="fld"><label for="dg">Etiketler</label><input id="dg" type="text" value="inşaat" aria-describedby="dg-hint" disabled><div class="mk-hint" id="dg-hint">Virgülle ayırın; en çok 10 etiket.</div></div>
+<div class="mk-actions"><button class="sk-btn sk-btn-primary" type="submit" disabled>Kaydediliyor…</button><button class="sk-btn" type="button" disabled>Vazgeç</button></div>
+</form></div>
+    </main>
+  </div>
+</div>
+</section>
+<!-- Kart · kayıt hatası -->
+<section class="mk-view" id="v-kart-kayit-hatasi" hidden>
+<div class="sk-shell">
+  <nav class="sk-nav" aria-label="Ana menü">
+    <div class="sk-nav-brand">ŞİRKET <b>KARNESİ</b></div>
+    <a href="#kart-kayit-hatasi">Karne</a>
+    <a href="#kart-kayit-hatasi" aria-current="page">Teklif Hattı</a>
+    <a href="#kart-kayit-hatasi">İş ve Gelir Planı</a>
+    <a href="#kart-kayit-hatasi">Giderler</a>
+    <a href="#kart-kayit-hatasi">Hedefler</a>
+    <a href="#kart-kayit-hatasi">Ayarlar</a>
+  </nav>
+  <div>
+    <div class="sk-topbar"><span>Boreas Mühendislik A.Ş.</span><span class="sk-user">Gizem Yalın (Satış) <span class="sk-avatar">GY</span></span></div>
+    <main class="ct">
+<div class="mk-split"><div class="mk-left"><div class="mk-head"><div><div class="sk-kpi-eyebrow">Teklif Hattı</div><h2>Müşteriler</h2><div class="sk-cell-id">62 müşteri</div></div><button class="sk-btn sk-btn-primary" type="button">Yeni müşteri</button></div>
+<div class="mk-tools"><label class="mk-sr" for="q">Müşteri ara</label><input class="mk-search" id="q" type="search" placeholder="Unvan, yetkili kişi ya da etiket ara" value=""></div><div class="sk-table-wrap"><table class="sk-table"><caption class="mk-sr">Müşteriler</caption><thead><tr><th scope="col">Unvan</th><th scope="col">Yetkili kişi</th><th scope="col">E-posta</th><th scope="col">Telefon</th><th scope="col">Etiketler</th></tr></thead><tbody>
+<tr tabindex="0"><td><span class="sk-cell-title">Akasya Peyzaj Ltd. Şti.</span></td><td>Derya Akasya</td><td>derya@akasya.example</td><td>+90 232 555 01 10</td><td class="mk-tags">peyzaj, ege</td></tr>
+<tr tabindex="0"><td><span class="sk-cell-title">Cevher Metal San.</span></td><td>Orhan Cevher</td><td>orhan@cevher.example</td><td>0262 555 02 20</td><td class="mk-tags">imalat</td></tr>
+<tr tabindex="0"><td><span class="sk-cell-title">Çınar Mimarlık</span></td><td>Elif Çınar</td><td>elif@cinar.example</td><td>0312 555 03 30</td><td class="mk-tags">mimari, kamu</td></tr>
+<tr tabindex="0"><td><span class="sk-cell-title">Dorukkaya İnşaat A.Ş.</span></td><td>Mert Doruk</td><td>mert@dorukkaya.example</td><td>0216 555 04 40</td><td class="mk-tags">inşaat, büyük</td></tr>
+<tr tabindex="0"><td><span class="sk-cell-title">Ilgaz Tarım Kooperatifi</span></td><td>Ayşe Ilgaz</td><td><span class="mk-muted">—</span></td><td>0366 555 05 50</td><td class="mk-tags">tarım</td></tr>
+<tr tabindex="0"><td><span class="sk-cell-title">İnci Kozmetik</span></td><td>Seda İnci</td><td>seda@inci.example</td><td><span class="mk-muted">—</span></td><td class="mk-tags"><span class="mk-muted">—</span></td></tr>
+<tr tabindex="0"><td><span class="sk-cell-title">Karayel Lojistik A.Ş.</span></td><td>Can Karayel</td><td>can@karayel.example</td><td>0224 555 07 70</td><td class="mk-tags">lojistik, büyük</td></tr>
+<tr tabindex="0"><td><span class="sk-cell-title">Mavikent Gıda</span></td><td><span class="mk-muted">—</span></td><td><span class="mk-muted">—</span></td><td>0242 555 08 80</td><td class="mk-tags">gıda</td></tr>
+<tr class="is-selected" aria-selected="true" tabindex="0"><td><span class="sk-cell-title">Selvi Yapı Ltd. Şti.</span></td><td>Burak Selvi</td><td>burak@selvi.example</td><td>0232 555 09 90</td><td class="mk-tags">inşaat</td></tr>
+<tr tabindex="0"><td><span class="sk-cell-title">Toprak Enerji</span></td><td>Zeynep Toprak</td><td>zeynep@toprak.example</td><td>0322 555 10 00</td><td class="mk-tags">enerji, kamu</td></tr>
+</tbody></table></div>
+<div class="mk-pager"><span>1–50 / 62 müşteri</span><span class="sk-row"><button class="sk-btn" type="button" disabled>Önceki</button><button class="sk-btn" type="button">Sonraki</button></span></div></div><form class="mk-panel" aria-label="Selvi Yapı Ltd. Şti." onsubmit="event.preventDefault()">
+<div class="mk-panel-head"><h3>Selvi Yapı Ltd. Şti.</h3><button class="mk-x" type="button" aria-label="Paneli kapat">×</button></div>
+<div class="mk-alert mk-alert-danger" role="alert"><span>Müşteri kaydedilemedi. Bağlantınızı kontrol edip tekrar deneyin. Girdiğiniz bilgiler korunuyor.</span></div>
+<div class="fld"><label for="eu">Unvan <span class="mk-req">(zorunlu)</span></label><input id="eu" type="text" value="Selvi Yapı Ltd. Şti."></div>
+<div class="fld"><label for="ey">Yetkili kişi</label><input id="ey" type="text" value="Burak Selvi"></div>
+<div class="fld"><label for="em">E-posta</label><input id="em" type="email" value="burak.selvi@selvi.example"></div>
+<div class="fld"><label for="et">Telefon</label><input id="et" type="tel" value="0232 555 09 90"></div>
+<div class="fld"><label for="eg">Etiketler</label><input id="eg" type="text" value="inşaat" aria-describedby="eg-hint"><div class="mk-hint" id="eg-hint">Virgülle ayırın; en çok 10 etiket.</div></div>
+<div class="mk-actions"><button class="sk-btn sk-btn-primary" type="submit">Kaydet</button><button class="sk-btn" type="button">Vazgeç</button></div>
+</form></div>
+    </main>
+  </div>
+</div>
+</section>
+<!-- Kart · çakışma -->
+<section class="mk-view" id="v-kart-cakisma" hidden>
+<div class="sk-shell">
+  <nav class="sk-nav" aria-label="Ana menü">
+    <div class="sk-nav-brand">ŞİRKET <b>KARNESİ</b></div>
+    <a href="#kart-cakisma">Karne</a>
+    <a href="#kart-cakisma" aria-current="page">Teklif Hattı</a>
+    <a href="#kart-cakisma">İş ve Gelir Planı</a>
+    <a href="#kart-cakisma">Giderler</a>
+    <a href="#kart-cakisma">Hedefler</a>
+    <a href="#kart-cakisma">Ayarlar</a>
+  </nav>
+  <div>
+    <div class="sk-topbar"><span>Boreas Mühendislik A.Ş.</span><span class="sk-user">Gizem Yalın (Satış) <span class="sk-avatar">GY</span></span></div>
+    <main class="ct">
+<div class="mk-split"><div class="mk-left"><div class="mk-head"><div><div class="sk-kpi-eyebrow">Teklif Hattı</div><h2>Müşteriler</h2><div class="sk-cell-id">62 müşteri</div></div><button class="sk-btn sk-btn-primary" type="button">Yeni müşteri</button></div>
+<div class="mk-tools"><label class="mk-sr" for="q">Müşteri ara</label><input class="mk-search" id="q" type="search" placeholder="Unvan, yetkili kişi ya da etiket ara" value=""></div><div class="sk-table-wrap"><table class="sk-table"><caption class="mk-sr">Müşteriler</caption><thead><tr><th scope="col">Unvan</th><th scope="col">Yetkili kişi</th><th scope="col">E-posta</th><th scope="col">Telefon</th><th scope="col">Etiketler</th></tr></thead><tbody>
+<tr tabindex="0"><td><span class="sk-cell-title">Akasya Peyzaj Ltd. Şti.</span></td><td>Derya Akasya</td><td>derya@akasya.example</td><td>+90 232 555 01 10</td><td class="mk-tags">peyzaj, ege</td></tr>
+<tr tabindex="0"><td><span class="sk-cell-title">Cevher Metal San.</span></td><td>Orhan Cevher</td><td>orhan@cevher.example</td><td>0262 555 02 20</td><td class="mk-tags">imalat</td></tr>
+<tr tabindex="0"><td><span class="sk-cell-title">Çınar Mimarlık</span></td><td>Elif Çınar</td><td>elif@cinar.example</td><td>0312 555 03 30</td><td class="mk-tags">mimari, kamu</td></tr>
+<tr tabindex="0"><td><span class="sk-cell-title">Dorukkaya İnşaat A.Ş.</span></td><td>Mert Doruk</td><td>mert@dorukkaya.example</td><td>0216 555 04 40</td><td class="mk-tags">inşaat, büyük</td></tr>
+<tr tabindex="0"><td><span class="sk-cell-title">Ilgaz Tarım Kooperatifi</span></td><td>Ayşe Ilgaz</td><td><span class="mk-muted">—</span></td><td>0366 555 05 50</td><td class="mk-tags">tarım</td></tr>
+<tr tabindex="0"><td><span class="sk-cell-title">İnci Kozmetik</span></td><td>Seda İnci</td><td>seda@inci.example</td><td><span class="mk-muted">—</span></td><td class="mk-tags"><span class="mk-muted">—</span></td></tr>
+<tr tabindex="0"><td><span class="sk-cell-title">Karayel Lojistik A.Ş.</span></td><td>Can Karayel</td><td>can@karayel.example</td><td>0224 555 07 70</td><td class="mk-tags">lojistik, büyük</td></tr>
+<tr tabindex="0"><td><span class="sk-cell-title">Mavikent Gıda</span></td><td><span class="mk-muted">—</span></td><td><span class="mk-muted">—</span></td><td>0242 555 08 80</td><td class="mk-tags">gıda</td></tr>
+<tr class="is-selected" aria-selected="true" tabindex="0"><td><span class="sk-cell-title">Selvi Yapı Ltd. Şti.</span></td><td>Burak Selvi</td><td>burak@selvi.example</td><td>0232 555 09 90</td><td class="mk-tags">inşaat</td></tr>
+<tr tabindex="0"><td><span class="sk-cell-title">Toprak Enerji</span></td><td>Zeynep Toprak</td><td>zeynep@toprak.example</td><td>0322 555 10 00</td><td class="mk-tags">enerji, kamu</td></tr>
+</tbody></table></div>
+<div class="mk-pager"><span>1–50 / 62 müşteri</span><span class="sk-row"><button class="sk-btn" type="button" disabled>Önceki</button><button class="sk-btn" type="button">Sonraki</button></span></div></div><form class="mk-panel" aria-label="Selvi Yapı Ltd. Şti." onsubmit="event.preventDefault()">
+<div class="mk-panel-head"><h3>Selvi Yapı Ltd. Şti.</h3><button class="mk-x" type="button" aria-label="Paneli kapat">×</button></div>
+<div class="mk-alert mk-alert-warning" role="alert"><span>Bu kart siz düzenlerken başka biri tarafından değiştirildi; kaydınız uygulanmadı. Girdiğiniz değerler aşağıda duruyor — gerekirse kopyalayın ve kartı yeniden açın.</span><button class="sk-btn" type="button">Kartı yeniden aç</button></div>
+<div class="fld"><label for="fu">Unvan <span class="mk-req">(zorunlu)</span></label><input id="fu" type="text" value="Selvi Yapı Ltd. Şti."></div>
+<div class="fld"><label for="fy">Yetkili kişi</label><input id="fy" type="text" value="Burak Selvi"></div>
+<div class="fld"><label for="fm">E-posta</label><input id="fm" type="email" value="burak@selvi.example"></div>
+<div class="fld"><label for="ft">Telefon</label><input id="ft" type="tel" value="0232 555 09 91"></div>
+<div class="fld"><label for="fg">Etiketler</label><input id="fg" type="text" value="inşaat" aria-describedby="fg-hint"><div class="mk-hint" id="fg-hint">Virgülle ayırın; en çok 10 etiket.</div></div>
+<div class="mk-actions"><button class="sk-btn sk-btn-primary" type="submit">Kaydet</button><button class="sk-btn" type="button">Vazgeç</button></div>
+</form></div>
+    </main>
+  </div>
+</div>
+</section>
+<!-- Kart · salt okunur -->
+<section class="mk-view" id="v-kart-salt-okunur" hidden>
+<div class="sk-shell">
+  <nav class="sk-nav" aria-label="Ana menü">
+    <div class="sk-nav-brand">ŞİRKET <b>KARNESİ</b></div>
+    <a href="#kart-salt-okunur">Karne</a>
+    <a href="#kart-salt-okunur" aria-current="page">Teklif Hattı</a>
+    <a href="#kart-salt-okunur">İş ve Gelir Planı</a>
+    <a href="#kart-salt-okunur">Giderler</a>
+    <a href="#kart-salt-okunur">Hedefler</a>
+    <a href="#kart-salt-okunur">Ayarlar</a>
+  </nav>
+  <div>
+    <div class="sk-topbar"><span>Boreas Mühendislik A.Ş.</span><span class="sk-user">Kerem Aydın (Görüntüleyici) <span class="sk-avatar">KA</span></span></div>
+    <main class="ct">
+<div class="mk-split"><div class="mk-left"><div class="mk-head"><div><div class="sk-kpi-eyebrow">Teklif Hattı</div><h2>Müşteriler</h2><div class="sk-cell-id">62 müşteri</div></div></div>
+<div class="mk-tools"><label class="mk-sr" for="q">Müşteri ara</label><input class="mk-search" id="q" type="search" placeholder="Unvan, yetkili kişi ya da etiket ara" value=""></div><div class="mk-note">Müşterileri yalnız görüntüleyebilirsiniz.</div><div class="sk-table-wrap"><table class="sk-table"><caption class="mk-sr">Müşteriler</caption><thead><tr><th scope="col">Unvan</th><th scope="col">Yetkili kişi</th><th scope="col">E-posta</th><th scope="col">Telefon</th><th scope="col">Etiketler</th></tr></thead><tbody>
+<tr tabindex="0"><td><span class="sk-cell-title">Akasya Peyzaj Ltd. Şti.</span></td><td>Derya Akasya</td><td>derya@akasya.example</td><td>+90 232 555 01 10</td><td class="mk-tags">peyzaj, ege</td></tr>
+<tr tabindex="0"><td><span class="sk-cell-title">Cevher Metal San.</span></td><td>Orhan Cevher</td><td>orhan@cevher.example</td><td>0262 555 02 20</td><td class="mk-tags">imalat</td></tr>
+<tr tabindex="0"><td><span class="sk-cell-title">Çınar Mimarlık</span></td><td>Elif Çınar</td><td>elif@cinar.example</td><td>0312 555 03 30</td><td class="mk-tags">mimari, kamu</td></tr>
+<tr tabindex="0"><td><span class="sk-cell-title">Dorukkaya İnşaat A.Ş.</span></td><td>Mert Doruk</td><td>mert@dorukkaya.example</td><td>0216 555 04 40</td><td class="mk-tags">inşaat, büyük</td></tr>
+<tr tabindex="0"><td><span class="sk-cell-title">Ilgaz Tarım Kooperatifi</span></td><td>Ayşe Ilgaz</td><td><span class="mk-muted">—</span></td><td>0366 555 05 50</td><td class="mk-tags">tarım</td></tr>
+<tr tabindex="0"><td><span class="sk-cell-title">İnci Kozmetik</span></td><td>Seda İnci</td><td>seda@inci.example</td><td><span class="mk-muted">—</span></td><td class="mk-tags"><span class="mk-muted">—</span></td></tr>
+<tr tabindex="0"><td><span class="sk-cell-title">Karayel Lojistik A.Ş.</span></td><td>Can Karayel</td><td>can@karayel.example</td><td>0224 555 07 70</td><td class="mk-tags">lojistik, büyük</td></tr>
+<tr tabindex="0"><td><span class="sk-cell-title">Mavikent Gıda</span></td><td><span class="mk-muted">—</span></td><td><span class="mk-muted">—</span></td><td>0242 555 08 80</td><td class="mk-tags">gıda</td></tr>
+<tr class="is-selected" aria-selected="true" tabindex="0"><td><span class="sk-cell-title">Selvi Yapı Ltd. Şti.</span></td><td>Burak Selvi</td><td>burak@selvi.example</td><td>0232 555 09 90</td><td class="mk-tags">inşaat</td></tr>
+<tr tabindex="0"><td><span class="sk-cell-title">Toprak Enerji</span></td><td>Zeynep Toprak</td><td>zeynep@toprak.example</td><td>0322 555 10 00</td><td class="mk-tags">enerji, kamu</td></tr>
+</tbody></table></div>
+<div class="mk-pager"><span>1–50 / 62 müşteri</span><span class="sk-row"><button class="sk-btn" type="button" disabled>Önceki</button><button class="sk-btn" type="button">Sonraki</button></span></div></div><section class="mk-panel" aria-label="Müşteri kartı">
+<div class="mk-panel-head"><h3>Selvi Yapı Ltd. Şti.</h3><button class="mk-x" type="button" aria-label="Paneli kapat">×</button></div>
+<dl class="mk-dl"><dt>Yetkili kişi</dt><dd>Burak Selvi</dd><dt>E-posta</dt><dd>burak@selvi.example</dd><dt>Telefon</dt><dd>0232 555 09 90</dd><dt>Etiketler</dt><dd>inşaat</dd></dl>
+<p class="mk-note">Bu kartı yalnız görüntüleyebilirsiniz.</p>
+</section></div>
+    </main>
+  </div>
+</div>
+</section>
+<!-- Kart · yetki yok -->
+<section class="mk-view" id="v-kart-yetki-yok" hidden>
+<div class="sk-shell">
+  <nav class="sk-nav" aria-label="Ana menü">
+    <div class="sk-nav-brand">ŞİRKET <b>KARNESİ</b></div>
+    <a href="#kart-yetki-yok">Karne</a>
+    <a href="#kart-yetki-yok" aria-current="page">Teklif Hattı</a>
+    <a href="#kart-yetki-yok">İş ve Gelir Planı</a>
+    <a href="#kart-yetki-yok">Giderler</a>
+    <a href="#kart-yetki-yok">Hedefler</a>
+    <a href="#kart-yetki-yok">Ayarlar</a>
+  </nav>
+  <div>
+    <div class="sk-topbar"><span>Boreas Mühendislik A.Ş.</span><span class="sk-user">Kerem Aydın (Görüntüleyici) <span class="sk-avatar">KA</span></span></div>
+    <main class="ct">
+<div class="mk-split"><div class="mk-left"><div class="mk-head"><div><div class="sk-kpi-eyebrow">Teklif Hattı</div><h2>Müşteriler</h2><div class="sk-cell-id">62 müşteri</div></div></div>
+<div class="mk-tools"><label class="mk-sr" for="q">Müşteri ara</label><input class="mk-search" id="q" type="search" placeholder="Unvan, yetkili kişi ya da etiket ara" value=""></div><div class="mk-note">Müşterileri yalnız görüntüleyebilirsiniz.</div><div class="sk-table-wrap"><table class="sk-table"><caption class="mk-sr">Müşteriler</caption><thead><tr><th scope="col">Unvan</th><th scope="col">Yetkili kişi</th><th scope="col">E-posta</th><th scope="col">Telefon</th><th scope="col">Etiketler</th></tr></thead><tbody>
+<tr tabindex="0"><td><span class="sk-cell-title">Akasya Peyzaj Ltd. Şti.</span></td><td>Derya Akasya</td><td>derya@akasya.example</td><td>+90 232 555 01 10</td><td class="mk-tags">peyzaj, ege</td></tr>
+<tr tabindex="0"><td><span class="sk-cell-title">Cevher Metal San.</span></td><td>Orhan Cevher</td><td>orhan@cevher.example</td><td>0262 555 02 20</td><td class="mk-tags">imalat</td></tr>
+<tr tabindex="0"><td><span class="sk-cell-title">Çınar Mimarlık</span></td><td>Elif Çınar</td><td>elif@cinar.example</td><td>0312 555 03 30</td><td class="mk-tags">mimari, kamu</td></tr>
+<tr tabindex="0"><td><span class="sk-cell-title">Dorukkaya İnşaat A.Ş.</span></td><td>Mert Doruk</td><td>mert@dorukkaya.example</td><td>0216 555 04 40</td><td class="mk-tags">inşaat, büyük</td></tr>
+<tr tabindex="0"><td><span class="sk-cell-title">Ilgaz Tarım Kooperatifi</span></td><td>Ayşe Ilgaz</td><td><span class="mk-muted">—</span></td><td>0366 555 05 50</td><td class="mk-tags">tarım</td></tr>
+<tr tabindex="0"><td><span class="sk-cell-title">İnci Kozmetik</span></td><td>Seda İnci</td><td>seda@inci.example</td><td><span class="mk-muted">—</span></td><td class="mk-tags"><span class="mk-muted">—</span></td></tr>
+<tr tabindex="0"><td><span class="sk-cell-title">Karayel Lojistik A.Ş.</span></td><td>Can Karayel</td><td>can@karayel.example</td><td>0224 555 07 70</td><td class="mk-tags">lojistik, büyük</td></tr>
+<tr tabindex="0"><td><span class="sk-cell-title">Mavikent Gıda</span></td><td><span class="mk-muted">—</span></td><td><span class="mk-muted">—</span></td><td>0242 555 08 80</td><td class="mk-tags">gıda</td></tr>
+<tr tabindex="0"><td><span class="sk-cell-title">Selvi Yapı Ltd. Şti.</span></td><td>Burak Selvi</td><td>burak@selvi.example</td><td>0232 555 09 90</td><td class="mk-tags">inşaat</td></tr>
+<tr tabindex="0"><td><span class="sk-cell-title">Toprak Enerji</span></td><td>Zeynep Toprak</td><td>zeynep@toprak.example</td><td>0322 555 10 00</td><td class="mk-tags">enerji, kamu</td></tr>
+</tbody></table></div>
+<div class="mk-pager"><span>1–50 / 62 müşteri</span><span class="sk-row"><button class="sk-btn" type="button" disabled>Önceki</button><button class="sk-btn" type="button">Sonraki</button></span></div></div><section class="mk-panel" aria-label="Yeni müşteri"><div class="sk-state"><h3>Müşteri ekleyemezsiniz</h3><p>Rolünüz (Görüntüleyici) müşteri kartı oluşturmaya ya da değiştirmeye izin vermiyor. Sahip ya da Satış rolündeki bir kullanıcıdan isteyin.</p></div></section></div>
+    </main>
+  </div>
+</div>
+</section>
+<!-- Kart · yükleniyor -->
+<section class="mk-view" id="v-kart-yukleniyor" hidden>
+<div class="sk-shell">
+  <nav class="sk-nav" aria-label="Ana menü">
+    <div class="sk-nav-brand">ŞİRKET <b>KARNESİ</b></div>
+    <a href="#kart-yukleniyor">Karne</a>
+    <a href="#kart-yukleniyor" aria-current="page">Teklif Hattı</a>
+    <a href="#kart-yukleniyor">İş ve Gelir Planı</a>
+    <a href="#kart-yukleniyor">Giderler</a>
+    <a href="#kart-yukleniyor">Hedefler</a>
+    <a href="#kart-yukleniyor">Ayarlar</a>
+  </nav>
+  <div>
+    <div class="sk-topbar"><span>Boreas Mühendislik A.Ş.</span><span class="sk-user">Gizem Yalın (Satış) <span class="sk-avatar">GY</span></span></div>
+    <main class="ct">
+<div class="mk-split"><div class="mk-left"><div class="mk-head"><div><div class="sk-kpi-eyebrow">Teklif Hattı</div><h2>Müşteriler</h2><div class="sk-cell-id">62 müşteri</div></div><button class="sk-btn sk-btn-primary" type="button">Yeni müşteri</button></div>
+<div class="mk-tools"><label class="mk-sr" for="q">Müşteri ara</label><input class="mk-search" id="q" type="search" placeholder="Unvan, yetkili kişi ya da etiket ara" value=""></div><div class="sk-table-wrap"><table class="sk-table"><caption class="mk-sr">Müşteriler</caption><thead><tr><th scope="col">Unvan</th><th scope="col">Yetkili kişi</th><th scope="col">E-posta</th><th scope="col">Telefon</th><th scope="col">Etiketler</th></tr></thead><tbody>
+<tr tabindex="0"><td><span class="sk-cell-title">Akasya Peyzaj Ltd. Şti.</span></td><td>Derya Akasya</td><td>derya@akasya.example</td><td>+90 232 555 01 10</td><td class="mk-tags">peyzaj, ege</td></tr>
+<tr tabindex="0"><td><span class="sk-cell-title">Cevher Metal San.</span></td><td>Orhan Cevher</td><td>orhan@cevher.example</td><td>0262 555 02 20</td><td class="mk-tags">imalat</td></tr>
+<tr tabindex="0"><td><span class="sk-cell-title">Çınar Mimarlık</span></td><td>Elif Çınar</td><td>elif@cinar.example</td><td>0312 555 03 30</td><td class="mk-tags">mimari, kamu</td></tr>
+<tr tabindex="0"><td><span class="sk-cell-title">Dorukkaya İnşaat A.Ş.</span></td><td>Mert Doruk</td><td>mert@dorukkaya.example</td><td>0216 555 04 40</td><td class="mk-tags">inşaat, büyük</td></tr>
+<tr tabindex="0"><td><span class="sk-cell-title">Ilgaz Tarım Kooperatifi</span></td><td>Ayşe Ilgaz</td><td><span class="mk-muted">—</span></td><td>0366 555 05 50</td><td class="mk-tags">tarım</td></tr>
+<tr tabindex="0"><td><span class="sk-cell-title">İnci Kozmetik</span></td><td>Seda İnci</td><td>seda@inci.example</td><td><span class="mk-muted">—</span></td><td class="mk-tags"><span class="mk-muted">—</span></td></tr>
+<tr tabindex="0"><td><span class="sk-cell-title">Karayel Lojistik A.Ş.</span></td><td>Can Karayel</td><td>can@karayel.example</td><td>0224 555 07 70</td><td class="mk-tags">lojistik, büyük</td></tr>
+<tr tabindex="0"><td><span class="sk-cell-title">Mavikent Gıda</span></td><td><span class="mk-muted">—</span></td><td><span class="mk-muted">—</span></td><td>0242 555 08 80</td><td class="mk-tags">gıda</td></tr>
+<tr class="is-selected" aria-selected="true" tabindex="0"><td><span class="sk-cell-title">Selvi Yapı Ltd. Şti.</span></td><td>Burak Selvi</td><td>burak@selvi.example</td><td>0232 555 09 90</td><td class="mk-tags">inşaat</td></tr>
+<tr tabindex="0"><td><span class="sk-cell-title">Toprak Enerji</span></td><td>Zeynep Toprak</td><td>zeynep@toprak.example</td><td>0322 555 10 00</td><td class="mk-tags">enerji, kamu</td></tr>
+</tbody></table></div>
+<div class="mk-pager"><span>1–50 / 62 müşteri</span><span class="sk-row"><button class="sk-btn" type="button" disabled>Önceki</button><button class="sk-btn" type="button">Sonraki</button></span></div></div><section class="mk-panel" aria-label="Müşteri kartı" aria-busy="true"><div class="mk-panel-head"><div class="sk-skeleton" style="width:60%;height:18px;margin:0"></div><button class="mk-x" type="button" aria-label="Paneli kapat">×</button></div><div><div class="sk-skeleton" style="width:30%"></div><div class="sk-skeleton" style="height:28px"></div></div><div><div class="sk-skeleton" style="width:30%"></div><div class="sk-skeleton" style="height:28px"></div></div><div><div class="sk-skeleton" style="width:30%"></div><div class="sk-skeleton" style="height:28px"></div></div><div><div class="sk-skeleton" style="width:30%"></div><div class="sk-skeleton" style="height:28px"></div></div><div><div class="sk-skeleton" style="width:30%"></div><div class="sk-skeleton" style="height:28px"></div></div></section></div>
+    </main>
+  </div>
+</div>
+</section>
+<!-- Kart · yüklenemedi -->
+<section class="mk-view" id="v-kart-yuklenemedi" hidden>
+<div class="sk-shell">
+  <nav class="sk-nav" aria-label="Ana menü">
+    <div class="sk-nav-brand">ŞİRKET <b>KARNESİ</b></div>
+    <a href="#kart-yuklenemedi">Karne</a>
+    <a href="#kart-yuklenemedi" aria-current="page">Teklif Hattı</a>
+    <a href="#kart-yuklenemedi">İş ve Gelir Planı</a>
+    <a href="#kart-yuklenemedi">Giderler</a>
+    <a href="#kart-yuklenemedi">Hedefler</a>
+    <a href="#kart-yuklenemedi">Ayarlar</a>
+  </nav>
+  <div>
+    <div class="sk-topbar"><span>Boreas Mühendislik A.Ş.</span><span class="sk-user">Gizem Yalın (Satış) <span class="sk-avatar">GY</span></span></div>
+    <main class="ct">
+<div class="mk-split"><div class="mk-left"><div class="mk-head"><div><div class="sk-kpi-eyebrow">Teklif Hattı</div><h2>Müşteriler</h2><div class="sk-cell-id">62 müşteri</div></div><button class="sk-btn sk-btn-primary" type="button">Yeni müşteri</button></div>
+<div class="mk-tools"><label class="mk-sr" for="q">Müşteri ara</label><input class="mk-search" id="q" type="search" placeholder="Unvan, yetkili kişi ya da etiket ara" value=""></div><div class="sk-table-wrap"><table class="sk-table"><caption class="mk-sr">Müşteriler</caption><thead><tr><th scope="col">Unvan</th><th scope="col">Yetkili kişi</th><th scope="col">E-posta</th><th scope="col">Telefon</th><th scope="col">Etiketler</th></tr></thead><tbody>
+<tr tabindex="0"><td><span class="sk-cell-title">Akasya Peyzaj Ltd. Şti.</span></td><td>Derya Akasya</td><td>derya@akasya.example</td><td>+90 232 555 01 10</td><td class="mk-tags">peyzaj, ege</td></tr>
+<tr tabindex="0"><td><span class="sk-cell-title">Cevher Metal San.</span></td><td>Orhan Cevher</td><td>orhan@cevher.example</td><td>0262 555 02 20</td><td class="mk-tags">imalat</td></tr>
+<tr tabindex="0"><td><span class="sk-cell-title">Çınar Mimarlık</span></td><td>Elif Çınar</td><td>elif@cinar.example</td><td>0312 555 03 30</td><td class="mk-tags">mimari, kamu</td></tr>
+<tr tabindex="0"><td><span class="sk-cell-title">Dorukkaya İnşaat A.Ş.</span></td><td>Mert Doruk</td><td>mert@dorukkaya.example</td><td>0216 555 04 40</td><td class="mk-tags">inşaat, büyük</td></tr>
+<tr tabindex="0"><td><span class="sk-cell-title">Ilgaz Tarım Kooperatifi</span></td><td>Ayşe Ilgaz</td><td><span class="mk-muted">—</span></td><td>0366 555 05 50</td><td class="mk-tags">tarım</td></tr>
+<tr tabindex="0"><td><span class="sk-cell-title">İnci Kozmetik</span></td><td>Seda İnci</td><td>seda@inci.example</td><td><span class="mk-muted">—</span></td><td class="mk-tags"><span class="mk-muted">—</span></td></tr>
+<tr tabindex="0"><td><span class="sk-cell-title">Karayel Lojistik A.Ş.</span></td><td>Can Karayel</td><td>can@karayel.example</td><td>0224 555 07 70</td><td class="mk-tags">lojistik, büyük</td></tr>
+<tr tabindex="0"><td><span class="sk-cell-title">Mavikent Gıda</span></td><td><span class="mk-muted">—</span></td><td><span class="mk-muted">—</span></td><td>0242 555 08 80</td><td class="mk-tags">gıda</td></tr>
+<tr class="is-selected" aria-selected="true" tabindex="0"><td><span class="sk-cell-title">Selvi Yapı Ltd. Şti.</span></td><td>Burak Selvi</td><td>burak@selvi.example</td><td>0232 555 09 90</td><td class="mk-tags">inşaat</td></tr>
+<tr tabindex="0"><td><span class="sk-cell-title">Toprak Enerji</span></td><td>Zeynep Toprak</td><td>zeynep@toprak.example</td><td>0322 555 10 00</td><td class="mk-tags">enerji, kamu</td></tr>
+</tbody></table></div>
+<div class="mk-pager"><span>1–50 / 62 müşteri</span><span class="sk-row"><button class="sk-btn" type="button" disabled>Önceki</button><button class="sk-btn" type="button">Sonraki</button></span></div></div><section class="mk-panel" aria-label="Müşteri kartı"><div class="mk-panel-head"><h3>Müşteri kartı</h3><button class="mk-x" type="button" aria-label="Paneli kapat">×</button></div><div class="sk-state sk-state-error" role="alert"><h3>Müşteri kartı yüklenemedi</h3><p>Sunucuya ulaşılamadı. Verileriniz güvende.</p><button class="sk-btn" type="button">Yeniden dene</button></div></section></div>
+    </main>
+  </div>
+</div>
+</section>
+
+<script>
+(function () {
+  var names = ["musteriler-basari", "musteriler-bos", "musteriler-arama-sonuc-yok", "musteriler-yukleniyor", "musteriler-hata", "musteriler-salt-okunur", "kart-form", "kart-dogrulama-hatasi", "kart-ayni-unvan", "kart-kaydediliyor", "kart-kayit-hatasi", "kart-cakisma", "kart-salt-okunur", "kart-yetki-yok", "kart-yukleniyor", "kart-yuklenemedi"];
+  function show() {
+    var h = location.hash.replace('#', '');
+    if (names.indexOf(h) < 0) h = names[0];
+    names.forEach(function (n) { document.getElementById('v-' + n).hidden = (n !== h); });
+    document.querySelectorAll('.mk-bar a').forEach(function (a) { a.setAttribute('aria-current', a.getAttribute('href') === '#' + h ? 'true' : 'false'); });
+  }
+  window.addEventListener('hashchange', show);
+  show();
+})();
+</script>
+</body>
+</html>
