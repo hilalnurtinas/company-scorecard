@@ -120,7 +120,8 @@ sözleşme, İş ve Gelir Planı ekranı, gelir planının düzenlenmesi, tahsil
 - Bu spec `docs/domain.md`'yi günceller: BR-4'te sözleşme tutarı "geçerli (son gönderilmiş)
   sürümün tutarı"; BR-1 izinli geçişlerine GÖNDERİLDİ → KAZANILDI ve REVİZYONDA → KAZANILDI.
 - Supersedes: 0009/PB-2'nin yalnız "KAZANILDI" maddesi (GÖNDERİLDİ ve REVİZYONDA'dan KAZANILDI
-  artık geçerli); 0007 AC-4 ve 0009 PB-2'nin geri kalanı aynen geçerli. 0007'nin durum
+  artık geçerli) ve 0009/CB-1'in çift sayısı (sekiz → on; AC-3 — plan 0011 R5, hilalnurtinas,
+  2026-12-09); 0007 AC-4 ve 0009 PB-2'nin geri kalanı aynen geçerli. 0007'nin durum
   süzgecine KAZANILDI seçeneği eklenir (0007 Req 10).
 - Para: `decimal`/`numeric(18,2)`, `AwayFromZero` (`docs/conventions.md`); dağıtım kuralı
   Requirement 4.
