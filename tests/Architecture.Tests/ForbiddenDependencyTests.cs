@@ -5,7 +5,7 @@ using NetArchTest.Rules;
 
 namespace CompanyScorecard.Architecture.Tests;
 
-/// <summary><c>docs/architecture.md</c> → Forbidden dependencies 1, 2, 3 ve 6.</summary>
+/// <summary><c>docs/architecture.md</c> → Forbidden dependencies 1, 2, 3, 5 (Quotes → Jobs) ve 6.</summary>
 public sealed class ForbiddenDependencyTests
 {
     private static readonly string[] Infrastructure =
@@ -154,6 +154,40 @@ public sealed class ForbiddenDependencyTests
             .ToList();
 
         offending.ShouldBeEmpty("Kurum kimliği istekten alınmaz (yasak 6)");
+    }
+
+    /// <summary>
+    /// Yasak 5 (spec 0011 plan R2): Quotes özellikleri işi ve gelir planı satırlarını kendisi yazmaz — iş
+    /// deposuna ve <c>Job</c>/<c>RevenueLine</c>/<c>JobCounter</c> tiplerine bağımlı değildir; zincir
+    /// adımı Jobs'un <c>CreateJobFromQuote</c> komutuyla yürür. Denetimin çalıştığı Jobs'ta sınanır.
+    /// </summary>
+    [Fact]
+    public void QuotesFeatures_DoNotWriteJobsOrRevenueLines()
+    {
+        string[] jobWrites =
+        [
+            "CompanyScorecard.Application.Common.Persistence.IJobRepository",
+            "CompanyScorecard.Domain.Jobs.Job",
+            "CompanyScorecard.Domain.Jobs.RevenueLine",
+            "CompanyScorecard.Domain.Jobs.JobCounter",
+        ];
+        var quotes = Types
+            .InAssembly(Layers.Application)
+            .That()
+            .ResideInNamespace("CompanyScorecard.Application.Features.Quotes");
+        quotes.GetTypes().ShouldNotBeEmpty();
+
+        var result = quotes.ShouldNot().HaveDependencyOnAny(jobWrites).GetResult();
+
+        result.IsSuccessful.ShouldBeTrue(Describe(result));
+
+        // Denetimin kendisi: iş yazan Jobs işleyicisi bu bağımlılıkla yakalanır.
+        var control = Types
+            .InAssembly(Layers.Application)
+            .That()
+            .HaveName("CreateJobFromQuoteCommandHandler");
+        control.GetTypes().Count().ShouldBe(1);
+        control.Should().HaveDependencyOnAny(jobWrites).GetResult().IsSuccessful.ShouldBeTrue();
     }
 
     private static bool IsOrganizationIdentifier(string name)

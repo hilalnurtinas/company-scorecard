@@ -1,6 +1,7 @@
 using CompanyScorecard.Application.Common.Security;
 using CompanyScorecard.Domain.Customers;
 using CompanyScorecard.Domain.EventLog;
+using CompanyScorecard.Domain.Jobs;
 using CompanyScorecard.Domain.Organizations;
 using CompanyScorecard.Domain.Quotes;
 using CompanyScorecard.Domain.Users;
@@ -31,6 +32,13 @@ public sealed class ScorecardDbContext(
 
     /// <summary>Salt ekleme olay kaydı (spec 0007).</summary>
     public DbSet<EventLogEntry> EventLog => Set<EventLogEntry>();
+
+    /// <summary>İşler, gelir planı satırları ve iş sayacı (spec 0011).</summary>
+    public DbSet<Job> Jobs => Set<Job>();
+
+    public DbSet<RevenueLine> RevenueLines => Set<RevenueLine>();
+
+    public DbSet<JobCounter> JobCounters => Set<JobCounter>();
 
     /// <summary>Global filtreler bu özelliği her sorguda parametre olarak okur.</summary>
     internal Guid? CurrentOrganizationId => tenantContext.OrganizationId;
@@ -71,6 +79,21 @@ public sealed class ScorecardDbContext(
             .Entity<EventLogEntry>()
             .HasQueryFilter(e =>
                 CurrentOrganizationId != null && e.OrganizationId == CurrentOrganizationId
+            );
+        modelBuilder
+            .Entity<Job>()
+            .HasQueryFilter(j =>
+                CurrentOrganizationId != null && j.OrganizationId == CurrentOrganizationId
+            );
+        modelBuilder
+            .Entity<RevenueLine>()
+            .HasQueryFilter(l =>
+                CurrentOrganizationId != null && l.OrganizationId == CurrentOrganizationId
+            );
+        modelBuilder
+            .Entity<JobCounter>()
+            .HasQueryFilter(c =>
+                CurrentOrganizationId != null && c.OrganizationId == CurrentOrganizationId
             );
     }
 }

@@ -6,7 +6,8 @@ namespace CompanyScorecard.WebAPI.Contracts;
 
 /// <summary>
 /// <c>contracts/openapi.json</c> → <c>QuoteEvent</c>: olay kaydının görünen özeti (kod, tarih, kim, ne
-/// zaman); açıklama metni yok (spec 0007, Req 7).
+/// zaman); açıklama metni yok (spec 0007, Req 7). Kazanma olayında iş numarası, şablon ve taksit sayısı
+/// (spec 0011 Req 12).
 /// </summary>
 public sealed class QuoteEventBody
 {
@@ -32,6 +33,18 @@ public sealed class QuoteEventBody
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? Revision { get; init; }
 
+    /// <summary>Kazanma olayında açılan işin numarası; diğerlerinde yazılmaz.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? JobNumber { get; init; }
+
+    /// <summary>Kazanma olayında dağıtım şablonu (0 yazılmaz; bkz. <see cref="QuoteBody.LossReason"/>).</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public AllocationTemplateName Template { get; init; }
+
+    /// <summary>Kazanma olayında taksit sayısı (tek seferlikte 1); diğerlerinde yazılmaz.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? Installments { get; init; }
+
     public static QuoteEventBody From(QuoteEventResponse view) =>
         new()
         {
@@ -43,6 +56,7 @@ public sealed class QuoteEventBody
                 EventLogType.Abandoned => QuoteEventTypeName.Abandoned,
                 EventLogType.RevisionOpened => QuoteEventTypeName.RevisionOpened,
                 EventLogType.RevisionSent => QuoteEventTypeName.RevisionSent,
+                EventLogType.Won => QuoteEventTypeName.Won,
                 _ => throw new InvalidOperationException("Bilinmeyen olay türü."),
             },
             FromStatus = view.FromStatus is { } from ? QuoteBody.ToName(from) : default,
@@ -52,12 +66,15 @@ public sealed class QuoteEventBody
             OccurredAt = view.OccurredAt,
             UserName = view.UserName,
             Revision = view.Revision,
+            JobNumber = view.JobNumber,
+            Template = view.Template is { } template ? JobBody.ToName(template) : default,
+            Installments = view.Installments,
         };
 }
 
 /// <summary>
 /// Olay türünün dış adı (<c>created</c> · <c>sent</c> · <c>lost</c> · <c>abandoned</c> ·
-/// <c>revision_opened</c> · <c>revision_sent</c>).
+/// <c>revision_opened</c> · <c>revision_sent</c> · <c>won</c>).
 /// </summary>
 [JsonConverter(typeof(JsonStringEnumConverter<QuoteEventTypeName>))]
 public enum QuoteEventTypeName
@@ -79,4 +96,7 @@ public enum QuoteEventTypeName
 
     [JsonStringEnumMemberName("revision_sent")]
     RevisionSent,
+
+    [JsonStringEnumMemberName("won")]
+    Won,
 }

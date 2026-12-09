@@ -9,7 +9,7 @@ namespace CompanyScorecard.WebAPI.Contracts;
 /// (<c>1250000.50</c>), <see cref="AmountWhole"/> kuruşsuz (<c>1250001</c>); önyüz yalnız biçimlendirir.
 /// Geçiş alanları spec 0007'dendir; <see cref="AgeDays"/> yalnız açık tekliflerde. Spec 0008: konu,
 /// tutar, geçerlilik, not ve gönderim tarihi geçerli (son gönderilmiş) sürümdendir; REVİZYONDA'da taslak
-/// sürüm <see cref="DraftRevision"/>'dadır.
+/// sürüm <see cref="DraftRevision"/>'dadır. Spec 0011: kazanılmış teklifte <see cref="JobNumber"/>.
 /// </summary>
 public sealed class QuoteBody
 {
@@ -75,6 +75,10 @@ public sealed class QuoteBody
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public DraftRevisionBody DraftRevision { get; init; } = null!;
 
+    /// <summary>Kazanılmış teklifte işin numarası (İŞ-001); diğerlerinde yazılmaz.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? JobNumber { get; init; }
+
     public static QuoteBody From(QuoteResponse quote) =>
         new()
         {
@@ -108,6 +112,7 @@ public sealed class QuoteBody
                     AmountWhole = draft.AmountWhole,
                 }
                 : null!,
+            JobNumber = quote.JobNumber,
         };
 
     public static QuoteStatusName ToName(QuoteStatus status) =>
@@ -118,6 +123,7 @@ public sealed class QuoteBody
             QuoteStatus.Revised => QuoteStatusName.Revised,
             QuoteStatus.Lost => QuoteStatusName.Lost,
             QuoteStatus.Abandoned => QuoteStatusName.Abandoned,
+            QuoteStatus.Won => QuoteStatusName.Won,
             _ => throw new InvalidOperationException("Bilinmeyen teklif durumu."),
         };
 
@@ -153,6 +159,9 @@ public enum QuoteStatusName
 
     [JsonStringEnumMemberName("revised")]
     Revised,
+
+    [JsonStringEnumMemberName("won")]
+    Won,
 }
 
 /// <summary><c>contracts/openapi.json</c> → <c>DraftRevision</c>: REVİZYONDA'daki taslak sürüm.</summary>

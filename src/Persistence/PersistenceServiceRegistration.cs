@@ -29,6 +29,8 @@ public static class PersistenceServiceRegistration
         services.AddScoped<ICustomerRepository, CustomerRepository>();
         services.AddScoped<IQuoteRepository, QuoteRepository>();
         services.AddScoped<IEventLog, EventLog>();
+        services.AddScoped<IJobRepository, JobRepository>();
+        services.AddScoped<IChainTransaction, ChainTransaction>();
         services.AddScoped<IAssigneeLookup, AssigneeLookup>();
         services.AddScoped<DevelopmentDataSeeder>();
         return services;

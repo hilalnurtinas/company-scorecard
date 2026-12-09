@@ -1,6 +1,7 @@
 using CompanyScorecard.Application.Common.Persistence;
 using CompanyScorecard.Application.Features.Quotes.Rules;
 using CompanyScorecard.Domain.EventLog;
+using CompanyScorecard.Domain.Jobs;
 using CompanyScorecard.Domain.Quotes;
 using CompanyScorecard.Domain.Users;
 using NArchitecture.Core.Application.Pipelines.Authorization;
@@ -47,7 +48,10 @@ public sealed class GetQuoteHistoryQueryHandler(
                 e.LossReason,
                 e.RevisionNo is { } no ? QuoteRevision.LabelOf(no) : null,
                 e.OccurredAt,
-                e.UserName
+                e.UserName,
+                e.JobNumber,
+                e.AllocationTemplate,
+                e.Installments
             )),
         ];
     }
@@ -55,7 +59,7 @@ public sealed class GetQuoteHistoryQueryHandler(
 
 /// <summary>
 /// Geçmiş satırı: kod, tarih, kim, ne zaman (açıklama metni yok); revizyon olaylarında sürüm etiketi
-/// (spec 0008 Req 10).
+/// (spec 0008 Req 10); kazanma olayında iş numarası, şablon ve taksit sayısı (spec 0011 Req 12).
 /// </summary>
 public sealed record QuoteEventResponse(
     EventLogType Type,
@@ -65,5 +69,8 @@ public sealed record QuoteEventResponse(
     LossReason? LossReason,
     string? Revision,
     DateTimeOffset OccurredAt,
-    string UserName
+    string UserName,
+    string? JobNumber,
+    AllocationTemplate? Template,
+    int? Installments
 );

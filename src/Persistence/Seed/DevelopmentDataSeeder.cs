@@ -3,6 +3,7 @@ using CompanyScorecard.Application.Common.Security;
 using CompanyScorecard.Domain.Common;
 using CompanyScorecard.Domain.Customers;
 using CompanyScorecard.Domain.EventLog;
+using CompanyScorecard.Domain.Jobs;
 using CompanyScorecard.Domain.Organizations;
 using CompanyScorecard.Domain.Quotes;
 using CompanyScorecard.Domain.Users;
@@ -24,7 +25,9 @@ namespace CompanyScorecard.Persistence.Seed;
 /// kurumda hiç teklif yoksa; oluşturma olayıyla birlikte (spec 0007). Örneklerin bir kısmı gönderilir ve
 /// kapatılır (olaylarıyla); yalnız tohumun aynı çalıştırmada eklediği teklife uygulanır (kullanıcının
 /// teklifine dokunulmaz; tekrar çalıştırma güvenli). Spec 0008: bir örnek revizyon zinciri (R0 ve R1
-/// gönderilmiş, R2 taslak; REVİZYONDA) aynı yolla, olaylarıyla eklenir.
+/// gönderilmiş, R2 taslak; REVİZYONDA) aynı yolla, olaylarıyla eklenir. Spec 0011: bir örnek teklif
+/// kazanılır ve kurumun ilk işi (İŞ-001, 3 eşit aylık taksit) gerçek numaralandırma yoluyla, kazanma
+/// olayıyla aynı transaction'da açılır — yalnız tohumun bu çalıştırmada eklediği teklife.
 /// </summary>
 public sealed class DevelopmentDataSeeder(
     ScorecardDbContext dbContext,
@@ -179,6 +182,15 @@ public sealed class DevelopmentDataSeeder(
                     1,
                     45,
                     "Yerinde inceleme dahil."
+                ),
+                new(
+                    "Zümrüt Peyzaj Ltd.",
+                    "Bahçe sulama otomasyonu",
+                    "186.000,00",
+                    25,
+                    30,
+                    null,
+                    new(20, Win: new SampleWin(6, 3))
                 ),
             ]
         ),
@@ -528,6 +540,22 @@ public sealed class DevelopmentDataSeeder(
                 }
             }
 
+            if (flow.Win is { } win)
+            {
+                await WinAsync(
+                    tenantDb,
+                    eventLog,
+                    quote,
+                    userId,
+                    win,
+                    today,
+                    now,
+                    cancellationToken
+                );
+                applied++;
+                continue;
+            }
+
             var beforeClose = quote.Status;
             var closedDate = today.AddDays(-(flow.ClosedDaysAgo ?? 0));
             switch (flow.Close)
@@ -550,6 +578,63 @@ public sealed class DevelopmentDataSeeder(
         }
 
         return applied;
+    }
+
+    /// <summary>
+    /// Örnek kazanma (spec 0011): iş (sayaç, satırlar), teklifin KAZANILDI olması ve kazanma olayı tek
+    /// zincir transaction'ında; önceki geçişler (gönderim ve olayı) aynı transaction'da yazılır.
+    /// </summary>
+    private static async Task WinAsync(
+        ScorecardDbContext tenantDb,
+        EventLog eventLog,
+        Quote quote,
+        Guid userId,
+        SampleWin win,
+        DateOnly today,
+        DateTimeOffset now,
+        CancellationToken cancellationToken
+    )
+    {
+        var wonDate = today.AddDays(-win.DaysAgo);
+        var jobs = new JobRepository(tenantDb);
+        await new ChainTransaction(tenantDb).ExecuteAsync(
+            async token =>
+            {
+                var from = quote.Status;
+                var job = await jobs.AddWithNextNumberAsync(
+                    quote.OrganizationId,
+                    number =>
+                        Job.OpenFromQuote(
+                            quote.OrganizationId,
+                            number,
+                            quote.Id,
+                            quote.CustomerId,
+                            quote.CurrentRevision.Amount,
+                            wonDate,
+                            AllocationTemplate.EqualInstallments,
+                            win.Installments,
+                            Allocation.DefaultStartPeriod(wonDate),
+                            now
+                        ),
+                    token
+                );
+                quote.Win(wonDate, now);
+                eventLog.Append(
+                    EventLogEntry.QuoteWon(
+                        quote,
+                        from,
+                        job.Number,
+                        job.Template,
+                        job.Installments,
+                        userId,
+                        now
+                    )
+                );
+                await tenantDb.SaveChangesAsync(token);
+                return job;
+            },
+            cancellationToken
+        );
     }
 
     private async Task<int> SeedCustomersAsync(
@@ -609,15 +694,19 @@ public sealed class DevelopmentDataSeeder(
     /// <summary>
     /// Örnek teklifin geçişleri: <see cref="SentDaysAgo"/> varsa gönderilir; <see cref="Revisions"/> sırayla
     /// açılır (tutarı değişir, gönderim günü varsa gönderilir); <see cref="Close"/> varsa kapatılır (kayıpta
-    /// neden).
+    /// neden); <see cref="Win"/> varsa kazanılır ve iş açılır (spec 0011).
     /// </summary>
     private sealed record SampleFlow(
         int? SentDaysAgo,
         QuoteStatus? Close = null,
         int? ClosedDaysAgo = null,
         LossReason? Reason = null,
-        SampleRevision[]? Revisions = null
+        SampleRevision[]? Revisions = null,
+        SampleWin? Win = null
     );
+
+    /// <summary>Örnek kazanma: kaç gün önce kazanıldığı ve eşit aylık taksit sayısı.</summary>
+    private sealed record SampleWin(int DaysAgo, int Installments);
 
     /// <summary>Örnek revizyon: yeni tutar ve (gönderildiyse) kaç gün önce gönderildiği.</summary>
     private sealed record SampleRevision(string Amount, int? SentDaysAgo);

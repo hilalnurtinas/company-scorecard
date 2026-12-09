@@ -228,7 +228,7 @@ internal sealed class QuoteRepository(ScorecardDbContext dbContext) : IQuoteRepo
 
     /// <summary>
     /// Teklif + geçerli sürüm (son gönderilmiş; TASLAK'ta R0 — spec 0008 Req 7, plan R2) + müşteri unvanı
-    /// + sorumlu adı; hepsi kiracı süzgeçli.
+    /// + sorumlu adı + (varsa) işin numarası (spec 0011, yalnız okuma); hepsi kiracı süzgeçli.
     /// </summary>
     private IQueryable<QuoteRow> Rows() =>
         from quote in dbContext.Quotes.AsNoTracking()
@@ -241,6 +241,7 @@ internal sealed class QuoteRepository(ScorecardDbContext dbContext) : IQuoteRepo
                 d.QuoteId == quote.Id && d.SentDate == null && quote.Status == QuoteStatus.Revised
             )
             .DefaultIfEmpty()
+        from job in dbContext.Jobs.AsNoTracking().Where(j => j.QuoteId == quote.Id).DefaultIfEmpty()
         where revision.RevisionNo == quote.CurrentRevisionNo
         select new QuoteRow
         {
@@ -270,6 +271,7 @@ internal sealed class QuoteRepository(ScorecardDbContext dbContext) : IQuoteRepo
             ClosingNote = quote.ClosingNote,
             DraftRevisionNo = draft == null ? null : draft.RevisionNo,
             DraftAmount = draft == null ? null : draft.Amount,
+            JobNumber = job == null ? null : job.Number,
         };
 
     private static readonly System.Linq.Expressions.Expression<Func<QuoteRow, QuoteView>> ToView =
@@ -295,7 +297,8 @@ internal sealed class QuoteRepository(ScorecardDbContext dbContext) : IQuoteRepo
             r.LossReason,
             r.ClosingNote,
             r.DraftRevisionNo,
-            r.DraftAmount
+            r.DraftAmount,
+            r.JobNumber
         );
 
     private static bool IsCounterKeyViolation(DbUpdateException exception) =>
@@ -380,5 +383,7 @@ internal sealed class QuoteRepository(ScorecardDbContext dbContext) : IQuoteRepo
         public int? DraftRevisionNo { get; init; }
 
         public decimal? DraftAmount { get; init; }
+
+        public string? JobNumber { get; init; }
     }
 }

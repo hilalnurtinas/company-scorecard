@@ -9,15 +9,16 @@ public enum QuoteTransitionDateError
     /// <summary>TASLAK teklifte tarih teklif tarihinden önce.</summary>
     BeforeQuoteDate,
 
-    /// <summary>GÖNDERİLDİ teklifte kapanış tarihi gönderim tarihinden önce.</summary>
+    /// <summary>GÖNDERİLDİ (ya da REVİZYONDA) teklifte tarih son gönderim tarihinden önce.</summary>
     BeforeSentDate,
 }
 
 /// <summary>
 /// İzinli teklif geçişleri — tek kaynak (spec 0007, Req 4; spec 0009 CB-1): TASLAK → GÖNDERİLDİ,
 /// TASLAK → VAZGEÇİLDİ, GÖNDERİLDİ → KAYBEDİLDİ, GÖNDERİLDİ → VAZGEÇİLDİ, GÖNDERİLDİ → REVİZYONDA,
-/// REVİZYONDA → GÖNDERİLDİ, REVİZYONDA → KAYBEDİLDİ, REVİZYONDA → VAZGEÇİLDİ. Başka her çift
-/// geçersizdir; KAYBEDİLDİ ve VAZGEÇİLDİ son durumlardır.
+/// REVİZYONDA → GÖNDERİLDİ, REVİZYONDA → KAYBEDİLDİ, REVİZYONDA → VAZGEÇİLDİ; spec 0011 (AC-3):
+/// GÖNDERİLDİ → KAZANILDI, REVİZYONDA → KAZANILDI. Başka her çift geçersizdir; KAYBEDİLDİ,
+/// VAZGEÇİLDİ ve KAZANILDI son durumlardır.
 /// </summary>
 public static class QuoteTransition
 {
@@ -34,6 +35,8 @@ public static class QuoteTransition
         (QuoteStatus.Revised, QuoteStatus.Sent),
         (QuoteStatus.Revised, QuoteStatus.Lost),
         (QuoteStatus.Revised, QuoteStatus.Abandoned),
+        (QuoteStatus.Sent, QuoteStatus.Won),
+        (QuoteStatus.Revised, QuoteStatus.Won),
     ];
 
     public static IReadOnlyList<(QuoteStatus From, QuoteStatus To)> All => Allowed;
