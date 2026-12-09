@@ -1,6 +1,6 @@
 # Spec 0011 — Teklif kazanma ve iş açılması
 
-- Status: Draft
+- Status: Approved
 - Mode: lite
 - Plan: `specs/plans/0011-plan.md`
 - Self-critique: done
