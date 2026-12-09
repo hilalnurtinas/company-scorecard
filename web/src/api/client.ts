@@ -27,6 +27,17 @@ export type WinQuoteRequest = components['schemas']['WinQuoteRequest'];
 export type QuoteStatusFilter = NonNullable<
   NonNullable<paths['/api/quotes']['get']['parameters']['query']>['status']
 >;
+export type RevenueLineItem = components['schemas']['RevenueLineItem'];
+export type RevenueLinePage = components['schemas']['RevenueLinePage'];
+export type CollectionSummary = components['schemas']['CollectionSummary'];
+export type RevenueLineDetail = components['schemas']['RevenueLineDetail'];
+export type RevenueLineEvent = components['schemas']['RevenueLineEvent'];
+export type CollectRequest = components['schemas']['CollectRequest'];
+export type CollectPreview = components['schemas']['CollectPreview'];
+/** Gelir planı listesinin durum süzgeci (`GET /api/revenue-lines?status=`, spec 0012 Req 3). */
+export type RevenueStatusFilter = NonNullable<
+  NonNullable<paths['/api/revenue-lines']['get']['parameters']['query']>['status']
+>;
 export type Assignee = components['schemas']['Assignee'];
 export type ProblemDetails = components['schemas']['ProblemDetails'];
 
