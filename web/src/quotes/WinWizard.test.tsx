@@ -495,6 +495,10 @@ describe('Teklifi kazan sihirbazı', () => {
     fail = true;
     await user.click(within(dialog).getByRole('radio', { name: 'Eşit aylık taksit' }));
     await within(dialog).findByText(PREVIEW_ERROR_MESSAGE);
+    // Toplamın canlı bölgesi hata durumunda da DOM'da ve boş; düzelince duyurulur (round 2 F-1).
+    const live = dialog.querySelector('[aria-live="polite"]');
+    expect(live).toBeInTheDocument();
+    expect(live).toBeEmptyDOMElement();
     const win = within(dialog).getByRole('button', { name: 'Kazan ve iş aç' });
     expect(win).toHaveAttribute('aria-disabled', 'true');
     await user.click(win);
@@ -503,6 +507,8 @@ describe('Teklifi kazan sihirbazı', () => {
     fail = false;
     await user.click(within(dialog).getByRole('button', { name: 'Önizlemeyi yeniden dene' }));
     await within(dialog).findByText('₺416.666,84');
+    expect(dialog.querySelector('[aria-live="polite"]')).toBe(live);
+    expect(live).toHaveTextContent('Toplam ₺1.250.000,50');
     await waitFor(() => {
       expect(win).not.toHaveAttribute('aria-disabled');
     });
