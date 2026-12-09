@@ -1,6 +1,15 @@
 // Müşteri kartı paneli — spec 0005 Req 1–5, 7; UX "Kart paneli" durumları (mockup #kart-*).
 // Doğrulamanın son sözü sunucuda: alan mesajları 400 yanıtının `errors` haritasından gelir.
-import { Fragment, useEffect, useId, useRef, useState, type Ref, type SubmitEvent } from 'react';
+import {
+  Fragment,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type Ref,
+  type SubmitEvent,
+} from 'react';
 import {
   api,
   type CreateCustomerRequest,
@@ -144,7 +153,9 @@ function useEscapeToClose(enabled: boolean, onClose: () => void) {
 /** Panel açılınca odak panel başlığına gelir (klavye kullanıcısı tablonun sonuna kadar gezmez). */
 function useFocusOnMount<T extends HTMLElement>() {
   const ref = useRef<T>(null);
-  useEffect(() => {
+  // Commit içinde (layout effect): panel ekrana geldiği anda odak başlıkta; pasif efekt async
+  // çizimden sonra ayrı bir görevde çalışır ve arada odak <body>'de kalır (Known traps).
+  useLayoutEffect(() => {
     ref.current?.focus();
   }, []);
   return ref;

@@ -40,7 +40,3 @@ step 7). Nothing lands here without that decision; noise is rejected in the tria
   — Recommendation: `QuotesPage.test.tsx`'e owner/sales rolüyle iki test: `CINAR_PATH`'te boş durumda "Yeni teklif" görünür ve `${CINAR_PATH}/yeni`'ye gider; `${CINAR_PATH}/yeni`'de boş durumda düğme yok — Deferred by: auto (ADR-0002), 2026-12-08, R-06 sınırı
 - **B-19** — Kurum silme (KVKK) event_log ve (spec 0008 ile) teklif sürümleri append-only tetikleyicilerine takılır (FK ON DELETE CASCADE satır tetikleyicisini çalıştırır) — Source: spec 0007, review round 1 (src/Persistence/Migrations/20261208094302_AddQuoteTransitionsAndEventLog.cs:133) — Severity: Medium
   — Recommendation: kurum silme yolu ADR ile tasarlansın (ör. tetikleyici yalnız ayrıcalıklı bir purge fonksiyonunun SET LOCAL ile açtığı oturum ayarında DELETE'e izin verir) — Deferred by: auto (ADR-0002), 2026-12-08, kurum silme özelliği yok; kayıt M-3 düzeltmesi
-
-- **B-22** — `useFocusOnMount` (başlığa odak) pasif `useEffect`'te; yeni teklif paneliyle aynı yarış (async çizimden sonra bir görev boyunca odaksız an), testler bugün tesadüfi ek bekleme sayesinde dalgalanmıyor; aynı formda iki odak yolu farklı zamanlamada — Source: fix/ci-48241831206, review round 1 (web/src/quotes/QuotePanel.tsx:213, web/src/customers/CustomerPanel.tsx:145) — Severity: Low
-  — Recommendation: iki dosyada `useFocusOnMount`'ı `useLayoutEffect`'e çevir; bir başlık-odak paneli için MutationObserver tekrar üretme testi ekle (ayrı bug fix) — Deferred by: hilalnurtinas, 2026-12-09, bu düzeltmenin kapsamını genişletmemek için
-

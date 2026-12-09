@@ -207,6 +207,29 @@ describe('QuotePanel', () => {
     expect(focusedWhenShown).toBe(formValues(form).customer);
   });
 
+  it('mevcut teklif paneli açıldığında iken panel ekrana geldiği anda odak zaten başlıktadır', async () => {
+    mockFetch(quoteApi('owner', { quotes: { [QUOTE_041.id]: QUOTE_041 } }).handler);
+    // Başlık DOM'a ilk girdiği anda (aynı commit, tarayıcı boyamadan önce) odaktaki öğeyi kaydet:
+    // odaksız bir "açık panel" anı olmamalı (spec 0006 erişilebilirlik).
+    const findHeading = () =>
+      Array.from(document.querySelectorAll('h3')).find((h) => h.textContent === QUOTE_041.subject);
+    let focusedWhenShown: Element | null | undefined;
+    const observer = new MutationObserver(() => {
+      if (focusedWhenShown !== undefined) return;
+      if (findHeading() === undefined) return;
+      focusedWhenShown = document.activeElement;
+    });
+    observer.observe(document.body, { childList: true, subtree: true });
+    let heading: HTMLElement;
+    try {
+      renderAt(QUOTE_PATH);
+      heading = await screen.findByRole('heading', { name: QUOTE_041.subject });
+    } finally {
+      observer.disconnect();
+    }
+    expect(focusedWhenShown).toBe(heading);
+  });
+
   it('tüm alanlar doluyken iken tarihleri, sorumluyu ve notu da gönderir', async () => {
     const fake = quoteApi('owner', {
       quotes: { [CREATED.id]: CREATED },
