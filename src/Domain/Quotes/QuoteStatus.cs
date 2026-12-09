@@ -1,8 +1,8 @@
 namespace CompanyScorecard.Domain.Quotes;
 
 /// <summary>
-/// Teklif durumu (BR-1). Spec 0007 GÖNDERİLDİ, KAYBEDİLDİ ve VAZGEÇİLDİ'yi ekler; REVİZYONDA ve
-/// KAZANILDI kendi spec'leriyle gelir (enum'da yoklar: o hedeflere geçiş tanımsızdır, plan R4).
+/// Teklif durumu (BR-1). Spec 0007 GÖNDERİLDİ, KAYBEDİLDİ ve VAZGEÇİLDİ'yi, spec 0009 REVİZYONDA'yı
+/// ekler; KAZANILDI kendi spec'iyle gelir (enum'da yok: o hedefe geçiş tanımsızdır).
 /// </summary>
 public enum QuoteStatus
 {
@@ -10,16 +10,17 @@ public enum QuoteStatus
     Sent = 2,
     Lost = 3,
     Abandoned = 4,
+    Revised = 5,
 }
 
-/// <summary>Durum kümeleri (spec 0007, Req 9, 10).</summary>
+/// <summary>Durum kümeleri (spec 0007, Req 9, 10; spec 0009 CB-2).</summary>
 public static class QuoteStatuses
 {
     /// <summary>
-    /// Açık teklifler: GÖNDERİLDİ (+ REVİZYONDA, revizyon spec'iyle). Özet kartlar, yaş ve "Açık"
-    /// süzgeci bu kümeyi kullanır.
+    /// Açık teklifler: GÖNDERİLDİ ve REVİZYONDA. Özet kartlar, yaş ve "Açık" süzgeci bu kümeyi
+    /// kullanır.
     /// </summary>
-    public static readonly QuoteStatus[] Open = [QuoteStatus.Sent];
+    public static readonly QuoteStatus[] Open = [QuoteStatus.Sent, QuoteStatus.Revised];
 
     /// <summary>Son durumlar: buradan geçiş yoktur (BR-1).</summary>
     public static readonly QuoteStatus[] Closed = [QuoteStatus.Lost, QuoteStatus.Abandoned];

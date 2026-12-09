@@ -28,6 +28,10 @@ public sealed class QuoteEventBody
 
     public required string UserName { get; init; }
 
+    /// <summary>Revizyon olaylarında sürüm (R2); diğerlerinde yazılmaz.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Revision { get; init; }
+
     public static QuoteEventBody From(QuoteEventResponse view) =>
         new()
         {
@@ -37,6 +41,8 @@ public sealed class QuoteEventBody
                 EventLogType.Sent => QuoteEventTypeName.Sent,
                 EventLogType.Lost => QuoteEventTypeName.Lost,
                 EventLogType.Abandoned => QuoteEventTypeName.Abandoned,
+                EventLogType.RevisionOpened => QuoteEventTypeName.RevisionOpened,
+                EventLogType.RevisionSent => QuoteEventTypeName.RevisionSent,
                 _ => throw new InvalidOperationException("Bilinmeyen olay türü."),
             },
             FromStatus = view.FromStatus is { } from ? QuoteBody.ToName(from) : default,
@@ -45,10 +51,14 @@ public sealed class QuoteEventBody
             LossReason = view.LossReason is { } reason ? QuoteBody.ToName(reason) : default,
             OccurredAt = view.OccurredAt,
             UserName = view.UserName,
+            Revision = view.Revision,
         };
 }
 
-/// <summary>Olay türünün dış adı (<c>created</c> · <c>sent</c> · <c>lost</c> · <c>abandoned</c>).</summary>
+/// <summary>
+/// Olay türünün dış adı (<c>created</c> · <c>sent</c> · <c>lost</c> · <c>abandoned</c> ·
+/// <c>revision_opened</c> · <c>revision_sent</c>).
+/// </summary>
 [JsonConverter(typeof(JsonStringEnumConverter<QuoteEventTypeName>))]
 public enum QuoteEventTypeName
 {
@@ -63,4 +73,10 @@ public enum QuoteEventTypeName
 
     [JsonStringEnumMemberName("abandoned")]
     Abandoned,
+
+    [JsonStringEnumMemberName("revision_opened")]
+    RevisionOpened,
+
+    [JsonStringEnumMemberName("revision_sent")]
+    RevisionSent,
 }

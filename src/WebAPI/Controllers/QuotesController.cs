@@ -3,6 +3,7 @@ using CompanyScorecard.Application.Features.Quotes.Commands.TransitionQuote;
 using CompanyScorecard.Application.Features.Quotes.Commands.UpdateQuote;
 using CompanyScorecard.Application.Features.Quotes.Queries.GetQuote;
 using CompanyScorecard.Application.Features.Quotes.Queries.GetQuoteHistory;
+using CompanyScorecard.Application.Features.Quotes.Queries.GetQuoteRevisions;
 using CompanyScorecard.Application.Features.Quotes.Queries.GetQuoteSummary;
 using CompanyScorecard.Application.Features.Quotes.Queries.ListQuotes;
 using CompanyScorecard.WebAPI.Contracts;
@@ -14,7 +15,8 @@ using NArchitecture.Core.Mediator;
 namespace CompanyScorecard.WebAPI.Controllers;
 
 /// <summary>
-/// Teklifler (spec 0006) ve durum geçişleri, geçmiş, açık hat özeti (spec 0007). Kurum yalnız oturumdan
+/// Teklifler (spec 0006) ve durum geçişleri, geçmiş, açık hat özeti (spec 0007); revizyon zinciri ve
+/// sürümler (spec 0008). Kurum yalnız oturumdan
 /// belirlenir; başka kurumun teklifi, müşterisi ya da kullanıcısı "bulunamadı" yanıtıyla aynıdır. Yazma
 /// yalnız Sahip ve Satış (komutların rol listesi).
 /// </summary>
@@ -97,7 +99,9 @@ public sealed class QuotesController(ISender sender) : ControllerBase
 
     [HttpPut("{id:guid}")]
     [EndpointName("updateQuote")]
-    [EndpointSummary("TASLAK teklifi düzenle (Sahip, Satış); version açıldığı andaki sürümdür")]
+    [EndpointSummary(
+        "TASLAK teklifi ya da REVİZYONDA teklifin taslak sürümünü düzenle (Sahip, Satış); version açıldığı andaki sürümdür"
+    )]
     [ProducesResponseType<QuoteBody>(StatusCodes.Status200OK, "application/json")]
     [ProducesResponseType<ApiProblem>(StatusCodes.Status400BadRequest, ApiProblem.ContentType)]
     [ProducesResponseType<ApiProblem>(StatusCodes.Status401Unauthorized, ApiProblem.ContentType)]
@@ -143,7 +147,7 @@ public sealed class QuotesController(ISender sender) : ControllerBase
 
     [HttpPost("{id:guid}/transitions")]
     [EndpointName("transitionQuote")]
-    [EndpointSummary("Teklif durum geçişi (Sahip, Satış): sent · lost · abandoned")]
+    [EndpointSummary("Teklif durum geçişi (Sahip, Satış): sent · revised · lost · abandoned")]
     [ProducesResponseType<QuoteBody>(StatusCodes.Status200OK, "application/json")]
     [ProducesResponseType<ApiProblem>(StatusCodes.Status400BadRequest, ApiProblem.ContentType)]
     [ProducesResponseType<ApiProblem>(StatusCodes.Status401Unauthorized, ApiProblem.ContentType)]
@@ -186,5 +190,39 @@ public sealed class QuotesController(ISender sender) : ControllerBase
     {
         var result = await sender.Send(new GetQuoteHistoryQuery(id), cancellationToken);
         return Ok(result.Select(QuoteEventBody.From).ToList());
+    }
+
+    [HttpGet("{id:guid}/revisions")]
+    [EndpointName("listQuoteRevisions")]
+    [EndpointSummary("Teklifin sürümleri, R0'dan başlayarak")]
+    [ProducesResponseType<IReadOnlyList<QuoteRevisionBody>>(
+        StatusCodes.Status200OK,
+        "application/json"
+    )]
+    [ProducesResponseType<ApiProblem>(StatusCodes.Status401Unauthorized, ApiProblem.ContentType)]
+    [ProducesResponseType<ApiProblem>(StatusCodes.Status404NotFound, ApiProblem.ContentType)]
+    public async Task<ActionResult<IReadOnlyList<QuoteRevisionBody>>> Revisions(
+        Guid id,
+        CancellationToken cancellationToken
+    )
+    {
+        var result = await sender.Send(new GetQuoteRevisionsQuery(id), cancellationToken);
+        return Ok(result.Select(QuoteRevisionBody.From).ToList());
+    }
+
+    [HttpGet("{id:guid}/revisions/{no:int}")]
+    [EndpointName("getQuoteRevision")]
+    [EndpointSummary("Tek sürüm (salt okunur)")]
+    [ProducesResponseType<QuoteRevisionBody>(StatusCodes.Status200OK, "application/json")]
+    [ProducesResponseType<ApiProblem>(StatusCodes.Status401Unauthorized, ApiProblem.ContentType)]
+    [ProducesResponseType<ApiProblem>(StatusCodes.Status404NotFound, ApiProblem.ContentType)]
+    public async Task<ActionResult<QuoteRevisionBody>> Revision(
+        Guid id,
+        int no,
+        CancellationToken cancellationToken
+    )
+    {
+        var result = await sender.Send(new GetQuoteRevisionQuery(id, no), cancellationToken);
+        return Ok(QuoteRevisionBody.From(result));
     }
 }

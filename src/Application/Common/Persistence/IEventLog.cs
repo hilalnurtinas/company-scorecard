@@ -29,6 +29,7 @@ public sealed record EventLogView(
     QuoteStatus ToStatus,
     DateOnly? Date,
     LossReason? LossReason,
+    int? RevisionNo,
     DateTimeOffset OccurredAt,
     string UserName
 );

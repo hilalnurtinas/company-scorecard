@@ -38,6 +38,12 @@ step 7). Nothing lands here without that decision; noise is rejected in the tria
   — Recommendation: AC-5 satırına yeni test adını ekleyin (belge-yalnız) — Deferred by: auto (ADR-0002), 2026-12-08, R-06 sınırı
 - **B-18** — Teklifler listesinde müşteriye süzülmüş boş durumdaki "Yeni teklif" düğmesinin panel yok (görünür) ve panel açık (gizli) dalları testsiz — Source: spec 0006, review round 4 (web/src/quotes/QuotesPage.tsx:183) — Severity: Low
   — Recommendation: `QuotesPage.test.tsx`'e owner/sales rolüyle iki test: `CINAR_PATH`'te boş durumda "Yeni teklif" görünür ve `${CINAR_PATH}/yeni`'ye gider; `${CINAR_PATH}/yeni`'de boş durumda düğme yok — Deferred by: auto (ADR-0002), 2026-12-08, R-06 sınırı
-- **B-19** — Kurum silme (KVKK) event_log append-only tetikleyicisine takılır (FK ON DELETE CASCADE satır tetikleyicisini çalıştırır) — Source: spec 0007, review round 1 (src/Persistence/Migrations/20261208094302_AddQuoteTransitionsAndEventLog.cs:133) — Severity: Medium
+- **B-19** — Kurum silme (KVKK) event_log ve (spec 0008 ile) teklif sürümleri append-only tetikleyicilerine takılır (FK ON DELETE CASCADE satır tetikleyicisini çalıştırır) — Source: spec 0007, review round 1 (src/Persistence/Migrations/20261208094302_AddQuoteTransitionsAndEventLog.cs:133) — Severity: Medium
   — Recommendation: kurum silme yolu ADR ile tasarlansın (ör. tetikleyici yalnız ayrıcalıklı bir purge fonksiyonunun SET LOCAL ile açtığı oturum ayarında DELETE'e izin verir) — Deferred by: auto (ADR-0002), 2026-12-08, kurum silme özelliği yok; kayıt M-3 düzeltmesi
+
+- **B-20** — Teklif formunda (TASLAK ve REVİZYONDA) tutar alanı kuruşlu gösterilir ("120.000,00"); mockup ve BR-15 varsayılanı kuruşsuz ("120.000") — Source: spec 0008, VERIFY round 1 (web/src/quotes/QuotePanel.tsx:746) — Severity: Low
+  — Recommendation: kuruşsuz form gösterimini ayrı bir CHANGE olarak değerlendir (0006 `toAmountInput` davranışı ve `RevisionPanel.test.tsx:285` beklentisi değişir) — Deferred by: hilalnurtinas, 2026-12-09, ship kararı (0006'dan kalma, 0008 kapsamı dışı)
+
+- **B-21** — Salt okunur rolde Teklifler listesindeki not süzgeçlerin altında, mockup'ta üstünde — Source: spec 0008, VERIFY round 1 (web/src/quotes/QuotesPage.tsx:157) — Severity: Info
+  — Recommendation: notu mockup'taki gibi süzgeçlerin üstüne taşı — Deferred by: hilalnurtinas, 2026-12-09, ship kararı (0006'dan kalma, 0008 kapsamı dışı)
 

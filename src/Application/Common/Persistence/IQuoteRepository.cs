@@ -32,13 +32,20 @@ public interface IQuoteRepository
     );
 
     /// <summary>
-    /// Açık tekliflerin (<see cref="QuoteStatuses.Open"/>) geçerli tutarları ve gönderim tarihleri
-    /// (spec 0007, Req 9); isteğe bağlı müşteri süzgeci, arama ve durum süzgeci yok.
+    /// Açık tekliflerin (<see cref="QuoteStatuses.Open"/>, REVİZYONDA dahil) geçerli (son gönderilmiş)
+    /// sürüm tutarları ve ilk gönderim tarihleri (spec 0007, Req 9; spec 0008 Req 7, 8); taslak sürüm
+    /// tutarı girmez. İsteğe bağlı müşteri süzgeci, arama ve durum süzgeci yok.
     /// </summary>
     Task<IReadOnlyList<OpenQuote>> ListOpenAsync(
         Guid? customerId,
         CancellationToken cancellationToken
     );
+
+    /// <summary>
+    /// Teklifin sürümleri, R0'dan başlayarak, teklifin durumuyla (spec 0008 Req 11); teklif yoksa ya da
+    /// başka kurumunsa <c>null</c>.
+    /// </summary>
+    Task<QuoteRevisionsView?> ListRevisionsAsync(Guid quoteId, CancellationToken cancellationToken);
 
     /// <summary>
     /// Kurumun <paramref name="year"/> sayacını tek transaction içinde atomik artırır, yeni numarayla
@@ -60,7 +67,11 @@ public interface IQuoteRepository
     Task UpdateAsync(Quote quote, uint expectedVersion, CancellationToken cancellationToken);
 }
 
-/// <summary>Teklifin geçerli sürümüyle okuma görünümü.</summary>
+/// <summary>
+/// Teklifin geçerli sürümüyle okuma görünümü (spec 0008 Req 7): konu, tutar, geçerlilik, not ve
+/// <see cref="SentDate"/> geçerli (son gönderilmiş; TASLAK'ta R0) sürümdendir. <see cref="FirstSentDate"/>
+/// ilk gönderim (yaş). REVİZYONDA'da taslak sürümün numarası ve tutarı ayrıca verilir.
+/// </summary>
 public sealed record QuoteView(
     Guid Id,
     string Number,
@@ -78,12 +89,31 @@ public sealed record QuoteView(
     DateTimeOffset UpdatedAt,
     uint Version,
     DateOnly? SentDate,
+    DateOnly? FirstSentDate,
     DateOnly? ClosedDate,
     LossReason? LossReason,
-    string? ClosingNote
+    string? ClosingNote,
+    int? DraftRevisionNo,
+    decimal? DraftAmount
 );
 
 public sealed record QuotePageResult(IReadOnlyList<QuoteView> Items, int Total);
 
-/// <summary>Açık teklif: geçerli tutar (kuruşuyla) ve gönderim tarihi.</summary>
+/// <summary>Açık teklif: geçerli tutar (kuruşuyla) ve ilk gönderim tarihi.</summary>
 public sealed record OpenQuote(decimal Amount, DateOnly SentDate);
+
+/// <summary>Teklifin durumu ve sürümleri (numara sırasıyla).</summary>
+public sealed record QuoteRevisionsView(
+    QuoteStatus Status,
+    IReadOnlyList<QuoteRevisionView> Revisions
+);
+
+/// <summary>Sürümün salt okunur görünümü.</summary>
+public sealed record QuoteRevisionView(
+    int RevisionNo,
+    string Subject,
+    decimal Amount,
+    DateOnly? ValidUntil,
+    string? Note,
+    DateOnly? SentDate
+);

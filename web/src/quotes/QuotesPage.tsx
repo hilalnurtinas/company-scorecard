@@ -345,12 +345,20 @@ function QuoteRow({
     >
       <td>
         <span className="sk-cell-title">{quote.number}</span>
-        <span className="sk-cell-id">{quote.revision}</span>
+        {/* Geçerli sürüm: son gönderilmiş sürüm (spec 0008 Req 12); TASLAK'ta R0. */}
+        <span className="sk-cell-id">{quote.currentRevision}</span>
       </td>
       <td>{quote.customerTitle}</td>
       <td>{quote.subject}</td>
       <td>
         <span className="sk-amount">{formatAmountWhole(quote.amountWhole)}</span>
+        {/* REVİZYONDA: taslak sürümün tutarı ayrıca; hiçbir toplama girmez (spec 0008 Req 7, 12). */}
+        {quote.draftRevision !== undefined && (
+          <span className="sk-cell-id">
+            {quote.draftRevision.revision} taslak:{' '}
+            {formatAmountWhole(quote.draftRevision.amountWhole)}
+          </span>
+        )}
       </td>
       <td>
         <StatusBadge status={quote.status} />

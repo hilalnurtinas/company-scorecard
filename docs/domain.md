@@ -50,7 +50,7 @@ Kodda İngilizce karşılık, arayüzde ve belgelerde Türkçe terim kullanılı
 | Gerçekleşme | `Actual` | Dönemde tahsil edilen tutar (nakit esası) | Elle girilmez |
 | Karne | `Scorecard` | Hesaplanan görünüm: hedef vs gerçekleşme, açık hat, gelir−gider, geciken tahsilat, projeksiyon | **Varlık değildir, tablo yoktur** |
 | Kazanma oranı | `WinRate` | Kazanılan / sonuçlanan teklifler | |
-| Olay kaydı | `EventLog` | Teklif oluşturma, durum geçişi, revizyon, hedef değişikliği, geçmiş ay düzeltmesi | Salt ekleme |
+| Olay kaydı | `EventLog` | Teklif oluşturma, durum geçişi, revizyon açma ve gönderme, hedef değişikliği, geçmiş ay düzeltmesi | Salt ekleme |
 
 ## Business rules
 - **BR-1** Teklif durumları: TASLAK → GÖNDERİLDİ ⇄ REVİZYONDA → KAZANILDI | KAYBEDİLDİ | VAZGEÇİLDİ.
@@ -60,6 +60,8 @@ Kodda İngilizce karşılık, arayüzde ve belgelerde Türkçe terim kullanılı
 - **BR-2** KAYBEDİLDİ'ye geçiş kayıp nedeni (fiyat · rakip · zamanlama · diğer) olmadan yapılamaz.
 - **BR-3** Revizyon salt eklemedir: R0, R1, … sırayla artar; eski sürüm silinmez ve değiştirilmez.
   Geçerli tutar son sürümün tutarıdır.
+  Geçerli sürüm son **gönderilmiş** sürümdür; REVİZYONDA iken taslak sürüm gönderilene kadar geçerli
+  tutarı değiştirmez (spec 0008).
 - **BR-4** Teklif KAZANILDI olduğunda iş açılır (sihirbaz dağıtım şablonunu sorar); sözleşme tutarı
   teklifin son sürüm tutarıdır. Teklifsiz (doğrudan sözleşme) iş de açılabilir.
 - **BR-5** İş durumları: AKTİF → TAMAMLANDI | İPTAL.

@@ -7,12 +7,15 @@ namespace CompanyScorecard.Application.Features.Quotes;
 /// Teklif; tutar sunucuda biçimlenir ve yuvarlanır (Req 3): <see cref="Amount"/> değişmez kültürde tam
 /// tutar (<c>1250000.50</c>), <see cref="AmountWhole"/> kuruşsuz <c>AwayFromZero</c>
 /// (<c>1250001</c>). <see cref="Version"/> düzenlemede geri gönderilir (iyimser kilit). Geçiş bilgileri
-/// spec 0007'dendir; <see cref="AgeDays"/> yalnız açık tekliflerde, kurumun bugününe göre.
+/// spec 0007'dendir; <see cref="AgeDays"/> yalnız açık tekliflerde, kurumun bugününe ve ilk gönderime
+/// göre (spec 0008 Req 8). Spec 0008: konu, tutar, geçerlilik, not ve <see cref="SentDate"/> geçerli
+/// (son gönderilmiş) sürümdendir; <see cref="CurrentRevision"/> onun etiketidir; REVİZYONDA'da
+/// <see cref="DraftRevision"/> taslak sürümdür.
 /// </summary>
 public sealed record QuoteResponse(
     Guid Id,
     string Number,
-    string Revision,
+    string CurrentRevision,
     QuoteStatus Status,
     Guid CustomerId,
     string CustomerTitle,
@@ -30,7 +33,8 @@ public sealed record QuoteResponse(
     DateOnly? ClosedDate,
     LossReason? LossReason,
     string? ClosingNote,
-    int? AgeDays
+    int? AgeDays,
+    DraftRevisionResponse? DraftRevision
 )
 {
     public static QuoteResponse From(QuoteView view, DateOnly today)
@@ -39,7 +43,7 @@ public sealed record QuoteResponse(
         return new QuoteResponse(
             view.Id,
             view.Number,
-            "R" + view.RevisionNo.ToString(System.Globalization.CultureInfo.InvariantCulture),
+            QuoteRevision.LabelOf(view.RevisionNo),
             view.Status,
             view.CustomerId,
             view.CustomerTitle,
@@ -57,9 +61,28 @@ public sealed record QuoteResponse(
             view.ClosedDate,
             view.LossReason,
             view.ClosingNote,
-            QuoteStatuses.IsOpen(view.Status) && view.SentDate is { } sentDate
-                ? QuoteAge.Days(sentDate, today)
+            QuoteStatuses.IsOpen(view.Status) && view.FirstSentDate is { } firstSent
+                ? QuoteAge.Days(firstSent, today)
+                : null,
+            view.Status == QuoteStatus.Revised
+            && view.DraftRevisionNo is { } draftNo
+            && view.DraftAmount is { } draftAmount
+                ? DraftRevisionResponse.From(draftNo, draftAmount)
                 : null
+        );
+    }
+}
+
+/// <summary>REVİZYONDA'daki taslak sürüm: etiket ve tutar (toplamlara girmez, spec 0008 Req 7).</summary>
+public sealed record DraftRevisionResponse(string Revision, string Amount, string AmountWhole)
+{
+    public static DraftRevisionResponse From(int revisionNo, decimal amount)
+    {
+        var value = new QuoteAmount(amount);
+        return new DraftRevisionResponse(
+            QuoteRevision.LabelOf(revisionNo),
+            value.ToInvariantString(),
+            value.WholeToInvariantString()
         );
     }
 }

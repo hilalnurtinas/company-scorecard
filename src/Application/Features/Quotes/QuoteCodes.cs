@@ -11,12 +11,14 @@ public static class QuoteCodes
     public const string StatusAll = "all";
     public const string StatusOpen = "open";
     public const string TargetLost = "lost";
+    public const string TargetRevised = "revised";
     public const string LossReasonOther = "other";
 
     private static readonly Dictionary<string, QuoteStatus> Statuses = new(StringComparer.Ordinal)
     {
         ["draft"] = QuoteStatus.Draft,
         ["sent"] = QuoteStatus.Sent,
+        [TargetRevised] = QuoteStatus.Revised,
         [TargetLost] = QuoteStatus.Lost,
         ["abandoned"] = QuoteStatus.Abandoned,
     };
@@ -38,7 +40,9 @@ public static class QuoteCodes
 
     /// <summary>
     /// Liste durum süzgeci (Req 10): boş ya da <c>all</c> → tüm durumlar (<c>null</c>); <c>open</c> →
-    /// açık teklifler; tek durum kodu → o durum. Tanımsız kod <c>false</c>.
+    /// açık teklifler (REVİZYONDA dahil); tek durum kodu → o durum. Tanımsız kod <c>false</c>.
+    /// <c>revised</c> ayrı bir süzgeç seçeneği değildir (spec 0008 plan R5, spec 0009 PB-3): REVİZYONDA
+    /// teklifler "Açık" ve "Tümü"de görünür.
     /// </summary>
     public static bool TryParseStatusFilter(
         string? code,
@@ -57,7 +61,7 @@ public static class QuoteCodes
             return true;
         }
 
-        if (TryParseStatus(code, out var status))
+        if (TryParseStatus(code, out var status) && status != QuoteStatus.Revised)
         {
             filter = [status];
             return true;

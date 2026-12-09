@@ -131,6 +131,10 @@ namespace CompanyScorecard.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("organization_id");
 
+                    b.Property<int?>("RevisionNo")
+                        .HasColumnType("integer")
+                        .HasColumnName("revision_no");
+
                     b.Property<long>("Sequence")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("bigint")
@@ -210,6 +214,10 @@ namespace CompanyScorecard.Persistence.Migrations
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
+
+                    b.Property<int>("CurrentRevisionNo")
+                        .HasColumnType("integer")
+                        .HasColumnName("current_revision_no");
 
                     b.Property<Guid>("CustomerId")
                         .HasColumnType("uuid")
@@ -337,6 +345,10 @@ namespace CompanyScorecard.Persistence.Migrations
                     b.Property<int>("RevisionNo")
                         .HasColumnType("integer")
                         .HasColumnName("revision_no");
+
+                    b.Property<DateOnly?>("SentDate")
+                        .HasColumnType("date")
+                        .HasColumnName("sent_date");
 
                     b.Property<string>("Subject")
                         .IsRequired()

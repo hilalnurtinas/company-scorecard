@@ -178,6 +178,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/quotes/{id}/revisions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Teklifin sürümleri, R0'dan başlayarak */
+        get: operations["listQuoteRevisions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/quotes/{id}/revisions/{no}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Tek sürüm (salt okunur) */
+        get: operations["getQuoteRevision"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -187,10 +221,10 @@ export interface components {
             id: string;
             /** @description TKF-YYYY-NNN */
             number: string;
-            /** @description R0 */
+            /** @description Geçerli (son gönderilmiş) sürüm — currentRevision ile aynı (plan 0008 A-4); TASLAK'ta R0 */
             revision: string;
             /** @enum {string} */
-            status: "draft" | "sent" | "lost" | "abandoned";
+            status: "draft" | "sent" | "revised" | "lost" | "abandoned";
             /** Format: uuid */
             customerId: string;
             customerTitle: string;
@@ -219,6 +253,9 @@ export interface components {
             closingNote?: string;
             /** @description Açık tekliflerde gönderimden bugüne gün; diğerlerinde yok */
             ageDays?: number;
+            /** @description Geçerli (son gönderilmiş) sürüm; TASLAK'ta R0 */
+            currentRevision: string;
+            draftRevision?: components["schemas"]["DraftRevision"];
         };
         QuotePage: {
             items: components["schemas"]["Quote"][];
@@ -334,11 +371,11 @@ export interface components {
             existingTitle?: string;
         };
         TransitionQuoteRequest: {
-            /** @description sent · lost · abandoned; tanımsız hedef 409 quote.invalid_transition */
+            /** @description sent · revised · lost · abandoned; tanımsız hedef 409 quote.invalid_transition */
             target: string;
             /**
              * Format: date
-             * @description Gönderim ya da kapanış tarihi
+             * @description Gönderim ya da kapanış tarihi; revised hedefinde kurumun bugünü — yalnız ileri tarih olmadığı doğrulanır, saklanmaz (plan 0008 A-5)
              */
             date: string;
             /** @description price · competitor · timing · other (lost için zorunlu) */
@@ -349,11 +386,11 @@ export interface components {
         };
         QuoteEvent: {
             /** @enum {string} */
-            type: "created" | "sent" | "lost" | "abandoned";
+            type: "created" | "sent" | "lost" | "abandoned" | "revision_opened" | "revision_sent";
             /** @enum {string} */
-            fromStatus?: "draft" | "sent" | "lost" | "abandoned";
+            fromStatus?: "draft" | "sent" | "revised" | "lost" | "abandoned";
             /** @enum {string} */
-            toStatus?: "draft" | "sent" | "lost" | "abandoned";
+            toStatus?: "draft" | "sent" | "revised" | "lost" | "abandoned";
             /** Format: date */
             date?: string;
             /** @enum {string} */
@@ -361,6 +398,8 @@ export interface components {
             /** Format: date-time */
             occurredAt: string;
             userName: string;
+            /** @description Revizyon olaylarında sürüm (R2) */
+            revision?: string;
         };
         QuoteSummary: {
             /** @description Değişmez kültür, 2 ondalık */
@@ -370,6 +409,25 @@ export interface components {
             openCount: number;
             /** @description Açık teklif yoksa yok */
             averageAgeDays?: number;
+        };
+        /** @description REVİZYONDA'daki taslak sürüm */
+        DraftRevision: {
+            revision: string;
+            amount: string;
+            amountWhole: string;
+        };
+        QuoteRevision: {
+            revision: string;
+            subject: string;
+            amount: string;
+            amountWhole: string;
+            /** Format: date */
+            validUntil?: string;
+            note?: string;
+            /** Format: date */
+            sentDate?: string;
+            /** @enum {string} */
+            state: "sent" | "draft" | "unsent";
         };
     };
     responses: never;
@@ -1039,6 +1097,87 @@ export interface operations {
             };
             /** @description Oturum yok ya da süresi dolmuş */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    listQuoteRevisions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Sürümler */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuoteRevision"][];
+                };
+            };
+            /** @description Oturum yok ya da süresi dolmuş */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Teklif yok ya da başka kurumun (aynı yanıt) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    getQuoteRevision: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                no: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Sürüm */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuoteRevision"];
+                };
+            };
+            /** @description Oturum yok ya da süresi dolmuş */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Teklif ya da sürüm yok ya da başka kurumun (aynı yanıt) */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

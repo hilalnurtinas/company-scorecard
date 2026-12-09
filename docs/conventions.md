@@ -83,6 +83,7 @@ Sürümler `global.json`, `Directory.Packages.props` (merkezi paket yönetimi), 
 - ASP.NET Core "Request starting/finished" (Information) sorgu dizesini loglar — kişisel veri taşıyabilen sorgu parametreleri için `Logging:LogLevel:Microsoft.AspNetCore` en az `Warning` kalır; düşürmek KVKK testini (0005 AC-9) kırar. Ters vekil / erişim logları da sorgu dizesini yazar; dağıtımda maskelenir — from spec 0005, review round 1
 - PostgreSQL BEFORE DELETE satır tetikleyicileri FK `ON DELETE CASCADE` silmelerinde de çalışır — salt ekleme tablosuna cascade veren bir FK üst satırın silinmesini engeller; silme yolu ADR ister — from spec 0007, review round 1
 - WebAPI sözleşme tiplerinde `Nullable<enum>` OpenAPI'de `oneOf[null,$ref]` üretilir, `type: string, enum` sözleşmesini karşılamaz — geçici çözüm 1'den başlayan enum + `JsonIgnore(WhenWritingDefault)`; her zaman dolu alanlarda kullanılmaz — from spec 0007, review round 1
+- Şemaya işaret eden null olabilir başvuru tipi de OpenAPI'de `oneOf[null,$ref]` üretir, sözleşmedeki `$ref`'i karşılamaz — geçici çözüm: özellik null olamaz bildirilir, `= null!`, `JsonIgnore(WhenWritingNull)`; yalnız sunucunun yazdığı (hiç okumadığı) tiplerde — from spec 0008, review round 1
 
 ## Enforced by tooling
 <!-- Filled by the walking skeleton as these become real check steps. -->

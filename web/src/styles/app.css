@@ -634,3 +634,55 @@ body {
   color: var(--ink-muted);
   font-size: 13px;
 }
+
+/* Sürümler ve eski sürüm görünümü — mockup 0008 #teklif-surumler, #teklif-eski-surum. Sürüm
+   görünümü açıkken panel gizli kalır (kaydedilmemiş değerler korunur). */
+.cs-panel[hidden] {
+  display: none;
+}
+.qt-vers {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+.qt-vers button {
+  font: inherit;
+  width: 100%;
+  display: grid;
+  grid-template-columns: 40px 1fr auto;
+  gap: var(--space-2);
+  align-items: center;
+  text-align: left;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface-raised);
+  color: var(--ink);
+  padding: var(--space-2) var(--space-3);
+  cursor: pointer;
+}
+.qt-vers button:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+.qt-sub {
+  font-size: 12px;
+  color: var(--ink-muted);
+}
+.qt-back {
+  font: inherit;
+  border: 0;
+  background: none;
+  color: var(--brand);
+  font-weight: 600;
+  padding: 0;
+  cursor: pointer;
+  text-align: left;
+  align-self: flex-start;
+}
+.qt-back:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}

@@ -14,9 +14,10 @@ public enum QuoteTransitionDateError
 }
 
 /// <summary>
-/// İzinli teklif geçişleri — tek kaynak (spec 0007, Req 4; plan R4): TASLAK → GÖNDERİLDİ, TASLAK →
-/// VAZGEÇİLDİ, GÖNDERİLDİ → KAYBEDİLDİ, GÖNDERİLDİ → VAZGEÇİLDİ. Başka her çift geçersizdir;
-/// KAYBEDİLDİ ve VAZGEÇİLDİ son durumlardır.
+/// İzinli teklif geçişleri — tek kaynak (spec 0007, Req 4; spec 0009 CB-1): TASLAK → GÖNDERİLDİ,
+/// TASLAK → VAZGEÇİLDİ, GÖNDERİLDİ → KAYBEDİLDİ, GÖNDERİLDİ → VAZGEÇİLDİ, GÖNDERİLDİ → REVİZYONDA,
+/// REVİZYONDA → GÖNDERİLDİ, REVİZYONDA → KAYBEDİLDİ, REVİZYONDA → VAZGEÇİLDİ. Başka her çift
+/// geçersizdir; KAYBEDİLDİ ve VAZGEÇİLDİ son durumlardır.
 /// </summary>
 public static class QuoteTransition
 {
@@ -29,6 +30,10 @@ public static class QuoteTransition
         (QuoteStatus.Draft, QuoteStatus.Abandoned),
         (QuoteStatus.Sent, QuoteStatus.Lost),
         (QuoteStatus.Sent, QuoteStatus.Abandoned),
+        (QuoteStatus.Sent, QuoteStatus.Revised),
+        (QuoteStatus.Revised, QuoteStatus.Sent),
+        (QuoteStatus.Revised, QuoteStatus.Lost),
+        (QuoteStatus.Revised, QuoteStatus.Abandoned),
     ];
 
     public static IReadOnlyList<(QuoteStatus From, QuoteStatus To)> All => Allowed;

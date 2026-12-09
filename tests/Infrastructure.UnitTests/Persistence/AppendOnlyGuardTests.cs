@@ -74,6 +74,102 @@ public sealed class AppendOnlyGuardTests
         await Should.ThrowAsync<ReachedDatabaseException>(() => context.SaveChangesAsync());
     }
 
+    /// <summary>
+    /// Spec 0008, AC-6 (plan R1, katman b): gönderilmiş sürümün değişikliği ve her sürüm silmesi kayıtta
+    /// reddedilir.
+    /// </summary>
+    [Theory]
+    [InlineData("sent-property-changed")]
+    [InlineData("sent-state-modified")]
+    [InlineData("sent-removed")]
+    [InlineData("draft-removed")]
+    [InlineData("draft-state-deleted")]
+    public async Task SaveChanges_SentRevisionModifiedOrAnyRevisionDeleted_Rejected(string change)
+    {
+        await using var context = NewContext();
+        var quote = NewQuote();
+        quote.Send(new DateOnly(2026, 12, 6), Now);
+        var sent = quote.CurrentRevision;
+        var draft = Draft(NewQuote());
+        context.Attach(sent);
+        context.Attach(draft);
+        switch (change)
+        {
+            case "sent-property-changed":
+                context.Entry(sent).Property(r => r.Amount).CurrentValue = 2m;
+                break;
+            case "sent-state-modified":
+                context.Entry(sent).State = EntityState.Modified;
+                break;
+            case "sent-removed":
+                context.Remove(sent);
+                break;
+            case "draft-removed":
+                context.Remove(draft);
+                break;
+            case "draft-state-deleted":
+                context.Entry(draft).State = EntityState.Deleted;
+                break;
+            default:
+                throw new ArgumentOutOfRangeException(nameof(change));
+        }
+
+        var asyncError = await Should.ThrowAsync<InvalidOperationException>(() =>
+            context.SaveChangesAsync()
+        );
+        asyncError.Message.ShouldBe(AppendOnlyGuard.RevisionMessage);
+        var syncError = Should.Throw<InvalidOperationException>(() => context.SaveChanges());
+        syncError.Message.ShouldBe(AppendOnlyGuard.RevisionMessage);
+    }
+
+    /// <summary>Taslak sürümün düzenlenmesi, gönderilmesi ve yeni sürüm eklenmesi koruyucuyu geçer.</summary>
+    [Theory]
+    [InlineData("draft-edited")]
+    [InlineData("draft-sent")]
+    [InlineData("revision-added")]
+    public async Task SaveChanges_DraftRevisionChangeOrNewRevision_PassesGuard(string change)
+    {
+        await using var context = NewContext();
+        var quote = NewQuote();
+        quote.Send(new DateOnly(2026, 12, 6), Now);
+        context.Attach(quote);
+        switch (change)
+        {
+            case "draft-edited":
+                quote.OpenRevision(new DateOnly(2026, 12, 6), Now);
+                context.ChangeTracker.AcceptAllChanges();
+                quote.UpdateRevision(
+                    new("Yeni", QuoteAmount.Parse("2"), new DateOnly(2026, 12, 6), null, null),
+                    Now
+                );
+                break;
+            case "draft-sent":
+                quote.OpenRevision(new DateOnly(2026, 12, 6), Now);
+                context.ChangeTracker.AcceptAllChanges();
+                quote.SendRevision(new DateOnly(2026, 12, 6), Now);
+                break;
+            case "revision-added":
+                quote.OpenRevision(new DateOnly(2026, 12, 6), Now);
+                break;
+            default:
+                throw new ArgumentOutOfRangeException(nameof(change));
+        }
+
+        await Should.ThrowAsync<ReachedDatabaseException>(() => context.SaveChangesAsync());
+    }
+
+    private static Quote NewQuote() =>
+        Quote.Create(
+            Guid.CreateVersion7(),
+            new QuoteNumber(2026, 1),
+            Guid.CreateVersion7(),
+            Guid.CreateVersion7(),
+            new("Konu", QuoteAmount.Parse("1"), new DateOnly(2026, 12, 6), null, null),
+            Now
+        );
+
+    private static QuoteRevision Draft(Quote quote) => quote.CurrentRevision;
+
     private static ScorecardDbContext NewContext()
     {
         var options = new DbContextOptionsBuilder<ScorecardDbContext>()
