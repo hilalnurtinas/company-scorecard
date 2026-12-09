@@ -96,8 +96,6 @@ export function WinWizard({ quote, onCancel, onDone, onReload }: WinWizardProps)
   const sequence = useRef(0);
   /** Son istenen önizlemenin girdileri; aynı girdiler yeniden istenmez. */
   const requestedKey = useRef<string | null>(null);
-  /** Yanıtı beklenen bir önizleme isteği var mı? */
-  const inFlight = useRef(false);
 
   // Dönem, tarihin ilk yedi karakteri (YYYY-AA); tutar hesabı değil, yalnız varsayılan seçim.
   const startPeriod = chosenPeriod ?? date.slice(0, 7);
@@ -150,11 +148,9 @@ export function WinWizard({ quote, onCancel, onDone, onReload }: WinWizardProps)
       sequence.current += 1;
       const mine = sequence.current;
       requestedKey.current = JSON.stringify(next);
-      inFlight.current = true;
       const outcome = await previewWin(quote.id, next);
       // Bu arada yeni bir istek başladıysa (ya da girdiler değiştiyse) yanıt atılır.
       if (mine !== sequence.current) return undefined;
-      inFlight.current = false;
       return outcome;
     },
     [quote.id],
@@ -247,11 +243,7 @@ export function WinWizard({ quote, onCancel, onDone, onReload }: WinWizardProps)
     if (busy !== 'none' || conflict || step2Invalid || !previewCurrent) return;
     // Odaklı düğme pasifleşince odak body'ye düşer; önce diyalog kabına taşınır.
     dialogRef.current?.focus();
-    if (inFlight.current) {
-      // Yoldaki önizleme yanıtı kayıt sonucunu bozmasın; kayıt olmazsa önizleme yeniden istenir.
-      sequence.current += 1;
-      requestedKey.current = null;
-    }
+    // Yolda önizleme isteği olamaz: `previewCurrent` `!pending` ister (review round 2 F-2).
     setBusy('saving');
     setAlert({ kind: 'none' });
     const outcome = await winQuote(quote.id, { ...params, version: quote.version });
