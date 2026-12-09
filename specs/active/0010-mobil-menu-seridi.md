@@ -5,7 +5,7 @@
 - Plan: `specs/plans/0010-plan.md`
 - Self-critique: done
 - Source: `specs/backlog.md` B-16 (spec 0004 VERIFY round 1)
-- Design: Mockup: [yayımlanınca eklenecek] · kaynak: docs/design/mockups/0010/index.html — değişen durumlar: Karne · boş, yükleniyor, hata (390×844)
+- Design: Mockup: https://claude.ai/artifact/VpUe62nfMe3Ygi5Bya2Qb5 · kaynak: docs/design/mockups/0010/index.html @803dcf9 — değişen durumlar: Karne · boş, yükleniyor, hata (390×844)
 - Supersedes: 0004/AC-7 (yalnız mobil üst şeridin yüksekliği; mockup 0004'ün 390×844 görünümü) — AC-7'nin geri kalanı aynen geçerli
 
 ## Intent
