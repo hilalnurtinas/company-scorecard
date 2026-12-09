@@ -152,9 +152,10 @@ export function QuotesPage({ role, userName, panel, customerId }: QuotesPageProp
         />
         {customerId !== undefined && <CustomerFilterChip customerId={customerId} />}
       </div>
+      {/* Mockup 0007/0008 sırası: arama → bilgi notu → durum süzgeci. */}
+      {readOnly && <p className="cs-note">Teklifleri yalnız görüntüleyebilirsiniz.</p>}
       {/* Kurumda hiç teklif yokken süzülecek bir şey yok: süzgeç gösterilmez (plan A-2). */}
       {!noQuotesAtAll && <StatusFilter value={status} onChange={changeStatus} />}
-      {readOnly && <p className="cs-note">Teklifleri yalnız görüntüleyebilirsiniz.</p>}
       {state.status === 'loading' && (
         <div className="sk-table-wrap" aria-busy="true" aria-label="Teklifler yükleniyor">
           <table className="sk-table">
