@@ -590,4 +590,19 @@ describe('QuotesPage', () => {
       expect(screen.getByRole('searchbox', { name: 'Teklif ara' })).toBeEnabled();
     },
   );
+
+  // Mockup 0007/0008 #teklif-salt-okunur-rol: arama → not → durum süzgeci (B-21).
+  it.each(['finance', 'viewer'] as const)(
+    '%s rolünde iken bilgi notu aramanın altında, durum süzgecinin üstündedir',
+    async (role) => {
+      mockFetch(quoteApi(role, () => json(200, firstPage())));
+      renderAt(LIST_PATH);
+
+      const note = await screen.findByText('Teklifleri yalnız görüntüleyebilirsiniz.');
+      const search = screen.getByRole('searchbox', { name: 'Teklif ara' });
+      const filter = screen.getByRole('group', { name: 'Durum süzgeci' });
+      expect(search.compareDocumentPosition(note) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      expect(note.compareDocumentPosition(filter) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    },
+  );
 });

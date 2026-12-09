@@ -43,7 +43,3 @@ step 7). Nothing lands here without that decision; noise is rejected in the tria
 
 - **B-20** — Teklif formunda (TASLAK ve REVİZYONDA) tutar alanı kuruşlu gösterilir ("120.000,00"); mockup ve BR-15 varsayılanı kuruşsuz ("120.000") — Source: spec 0008, VERIFY round 1 (web/src/quotes/QuotePanel.tsx:746) — Severity: Low
   — Recommendation: kuruşsuz form gösterimini ayrı bir CHANGE olarak değerlendir (0006 `toAmountInput` davranışı ve `RevisionPanel.test.tsx:285` beklentisi değişir) — Deferred by: hilalnurtinas, 2026-12-09, ship kararı (0006'dan kalma, 0008 kapsamı dışı)
-
-- **B-21** — Salt okunur rolde Teklifler listesindeki not süzgeçlerin altında, mockup'ta üstünde — Source: spec 0008, VERIFY round 1 (web/src/quotes/QuotesPage.tsx:157) — Severity: Info
-  — Recommendation: notu mockup'taki gibi süzgeçlerin üstüne taşı — Deferred by: hilalnurtinas, 2026-12-09, ship kararı (0006'dan kalma, 0008 kapsamı dışı)
-
