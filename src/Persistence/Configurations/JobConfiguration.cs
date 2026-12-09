@@ -33,6 +33,9 @@ internal sealed class JobConfiguration : IEntityTypeConfiguration<Job>
         builder.Property(j => j.Id).ValueGeneratedNever();
         builder.Property(j => j.Number).HasMaxLength(JobNumber.MaxLength).IsRequired();
 
+        // Katlanmış iş numarası (spec 0012, plan R6): mevcut satırlar migration'da doldurulur.
+        builder.Property(j => j.SearchKey).HasMaxLength(JobNumber.MaxLength).IsRequired();
+
         // Para: numeric(18,2), float yok (docs/conventions.md, Para).
         builder.Property(j => j.ContractAmount).HasPrecision(18, 2).IsRequired();
         builder.Property(j => j.WonDate).IsRequired();

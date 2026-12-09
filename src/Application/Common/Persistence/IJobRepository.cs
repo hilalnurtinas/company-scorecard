@@ -20,7 +20,10 @@ public interface IJobRepository
         CancellationToken cancellationToken
     );
 
-    /// <summary>Teklifin işi, satırları dönem sırasıyla; iş yoksa ya da başka kurumunsa <c>null</c>.</summary>
+    /// <summary>
+    /// Teklifin işi, satırları dönem ve oluşma sırasıyla (bölünmüş satırlar ayrı; spec 0012 Req 14); iş yoksa
+    /// ya da başka kurumunsa <c>null</c>.
+    /// </summary>
     Task<JobView?> GetByQuoteIdAsync(Guid quoteId, CancellationToken cancellationToken);
 }
 
@@ -37,8 +40,12 @@ public sealed record JobView(
     IReadOnlyList<RevenueLineView> Lines
 );
 
-/// <summary>Gelir planı satırının okuma görünümü.</summary>
+/// <summary>
+/// Gelir planı satırının okuma görünümü: saklanan durum (GECİKTİ ve gün sayısı Application'da
+/// <c>RevenueLineState</c> ile hesaplanır; spec 0012 Req 14).
+/// </summary>
 public sealed record RevenueLineView(
+    Guid Id,
     Domain.Common.Period Period,
     decimal Amount,
     RevenueLineStatus Status

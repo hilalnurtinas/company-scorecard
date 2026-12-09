@@ -10,15 +10,23 @@ namespace CompanyScorecard.Persistence.Configurations;
 /// <summary>
 /// Olay kaydı tablosu (spec 0007, Req 7). Salt eklemedir: UPDATE/DELETE/TRUNCATE'i veritabanı
 /// tetikleyicisi reddeder (<see cref="TableName"/>, migration <c>AddQuoteTransitionsAndEventLog</c>);
-/// EF tarafında <c>AppendOnlyGuard</c> (plan R1).
+/// EF tarafında <c>AppendOnlyGuard</c> (plan R1). Spec 0012 (plan R4): satır olayları için yalnız sütun
+/// eklenir ve <c>to_status</c> boş olabilir; teklif olayında dolu kalır (<see cref="QuoteToStatusCheckName"/>).
 /// </summary>
 internal sealed class EventLogEntryConfiguration : IEntityTypeConfiguration<EventLogEntry>
 {
     public const string TableName = "event_log";
 
+    public const string QuoteToStatusCheckName = "ck_event_log_quote_to_status";
+
     public void Configure(EntityTypeBuilder<EventLogEntry> builder)
     {
-        builder.ToTable(TableName);
+        builder.ToTable(TableName, table =>
+            table.HasCheckConstraint(
+                QuoteToStatusCheckName,
+                $"entity_type <> '{EventLogEntry.QuoteEntityType}' OR to_status IS NOT NULL"
+            )
+        );
         builder.HasKey(e => e.Id);
         builder.Property(e => e.Id).ValueGeneratedNever();
         builder.Property(e => e.Sequence).UseIdentityAlwaysColumn();
@@ -28,13 +36,22 @@ internal sealed class EventLogEntryConfiguration : IEntityTypeConfiguration<Even
             .IsRequired();
         builder.Property(e => e.Type).HasConversion<string>().HasMaxLength(32).IsRequired();
         builder.Property(e => e.FromStatus).HasConversion<string>().HasMaxLength(32);
-        builder.Property(e => e.ToStatus).HasConversion<string>().HasMaxLength(32).IsRequired();
+        builder.Property(e => e.ToStatus).HasConversion<string>().HasMaxLength(32);
         builder.Property(e => e.LossReason).HasConversion<string>().HasMaxLength(32);
 
         // Kazanma olayının ek bilgisi (spec 0011 Req 12): isteğe bağlı sütunlar, yalnız eklendi.
         builder.Property(e => e.JobNumber).HasMaxLength(JobNumber.MaxLength);
         builder.Property(e => e.AllocationTemplate).HasConversion<string>().HasMaxLength(32);
         builder.Property(e => e.OccurredAt).IsRequired();
+
+        // Tahsilat ve bölme olaylarının ek bilgisi (spec 0012 Req 12): isteğe bağlı sütunlar, yalnız
+        // eklendi. Para numeric(18,2).
+        builder.Property(e => e.Amount).HasPrecision(18, 2);
+        builder.Property(e => e.RemainingAmount).HasPrecision(18, 2);
+        builder
+            .Property(e => e.Period)
+            .HasConversion(PeriodConverter.Instance)
+            .HasColumnType("date");
 
         builder.HasIndex(e => new
         {
@@ -44,6 +61,9 @@ internal sealed class EventLogEntryConfiguration : IEntityTypeConfiguration<Even
             e.Sequence,
         });
         builder.HasIndex(e => e.UserId);
+
+        // Bölünerek oluşan satırın geçmişi bölme olayını ilgili varlıktan okur.
+        builder.HasIndex(e => e.RelatedEntityId);
 
         builder
             .HasOne<Organization>()
