@@ -3,7 +3,7 @@
 - Status: Draft
 - Mode: lite
 - Plan: `specs/plans/0011-plan.md`
-- Self-critique: pending (öz-eleştiri boşlukları insan onayında)
+- Self-critique: done
 
 ## Intent
 Satış sorumlusu ve şirket sahibi, müşterinin kabul ettiği teklifi sistemde **kazanıldı** olarak
@@ -42,11 +42,15 @@ sözleşme, İş ve Gelir Planı ekranı, gelir planının düzenlenmesi, tahsil
    - **N eşit aylık taksit:** N 2–12 arası tam sayı; satırlar başlangıç döneminden başlayarak
      ardışık aylara düşer. İlk N−1 taksit, tutar/N'nin kuruşa `AwayFromZero` yuvarlanmış
      değeridir; son taksit sözleşme tutarından ilk N−1 taksitin toplamı çıkarılarak bulunur
-     (BR-6: bölünemeyen kuruş farkı son taksitte).
+     (BR-6: bölünemeyen kuruş farkı son taksitte). Her taksit en az ₺0,01'dir; bunu sağlamayan
+     taksit sayısı reddedilir ("Her taksit en az ₺0,01 olmalı.", taksit sayısı alanının yanında).
    Şablonun varsayılanı tek seferliktir.
 5. **Başlangıç dönemi** bir takvim ayıdır (`YYYY-AA`): varsayılan kazanma tarihinin ayı; ondan önceki
    ay seçilemez, en fazla 12 ay ileri seçilebilir. Kazanma tarihi değişirse varsayılan başlangıç
    dönemi ona uyar; kullanıcı elle seçtiyse seçimi korunur ama kurala aykırıysa hata gösterilir.
+   Kazanma tarihi geçmiş bir aydaysa başlangıç dönemi de geçmiş ay olabilir; bu satır BR-12
+   anlamında geçmiş ay düzeltmesi sayılmaz (gerçekleşme değişmez) ve tahsil edilmemişse GECİKTİ
+   hesaplanır (BR-7). Karnedeki "geçmiş ay değişti" işareti karne spec'inindir.
 6. Sihirbaz kaydetmeden önce oluşacak planın **önizlemesini** gösterir: her satır için dönem ve
    tutar (kuruşlu), altında satır toplamı ve sözleşme tutarı. Önizleme sihirbazın girdileriyle
    anında güncellenir.
@@ -71,7 +75,7 @@ sözleşme, İş ve Gelir Planı ekranı, gelir planının düzenlenmesi, tahsil
     satırları (dönem · tutar · BEKLİYOR rozeti). Panelde geçiş düğmesi yoktur.
 14. Teklifler listesinde kazanılmış teklifin durum rozeti "KAZANILDI → İŞ-001" biçimindedir
     (`Badge/README.md`). Durum süzgecine **KAZANILDI** seçeneği eklenir; KAZANILDI açık değildir
-    ve açık hat özet kartlarına girmez. Başarılı kazanmadan sonra liste ve özet kartlar yenilenir.
+    ve açık hat özet kartlarına girmez; Yaş sütunu kazanılan teklifte "—" gösterir. Başarılı kazanmadan sonra liste ve özet kartlar yenilenir.
 15. Finans ve Görüntüleyici kazanma yapamaz: "Kazanıldı" düğmesi gösterilmez, sunucu bu rollerin
     isteğini reddeder. Tüm roller İş bölümünü ve geçmişi görür.
 16. Kullanıcı yalnız kendi kurumunun teklifini kazanır ve işini görür; başka kurumun teklif kimliği
@@ -96,7 +100,7 @@ sözleşme, İş ve Gelir Planı ekranı, gelir planının düzenlenmesi, tahsil
   - Sihirbaz adım 1: dolu · REVİZYONDA uyarılı · tarih doğrulama hatası (alan yanında: "Kazanma
     tarihi bugünden ileri olamaz.", "Kazanma tarihi gönderim tarihinden (05.12.2026) önce olamaz.").
   - Sihirbaz adım 2: tek seferlik önizleme · eşit taksit önizleme (son taksitte kuruş farkı) ·
-    doğrulama hatası ("Taksit sayısı 2 ile 12 arasında olmalı.", "Başlangıç dönemi kazanma ayından
+    doğrulama hatası ("Taksit sayısı 2 ile 12 arasında olmalı.", "Her taksit en az ₺0,01 olmalı.", "Başlangıç dönemi kazanma ayından
     önce olamaz.", "Başlangıç dönemi en fazla 12 ay ileri olabilir.") · kaydediliyor
     ("Kaydediliyor…", düğmeler kapalı) · hata ("Teklif kazanılamadı. Bağlantınızı kontrol edip
     tekrar deneyin."; girdiler korunur) · çakışma ("Bu teklif siz işlem yaparken değişti…",
@@ -145,9 +149,11 @@ sözleşme, İş ve Gelir Planı ekranı, gelir planının düzenlenmesi, tahsil
 - [ ] AC-5 — Tek seferlik: başlangıç döneminde sözleşme tutarına eşit tek BEKLİYOR satır.
 - [ ] AC-6 — Eşit taksit: N=2 ve N=12 kabul, N=1 ve N=13 reddedilir; satırlar ardışık aylardadır;
   ₺1.250.000,50 / 3 → 416.666,83 · 416.666,83 · 416.666,84; ₺200,00 / 3 → 66,67 · 66,67 · 66,66;
+  ₺0,05 / 5 → beş kez 0,01 kabul, ₺0,05 / 6 reddedilir ("Her taksit en az ₺0,01 olmalı.");
   her durumda satır toplamı sözleşme tutarına eşittir (sınır ve rastgele tutarlarla).
 - [ ] AC-7 — Başlangıç dönemi: kazanma ayı ve 12 ay ilerisi kabul; bir ay öncesi ve 13 ay ilerisi
-  reddedilir; yıl geçişi (Kasım'dan 3 taksit → 2026-11, 2026-12, 2027-01) doğru.
+  reddedilir; yıl geçişi (Kasım'dan 3 taksit → 2026-11, 2026-12, 2027-01) doğru; geçen ay
+  tarihli kazanmada başlangıç dönemi geçen ay olabilir.
 - [ ] AC-8 — Hep-ya-hiç: iş, satır ya da olay kaydından biri yazılamazsa teklif durumu değişmez
   ve hiçbir iş ya da satır kalmaz; sihirbaz iptalinde hiçbir şey yazılmaz.
 - [ ] AC-9 — İş numarası: kurumun ilk işi İŞ-001, sonraki İŞ-002; iki kurumun sayaçları
@@ -156,7 +162,7 @@ sözleşme, İş ve Gelir Planı ekranı, gelir planının düzenlenmesi, tahsil
 - [ ] AC-10 — Olay kaydı "Kazanıldı" olayını ek bilgisiyle (kazanma tarihi, iş no, şablon, taksit
   sayısı) yazar; Geçmiş "Kazanıldı · İŞ-001" gösterir; olay kaydı güncellenemez ve silinemez.
 - [ ] AC-11 — Panel ve liste: kazanılmış teklifte İş bölümü (no, AKTİF, sözleşme tutarı, kazanma
-  tarihi, şablon, satırlar) ve geçiş düğmesi yok; liste rozeti "KAZANILDI → İŞ-NNN"; KAZANILDI
+  tarihi, şablon, satırlar) ve geçiş düğmesi yok; liste rozeti "KAZANILDI → İŞ-NNN", Yaş "—"; KAZANILDI
   süzgeci yalnız kazanılmışları gösterir; açık hat kartları kazanılan teklifi saymaz.
 - [ ] AC-12 — Sihirbaz durumları mockup'la aynı anlamda: adım 1 ve 2, önizleme anında güncellenir,
   doğrulama hataları alan yanında, kaydediliyor, hata (girdiler korunur), çakışma; klavyeyle
