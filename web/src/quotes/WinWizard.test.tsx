@@ -26,6 +26,7 @@ import { freezeClock, renderAt, signIn } from '../test/render';
 import { UNSAVED_CHANGES_HINT } from './QuotePanel';
 import { TRANSITION_CONFLICT_MESSAGE } from './QuoteTransitions';
 import {
+  PREVIEW_ERROR_MESSAGE,
   PREVIEW_INVALID_MESSAGE,
   REMAINDER_NOTE,
   WIN_CONFIRM_MESSAGE,
@@ -435,6 +436,72 @@ describe('Teklifi kazan sihirbazı', () => {
 
     expect(rows(table)).toHaveLength(3);
     expect(within(table).queryByText('₺312.500,11')).not.toBeInTheDocument();
+  });
+
+  it('girdi değişip önizleme henüz gelmediğinde iken "Kazan ve iş aç" pasif; ekranda olmayan planla kayıt isteği gitmez, yeni önizleme gelince etkinleşir', async () => {
+    const six = deferred();
+    const { dialog, requests, user } = await openStepTwo({
+      preview: (request) => {
+        const search = new URL(request.url).searchParams;
+        if (search.get('installments') === '6') return six.promise;
+        return json(
+          200,
+          search.get('template') === 'equal_installments' ? PREVIEW_THREE : PREVIEW_ONE_TIME,
+        );
+      },
+    });
+    await user.click(within(dialog).getByRole('radio', { name: 'Eşit aylık taksit' }));
+    await within(dialog).findByText('₺416.666,84');
+    const win = within(dialog).getByRole('button', { name: 'Kazan ve iş aç' });
+    expect(win).not.toHaveAttribute('aria-disabled');
+
+    // Debounce penceresi: ekranda hâlâ 3 taksitlik önizleme var.
+    fireEvent.change(within(dialog).getByLabelText('Taksit sayısı (2–12)'), {
+      target: { value: '6' },
+    });
+    expect(win).toHaveAttribute('aria-disabled', 'true');
+    await user.click(win);
+    // İstek yolda.
+    await waitFor(() => {
+      expect(previews(requests).at(-1)?.installments).toBe('6');
+    });
+    expect(win).toHaveAttribute('aria-disabled', 'true');
+    await user.click(win);
+    expect(writes(requests)).toHaveLength(0);
+
+    six.resolve(json(200, PREVIEW_TWO));
+    await within(dialog).findAllByText('₺625.000,25');
+    await waitFor(() => {
+      expect(win).not.toHaveAttribute('aria-disabled');
+    });
+  });
+
+  it('önizleme alınamadığında iken "Kazan ve iş aç" pasif; plan gösterilmeden kayıt isteği gitmez, yeniden deneme başarılı olunca etkinleşir', async () => {
+    let fail = false;
+    const { dialog, requests, user } = await openStepTwo({
+      preview: (request) => {
+        const search = new URL(request.url).searchParams;
+        if (fail) return problem(500, 'Hata');
+        return json(
+          200,
+          search.get('template') === 'equal_installments' ? PREVIEW_THREE : PREVIEW_ONE_TIME,
+        );
+      },
+    });
+    fail = true;
+    await user.click(within(dialog).getByRole('radio', { name: 'Eşit aylık taksit' }));
+    await within(dialog).findByText(PREVIEW_ERROR_MESSAGE);
+    const win = within(dialog).getByRole('button', { name: 'Kazan ve iş aç' });
+    expect(win).toHaveAttribute('aria-disabled', 'true');
+    await user.click(win);
+    expect(writes(requests)).toHaveLength(0);
+
+    fail = false;
+    await user.click(within(dialog).getByRole('button', { name: 'Önizlemeyi yeniden dene' }));
+    await within(dialog).findByText('₺416.666,84');
+    await waitFor(() => {
+      expect(win).not.toHaveAttribute('aria-disabled');
+    });
   });
 
   it("kazanma tarihi sunucuda reddedildiğinde iken adım 1'de kalır, mesaj tarih alanının altında ve odak alanda", async () => {

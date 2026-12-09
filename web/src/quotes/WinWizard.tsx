@@ -37,7 +37,7 @@ export const REMAINDER_NOTE = 'Bölünemeyen kuruş farkı son taksitte.';
 /** Girdi değişikliğinden sonra önizleme bu kadar bekleyip istenir (plan 0011 R7). */
 export const PREVIEW_DEBOUNCE_MS = 250;
 const DATE_REQUIRED_MESSAGE = 'Kazanma tarihi zorunludur.';
-const PREVIEW_ERROR_MESSAGE = 'Önizleme alınamadı.';
+export const PREVIEW_ERROR_MESSAGE = 'Önizleme alınamadı.';
 /** Eşit taksite geçildiğinde önerilen taksit sayısı (mockup #kazan-esit-taksit). */
 const DEFAULT_INSTALLMENTS = '3';
 
@@ -49,8 +49,11 @@ const TEMPLATES: readonly { value: WinTemplate; label: string }[] = [
 /** Adım 2'de alan altında gösterilen hatalar (tarih alanı adım 1'dedir). */
 const STEP2_FIELDS: readonly WinField[] = ['template', 'installments', 'startPeriod'];
 
+/** `key`: önizlemenin istendiği girdiler (`paramsKey`); kayıt yalnız güncel önizlemeyle yapılır. */
 type PreviewState =
-  { status: 'none' } | { status: 'ready'; preview: AllocationPreview } | { status: 'error' };
+  | { status: 'none' }
+  | { status: 'ready'; preview: AllocationPreview; key: string }
+  | { status: 'error' };
 
 type Alert =
   | { kind: 'none' }
@@ -110,6 +113,9 @@ export function WinWizard({ quote, onCancel, onDone, onReload }: WinWizardProps)
   const saving = busy === 'saving';
   const conflict = alert.kind === 'conflict';
   const step2Invalid = STEP2_FIELDS.some((field) => errors[field] !== undefined);
+  // Kullanıcının onayladığı plan ekrandaki plandır (Req 6): önizleme bu girdilerle gelmiş olmalı,
+  // yolda yeni bir istek olmamalı (review round 1 F-1).
+  const previewCurrent = preview.status === 'ready' && preview.key === paramsKey && !pending;
 
   // Açılışta ve adım değişince odak adım başlığına (commit içinde; Known traps, React 19).
   useLayoutEffect(() => {
@@ -155,11 +161,11 @@ export function WinWizard({ quote, onCancel, onDone, onReload }: WinWizardProps)
   );
 
   /** Adım 2'deki önizleme yanıtı: tablo, alan hataları, çakışma ya da bağlantı hatası. */
-  const applyPreview = useCallback((outcome: WinOutcome<AllocationPreview>) => {
+  const applyPreview = useCallback((outcome: WinOutcome<AllocationPreview>, key: string) => {
     setPending(false);
     if (outcome.kind === 'ok') {
       setErrors({});
-      setPreview({ status: 'ready', preview: outcome.data });
+      setPreview({ status: 'ready', preview: outcome.data, key });
       setAlert((current) => (current.kind === 'other' ? { kind: 'none' } : current));
       return;
     }
@@ -189,7 +195,7 @@ export function WinWizard({ quote, onCancel, onDone, onReload }: WinWizardProps)
     const timer = setTimeout(() => {
       setPending(true);
       void loadPreview(next).then((outcome) => {
-        if (outcome !== undefined) applyPreview(outcome);
+        if (outcome !== undefined) applyPreview(outcome, paramsKey);
       });
     }, PREVIEW_DEBOUNCE_MS);
     return () => {
@@ -199,8 +205,9 @@ export function WinWizard({ quote, onCancel, onDone, onReload }: WinWizardProps)
 
   function retryPreview() {
     setPending(true);
+    const key = paramsKey;
     void loadPreview(params).then((outcome) => {
-      if (outcome !== undefined) applyPreview(outcome);
+      if (outcome !== undefined) applyPreview(outcome, key);
     });
   }
 
@@ -232,12 +239,12 @@ export function WinWizard({ quote, onCancel, onDone, onReload }: WinWizardProps)
       setAlert({ kind: 'conflict' });
       return;
     }
-    applyPreview(outcome);
+    applyPreview(outcome, paramsKey);
     setStep(2);
   }
 
   async function handleWin() {
-    if (busy !== 'none' || conflict || step2Invalid) return;
+    if (busy !== 'none' || conflict || step2Invalid || !previewCurrent) return;
     // Odaklı düğme pasifleşince odak body'ye düşer; önce diyalog kabına taşınır.
     dialogRef.current?.focus();
     if (inFlight.current) {
@@ -440,7 +447,7 @@ export function WinWizard({ quote, onCancel, onDone, onReload }: WinWizardProps)
                   className="sk-btn sk-btn-primary"
                   type="submit"
                   disabled={saving || conflict}
-                  aria-disabled={step2Invalid ? true : undefined}
+                  aria-disabled={step2Invalid || !previewCurrent ? true : undefined}
                 >
                   {saving ? 'Kaydediliyor…' : 'Kazan ve iş aç'}
                 </button>
