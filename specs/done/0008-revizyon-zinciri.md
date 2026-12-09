@@ -1,6 +1,6 @@
 # Spec 0008 — Teklif revizyon zinciri
 
-- Status: In progress
+- Status: Shipped
 - Mode: lite
 - Plan: `specs/plans/0008-plan.md`
 - Self-critique: done
@@ -100,50 +100,50 @@ revizyon iptali.
   PDF'i; müşteri ya da sorumlu değişikliği.
 
 ## Acceptance criteria
-- [ ] AC-1 — Sahip ve Satış GÖNDERİLDİ teklifi revize eder: durum REVİZYONDA, yeni taslak sürüm
+- [x] AC-1 — Sahip ve Satış GÖNDERİLDİ teklifi revize eder: durum REVİZYONDA, yeni taslak sürüm
   son gönderilmiş sürümün kopyasıdır ve numarası bir artar (R0 → R1 → R2, boşluksuz); TASLAK,
   REVİZYONDA ve kapalı tekliften revizyon açma reddedilir, hiçbir şey yazılmaz.
-- [ ] AC-2 — Taslak revizyonda konu, tutar, geçerlilik tarihi ve not düzenlenir (0006 kuralları
+- [x] AC-2 — Taslak revizyonda konu, tutar, geçerlilik tarihi ve not düzenlenir (0006 kuralları
   ve sınırları); müşteri, sorumlu, teklif tarihi değiştirme isteği reddedilir; önceki sürümler
   değişmez.
-- [ ] AC-3 — Revizyon gönderilir: durum GÖNDERİLDİ, sürüm donar, gönderim tarihi saklanır; yarın ve
+- [x] AC-3 — Revizyon gönderilir: durum GÖNDERİLDİ, sürüm donar, gönderim tarihi saklanır; yarın ve
   önceki sürümün gönderim tarihinden önceki tarih reddedilir, sınır günler kabul edilir; kaydedilmemiş
   değişiklik varken "Revizyonu gönder" pasiftir.
-- [ ] AC-4 — REVİZYONDA teklif kayıp nedeniyle KAYBEDİLDİ ya da VAZGEÇİLDİ olur; kapanış tarihinin
+- [x] AC-4 — REVİZYONDA teklif kayıp nedeniyle KAYBEDİLDİ ya da VAZGEÇİLDİ olur; kapanış tarihinin
   alt sınırı son gönderim tarihidir; gönderilmemiş sürüm "gönderilmedi" olarak kalır.
-- [ ] AC-5 — Geçersiz geçişler (REVİZYONDA → REVİZYONDA, TASLAK → REVİZYONDA, son durumlardan revizyon
+- [x] AC-5 — Geçersiz geçişler (REVİZYONDA → REVİZYONDA, TASLAK → REVİZYONDA, son durumlardan revizyon
   ya da gönderim, KAZANILDI) reddedilir; teklif, sürümler ve olay kaydı değişmez.
-- [ ] AC-6 — Gönderilmiş sürümü güncelleme ve herhangi bir sürümü silme girişimi her katmanda
+- [x] AC-6 — Gönderilmiş sürümü güncelleme ve herhangi bir sürümü silme girişimi her katmanda
   reddedilir ve satır değişmez.
-- [ ] AC-7 — Geçerli tutar son gönderilmiş sürümün tutarıdır: R0 `100.000` gönderilmiş, R1 taslak
+- [x] AC-7 — Geçerli tutar son gönderilmiş sürümün tutarıdır: R0 `100.000` gönderilmiş, R1 taslak
   `120.000` iken açık hat toplamı ve listedeki tutar `₺100.000`, liste "R1 taslak: ₺120.000" gösterir;
   R1 gönderilince `₺120.000` olur; KAYBEDİLDİ/VAZGEÇİLDİ olunca toplamdan çıkar.
-- [ ] AC-8 — Yaş ilk gönderimden sayılır: R0 1 Aralık'ta, R1 5 Aralık'ta gönderilen teklifin
+- [x] AC-8 — Yaş ilk gönderimden sayılır: R0 1 Aralık'ta, R1 5 Aralık'ta gönderilen teklifin
   8 Aralık'taki yaşı 7 gündür.
-- [ ] AC-9 — Aynı teklifte iki eşzamanlı işlemden (revize + revize, revize + kapanış, düzenleme +
+- [x] AC-9 — Aynı teklifte iki eşzamanlı işlemden (revize + revize, revize + kapanış, düzenleme +
   gönderim) yalnız biri uygulanır, olay kaydında yalnız onun satırı vardır, sürüm numarası
   atlanmaz ya da tekrarlanmaz.
-- [ ] AC-10 — Revizyon açma ve gönderme olay kaydına bir satır yazar (sürüm numarası, tarih,
+- [x] AC-10 — Revizyon açma ve gönderme olay kaydına bir satır yazar (sürüm numarası, tarih,
   kullanıcı, zaman); olay yazılamazsa revizyon da yazılmaz; Geçmiş "R2 açıldı", "R2 gönderildi ·
   tarih" gösterir.
-- [ ] AC-11 — Sürümler bölümü R0'dan başlayarak her sürümü tutar, gönderim tarihi ve durumla
+- [x] AC-11 — Sürümler bölümü R0'dan başlayarak her sürümü tutar, gönderim tarihi ve durumla
   gösterir; eski sürüm salt okunur açılır ve klavyeyle geri dönülür.
-- [ ] AC-12 — Finans ve Görüntüleyici revizyon düğmelerini görmez; bu rollerin revizyon açma,
+- [x] AC-12 — Finans ve Görüntüleyici revizyon düğmelerini görmez; bu rollerin revizyon açma,
   düzenleme ve gönderme istekleri sunucuda reddedilir (rol × işlem); A kurumu B'nin teklifinde
   revizyon yapamaz ve sürümlerini göremez ("bulunamadı" ile aynı); sürüm konusu ve notu loglarda ve
   hata yanıtlarında bulunmaz.
-- [ ] AC-13 — Liste REVİZYONDA satırında rozeti, geçerli sürümü ve taslak tutarını gösterir; arama
+- [x] AC-13 — Liste REVİZYONDA satırında rozeti, geçerli sürümü ve taslak tutarını gösterir; arama
   geçerli sürümün konusunda eşleşir (taslak konusunda değil).
-- [ ] AC-14 — Panelin GÖNDERİLDİ + "Revize et", revize onayı, REVİZYONDA, revizyonu gönder, revizyon
+- [x] AC-14 — Panelin GÖNDERİLDİ + "Revize et", revize onayı, REVİZYONDA, revizyonu gönder, revizyon
   doğrulama hatası, kaydediliyor, hata, çakışma, Sürümler, eski sürüm, kapalı + "gönderilmedi" ve
   salt okunur rol durumları mockup'la uyumludur; diyaloglar klavyeyle kullanılır.
 
 ## Definition of Done
-- [ ] Every acceptance criterion mapped to proof (test or reproducible observation)
-- [ ] `scripts/check` green
-- [ ] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
-- [ ] Docs / ADRs updated if behavior or architecture changed
-- [ ] Spec moved to `specs/done/` (it becomes immutable there)
+- [x] Every acceptance criterion mapped to proof (test or reproducible observation)
+- [x] `scripts/check` green
+- [x] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
+- [x] Docs / ADRs updated if behavior or architecture changed
+- [x] Spec moved to `specs/done/` (it becomes immutable there)
 
 ## Scorecard (fill at ship — honest numbers make the process improvable)
 | Metric | Value |
