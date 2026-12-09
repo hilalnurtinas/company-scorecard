@@ -1,4 +1,4 @@
-// Durum süzgeci — spec 0007 Req 10 (mockup #teklifler-durum-acik). Tek seçimli; süzme sunucuda.
+// Durum süzgeci — spec 0007 Req 10 (mockup #teklifler-durum-acik); KAZANILDI spec 0011 Req 14. Tek seçimli; süzme sunucuda.
 import type { QuoteStatusFilter } from '../api/client';
 
 export const STATUS_FILTER_OPTIONS: readonly { value: QuoteStatusFilter; label: string }[] = [
@@ -6,6 +6,7 @@ export const STATUS_FILTER_OPTIONS: readonly { value: QuoteStatusFilter; label: 
   { value: 'open', label: 'Açık' },
   { value: 'draft', label: 'TASLAK' },
   { value: 'sent', label: 'GÖNDERİLDİ' },
+  { value: 'won', label: 'KAZANILDI' },
   { value: 'lost', label: 'KAYBEDİLDİ' },
   { value: 'abandoned', label: 'VAZGEÇİLDİ' },
 ];

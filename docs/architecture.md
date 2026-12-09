@@ -43,7 +43,9 @@ ve doğrulayıcılarla durur.
 - Bir modül başka modülün verisini **okuyabilir** (sorgu), ama **yazmaz**. Zincir adımları
   sahibi olan modülün komutuyla yürür: teklif kazanılınca Quotes, Jobs'taki
   `CreateJobFromQuote` komutunu gönderir; satırları Jobs yazar.
-- Aynı istek içindeki zincir adımları tek transaction'dadır (hep-ya-hiç).
+- Aynı istek içindeki zincir adımları tek transaction'dadır (hep-ya-hiç): zinciri başlatan handler
+  adımları Application'daki `IChainTransaction` içinde yürütür; içteki repository'ler açık
+  transaction'a katılır, kendi transaction'larını açmaz (spec 0011, plan R2).
 - EventLog'a yazma, durumu değiştiren handler'ın kendi transaction'ı içinde yapılır.
 - Önyüz–API sözleşmesi OpenAPI'den üretilir; TypeScript tipleri ve istemci elle yazılmaz.
 
