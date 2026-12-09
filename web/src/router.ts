@@ -2,7 +2,8 @@
 // Rotalar: `/login`, `/` (Karne), `/teklif-hatti` (→ Teklifler),
 // `/teklif-hatti/teklifler` (+ `/yeni`, `/<teklif kimliği>`, `/musteri/<müşteri kimliği>`;
 // süzülmüşken panel de süzgeçle: `/musteri/<müşteri kimliği>/yeni`, `/musteri/<…>/<teklif kimliği>`),
-// `/teklif-hatti/musteriler` (+ `/yeni`, `/<müşteri kimliği>`).
+// `/teklif-hatti/musteriler` (+ `/yeni`, `/<müşteri kimliği>`),
+// `/is-ve-gelir-plani` (+ `/<gelir planı satırı kimliği>`: satır paneli açık; spec 0012).
 import { useSyncExternalStore } from 'react';
 
 const NAVIGATE_EVENT = 'app:navigate';
@@ -39,6 +40,14 @@ export function customerPath(id: string): string {
   return `${CUSTOMERS_PATH}/${id}`;
 }
 
+/** İş ve Gelir Planı ekranı (spec 0012 Req 1). */
+export const REVENUE_PATH = '/is-ve-gelir-plani';
+
+/** Gelir planı satırının paneli açık ekran (spec 0012 Req 5). */
+export function revenueLinePath(id: string): string {
+  return `${REVENUE_PATH}/${id}`;
+}
+
 /** Müşteriler sayfasında sağ panelde ne açık: yok, yeni kart, mevcut kart. */
 export type CustomerPanelRoute = { kind: 'none' } | { kind: 'new' } | { kind: 'card'; id: string };
 
@@ -51,6 +60,7 @@ export type Route =
   | { name: 'redirect'; to: string }
   | { name: 'quotes'; panel: QuotePanelRoute; customerId: string | undefined }
   | { name: 'customers'; panel: CustomerPanelRoute }
+  | { name: 'revenue'; lineId: string | undefined }
   | { name: 'unknown' };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -86,6 +96,11 @@ export function matchRoute(pathname: string): Route {
   if (pathname.startsWith(`${CUSTOMERS_PATH}/`)) {
     const id = pathname.slice(CUSTOMERS_PATH.length + 1);
     if (UUID.test(id)) return { name: 'customers', panel: { kind: 'card', id } };
+  }
+  if (pathname === REVENUE_PATH) return { name: 'revenue', lineId: undefined };
+  if (pathname.startsWith(`${REVENUE_PATH}/`)) {
+    const id = pathname.slice(REVENUE_PATH.length + 1);
+    if (UUID.test(id)) return { name: 'revenue', lineId: id };
   }
   return { name: 'unknown' };
 }

@@ -754,3 +754,14 @@ body {
 .qt-job-head b {
   font-size: 15px;
 }
+
+/* İş ve Gelir Planı — mockup 0012 (docs/design/mockups/0012/index.html): tutar sütunu sağa,
+   boş durumdaki bağlantı düğmesi. */
+.sk-table td.num,
+.sk-table th.num {
+  text-align: right;
+}
+.rv-link-btn {
+  display: inline-flex;
+  align-items: center;
+}

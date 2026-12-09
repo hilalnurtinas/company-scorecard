@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import type { CurrentOrganization, Role } from '../api/client';
-import { navigate, PIPELINE_PATH, QUOTES_PATH, usePathname } from '../router';
+import { navigate, PIPELINE_PATH, QUOTES_PATH, REVENUE_PATH, usePathname } from '../router';
 
 export const ROLE_LABELS: Record<Role, string> = {
   owner: 'Sahip',
@@ -9,9 +9,9 @@ export const ROLE_LABELS: Record<Role, string> = {
   viewer: 'Görüntüleyici',
 };
 
-// Karne ve Teklif Hattı (teklifler spec 0006, müşteriler spec 0005) çalışır; diğer öğeler görünür ama pasif
-// (çalışmayan bağlantı yok).
-const UPCOMING_ITEMS = ['İş ve Gelir Planı', 'Giderler', 'Hedefler', 'Ayarlar'];
+// Karne, Teklif Hattı (teklifler spec 0006, müşteriler spec 0005) ve İş ve Gelir Planı (spec 0012)
+// çalışır; diğer öğeler görünür ama pasif (çalışmayan bağlantı yok).
+const UPCOMING_ITEMS = ['Giderler', 'Hedefler', 'Ayarlar'];
 
 /** Ad soyaddan baş harfler (gösterim metni — Türkçe büyük harf). */
 export function initials(name: string): string {
@@ -34,6 +34,7 @@ interface AppShellProps {
 export function AppShell({ organization, loading, children }: AppShellProps) {
   const pathname = usePathname();
   const pipelineActive = pathname === PIPELINE_PATH || pathname.startsWith(`${PIPELINE_PATH}/`);
+  const revenueActive = pathname === REVENUE_PATH || pathname.startsWith(`${REVENUE_PATH}/`);
   return (
     <div className="sk-shell">
       <nav className="sk-nav" aria-label="Ana menü">
@@ -60,6 +61,16 @@ export function AppShell({ organization, loading, children }: AppShellProps) {
           }}
         >
           Teklif Hattı
+        </a>
+        <a
+          href={REVENUE_PATH}
+          aria-current={revenueActive ? 'page' : undefined}
+          onClick={(event) => {
+            event.preventDefault();
+            navigate(REVENUE_PATH);
+          }}
+        >
+          İş ve Gelir Planı
         </a>
         {UPCOMING_ITEMS.map((item) => (
           <a key={item} aria-disabled="true">
