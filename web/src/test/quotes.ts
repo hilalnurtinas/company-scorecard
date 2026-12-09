@@ -119,7 +119,7 @@ export const QUOTE_040_REVISED = {
   amount: '100000.00',
   amountWhole: '100000',
   quoteDate: '2026-11-29',
-  sentDate: '2026-11-29',
+  sentDate: '2026-12-03',
   ageDays: 7,
   draftRevision: { revision: 'R2', amount: '120000.00', amountWhole: '120000' },
   version: 7,
