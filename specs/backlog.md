@@ -47,3 +47,6 @@ step 7). Nothing lands here without that decision; noise is rejected in the tria
 - **B-21** — Salt okunur rolde Teklifler listesindeki not süzgeçlerin altında, mockup'ta üstünde — Source: spec 0008, VERIFY round 1 (web/src/quotes/QuotesPage.tsx:157) — Severity: Info
   — Recommendation: notu mockup'taki gibi süzgeçlerin üstüne taşı — Deferred by: hilalnurtinas, 2026-12-09, ship kararı (0006'dan kalma, 0008 kapsamı dışı)
 
+- **B-22** — `useFocusOnMount` (başlığa odak) pasif `useEffect`'te; yeni teklif paneliyle aynı yarış (async çizimden sonra bir görev boyunca odaksız an), testler bugün tesadüfi ek bekleme sayesinde dalgalanmıyor; aynı formda iki odak yolu farklı zamanlamada — Source: fix/ci-48241831206, review round 1 (web/src/quotes/QuotePanel.tsx:213, web/src/customers/CustomerPanel.tsx:145) — Severity: Low
+  — Recommendation: iki dosyada `useFocusOnMount`'ı `useLayoutEffect`'e çevir; bir başlık-odak paneli için MutationObserver tekrar üretme testi ekle (ayrı bug fix) — Deferred by: hilalnurtinas, 2026-12-09, bu düzeltmenin kapsamını genişletmemek için
+
