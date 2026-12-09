@@ -10,6 +10,7 @@ import {
   QUOTE_040,
   QUOTE_040_REVISED,
   QUOTE_041,
+  QUOTE_041_WON,
   quotePage,
   SELIM,
   SUMMARY_NONE,
@@ -195,6 +196,33 @@ describe('QuotesPage', () => {
     const amounts = [...table.querySelectorAll('.sk-amount')].map((el) => el.textContent);
     // ,50 yukarı (sunucu: 1250001), ,49 aşağı (sunucu: 1250000); 13 hane hassasiyet kaybı olmadan.
     expect(amounts).toEqual(['₺1.250.001', '₺1.250.000', '₺1.000.000.000.000']);
+  });
+
+  it('KAZANILDI teklif geldiğinde iken satırda "KAZANILDI → İŞ-001" başarı rozeti ve Yaş "—" gösterir', async () => {
+    mockFetch(quoteApi('viewer', () => json(200, quotePage([QUOTE_041_WON, QUOTE_040_REVISED]))));
+    renderAt(LIST_PATH);
+
+    const table = await screen.findByRole('table', { name: 'Teklifler' });
+    const rows = within(table).getAllByRole('row').slice(1);
+    const cells = within(rows[0] as HTMLElement).getAllByRole('cell');
+    expect(cells.map((cell) => cell.textContent)).toEqual([
+      'TKF-2026-041R0',
+      'Dorukkaya İnşaat A.Ş.',
+      'Şantiye aydınlatma projesi',
+      '₺1.250.001',
+      'KAZANILDI → İŞ-001',
+      '—',
+      'Gizem Yalın',
+      '06.12.2026',
+    ]);
+    // Rozet tek öğe, renk Badge README'den (KAZANILDI → sk-badge-success); metin iş numarasını taşır.
+    expect(within(cells[4] as HTMLElement).getByText('KAZANILDI → İŞ-001')).toHaveAttribute(
+      'class',
+      'sk-badge sk-badge-success',
+    );
+    // Açık teklifin yaşı etkilenmez.
+    const openCells = within(rows[1] as HTMLElement).getAllByRole('cell');
+    expect(openCells[5]).toHaveTextContent(/^7 g$/);
   });
 
   it('REVİZYONDA teklif geldiğinde iken satırda geçerli sürümü, geçerli tutarı, uyarı rozetini ve "R2 taslak: ₺120.000" gösterir', async () => {
