@@ -212,7 +212,9 @@ function useEscapeToClose(enabled: boolean, onClose: () => void) {
 /** Panel açılınca odak panel başlığına gelir (klavye kullanıcısı tablonun sonuna kadar gezmez). */
 function useFocusOnMount<T extends HTMLElement>() {
   const ref = useRef<T>(null);
-  useEffect(() => {
+  // Commit içinde (layout effect): panel ekrana geldiği anda odak başlıkta; pasif efekt async
+  // çizimden sonra ayrı bir görevde çalışır ve arada odak <body>'de kalır (Known traps).
+  useLayoutEffect(() => {
     ref.current?.focus();
   }, []);
   return ref;

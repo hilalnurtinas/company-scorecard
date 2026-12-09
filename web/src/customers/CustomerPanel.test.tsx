@@ -155,6 +155,29 @@ describe('CustomerPanel', () => {
     });
   });
 
+  it('mevcut kart paneli açıldığında iken panel ekrana geldiği anda odak zaten başlıktadır', async () => {
+    mockFetch(withOrganization('owner', customerApi({ cards: { [SELVI.id]: SELVI } }).handler));
+    // Başlık DOM'a ilk girdiği anda (aynı commit, tarayıcı boyamadan önce) odaktaki öğeyi kaydet:
+    // odaksız bir "açık panel" anı olmamalı (spec 0005 erişilebilirlik).
+    const findHeading = () =>
+      Array.from(document.querySelectorAll('h3')).find((h) => h.textContent === SELVI.title);
+    let focusedWhenShown: Element | null | undefined;
+    const observer = new MutationObserver(() => {
+      if (focusedWhenShown !== undefined) return;
+      if (findHeading() === undefined) return;
+      focusedWhenShown = document.activeElement;
+    });
+    observer.observe(document.body, { childList: true, subtree: true });
+    let heading: HTMLElement;
+    try {
+      renderAt(SELVI_PATH);
+      heading = await screen.findByRole('heading', { name: SELVI.title });
+    } finally {
+      observer.disconnect();
+    }
+    expect(focusedWhenShown).toBe(heading);
+  });
+
   it('sunucu alanları reddettiğinde iken mesajı alanın altında gösterir, alanı bağlar ve ilk hatalı alana odaklanır', async () => {
     const fake = customerApi({
       write: () =>
