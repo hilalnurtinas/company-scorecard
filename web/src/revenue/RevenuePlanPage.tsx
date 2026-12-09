@@ -2,13 +2,18 @@
 // Süzgeç, arama, sıra, sayfalama, satır durumu (GECİKTİ ve gün sayısı) ve kart toplamları sunucuda;
 // tutar yuvarlaması sunucuda (`amountWhole`); önyüz yalnız gösterir ve biçimlendirir
 // (docs/architecture.md, yasak 7).
-import { useState } from 'react';
-import type { RevenueLineItem, RevenueStatusFilter, Role } from '../api/client';
+import { useEffect, useState } from 'react';
+import type { RevenueLineItem, RevenueStatusFilter as Filter, Role } from '../api/client';
 import { formatAmountWhole, formatDate, formatPeriod } from '../quotes/formatAmount';
 import { lineBadge } from '../quotes/JobSection';
 import { navigate, QUOTES_PATH, revenueLinePath } from '../router';
+import { RevenueStatusFilter } from './RevenueStatusFilter';
+import { RevenueSummaryCards } from './RevenueSummaryCards';
 import { useCollectionSummary, useRevenueLines } from './useRevenueLines';
 
+export const SEARCH_DEBOUNCE_MS = 300;
+/** Sunucu sınırı: liste aramasıyla aynı (0005–0007, 200). */
+const SEARCH_MAX_LENGTH = 200;
 const SKELETON_ROWS = 6;
 const COLUMNS: readonly { label: string; numeric?: boolean }[] = [
   { label: 'İş' },
@@ -26,11 +31,41 @@ interface RevenuePlanPageProps {
 }
 
 export function RevenuePlanPage({ lineId }: RevenuePlanPageProps) {
-  const [status] = useState<RevenueStatusFilter>('open');
-  const [page] = useState(1);
+  const [query, setQuery] = useState('');
+  const [search, setSearch] = useState('');
+  // Süzgeç sayfanın kendi durumudur (adreste değil): panel açılıp kapanınca korunur. Varsayılan
+  // Açık (Req 3).
+  const [status, setStatus] = useState<Filter>('open');
+  const [page, setPage] = useState(1);
   const [reloadKey] = useState(0);
-  const lines = useRevenueLines({ search: '', status, page, reloadKey });
+  const lines = useRevenueLines({ search, status, page, reloadKey });
   const summary = useCollectionSummary(reloadKey);
+
+  // Yazarken her tuşta istek atılmaz: son tuştan SEARCH_DEBOUNCE_MS sonra sunucuda aranır.
+  useEffect(() => {
+    const next = query.trim();
+    if (next === search) return;
+    const timer = setTimeout(() => {
+      setSearch(next);
+      setPage(1);
+    }, SEARCH_DEBOUNCE_MS);
+    return () => {
+      clearTimeout(timer);
+    };
+  }, [query, search]);
+
+  function changeStatus(next: Filter) {
+    setStatus(next);
+    setPage(1);
+  }
+
+  function clearFilter() {
+    // "Süzgeci temizle": arama da silinir, tüm satırlar görünür.
+    setQuery('');
+    setSearch('');
+    setStatus('all');
+    setPage(1);
+  }
 
   function retry() {
     if (lines.state.status === 'error') lines.retry();
@@ -41,6 +76,70 @@ export function RevenuePlanPage({ lineId }: RevenuePlanPageProps) {
   const ready = lines.state.status === 'ready' && summary.state.status === 'ready';
   const organizationTotal =
     lines.state.status === 'ready' ? lines.state.data.organizationTotal : undefined;
+
+  let body;
+  if (failed) {
+    body = (
+      <div className="sk-state sk-state-error" role="alert">
+        <h3>Gelir planı yüklenemedi</h3>
+        <p>Sunucuya ulaşılamadı. Verileriniz güvende.</p>
+        <button className="sk-btn" type="button" onClick={retry}>
+          Yeniden dene
+        </button>
+      </div>
+    );
+  } else if (lines.state.status !== 'ready' || summary.state.status !== 'ready') {
+    body = <PageSkeleton />;
+  } else {
+    const { data } = lines.state;
+    body = (
+      <>
+        <RevenueSummaryCards summary={summary.state.summary} />
+        {data.organizationTotal === 0 ? (
+          <EmptyPlan />
+        ) : (
+          <>
+            <div className="cs-tools">
+              <label className="cs-sr" htmlFor="revenue-search">
+                Satır ara
+              </label>
+              <input
+                className="cs-search"
+                id="revenue-search"
+                type="search"
+                placeholder="İş no ya da müşteri ara"
+                maxLength={SEARCH_MAX_LENGTH}
+                value={query}
+                onChange={(event) => {
+                  setQuery(event.target.value);
+                }}
+              />
+            </div>
+            <RevenueStatusFilter value={status} onChange={changeStatus} />
+            {data.items.length === 0 ? (
+              <div className="sk-state" role="status">
+                <h3>Bu durumda satır yok</h3>
+                <p>Seçili süzgeç ve aramayla eşleşen satır bulunamadı.</p>
+                <button className="sk-btn" type="button" onClick={clearFilter}>
+                  Süzgeci temizle
+                </button>
+              </div>
+            ) : (
+              <>
+                <LineTable items={data.items} selectedId={lineId} />
+                <Pager
+                  page={data.page}
+                  pageSize={data.pageSize}
+                  total={data.total}
+                  onPage={setPage}
+                />
+              </>
+            )}
+          </>
+        )}
+      </>
+    );
+  }
 
   return (
     <main className="ct">
@@ -55,21 +154,7 @@ export function RevenuePlanPage({ lineId }: RevenuePlanPageProps) {
           </div>
         </div>
       </div>
-      {failed ? (
-        <div className="sk-state sk-state-error" role="alert">
-          <h3>Gelir planı yüklenemedi</h3>
-          <p>Sunucuya ulaşılamadı. Verileriniz güvende.</p>
-          <button className="sk-btn" type="button" onClick={retry}>
-            Yeniden dene
-          </button>
-        </div>
-      ) : !ready || lines.state.status !== 'ready' ? (
-        <PageSkeleton />
-      ) : lines.state.data.organizationTotal === 0 ? (
-        <EmptyPlan />
-      ) : (
-        <LineTable items={lines.state.data.items} selectedId={lineId} />
-      )}
+      {body}
     </main>
   );
 }
@@ -180,5 +265,47 @@ function LineRow({ line, selected }: { line: RevenueLineItem; selected: boolean 
       </td>
       <td>{line.collectedDate === undefined ? '—' : formatDate(line.collectedDate)}</td>
     </tr>
+  );
+}
+
+interface PagerProps {
+  page: number;
+  pageSize: number;
+  /** Süzgeç ve aramayla eşleşen satır sayısı (başlıktaki sayı kurumun tümüdür; Req 3). */
+  total: number;
+  onPage: (page: number) => void;
+}
+
+function Pager({ page, pageSize, total, onPage }: PagerProps) {
+  // Sayfa sayısı yalnız gezinme içindir; tutar hesabı değildir.
+  const pages = Math.max(1, Math.ceil(total / pageSize));
+  return (
+    <div className="cs-pager">
+      <span>
+        {total} satır · sayfa {page}/{pages}
+      </span>
+      <span className="sk-row">
+        <button
+          className="sk-btn"
+          type="button"
+          disabled={page <= 1}
+          onClick={() => {
+            onPage(page - 1);
+          }}
+        >
+          Önceki
+        </button>
+        <button
+          className="sk-btn"
+          type="button"
+          disabled={page >= pages}
+          onClick={() => {
+            onPage(page + 1);
+          }}
+        >
+          Sonraki
+        </button>
+      </span>
+    </div>
   );
 }
