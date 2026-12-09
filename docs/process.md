@@ -153,7 +153,10 @@ Reviewer da plan uyumunu incelerken kümelerin ayrıklığını kontrol eder.
 **Worktree yaşam döngüsü** (her grup için, zincir yürütür):
 0. Hazırlık: zincir özellik dalını (`feature/<NNNN>-<ad>`, `docs/git.md`) açar; bu dalı checkout
    etmiş ağaç **birleştirme ağacı**dır — tek spec yürürken ana çalışma ağacı, bağımsız spec'ler
-   paralel yürürken o spec'in kendi worktree'si
+   paralel yürürken (bir spec'in BUILD'i başlarken `git -C "$ANA" branch --show-current` ne
+   `main` ne de bu spec'in kendi özellik dalı `feature/<NNNN>-<ad>` ise — ana ağaç başka bir işle,
+   başka bir spec'in birleştirme ağacı ya da bir `fix/`/`trivial/` dalıyla meşguldür) o spec'in
+   kendi worktree'si
    (`"$ANA/../company-scorecard-wt/<NNNN>"`). `$ANA` her zaman **ana çalışma ağacının** köküdür
    ve hangi worktree'den koşulursa koşulsun aynı sonucu verir:
    `ANA="$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")"`.
@@ -167,7 +170,8 @@ Reviewer da plan uyumunu incelerken kümelerin ayrıklığını kontrol eder.
    `prompts/build.md`'ye karşı istisnalar (bu dosya kazanır): grup builder'ı **yalnız kendi dosya
    kümesine** yazar — spec ve plan dosyalarına (`Status`, `## Build evidence`) yazmaz, doğrulama
    satırlarını raporunda döndürür; yalnız `check --fast` (ve tek test) çalıştırır, tam `check`
-   builder'da koşmaz. Spec'i `In progress` yapmak worktree'ler açılmadan önce, `## Build
+   builder'da koşmaz. Spec'i `In progress` yapmak (commit: `chore(spec): <NNNN> In progress
+   [plan NNNN/<planın ilk adım no'su>]`) worktree'ler açılmadan önce, `## Build
    evidence` satırını yazmak birleşik dalda tam `check`'ten sonra **zincirin** işidir.
 3. Birleştir: tüm grupların builder'ları bitince zincir, birleştirme ağacının temiz olduğunu
    doğrular — ölçüt **izlenen dosyalarda değişiklik yok** (`git status --short
@@ -176,6 +180,10 @@ Reviewer da plan uyumunu incelerken kümelerin ayrıklığını kontrol eder.
    <özellik-dalı>...<grup-dalı>` çıktısındaki her yol, planda o grubun dosya kümesinin içinde
    olmalıdır; dışına taşan tek bir yol varsa o grup birleştirilmez, durur ve R-07 (plan sapması)
    ile insana tek soru gelir — çakışma üretmeyen küme dışı yazmalar böylece sessizce birleşmez.
+   Diğer gruplar birleşmeye devam eder. Onaylı Amendment kümeyi genişletirse kümelerin ayrıklığı
+   yeniden kontrol edilir; devam yolu "Çakışma"daki gibidir. Kümeyi genişletmezse küme dışı yazma
+   grup dalında geri alınır ve grup yeniden birleştirilir; ayrıklık bozulursa plan "Ayrıklık"taki
+   gibi yeniden gruplanır (yeni plan onayı).
    `--no-renames` şarttır: rename tespiti açıkken küme dışından taşınan bir dosyanın kaynak yolu
    (silme) listede görünmez.
    Grup dalları özellik dalına **plan sırasıyla** alınır; commit `check`'in kendi çıkış koduna
@@ -187,11 +195,17 @@ Reviewer da plan uyumunu incelerken kümelerin ayrıklığını kontrol eder.
    `git merge --abort`, o grup durur ve R-02 (kırmızı test) / R-04 (gerileme) uygulanır. Hepsi
    birleşince tam `check`; kırmızıysa aynı rampalar.
 4. Kaldır: yalnız **birleşmiş** grubun worktree'si (`git worktree remove <yol>`) ve dalı
-   (`git branch -d`, **`-D` asla**) kaldırılır. İzin reddedilirse akış durmaz; kalan worktree
+   (`git -C <birleştirme ağacı> branch -d <grup-dalı>`, **`-D` asla**) kaldırılır — `-d` dalın
+   o ağaçta checkout edilmiş özellik dalına birleştiğini denetler; başka bir ağaçtan koşulursa
+   (o ağacın HEAD'i birleşmeyi içermiyorsa) "not fully merged" ile reddedebilir. İzin reddedilirse akış durmaz; kalan worktree
    ship özetinde listelenir ve insana kaldırma komutu verilir. Bağımsız spec'ler paralel
    yürürken açılan **spec worktree'si** (adım 0) o spec'in ship birleştirmesinden sonra aynı
    şekilde kaldırılır (`git worktree remove "$ANA/../company-scorecard-wt/<NNNN>"`, ardından
-   özellik dalı `git branch -d`); red durumunda yine ship özeti + komut. İş bitince
+   özellik dalı, güncel `main`'i checkout etmiş ana ağaçta `git -C "$ANA" branch -d
+   <özellik-dalı>`; `$ANA` `main`'de değilse — ana ağaç başka bir işle (başka bir spec'in
+   birleştirme ağacı ya da bir `fix/`/`trivial/` dalıyla) meşgulse — silme o
+   ağaç `main`'e dönene kadar ertelenir ve ship özetinde listelenir); red durumunda yine ship
+   özeti + komut. İş bitince
    `git worktree list` yalnız ana çalışma ağacını gösterir. Ship squash-merge ile yapıldıysa (`docs/git.md`, Pull
    requests) `git branch -d` dalı "not fully merged" diye reddeder; o zaman dal silinmez, ship
    özetinde listelenir ve silme kararı insana kalır (`-D` yine asla).
