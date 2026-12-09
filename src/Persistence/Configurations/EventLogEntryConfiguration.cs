@@ -1,4 +1,5 @@
 using CompanyScorecard.Domain.EventLog;
+using CompanyScorecard.Domain.Jobs;
 using CompanyScorecard.Domain.Organizations;
 using CompanyScorecard.Domain.Users;
 using Microsoft.EntityFrameworkCore;
@@ -29,6 +30,10 @@ internal sealed class EventLogEntryConfiguration : IEntityTypeConfiguration<Even
         builder.Property(e => e.FromStatus).HasConversion<string>().HasMaxLength(32);
         builder.Property(e => e.ToStatus).HasConversion<string>().HasMaxLength(32).IsRequired();
         builder.Property(e => e.LossReason).HasConversion<string>().HasMaxLength(32);
+
+        // Kazanma olayının ek bilgisi (spec 0011 Req 12): isteğe bağlı sütunlar, yalnız eklendi.
+        builder.Property(e => e.JobNumber).HasMaxLength(JobNumber.MaxLength);
+        builder.Property(e => e.AllocationTemplate).HasConversion<string>().HasMaxLength(32);
         builder.Property(e => e.OccurredAt).IsRequired();
 
         builder.HasIndex(e => new

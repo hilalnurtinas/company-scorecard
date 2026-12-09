@@ -1,4 +1,5 @@
 using CompanyScorecard.Domain.EventLog;
+using CompanyScorecard.Domain.Jobs;
 using CompanyScorecard.Domain.Quotes;
 
 namespace CompanyScorecard.Application.Common.Persistence;
@@ -22,7 +23,10 @@ public interface IEventLog
     );
 }
 
-/// <summary>Olay satırının okunan özeti: kod, tarih ve kullanıcı adı (açıklama metni yok).</summary>
+/// <summary>
+/// Olay satırının okunan özeti: kod, tarih ve kullanıcı adı (açıklama metni yok); kazanma olayında iş
+/// numarası, şablon ve taksit sayısı (spec 0011 Req 12).
+/// </summary>
 public sealed record EventLogView(
     EventLogType Type,
     QuoteStatus? FromStatus,
@@ -31,5 +35,8 @@ public sealed record EventLogView(
     LossReason? LossReason,
     int? RevisionNo,
     DateTimeOffset OccurredAt,
-    string UserName
+    string UserName,
+    string? JobNumber,
+    AllocationTemplate? AllocationTemplate,
+    int? Installments
 );
