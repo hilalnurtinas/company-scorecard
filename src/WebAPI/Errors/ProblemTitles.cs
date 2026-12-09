@@ -16,4 +16,8 @@ public static class ProblemTitles
     public const string QuoteConcurrencyConflict = QuoteConcurrencyConflictException.UserMessage;
     public const string QuoteInvalidTransition = QuoteInvalidTransitionException.UserMessage;
     public const string QuoteNotEditable = QuoteNotEditableException.UserMessage;
+    public const string RevenueLineConcurrencyConflict =
+        RevenueLineConcurrencyConflictException.UserMessage;
+    public const string RevenueLineAlreadyCollected =
+        RevenueLineAlreadyCollectedException.UserMessage;
 }

@@ -126,6 +126,23 @@ public sealed class ApiExceptionHandler(ILogger<ApiExceptionHandler> logger) : I
                     ProblemTitles.QuoteNotEditable
                 );
                 break;
+            // Yalnız satır yolu: RevenueLineRepository DbUpdateConcurrencyException'ı buna çevirir.
+            case RevenueLineConcurrencyConflictException:
+                await ApiProblemWriter.WriteAsync(
+                    httpContext,
+                    StatusCodes.Status409Conflict,
+                    ErrorCodes.RevenueLineConcurrencyConflict,
+                    ProblemTitles.RevenueLineConcurrencyConflict
+                );
+                break;
+            case RevenueLineAlreadyCollectedException:
+                await ApiProblemWriter.WriteAsync(
+                    httpContext,
+                    StatusCodes.Status409Conflict,
+                    ErrorCodes.RevenueLineAlreadyCollected,
+                    ProblemTitles.RevenueLineAlreadyCollected
+                );
+                break;
             case BusinessException business:
                 await ApiProblemWriter.WriteAsync(
                     httpContext,
