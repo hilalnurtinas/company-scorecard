@@ -186,6 +186,27 @@ describe('QuotePanel', () => {
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
+  it('yeni teklif paneli açıldığında iken form ekrana geldiği anda odak zaten Müşteri alanındadır', async () => {
+    mockFetch(quoteApi('sales').handler);
+    // Form DOM'a ilk girdiği anda (aynı commit, tarayıcı boyamadan önce) odaktaki öğeyi kaydet:
+    // odaksız bir "açık panel" anı olmamalı (spec 0006 erişilebilirlik).
+    let focusedWhenShown: Element | null | undefined;
+    const observer = new MutationObserver(() => {
+      if (focusedWhenShown !== undefined) return;
+      if (document.querySelector('form[aria-label="Yeni teklif"]') === null) return;
+      focusedWhenShown = document.activeElement;
+    });
+    observer.observe(document.body, { childList: true, subtree: true });
+    let form: HTMLElement;
+    try {
+      renderAt(NEW_PATH);
+      form = await screen.findByRole('form', { name: 'Yeni teklif' });
+    } finally {
+      observer.disconnect();
+    }
+    expect(focusedWhenShown).toBe(formValues(form).customer);
+  });
+
   it('tüm alanlar doluyken iken tarihleri, sorumluyu ve notu da gönderir', async () => {
     const fake = quoteApi('owner', {
       quotes: { [CREATED.id]: CREATED },
