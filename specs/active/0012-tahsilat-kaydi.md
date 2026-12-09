@@ -126,7 +126,7 @@ karşılaştırması, yeni dağıtım şablonları, teklifsiz iş, fatura.
     ("Kaydediliyor…", düğmeler kapalı) · hata ("Tahsilat kaydedilemedi. Bağlantınızı kontrol edip
     tekrar deneyin."; girdiler korunur) · çakışma (Req 13).
   - Teklif paneli İş bölümü: BEKLİYOR, GECİKTİ ve TAHSİL EDİLDİ rozetli, bölünmüş satırlı plan.
-- Design reference: Mockup: yayımlanmadı (insan kararı) · kaynak: docs/design/mockups/0012/index.html
+- Design reference: Mockup: yayımlanmadı (insan kararı) · kaynak: docs/design/mockups/0012/index.html @599898d
 - Accessibility: tablo başlıklı (`caption`, `th scope`), satırlar klavyeyle seçilir (Tab +
   Enter); diyalog odak tuzaklı (`role="dialog"`, `aria-modal`, Esc kapatır, odak "Tahsil edildi"
   düğmesine döner); adım başlığı "Adım 1/2" metniyle okunur ve adım değişince odak başlığa gider;
