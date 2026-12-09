@@ -16,8 +16,12 @@ public enum JobStatus
     Active = 1,
 }
 
-/// <summary>Gelir planı satırının durumu (BR-7); bu spec'te yalnız BEKLİYOR.</summary>
+/// <summary>
+/// Gelir planı satırının saklanan durumu (BR-7): BEKLİYOR → TAHSİL EDİLDİ (spec 0012). GECİKTİ saklanmaz;
+/// <see cref="RevenueLineState"/> ile hesaplanır.
+/// </summary>
 public enum RevenueLineStatus
 {
     Pending = 1,
+    Collected = 2,
 }

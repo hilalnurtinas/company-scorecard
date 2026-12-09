@@ -73,8 +73,8 @@ internal sealed class JobRepository(ScorecardDbContext dbContext) : IJobReposito
             .RevenueLines.AsNoTracking()
             .Where(l => l.JobId == job.Id)
             .OrderBy(l => l.Period)
-            .ThenBy(l => l.Id)
-            .Select(l => new RevenueLineView(l.Period, l.Amount, l.Status))
+            .ThenBy(l => l.Sequence)
+            .Select(l => new RevenueLineView(l.Id, l.Period, l.Amount, l.Status))
             .ToListAsync(cancellationToken);
         return new JobView(
             job.Id,

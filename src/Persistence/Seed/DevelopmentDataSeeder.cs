@@ -27,7 +27,9 @@ namespace CompanyScorecard.Persistence.Seed;
 /// teklifine dokunulmaz; tekrar çalıştırma güvenli). Spec 0008: bir örnek revizyon zinciri (R0 ve R1
 /// gönderilmiş, R2 taslak; REVİZYONDA) aynı yolla, olaylarıyla eklenir. Spec 0011: bir örnek teklif
 /// kazanılır ve kurumun ilk işi (İŞ-001, 3 eşit aylık taksit) gerçek numaralandırma yoluyla, kazanma
-/// olayıyla aynı transaction'da açılır — yalnız tohumun bu çalıştırmada eklediği teklife.
+/// olayıyla aynı transaction'da açılır — yalnız tohumun bu çalıştırmada eklediği teklife. Spec 0012: ikinci
+/// örnek iş (4 taksit) mockup'taki karışımı üretir — tahsil edilmiş, kısmi tahsilattan bölünmüş (kalan
+/// GECİKTİ), BEKLİYOR satırlar; tahsilatlar olaylarıyla, kazanmayla aynı transaction'da yazılır.
 /// </summary>
 public sealed class DevelopmentDataSeeder(
     ScorecardDbContext dbContext,
@@ -191,6 +193,25 @@ public sealed class DevelopmentDataSeeder(
                     30,
                     null,
                     new(20, Win: new SampleWin(6, 3))
+                ),
+                new(
+                    "Öykü Yazılım A.Ş.",
+                    "ERP lisans ve bakım paketi",
+                    "1.250.000,50",
+                    80,
+                    30,
+                    null,
+                    new(
+                        75,
+                        Win: new SampleWin(
+                            70,
+                            3,
+                            [
+                                new SampleCollection(0, null, 40),
+                                new SampleCollection(1, "250.000", 8),
+                            ]
+                        )
+                    )
                 ),
             ]
         ),
@@ -631,10 +652,59 @@ public sealed class DevelopmentDataSeeder(
                     )
                 );
                 await tenantDb.SaveChangesAsync(token);
+                await CollectAsync(tenantDb, eventLog, job, userId, win, today, now, token);
                 return job;
             },
             cancellationToken
         );
+    }
+
+    /// <summary>
+    /// Örnek tahsilatlar (spec 0012): satır (dönem sırasıyla) tam ya da kısmi tahsil edilir; kısmide kalan
+    /// aynı dönemde yeni BEKLİYOR satır olur. "Tahsil edildi" ve "Satır bölündü" olayları eklenir.
+    /// </summary>
+    private static async Task CollectAsync(
+        ScorecardDbContext tenantDb,
+        EventLog eventLog,
+        Job job,
+        Guid userId,
+        SampleWin win,
+        DateOnly today,
+        DateTimeOffset now,
+        CancellationToken cancellationToken
+    )
+    {
+        var lines = job.Lines.OrderBy(l => l.Period).ToList();
+        foreach (var collection in win.Collections ?? [])
+        {
+            var line = lines[collection.LineIndex];
+            var amount = collection.Amount is { } text
+                ? QuoteAmount.Parse(text).Value
+                : line.Amount;
+            var remainder = line.Collect(
+                amount,
+                today.AddDays(-collection.DaysAgo),
+                null,
+                userId,
+                now,
+                today,
+                job.WonDate
+            );
+            if (remainder is not null)
+            {
+                tenantDb.RevenueLines.Add(remainder);
+            }
+
+            eventLog.Append(
+                EventLogEntry.LineCollected(line, job.Number, remainder, today, userId, now)
+            );
+            await tenantDb.SaveChangesAsync(cancellationToken);
+            if (remainder is not null)
+            {
+                eventLog.Append(EventLogEntry.LineSplit(line, remainder, job.Number, userId, now));
+                await tenantDb.SaveChangesAsync(cancellationToken);
+            }
+        }
     }
 
     private async Task<int> SeedCustomersAsync(
@@ -705,8 +775,20 @@ public sealed class DevelopmentDataSeeder(
         SampleWin? Win = null
     );
 
-    /// <summary>Örnek kazanma: kaç gün önce kazanıldığı ve eşit aylık taksit sayısı.</summary>
-    private sealed record SampleWin(int DaysAgo, int Installments);
+    /// <summary>
+    /// Örnek kazanma: kaç gün önce kazanıldığı, eşit aylık taksit sayısı ve (spec 0012) örnek tahsilatlar.
+    /// </summary>
+    private sealed record SampleWin(
+        int DaysAgo,
+        int Installments,
+        SampleCollection[]? Collections = null
+    );
+
+    /// <summary>
+    /// Örnek tahsilat: satırın dönem sırasındaki yeri, tutar (yoksa satırın tamamı; tr-TR biçimi) ve kaç gün
+    /// önce tahsil edildiği.
+    /// </summary>
+    private sealed record SampleCollection(int LineIndex, string? Amount, int DaysAgo);
 
     /// <summary>Örnek revizyon: yeni tutar ve (gönderildiyse) kaç gün önce gönderildiği.</summary>
     private sealed record SampleRevision(string Amount, int? SentDaysAgo);

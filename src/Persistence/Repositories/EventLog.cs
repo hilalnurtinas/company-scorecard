@@ -27,7 +27,7 @@ internal sealed class EventLog(ScorecardDbContext dbContext) : IEventLog
             select new EventLogView(
                 entry.Type,
                 entry.FromStatus,
-                entry.ToStatus,
+                entry.ToStatus!.Value,
                 entry.Date,
                 entry.LossReason,
                 entry.RevisionNo,

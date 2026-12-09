@@ -1,0 +1,275 @@
+using CompanyScorecard.Application.Common.Errors;
+using CompanyScorecard.Application.Common.Persistence;
+using CompanyScorecard.Domain.Common;
+using CompanyScorecard.Domain.EventLog;
+using CompanyScorecard.Domain.Jobs;
+using CompanyScorecard.Persistence.Contexts;
+using Microsoft.EntityFrameworkCore;
+
+namespace CompanyScorecard.Persistence.Repositories;
+
+/// <summary>
+/// Gelir planı satırları (Collections; spec 0012). Her sorgu — satır, iş, müşteri, teklif, kullanıcı ve
+/// olay birleşimleri dahil — kiracı filtresinden geçer; filtre atlanmaz, ham SQL yok. Liste ve özet
+/// veritabanında hesaplanır (plan R3, R8): GECİKTİ "BEKLİYOR ve dönem &lt; bu ayın ilk günü"dür, satır
+/// başına durum Application'da aynı kuralla (<see cref="RevenueLineState"/>) yazılır. Arama katlanmış
+/// <c>search_key</c>'lerde kaçışlı <c>LIKE</c>. Kayıt <c>xmin</c> sürüm denetimlidir; açık bir zincir
+/// transaction'ı varsa ona katılır.
+/// </summary>
+internal sealed class RevenueLineRepository(ScorecardDbContext dbContext) : IRevenueLineRepository
+{
+    private const string LikeEscape = "\\";
+
+    public async Task<RevenueLinePageResult> ListAsync(
+        RevenueLineFilter filter,
+        string? foldedSearch,
+        int page,
+        Period currentMonth,
+        CancellationToken cancellationToken
+    )
+    {
+        var query = Rows();
+        query = filter switch
+        {
+            RevenueLineFilter.Open => query.Where(r => r.Status == RevenueLineStatus.Pending),
+            RevenueLineFilter.Overdue => query.Where(r =>
+                r.Status == RevenueLineStatus.Pending && r.Period < currentMonth
+            ),
+            RevenueLineFilter.Collected => query.Where(r =>
+                r.Status == RevenueLineStatus.Collected
+            ),
+            _ => query,
+        };
+
+        if (!string.IsNullOrEmpty(foldedSearch))
+        {
+            var pattern = "%" + EscapeLike(foldedSearch) + "%";
+            query = query.Where(r =>
+                EF.Functions.Like(r.JobSearchKey, pattern, LikeEscape)
+                || EF.Functions.Like(r.CustomerSearchKey, pattern, LikeEscape)
+            );
+        }
+
+        var organizationTotal = await dbContext.RevenueLines.CountAsync(cancellationToken);
+        var total = await query.CountAsync(cancellationToken);
+        var items = await query
+            .OrderBy(r => r.Period)
+            .ThenBy(r => r.JobSequence)
+            .ThenBy(r => r.Sequence)
+            .Skip((page - 1) * IRevenueLineRepository.PageSize)
+            .Take(IRevenueLineRepository.PageSize)
+            .Select(r => new RevenueLineListView(
+                r.Id,
+                r.JobNumber,
+                r.CustomerTitle,
+                r.Period,
+                r.Amount,
+                r.Status,
+                r.CollectedDate
+            ))
+            .ToListAsync(cancellationToken);
+        return new RevenueLinePageResult(items, total, organizationTotal);
+    }
+
+    public async Task<CollectionSummaryView> GetSummaryAsync(
+        Period currentMonth,
+        CancellationToken cancellationToken
+    )
+    {
+        var monthStart = currentMonth.FirstDay;
+        var nextMonthStart = currentMonth.AddMonths(1).FirstDay;
+
+        // Tek sorgu: koşullu toplamlar (SUM/COUNT … FILTER) tek gruplamada.
+        var summary = await dbContext
+            .RevenueLines.AsNoTracking()
+            .GroupBy(l => 1)
+            .Select(g => new CollectionSummaryView(
+                g.Where(l =>
+                        l.Status == RevenueLineStatus.Collected
+                        && l.CollectedDate >= monthStart
+                        && l.CollectedDate < nextMonthStart
+                    )
+                    .Sum(l => l.Amount),
+                g.Count(l =>
+                    l.Status == RevenueLineStatus.Collected
+                    && l.CollectedDate >= monthStart
+                    && l.CollectedDate < nextMonthStart
+                ),
+                g.Where(l => l.Status == RevenueLineStatus.Pending && l.Period < currentMonth)
+                    .Sum(l => l.Amount),
+                g.Count(l => l.Status == RevenueLineStatus.Pending && l.Period < currentMonth),
+                g.Where(l => l.Status == RevenueLineStatus.Pending && l.Period >= currentMonth)
+                    .Sum(l => l.Amount),
+                g.Count(l => l.Status == RevenueLineStatus.Pending && l.Period >= currentMonth)
+            ))
+            .SingleOrDefaultAsync(cancellationToken);
+        return summary ?? new CollectionSummaryView(0, 0, 0, 0, 0, 0);
+    }
+
+    public Task<RevenueLineDetailView?> GetDetailAsync(
+        Guid id,
+        CancellationToken cancellationToken
+    ) =>
+        (
+            from row in Rows()
+            join quote in dbContext.Quotes.AsNoTracking() on row.QuoteId equals quote.Id
+            from user in dbContext
+                .Users.AsNoTracking()
+                .Where(u => u.Id == row.CollectedBy)
+                .DefaultIfEmpty()
+            where row.Id == id
+            select new RevenueLineDetailView(
+                row.Id,
+                row.JobNumber,
+                row.CustomerTitle,
+                quote.Id,
+                quote.Number,
+                row.WonDate,
+                row.Period,
+                row.Amount,
+                row.Status,
+                row.CollectedDate,
+                row.CollectedNote,
+                user == null ? null : user.FullName,
+                row.CollectedAt,
+                row.Version
+            )
+        ).SingleOrDefaultAsync(cancellationToken);
+
+    public async Task<IReadOnlyList<RevenueLineEventView>> ListEventsAsync(
+        Guid id,
+        CancellationToken cancellationToken
+    ) =>
+        await (
+            from entry in dbContext.EventLog.AsNoTracking()
+            join user in dbContext.Users.AsNoTracking() on entry.UserId equals user.Id
+            where
+                entry.EntityType == EventLogEntry.RevenueLineEntityType
+                && (entry.EntityId == id || entry.RelatedEntityId == id)
+            orderby entry.OccurredAt, entry.Sequence
+            select new RevenueLineEventView(
+                entry.Type,
+                entry.EntityId,
+                entry.RelatedEntityId,
+                entry.Amount,
+                entry.RemainingAmount,
+                entry.Period,
+                entry.Date,
+                entry.PastMonthCorrection,
+                entry.OccurredAt,
+                user.FullName
+            )
+        ).ToListAsync(cancellationToken);
+
+    public async Task<CollectableLine?> GetForUpdateAsync(
+        Guid id,
+        CancellationToken cancellationToken
+    )
+    {
+        var line = await dbContext.RevenueLines.SingleOrDefaultAsync(
+            l => l.Id == id,
+            cancellationToken
+        );
+        if (line is null)
+        {
+            return null;
+        }
+
+        var job = await dbContext
+            .Jobs.AsNoTracking()
+            .Where(j => j.Id == line.JobId)
+            .Select(j => new { j.Number, j.WonDate })
+            .SingleAsync(cancellationToken);
+        return new CollectableLine(line, job.Number, job.WonDate);
+    }
+
+    public void Add(RevenueLine remainder) => dbContext.RevenueLines.Add(remainder);
+
+    public async Task UpdateAsync(
+        RevenueLine line,
+        uint expectedVersion,
+        CancellationToken cancellationToken
+    )
+    {
+        dbContext.Entry(line).Property(l => l.Version).OriginalValue = expectedVersion;
+        try
+        {
+            await dbContext.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            throw new RevenueLineConcurrencyConflictException();
+        }
+    }
+
+    public Task SaveAsync(CancellationToken cancellationToken) =>
+        dbContext.SaveChangesAsync(cancellationToken);
+
+    /// <summary>Satır + işi (numara, sıra, kazanma tarihi, arama anahtarı) + müşteri; hepsi kiracı süzgeçli.</summary>
+    private IQueryable<LineRow> Rows() =>
+        from line in dbContext.RevenueLines.AsNoTracking()
+        join job in dbContext.Jobs.AsNoTracking() on line.JobId equals job.Id
+        join customer in dbContext.Customers.AsNoTracking() on job.CustomerId equals customer.Id
+        select new LineRow
+        {
+            Id = line.Id,
+            Sequence = line.Sequence,
+            Period = line.Period,
+            Amount = line.Amount,
+            Status = line.Status,
+            CollectedDate = line.CollectedDate,
+            CollectedNote = line.CollectedNote,
+            CollectedBy = line.CollectedBy,
+            CollectedAt = line.CollectedAt,
+            Version = line.Version,
+            JobNumber = job.Number,
+            JobSequence = job.Sequence,
+            JobSearchKey = job.SearchKey,
+            WonDate = job.WonDate,
+            QuoteId = job.QuoteId,
+            CustomerTitle = customer.Title,
+            CustomerSearchKey = customer.SearchKey,
+        };
+
+    private static string EscapeLike(string text) =>
+        text.Replace(LikeEscape, LikeEscape + LikeEscape, StringComparison.Ordinal)
+            .Replace("%", LikeEscape + "%", StringComparison.Ordinal)
+            .Replace("_", LikeEscape + "_", StringComparison.Ordinal);
+
+    private sealed class LineRow
+    {
+        public Guid Id { get; init; }
+
+        public long Sequence { get; init; }
+
+        public Period Period { get; init; }
+
+        public decimal Amount { get; init; }
+
+        public RevenueLineStatus Status { get; init; }
+
+        public DateOnly? CollectedDate { get; init; }
+
+        public string? CollectedNote { get; init; }
+
+        public Guid? CollectedBy { get; init; }
+
+        public DateTimeOffset? CollectedAt { get; init; }
+
+        public uint Version { get; init; }
+
+        public string JobNumber { get; init; } = string.Empty;
+
+        public int JobSequence { get; init; }
+
+        public string JobSearchKey { get; init; } = string.Empty;
+
+        public DateOnly WonDate { get; init; }
+
+        public Guid QuoteId { get; init; }
+
+        public string CustomerTitle { get; init; } = string.Empty;
+
+        public string CustomerSearchKey { get; init; } = string.Empty;
+    }
+}

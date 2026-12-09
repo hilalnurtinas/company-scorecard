@@ -1,0 +1,62 @@
+using System.Text.Json.Serialization;
+using CompanyScorecard.Application.Features.Collections;
+
+namespace CompanyScorecard.WebAPI.Contracts;
+
+/// <summary>
+/// <c>contracts/openapi.json</c> → <c>RevenueLineEvent</c> (spec 0012 Req 5, 12): tahsilatta tahsil edilen
+/// tutar, dönem, tarih, kısmi ve geçmiş ay işareti; bölmede (<c>split</c> bu satır bölündü,
+/// <c>split_created</c> bu satır bölünerek oluştu — aynı olay) kalan tutar ve dönem.
+/// </summary>
+public sealed class RevenueLineEventBody
+{
+    public required RevenueLineEventTypeName Type { get; init; }
+
+    public required DateTimeOffset OccurredAt { get; init; }
+
+    public required string UserName { get; init; }
+
+    public string? Amount { get; init; }
+
+    /// <summary>YYYY-AA</summary>
+    public string? Period { get; init; }
+
+    public DateOnly? Date { get; init; }
+
+    public bool? Partial { get; init; }
+
+    public bool? PastMonthCorrection { get; init; }
+
+    public static RevenueLineEventBody From(RevenueLineEventResponse view) =>
+        new()
+        {
+            Type = view.Kind switch
+            {
+                RevenueLineEventKind.Collected => RevenueLineEventTypeName.Collected,
+                RevenueLineEventKind.Split => RevenueLineEventTypeName.Split,
+                RevenueLineEventKind.SplitCreated => RevenueLineEventTypeName.SplitCreated,
+                _ => throw new InvalidOperationException("Bilinmeyen satır olayı."),
+            },
+            OccurredAt = view.OccurredAt,
+            UserName = view.UserName,
+            Amount = view.Amount,
+            Period = view.Period,
+            Date = view.Date,
+            Partial = view.Partial,
+            PastMonthCorrection = view.PastMonthCorrection,
+        };
+}
+
+/// <summary>Satır olayının dış adı (<c>collected</c> · <c>split</c> · <c>split_created</c>).</summary>
+[JsonConverter(typeof(JsonStringEnumConverter<RevenueLineEventTypeName>))]
+public enum RevenueLineEventTypeName
+{
+    [JsonStringEnumMemberName("collected")]
+    Collected = 1,
+
+    [JsonStringEnumMemberName("split")]
+    Split,
+
+    [JsonStringEnumMemberName("split_created")]
+    SplitCreated,
+}

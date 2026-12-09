@@ -104,6 +104,11 @@ namespace CompanyScorecard.Persistence.Migrations
                         .HasColumnType("character varying(32)")
                         .HasColumnName("allocation_template");
 
+                    b.Property<decimal?>("Amount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("amount");
+
                     b.Property<DateOnly?>("Date")
                         .HasColumnType("date")
                         .HasColumnName("date");
@@ -145,6 +150,23 @@ namespace CompanyScorecard.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("organization_id");
 
+                    b.Property<bool?>("PastMonthCorrection")
+                        .HasColumnType("boolean")
+                        .HasColumnName("past_month_correction");
+
+                    b.Property<DateOnly?>("Period")
+                        .HasColumnType("date")
+                        .HasColumnName("period");
+
+                    b.Property<Guid?>("RelatedEntityId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("related_entity_id");
+
+                    b.Property<decimal?>("RemainingAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("remaining_amount");
+
                     b.Property<int?>("RevisionNo")
                         .HasColumnType("integer")
                         .HasColumnName("revision_no");
@@ -157,7 +179,6 @@ namespace CompanyScorecard.Persistence.Migrations
                     NpgsqlPropertyBuilderExtensions.UseIdentityAlwaysColumn(b.Property<long>("Sequence"));
 
                     b.Property<string>("ToStatus")
-                        .IsRequired()
                         .HasMaxLength(32)
                         .HasColumnType("character varying(32)")
                         .HasColumnName("to_status");
@@ -175,13 +196,19 @@ namespace CompanyScorecard.Persistence.Migrations
                     b.HasKey("Id")
                         .HasName("pk_event_log");
 
+                    b.HasIndex("RelatedEntityId")
+                        .HasDatabaseName("ix_event_log_related_entity_id");
+
                     b.HasIndex("UserId")
                         .HasDatabaseName("ix_event_log_user_id");
 
                     b.HasIndex("OrganizationId", "EntityType", "EntityId", "Sequence")
                         .HasDatabaseName("ix_event_log_organization_id_entity_type_entity_id_sequence");
 
-                    b.ToTable("event_log", (string)null);
+                    b.ToTable("event_log", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_event_log_quote_to_status", "entity_type <> 'quote' OR to_status IS NOT NULL");
+                        });
                 });
 
             modelBuilder.Entity("CompanyScorecard.Domain.Jobs.Job", b =>
@@ -220,6 +247,12 @@ namespace CompanyScorecard.Persistence.Migrations
                     b.Property<Guid>("QuoteId")
                         .HasColumnType("uuid")
                         .HasColumnName("quote_id");
+
+                    b.Property<string>("SearchKey")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("search_key");
 
                     b.Property<int>("Sequence")
                         .HasColumnType("integer")
@@ -294,6 +327,23 @@ namespace CompanyScorecard.Persistence.Migrations
                         .HasColumnType("numeric(18,2)")
                         .HasColumnName("amount");
 
+                    b.Property<DateTimeOffset?>("CollectedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("collected_at");
+
+                    b.Property<Guid?>("CollectedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("collected_by");
+
+                    b.Property<DateOnly?>("CollectedDate")
+                        .HasColumnType("date")
+                        .HasColumnName("collected_date");
+
+                    b.Property<string>("CollectedNote")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("collected_note");
+
                     b.Property<Guid>("JobId")
                         .HasColumnType("uuid")
                         .HasColumnName("job_id");
@@ -306,14 +356,30 @@ namespace CompanyScorecard.Persistence.Migrations
                         .HasColumnType("date")
                         .HasColumnName("period");
 
+                    b.Property<long>("Sequence")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("sequence");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityAlwaysColumn(b.Property<long>("Sequence"));
+
                     b.Property<string>("Status")
                         .IsRequired()
                         .HasMaxLength(32)
                         .HasColumnType("character varying(32)")
                         .HasColumnName("status");
 
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
                     b.HasKey("Id")
                         .HasName("pk_revenue_lines");
+
+                    b.HasIndex("CollectedBy")
+                        .HasDatabaseName("ix_revenue_lines_collected_by");
 
                     b.HasIndex("JobId", "Period")
                         .HasDatabaseName("ix_revenue_lines_job_id_period");
@@ -321,9 +387,14 @@ namespace CompanyScorecard.Persistence.Migrations
                     b.HasIndex("OrganizationId", "Period")
                         .HasDatabaseName("ix_revenue_lines_organization_id_period");
 
+                    b.HasIndex("OrganizationId", "Status", "Period")
+                        .HasDatabaseName("ix_revenue_lines_organization_id_status_period");
+
                     b.ToTable("revenue_lines", null, t =>
                         {
                             t.HasCheckConstraint("ck_revenue_lines_amount_positive", "amount > 0");
+
+                            t.HasCheckConstraint("ck_revenue_lines_collected_fields", "(status = 'Collected') = (collected_date IS NOT NULL AND collected_by IS NOT NULL AND collected_at IS NOT NULL)");
                         });
                 });
 
@@ -647,6 +718,12 @@ namespace CompanyScorecard.Persistence.Migrations
 
             modelBuilder.Entity("CompanyScorecard.Domain.Jobs.RevenueLine", b =>
                 {
+                    b.HasOne("CompanyScorecard.Domain.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("CollectedBy")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .HasConstraintName("fk_revenue_lines_users_collected_by");
+
                     b.HasOne("CompanyScorecard.Domain.Jobs.Job", null)
                         .WithMany("Lines")
                         .HasForeignKey("JobId")
