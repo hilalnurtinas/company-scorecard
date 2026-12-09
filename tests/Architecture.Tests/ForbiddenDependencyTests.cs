@@ -190,6 +190,36 @@ public sealed class ForbiddenDependencyTests
         control.Should().HaveDependencyOnAny(jobWrites).GetResult().IsSuccessful.ShouldBeTrue();
     }
 
+    /// <summary>
+    /// Savunma derinliği (spec 0011 review round 1 F-5): <c>CreateJobFromQuoteCommand</c> girdilerine
+    /// (teklif, müşteri, tutar) güvenir; kiracı süzgeciyle yüklenip kazanılabilirliği denetlenen teklifle
+    /// onu yalnız <c>WinQuoteCommandHandler</c> gönderir. Başka bir gönderici (HTTP ucu dahil) eklenirse
+    /// bu test kırılır ve teklifin doğrulanması o göndericiye taşınmalıdır.
+    /// </summary>
+    [Fact]
+    public void CreateJobFromQuote_SentOnlyByWinQuoteHandler()
+    {
+        // Kaynak taraması: komut async bir lambda içinde gönderilir; derleyicinin ürettiği iç içe tipleri
+        // NetArchTest bağımlılık olarak görmez (TenantFilterBypassTests'teki desen).
+        const string ownFolder = "src/Application/Features/Jobs/Commands/CreateJobFromQuote/";
+        var mentions = TenantFilterBypassTests
+            .SourceFiles()
+            .Where(f => !f.RelativePath.StartsWith(ownFolder, StringComparison.Ordinal))
+            .Where(f =>
+                File.ReadAllText(f.FullPath)
+                    .Contains("CreateJobFromQuoteCommand", StringComparison.Ordinal)
+            )
+            .Select(f => f.RelativePath)
+            .ToList();
+
+        mentions.ShouldBe(["src/Application/Features/Quotes/Commands/WinQuote/WinQuoteCommand.cs"]);
+        var winQuote = File.ReadAllText(
+            Path.Combine(TenantFilterBypassTests.RepositoryRoot(), mentions[0])
+        );
+        winQuote.ShouldContain("class WinQuoteCommandHandler");
+        winQuote.ShouldContain("new CreateJobFromQuoteCommand(");
+    }
+
     private static bool IsOrganizationIdentifier(string name)
     {
         var lower = name.ToLowerInvariant();
