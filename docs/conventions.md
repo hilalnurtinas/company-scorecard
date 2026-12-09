@@ -84,6 +84,7 @@ Sürümler `global.json`, `Directory.Packages.props` (merkezi paket yönetimi), 
 - PostgreSQL BEFORE DELETE satır tetikleyicileri FK `ON DELETE CASCADE` silmelerinde de çalışır — salt ekleme tablosuna cascade veren bir FK üst satırın silinmesini engeller; silme yolu ADR ister — from spec 0007, review round 1
 - WebAPI sözleşme tiplerinde `Nullable<enum>` OpenAPI'de `oneOf[null,$ref]` üretilir, `type: string, enum` sözleşmesini karşılamaz — geçici çözüm 1'den başlayan enum + `JsonIgnore(WhenWritingDefault)`; her zaman dolu alanlarda kullanılmaz — from spec 0007, review round 1
 - Şemaya işaret eden null olabilir başvuru tipi de OpenAPI'de `oneOf[null,$ref]` üretir, sözleşmedeki `$ref`'i karşılamaz — geçici çözüm: özellik null olamaz bildirilir, `= null!`, `JsonIgnore(WhenWritingNull)`; yalnız sunucunun yazdığı (hiç okumadığı) tiplerde — from spec 0008, review round 1
+- React 19: açılışta odak veren efekt pasif `useEffect` olursa, async veriden sonra çizilen panelde ayrı bir görevde çalışır; arada odak `<body>`'de kalır ve testler dalgalanır — odak `useLayoutEffect` ya da `autoFocus` ile commit içinde verilir — from fix/ci-48241831206, review round 1
 
 ## Enforced by tooling
 <!-- Filled by the walking skeleton as these become real check steps. -->

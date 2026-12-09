@@ -6,6 +6,7 @@
 import {
   useEffect,
   useId,
+  useLayoutEffect,
   useRef,
   useState,
   type ReactNode,
@@ -1126,13 +1127,15 @@ function QuoteForm({
   const idPrefix = useId();
   const inputs = useRef<Partial<Record<Field, HTMLElement | null>>>({});
   const pendingFocus = useRef<Field | null>(null);
-  // Açılışta odak: mevcut teklifte başlığa, yeni teklifte Müşteri'ye (autoFocus).
+  // Açılışta odak: mevcut teklifte başlığa, yeni teklifte Müşteri'ye.
   const headingRef = useFocusOnMount<HTMLHeadingElement>();
   const customerRef = useRef<HTMLInputElement>(null);
 
   useEscapeToClose(!dirty && !saving && !dialogOpen, onClose);
 
-  useEffect(() => {
+  // Commit içinde (layout effect): panel ekrana geldiği anda odak Müşteri'de; pasif efekt
+  // sonraki bir görevde çalışır ve arada odak <body>'de kalır.
+  useLayoutEffect(() => {
     if (quote === undefined) customerRef.current?.focus();
   }, [quote]);
 
