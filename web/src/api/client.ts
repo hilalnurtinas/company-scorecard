@@ -19,6 +19,10 @@ export type QuoteEvent = components['schemas']['QuoteEvent'];
 export type QuoteRevision = components['schemas']['QuoteRevision'];
 export type TransitionQuoteRequest = components['schemas']['TransitionQuoteRequest'];
 export type LossReason = NonNullable<Quote['lossReason']>;
+export type Job = components['schemas']['Job'];
+export type RevenueLine = components['schemas']['RevenueLine'];
+export type AllocationPreview = components['schemas']['AllocationPreview'];
+export type WinQuoteRequest = components['schemas']['WinQuoteRequest'];
 /** Teklif listesinin durum süzgeci (`GET /api/quotes?status=`). */
 export type QuoteStatusFilter = NonNullable<
   NonNullable<paths['/api/quotes']['get']['parameters']['query']>['status']

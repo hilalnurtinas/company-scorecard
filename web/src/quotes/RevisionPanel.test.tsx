@@ -176,7 +176,7 @@ describe('Revizyon paneli', () => {
       within(actions)
         .getAllByRole('button')
         .map((button) => button.textContent),
-    ).toEqual(['Revize et', 'Kaybedildi', 'Vazgeçildi']);
+    ).toEqual(['Kazanıldı', 'Revize et', 'Kaybedildi', 'Vazgeçildi']);
   });
 
   it('"Revize et" tıklandığında iken onay diyaloğu R2\'nin açılacağını ve R1\'in tutarının geçerli kalacağını söyler; Esc kapatır ve odak düğmeye döner', async () => {
@@ -291,7 +291,13 @@ describe('Revizyon paneli', () => {
     expect(within(form).queryByLabelText(/Sorumlu/)).not.toBeInTheDocument();
     expect(within(form).queryByLabelText(/Teklif tarihi/)).not.toBeInTheDocument();
     expect(within(form).queryByRole('combobox')).not.toBeInTheDocument();
-    expect(actionButtons(form)).toEqual(['Kaydet', 'Revizyonu gönder', 'Kaybedildi', 'Vazgeçildi']);
+    expect(actionButtons(form)).toEqual([
+      'Kaydet',
+      'Kazanıldı',
+      'Revizyonu gönder',
+      'Kaybedildi',
+      'Vazgeçildi',
+    ]);
     expect(within(form).getByRole('button', { name: 'Kaydet' })).toHaveClass('sk-btn-primary');
   });
 

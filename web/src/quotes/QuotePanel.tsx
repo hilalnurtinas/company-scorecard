@@ -27,12 +27,13 @@ import { CUSTOMERS_PATH, navigate } from '../router';
 import { ROLE_LABELS } from '../shell/AppShell';
 import { CustomerPicker, type PickedCustomer } from './CustomerPicker';
 import { formatAmountFull, formatDate, toAmountInput, todayInOrganization } from './formatAmount';
-import { canWriteQuotes } from './permissions';
+import { canWinQuotes, canWriteQuotes } from './permissions';
 import { QuoteHistory } from './QuoteHistory';
 import { lossReasonLabel, QuoteTransitions, TRANSITION_CONFLICT_MESSAGE } from './QuoteTransitions';
 import { QuoteVersions, useVersionView, VersionView } from './QuoteVersions';
 import { StatusBadge } from './StatusBadge';
 import { useAssignees, useCustomerCount, useQuote, useQuoteRevisions } from './useQuotes';
+import { WinAction } from './WinWizard';
 
 export const SAVE_ERROR_MESSAGE =
   'Teklif kaydedilemedi. Bağlantınızı kontrol edip tekrar deneyin. Girdiğiniz bilgiler korunuyor.';
@@ -337,6 +338,7 @@ function ExistingQuote({
       <RevisionPanel
         key={quote.status}
         quote={quote}
+        canWin={canWinQuotes(role)}
         onClose={onClose}
         onReload={reload}
         onSaved={(saved) => {
@@ -353,6 +355,7 @@ function ExistingQuote({
         key={quote.status}
         quote={quote}
         readOnlyRole={false}
+        canWin={canWinQuotes(role)}
         onClose={onClose}
         onTransitioned={handleTransitioned}
         onReload={reload}
@@ -567,12 +570,15 @@ function revisionChain(quote: Quote, revisions: QuoteRevision[] | undefined) {
 function QuoteDetails({
   quote,
   readOnlyRole,
+  canWin = false,
   onClose,
   onTransitioned,
   onReload,
 }: {
   quote: Quote;
   readOnlyRole: boolean;
+  /** "Kazanıldı" düğmesi (Sahip, Satış; spec 0011 Req 15). */
+  canWin?: boolean;
   onClose: () => void;
   onTransitioned?: (quote: Quote) => void;
   onReload?: () => void;
@@ -703,6 +709,14 @@ function QuoteDetails({
           onTransitioned !== undefined &&
           onReload !== undefined && (
             <div className="cs-actions">
+              {canWin && (
+                <WinAction
+                  quote={quote}
+                  onOpenChange={setDialogOpen}
+                  onWon={onTransitioned}
+                  onReload={onReload}
+                />
+              )}
               <QuoteTransitions
                 quote={quote}
                 onOpenChange={setDialogOpen}
@@ -758,12 +772,14 @@ function toRevisionValues(quote: Quote, revisions: QuoteRevision[]): RevisionVal
  */
 function RevisionPanel({
   quote,
+  canWin,
   onClose,
   onReload,
   onSaved,
   onTransitioned,
 }: {
   quote: Quote;
+  canWin: boolean;
   onClose: () => void;
   onReload: () => void;
   onSaved: (quote: Quote) => void;
@@ -778,6 +794,7 @@ function RevisionPanel({
   return (
     <RevisionForm
       quote={quote}
+      canWin={canWin}
       revisions={revisions.state.revisions}
       onClose={onClose}
       onReload={onReload}
@@ -794,6 +811,7 @@ function RevisionPanel({
  */
 function RevisionForm({
   quote,
+  canWin,
   revisions,
   onClose,
   onReload,
@@ -801,6 +819,7 @@ function RevisionForm({
   onTransitioned,
 }: {
   quote: Quote;
+  canWin: boolean;
   revisions: QuoteRevision[];
   onClose: () => void;
   onReload: () => void;
@@ -1044,6 +1063,17 @@ function RevisionForm({
           <button className="sk-btn sk-btn-primary" type="submit" disabled={saving}>
             {saving ? 'Kaydediliyor…' : 'Kaydet'}
           </button>
+          {/* Kaydedilmemiş taslak değişikliği kazanmayla sessizce atılmasın: önce kaydedilir. */}
+          {canWin && (
+            <WinAction
+              quote={quote}
+              disabled={saving || dirty}
+              describedBy={dirty ? unsavedHintId : undefined}
+              onOpenChange={setDialogOpen}
+              onWon={onTransitioned}
+              onReload={onReload}
+            />
+          )}
           <QuoteTransitions
             quote={quote}
             disabled={saving || dirty}
