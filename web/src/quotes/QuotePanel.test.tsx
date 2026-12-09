@@ -197,10 +197,13 @@ describe('QuotePanel', () => {
       focusedWhenShown = document.activeElement;
     });
     observer.observe(document.body, { childList: true, subtree: true });
-    renderAt(NEW_PATH);
-
-    const form = await screen.findByRole('form', { name: 'Yeni teklif' });
-    observer.disconnect();
+    let form: HTMLElement;
+    try {
+      renderAt(NEW_PATH);
+      form = await screen.findByRole('form', { name: 'Yeni teklif' });
+    } finally {
+      observer.disconnect();
+    }
     expect(focusedWhenShown).toBe(formValues(form).customer);
   });
 
