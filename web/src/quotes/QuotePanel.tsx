@@ -28,10 +28,11 @@ import { ROLE_LABELS } from '../shell/AppShell';
 import { CustomerPicker, type PickedCustomer } from './CustomerPicker';
 import { formatAmountFull, formatDate, toAmountInput, todayInOrganization } from './formatAmount';
 import { canWinQuotes, canWriteQuotes } from './permissions';
+import { JobSection } from './JobSection';
 import { QuoteHistory } from './QuoteHistory';
 import { lossReasonLabel, QuoteTransitions, TRANSITION_CONFLICT_MESSAGE } from './QuoteTransitions';
 import { QuoteVersions, useVersionView, VersionView } from './QuoteVersions';
-import { StatusBadge } from './StatusBadge';
+import { QuoteStatusBadge } from './QuoteStatusBadge';
 import { useAssignees, useCustomerCount, useQuote, useQuoteRevisions } from './useQuotes';
 import { WinAction } from './WinWizard';
 
@@ -382,7 +383,7 @@ function QuoteMeta({ quote }: { quote: Quote | undefined }) {
   if (quote === undefined) return <div className="qt-meta">Numara kaydedince verilir · TASLAK</div>;
   return (
     <div className="qt-meta">
-      {quote.number} · {quote.currentRevision} · <StatusBadge status={quote.status} />
+      {quote.number} · {quote.currentRevision} · <QuoteStatusBadge quote={quote} />
     </div>
   );
 }
@@ -562,10 +563,12 @@ function revisionChain(quote: Quote, revisions: QuoteRevision[] | undefined) {
 }
 
 /**
- * GÖNDERİLDİ, REVİZYONDA (salt okunur rol) ve kapalı (KAYBEDİLDİ, VAZGEÇİLDİ) teklif: salt okunur
+ * GÖNDERİLDİ, REVİZYONDA (salt okunur rol), kapalı (KAYBEDİLDİ, VAZGEÇİLDİ) ve kazanılmış teklif: salt okunur
  * ayrıntılar (mockup #teklif-gonderildi, #teklif-kapali, #teklif-salt-okunur-rol; 0008
  * #teklif-gonderildi-revize, #teklif-kapali-gonderilmedi). Sahip ve Satış GÖNDERİLDİ teklifte
- * "Revize et", "Kaybedildi" ve "Vazgeçildi" düğmelerini görür; kapalı teklifte düğme yok.
+ * "Kazanıldı", "Revize et", "Kaybedildi" ve "Vazgeçildi" düğmelerini görür; kapalı teklifte düğme
+ * yok. Kazanılmış teklif (spec 0011 Req 13, mockup 0011 #teklif-kazanildi): geçerli tutar, son
+ * gönderim, kazanma tarihi ve salt okunur İş bölümü; geçiş düğmesi yok, tüm roller aynı görür.
  */
 function QuoteDetails({
   quote,
@@ -612,7 +615,23 @@ function QuoteDetails({
           onClose={onClose}
           headingRef={headingRef}
         />
-        {quote.status === 'revised' ? (
+        {quote.status === 'won' ? (
+          <dl className="cs-dl">
+            <dt>Müşteri</dt>
+            <dd>{quote.customerTitle}</dd>
+            <dt>Geçerli tutar</dt>
+            <dd>
+              <CurrentAmount quote={quote} />
+            </dd>
+            <dt>Son gönderim</dt>
+            <dd>{quote.sentDate !== undefined ? formatDate(quote.sentDate) : missing}</dd>
+            {/* Kazanma tarihi kapanış tarihinde saklanır (plan 0011 R3). */}
+            <dt>Kazanma tarihi</dt>
+            <dd>{quote.closedDate !== undefined ? formatDate(quote.closedDate) : missing}</dd>
+            <dt>Sorumlu</dt>
+            <dd>{quote.assigneeName}</dd>
+          </dl>
+        ) : quote.status === 'revised' ? (
           <dl className="cs-dl">
             <dt>Müşteri</dt>
             <dd>{quote.customerTitle}</dd>
@@ -725,6 +744,7 @@ function QuoteDetails({
               />
             </div>
           )}
+        {quote.status === 'won' && <JobSection quoteId={quote.id} version={quote.version} />}
         <QuoteVersions
           quote={quote}
           state={revisions.state}
@@ -959,7 +979,7 @@ function RevisionForm({
           title={quote.subject}
           meta={
             <div className="qt-meta">
-              {quote.number} · {draftLabel} taslak · <StatusBadge status={quote.status} />
+              {quote.number} · {draftLabel} taslak · <QuoteStatusBadge quote={quote} />
             </div>
           }
           onClose={onClose}
