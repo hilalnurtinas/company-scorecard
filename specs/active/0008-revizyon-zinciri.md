@@ -148,8 +148,8 @@ revizyon iptali.
 ## Scorecard (fill at ship — honest numbers make the process improvable)
 | Metric | Value |
 |---|---|
-| Spec revisions | |
-| Fix rounds | |
-| Review findings: real / noise / deferred | |
-| Regressions introduced | |
-| Bugs escaped to production | |
+| Spec revisions | 0 (onay sonrası); plan amendment A-1…A-6 |
+| Fix rounds | 2 |
+| Review findings: real / noise / deferred | 5 / 4 / 0 (review 1: 4 real; VERIFY 1: 1 real, 4 noise) |
+| Regressions introduced | 1 — 0007 eşzamanlılık testinde 409 yerine 500 (tetikleyici), G1 build içinde yakalandı ve düzeltildi |
+| Bugs escaped to production | 0 (ship anında) |
