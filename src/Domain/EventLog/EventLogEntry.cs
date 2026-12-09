@@ -15,6 +15,9 @@ public sealed class EventLogEntry : ITenantOwned
     /// <summary>Teklif olaylarının varlık türü.</summary>
     public const string QuoteEntityType = "quote";
 
+    /// <summary>Gelir planı satırı olaylarının varlık türü (spec 0012).</summary>
+    public const string RevenueLineEntityType = "revenue_line";
+
     public const int EntityTypeMaxLength = 32;
 
     private EventLogEntry() { }
@@ -35,9 +38,10 @@ public sealed class EventLogEntry : ITenantOwned
     /// <summary>Eski durum; oluşturmada yok.</summary>
     public QuoteStatus? FromStatus { get; private init; }
 
-    public QuoteStatus ToStatus { get; private init; }
+    /// <summary>Yeni durum: teklif olaylarında her zaman dolu; satır olaylarında yok (spec 0012, plan R4).</summary>
+    public QuoteStatus? ToStatus { get; private init; }
 
-    /// <summary>Seçilen tarih: gönderim ya da kapanış tarihi.</summary>
+    /// <summary>Seçilen tarih: gönderim ya da kapanış tarihi; tahsilat olayında tahsilat tarihi.</summary>
     public DateOnly? Date { get; private init; }
 
     /// <summary>Kayıp nedeni kodu (yalnız KAYBEDİLDİ).</summary>
@@ -54,6 +58,27 @@ public sealed class EventLogEntry : ITenantOwned
 
     /// <summary>Taksit sayısı (tek seferlikte 1): yalnız kazanma olayında.</summary>
     public int? Installments { get; private init; }
+
+    /// <summary>
+    /// Tutar (spec 0012): tahsilat olayında tahsil edilen tutar; bölme olayında satırda kalan (tahsil
+    /// edilen) kısım.
+    /// </summary>
+    public decimal? Amount { get; private init; }
+
+    /// <summary>Kalan tutar (spec 0012): kısmi tahsilatta yeni BEKLİYOR satıra geçen tutar.</summary>
+    public decimal? RemainingAmount { get; private init; }
+
+    /// <summary>Satırın dönemi (spec 0012): tahsilat ve bölme olaylarında.</summary>
+    public Period? Period { get; private init; }
+
+    /// <summary>
+    /// Geçmiş ay düzeltmesi (BR-12; spec 0012 Req 12): tahsilat tarihi bu aydan önceki bir ayda. Yalnız
+    /// tahsilat olayında.
+    /// </summary>
+    public bool? PastMonthCorrection { get; private init; }
+
+    /// <summary>İlgili varlık (spec 0012): bölme olayında bölünmeden doğan yeni satır.</summary>
+    public Guid? RelatedEntityId { get; private init; }
 
     /// <summary>İşlemi yapan kullanıcı.</summary>
     public Guid UserId { get; private init; }
@@ -157,6 +182,125 @@ public sealed class EventLogEntry : ITenantOwned
         );
     }
 
+    /// <summary>
+    /// Satır tahsil edildikten sonra (spec 0012 Req 12): ek bilgi iş numarası, dönem, tahsil edilen tutar
+    /// (satırın şimdiki tutarı), tahsilat tarihi ve kısmi tahsilatta kalan tutar (tam tahsilatta yok).
+    /// Tahsilat tarihinin ayı <paramref name="today"/>'in ayından önceyse geçmiş ay düzeltmesidir (BR-12).
+    /// </summary>
+    public static EventLogEntry LineCollected(
+        RevenueLine line,
+        string jobNumber,
+        RevenueLine? remainder,
+        DateOnly today,
+        Guid userId,
+        DateTimeOffset now
+    )
+    {
+        ArgumentNullException.ThrowIfNull(line);
+        if (line.Status != RevenueLineStatus.Collected || line.CollectedDate is not { } date)
+        {
+            throw new InvalidOperationException(
+                "Olay, tahsil edilmiş bir satıra karşılık gelmiyor."
+            );
+        }
+
+        if (remainder is not null && !IsRemainderOf(line, remainder))
+        {
+            throw new ArgumentException("Kalan satır bu satırdan doğmamış.", nameof(remainder));
+        }
+
+        return NewLineEvent(
+            line,
+            EventLogType.Collected,
+            jobNumber,
+            userId,
+            now,
+            new LineDetails(
+                line.Amount,
+                remainder?.Amount,
+                date,
+                Common.Period.FromDate(date) < Common.Period.FromDate(today),
+                null
+            )
+        );
+    }
+
+    /// <summary>
+    /// Kısmi tahsilatta satır bölündükten sonra (spec 0012 Req 12, BR-8): tek olay — varlık eski (tahsil
+    /// edilen) satır, ilgili varlık yeni BEKLİYOR satır; ek bilgi iş numarası, dönem, satırda kalan tutar ve
+    /// yeni satıra geçen kalan tutar. Yeni satırın geçmişi aynı olayı "bölünerek oluştu" olarak okur.
+    /// </summary>
+    public static EventLogEntry LineSplit(
+        RevenueLine original,
+        RevenueLine remainder,
+        string jobNumber,
+        Guid userId,
+        DateTimeOffset now
+    )
+    {
+        ArgumentNullException.ThrowIfNull(original);
+        ArgumentNullException.ThrowIfNull(remainder);
+        if (original.Status != RevenueLineStatus.Collected || !IsRemainderOf(original, remainder))
+        {
+            throw new InvalidOperationException("Olay, tanımlı bir bölmeye karşılık gelmiyor.");
+        }
+
+        return NewLineEvent(
+            original,
+            EventLogType.LineSplit,
+            jobNumber,
+            userId,
+            now,
+            new LineDetails(original.Amount, remainder.Amount, null, null, remainder.Id)
+        );
+    }
+
+    private static bool IsRemainderOf(RevenueLine line, RevenueLine remainder) =>
+        remainder.Id != line.Id
+        && remainder.OrganizationId == line.OrganizationId
+        && remainder.JobId == line.JobId
+        && remainder.Period == line.Period
+        && remainder.Status == RevenueLineStatus.Pending
+        && remainder.Amount > 0;
+
+    private static EventLogEntry NewLineEvent(
+        RevenueLine line,
+        EventLogType type,
+        string jobNumber,
+        Guid userId,
+        DateTimeOffset now,
+        LineDetails details
+    )
+    {
+        if (userId == Guid.Empty)
+        {
+            throw new ArgumentException("Kullanıcı kimliği boş olamaz.", nameof(userId));
+        }
+
+        if (string.IsNullOrWhiteSpace(jobNumber) || jobNumber.Length > Jobs.JobNumber.MaxLength)
+        {
+            throw new ArgumentException("İş numarası geçersiz.", nameof(jobNumber));
+        }
+
+        return new EventLogEntry
+        {
+            Id = Guid.CreateVersion7(now),
+            OrganizationId = line.OrganizationId,
+            EntityType = RevenueLineEntityType,
+            EntityId = line.Id,
+            Type = type,
+            Date = details.Date,
+            JobNumber = jobNumber,
+            Amount = details.Amount,
+            RemainingAmount = details.RemainingAmount,
+            Period = line.Period,
+            PastMonthCorrection = details.PastMonthCorrection,
+            RelatedEntityId = details.RelatedEntityId,
+            UserId = userId,
+            OccurredAt = now,
+        };
+    }
+
     private static EventLogEntry New(
         Quote quote,
         EventLogType type,
@@ -193,6 +337,15 @@ public sealed class EventLogEntry : ITenantOwned
             OccurredAt = now,
         };
     }
+
+    /// <summary>Satır olayının ek bilgisi.</summary>
+    private sealed record LineDetails(
+        decimal Amount,
+        decimal? RemainingAmount,
+        DateOnly? Date,
+        bool? PastMonthCorrection,
+        Guid? RelatedEntityId
+    );
 
     /// <summary>Kazanma olayının ek bilgisi.</summary>
     private sealed record WonDetails(
