@@ -30,7 +30,7 @@ ve doğrulayıcılarla durur.
 | Customers | Hafif müşteri kartı | Customer |
 | Quotes | Teklif, revizyon zinciri, durum geçişleri, kayıp nedeni | Quote, QuoteRevision |
 | Jobs | İş, dağıtım şablonları, gelir planı satırları | Job, RevenueLine (plan) |
-| Collections | Tahsilat işaretleme, kısmi tahsilatta satırı bölme | RevenueLine tahsilat alanları |
+| Collections | Tahsilat işaretleme, kısmi tahsilatta satırı bölme; gelir planı listesi, özet ve gerçekleşme okumaları | RevenueLine tahsilat alanları ve bölmeden doğan kalan satır (`IRevenueLineRepository`; spec 0012) |
 | Expenses | Gider ve tekrar kuralı, tekrarlı gider önerisi | Expense |
 | Targets | Aylık hedef, roll-up, hedef tarihçesi | Target, hedef sürümleri |
 | Scorecard | **Salt okunur** karne ve projeksiyon sorguları | Hiçbir şey (görünüm) |

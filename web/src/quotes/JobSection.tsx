@@ -1,4 +1,4 @@
-// Kazanılmış teklifin "İş" bölümü — spec 0011 Req 13, UX (mockup 0011 #teklif-kazanildi,
+// Kazanılmış teklifin "İş" bölümü — spec 0011 Req 13 (satır durumları spec 0012 Req 14), UX (mockup 0011 #teklif-kazanildi,
 // #teklif-kazanildi-salt-okunur-rol). Salt okunur; tüm roller görür. Tutarlar ve dönemler
 // sunucudan gelir, önyüz yalnız biçimlendirir (docs/architecture.md, yasak 7).
 import type { Job } from '../api/client';
@@ -10,10 +10,26 @@ const JOB_STATUS: Record<Job['status'], { label: string; className: string }> = 
   active: { label: 'AKTİF', className: 'sk-badge sk-badge-info' },
 };
 
-/** Gelir planı satırı rozeti (Badge README): v1'de satır yalnız BEKLİYOR yazılır. */
-const LINE_STATUS: Record<Job['lines'][number]['status'], { label: string; className: string }> = {
-  pending: { label: 'BEKLİYOR', className: 'sk-badge sk-badge-info' },
-};
+/**
+ * Gelir planı satırı rozeti (Badge README; spec 0012 Req 2, 14): durum ve gecikme günü sunucudan
+ * gelir (GECİKTİ saklanmaz, sunucu hesaplar — yasak 7); önyüz yalnız etiketler.
+ */
+export function lineBadge(line: Pick<Job['lines'][number], 'status' | 'overdueDays'>): {
+  label: string;
+  className: string;
+} {
+  switch (line.status) {
+    case 'pending':
+      return { label: 'BEKLİYOR', className: 'sk-badge sk-badge-info' };
+    case 'overdue':
+      return {
+        label: `GECİKTİ · ${line.overdueDays ?? 0} g`,
+        className: 'sk-badge sk-badge-danger',
+      };
+    case 'collected':
+      return { label: 'TAHSİL EDİLDİ', className: 'sk-badge sk-badge-success' };
+  }
+}
 
 /** "Tek seferlik" ya da "6 eşit aylık taksit" (Req 13). */
 export function templateLabel(job: Pick<Job, 'template' | 'installments'>): string {
@@ -82,9 +98,9 @@ function JobDetails({ job }: { job: Job }) {
           </thead>
           <tbody>
             {job.lines.map((line) => {
-              const badge = LINE_STATUS[line.status];
+              const badge = lineBadge(line);
               return (
-                <tr key={line.period}>
+                <tr key={line.id}>
                   <td>
                     {formatPeriod(line.period)} <span className="qt-sub">{line.period}</span>
                   </td>

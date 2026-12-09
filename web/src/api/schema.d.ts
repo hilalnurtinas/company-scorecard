@@ -263,6 +263,91 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/revenue-lines": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Kurumun gelir planı satırları (dört rol; spec 0012): dönem → iş no → oluşma sırası, 50'lik sayfa, iş no ve müşteride Türkçe karaktere duyarsız arama */
+        get: operations["listRevenueLines"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/revenue-lines/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Özet kartlar (dört rol; spec 0012 Req 4): bu ayın gerçekleşmesi, geciken ve bekleyen; süzgeçten bağımsız */
+        get: operations["getCollectionSummary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/revenue-lines/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Satır ayrıntısı ve geçmişi (dört rol) */
+        get: operations["getRevenueLine"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/revenue-lines/{id}/collect-preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Tahsilat önizlemesi (Sahip, Finans; spec 0012 Req 7): kalan tutar ve gerçekleşme ayı; hiçbir şey yazılmaz */
+        get: operations["previewCollection"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/revenue-lines/{id}/collect": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Tahsilat kaydı (Sahip, Finans; spec 0012): tam ya da kısmi (satırı böler); satır, kalan satır ve olaylar tek işlemde */
+        post: operations["collectRevenueLine"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -522,12 +607,19 @@ export interface components {
             total: string;
         };
         RevenueLine: {
+            /** Format: uuid */
+            id: string;
             /** @description YYYY-AA */
             period: string;
             /** @description Tam tutar, değişmez kültür */
             amount: string;
-            /** @enum {string} */
-            status: "pending";
+            /**
+             * @description overdue saklanmaz: BEKLİYOR ve dönemi kurumun saat dilimine göre geçmiş (BR-7)
+             * @enum {string}
+             */
+            status: "pending" | "overdue" | "collected";
+            /** @description Yalnız overdue: dönemin son gününden bugüne geçen gün */
+            overdueDays?: number;
         };
         Job: {
             /** Format: uuid */
@@ -547,6 +639,125 @@ export interface components {
             /** @description YYYY-AA */
             startPeriod: string;
             lines: components["schemas"]["RevenueLine"][];
+        };
+        RevenueLineItem: {
+            /** Format: uuid */
+            id: string;
+            /** @description İŞ-001 */
+            jobNumber: string;
+            customerTitle: string;
+            /** @description YYYY-AA */
+            period: string;
+            /** @description Tam tutar, değişmez kültür */
+            amount: string;
+            /** @description Kuruşsuz, AwayFromZero */
+            amountWhole: string;
+            /**
+             * @description overdue saklanmaz: BEKLİYOR ve dönemi kurumun saat dilimine göre geçmiş (BR-7)
+             * @enum {string}
+             */
+            status: "pending" | "overdue" | "collected";
+            /** @description Yalnız overdue: dönemin son gününden bugüne geçen gün */
+            overdueDays?: number;
+            /** Format: date */
+            collectedDate?: string;
+        };
+        RevenueLinePage: {
+            items: components["schemas"]["RevenueLineItem"][];
+            /** @description Süzgeç ve aramayla eşleşen satır sayısı */
+            total: number;
+            /** @description Kurumun tüm satırları */
+            organizationTotal: number;
+            page: number;
+            pageSize: number;
+        };
+        CollectionSummary: {
+            /** @description Bu ay, YYYY-AA (kurumun saat dilimi) */
+            month: string;
+            /** @description Bu ayın gerçekleşmesi: tahsilat tarihi bu ayda olan tutarlar, kuruşsuz (BR-9) */
+            collectedWhole: string;
+            collectedCount: number;
+            /** @description GECİKTİ satırların toplamı, kuruşsuz */
+            overdueWhole: string;
+            overdueCount: number;
+            /** @description Dönemi bu ay ya da ileride olan BEKLİYOR satırların toplamı, kuruşsuz */
+            pendingWhole: string;
+            pendingCount: number;
+        };
+        RevenueLineEvent: {
+            /**
+             * @description split: bu satır bölündü; split_created: bu satır bölünerek oluştu (aynı olay)
+             * @enum {string}
+             */
+            type: "collected" | "split" | "split_created";
+            /** Format: date-time */
+            occurredAt: string;
+            userName: string;
+            /** @description collected: tahsil edilen; split ve split_created: kalan tutar */
+            amount?: string;
+            /** @description YYYY-AA; split_created: kaynak satırın dönemi */
+            period?: string;
+            /**
+             * Format: date
+             * @description collected: tahsilat tarihi
+             */
+            date?: string;
+            /** @description collected: kısmi tahsilat */
+            partial?: boolean;
+            /** @description collected: tahsilat tarihi geçmiş bir ayda (BR-12) */
+            pastMonthCorrection?: boolean;
+        };
+        RevenueLineDetail: {
+            /** Format: uuid */
+            id: string;
+            jobNumber: string;
+            customerTitle: string;
+            /** Format: uuid */
+            quoteId: string;
+            /** @description TKF-2026-041 */
+            quoteNumber: string;
+            /** Format: date */
+            wonDate: string;
+            /** @description YYYY-AA */
+            period: string;
+            /** @description Tam tutar, değişmez kültür */
+            amount: string;
+            /**
+             * @description overdue saklanmaz: BEKLİYOR ve dönemi kurumun saat dilimine göre geçmiş (BR-7)
+             * @enum {string}
+             */
+            status: "pending" | "overdue" | "collected";
+            /** @description Yalnız overdue: dönemin son gününden bugüne geçen gün */
+            overdueDays?: number;
+            /** Format: date */
+            collectedDate?: string;
+            note?: string;
+            /** @description Kaydeden kullanıcının adı */
+            collectedBy?: string;
+            /** Format: date-time */
+            collectedAt?: string;
+            version: number;
+            events: components["schemas"]["RevenueLineEvent"][];
+        };
+        CollectRequest: {
+            /** @description Değişmez kültür; 0.01 ≤ tutar ≤ satır tutarı, en çok 2 ondalık */
+            amount: string;
+            /**
+             * Format: date
+             * @description Kazanma tarihi ≤ tarih ≤ bugün (kurumun saat dilimi)
+             */
+            date: string;
+            /** @description En çok 500 karakter */
+            note?: string;
+            version: number;
+        };
+        CollectPreview: {
+            /** @description Satır tutarı − tahsil edilen, değişmez kültür; tam tahsilatta 0.00 */
+            remaining: string;
+            /** @description Gerçekleşmenin yazılacağı ay (tahsilat tarihinin ayı), YYYY-AA */
+            actualMonth: string;
+            pastMonth: boolean;
+            partial: boolean;
         };
     };
     responses: never;
@@ -1480,6 +1691,258 @@ export interface operations {
             };
             /** @description Teklif yok, başka kurumun ya da işi yok (aynı yanıt) */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    listRevenueLines: {
+        parameters: {
+            query?: {
+                search?: string;
+                status?: "open" | "overdue" | "collected" | "all";
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Satır sayfası */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RevenueLinePage"];
+                };
+            };
+            /** @description Geçersiz istek */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Oturum yok ya da süresi dolmuş */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    getCollectionSummary: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Özet */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CollectionSummary"];
+                };
+            };
+            /** @description Oturum yok ya da süresi dolmuş */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    getRevenueLine: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Satır */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RevenueLineDetail"];
+                };
+            };
+            /** @description Oturum yok ya da süresi dolmuş */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Satır yok ya da başka kurumun (aynı yanıt) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    previewCollection: {
+        parameters: {
+            query: {
+                amount: string;
+                date: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Önizleme */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CollectPreview"];
+                };
+            };
+            /** @description Alan kurala uymuyor (errors: alan → mesajlar) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Oturum yok ya da süresi dolmuş */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rol tahsilat yapamaz (Satış, Görüntüleyici) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Satır yok ya da başka kurumun (aynı yanıt) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Satır tahsil edilmiş (revenue_line.already_collected) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    collectRevenueLine: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CollectRequest"];
+            };
+        };
+        responses: {
+            /** @description Tahsil edilmiş satır */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RevenueLineDetail"];
+                };
+            };
+            /** @description Alan kurala uymuyor (errors: alan → mesajlar) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Oturum yok ya da süresi dolmuş */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rol tahsilat yapamaz (Satış, Görüntüleyici) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Satır yok ya da başka kurumun (aynı yanıt) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Satır bu arada değişti (revenue_line.concurrency_conflict) ya da tahsil edilmiş (revenue_line.already_collected) */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
