@@ -355,8 +355,12 @@ describe('Teklifi kazan sihirbazı', () => {
       ['Aralık 2026 2026-12', '₺1.250.000,50'],
       ['Toplam', '₺1.250.000,50'],
     ]);
-    const total = within(table).getByText('₺1.250.000,50', { selector: 'tfoot td' });
-    expect(total).toHaveAttribute('aria-live', 'polite');
+    // Toplamın canlı bölgesi tablo dışında, her durumda DOM'da (review round 1 F-6).
+    const live = dialog.querySelector('[aria-live="polite"]') as HTMLElement;
+    expect(live).toHaveTextContent('Toplam ₺1.250.000,50');
+    expect(within(table).getByText('₺1.250.000,50', { selector: 'tfoot td' })).not.toHaveAttribute(
+      'aria-live',
+    );
     expect(dialog).toHaveTextContent('Sözleşme tutarı ₺1.250.000,50 · toplam eşit');
     expect(dialog).not.toHaveTextContent(REMAINDER_NOTE);
     expect(dialog).toHaveTextContent(WIN_CONFIRM_MESSAGE);

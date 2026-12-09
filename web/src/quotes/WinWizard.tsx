@@ -648,6 +648,12 @@ function StepTwo({
       ) : (
         period
       )}
+      {/* Toplamın canlı bölgesi her durumda DOM'da: hata/geçersizden dönüşte de duyurulur (F-6). */}
+      <p className="cs-sr" aria-live="polite">
+        {!invalid && preview.status === 'ready'
+          ? `Toplam ${formatAmountFull(preview.preview.total)}`
+          : ''}
+      </p>
       {invalid ? (
         <p className="cs-note">{PREVIEW_INVALID_MESSAGE}</p>
       ) : preview.status === 'ready' ? (
@@ -676,9 +682,7 @@ function StepTwo({
               <tfoot>
                 <tr>
                   <th scope="row">Toplam</th>
-                  <td className="num" aria-live="polite">
-                    {formatAmountFull(preview.preview.total)}
-                  </td>
+                  <td className="num">{formatAmountFull(preview.preview.total)}</td>
                 </tr>
               </tfoot>
             </table>
