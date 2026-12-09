@@ -8,6 +8,7 @@ import { formatAmountFull, formatDate, formatPeriod } from '../quotes/formatAmou
 import { lineBadge } from '../quotes/JobSection';
 import { formatTimestamp } from '../quotes/QuoteHistory';
 import { navigate, REVENUE_PATH } from '../router';
+import { CollectAction } from './CollectDialog';
 import { canCollect } from './permissions';
 import { useRevenueLine } from './useRevenueLines';
 
@@ -145,7 +146,14 @@ interface LineDetailsProps {
   onReload: () => void;
 }
 
-function LineDetails({ line, canCollect: showCollect, onClose }: LineDetailsProps) {
+function LineDetails({
+  line,
+  canCollect: showCollect,
+  onClose,
+  onDialogChange,
+  onCollected,
+  onReload,
+}: LineDetailsProps) {
   const headingRef = useRef<HTMLHeadingElement>(null);
   // Commit içinde (layout effect): panel ekrana geldiği anda odak başlıkta (Known traps, React 19).
   useLayoutEffect(() => {
@@ -196,9 +204,12 @@ function LineDetails({ line, canCollect: showCollect, onClose }: LineDetailsProp
       </dl>
       {showCollect && (
         <div className="cs-actions">
-          <button className="sk-btn sk-btn-primary" type="button">
-            Tahsil edildi
-          </button>
+          <CollectAction
+            line={line}
+            onOpenChange={onDialogChange}
+            onCollected={onCollected}
+            onReload={onReload}
+          />
         </div>
       )}
       <h4 className="sk-kpi-eyebrow qt-hist-title">Geçmiş</h4>
