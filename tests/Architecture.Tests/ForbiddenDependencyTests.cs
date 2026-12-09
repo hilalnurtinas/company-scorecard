@@ -1,12 +1,16 @@
 using System.Reflection;
+using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Mvc;
 using NArchitecture.Core.Mediator;
 using NetArchTest.Rules;
 
 namespace CompanyScorecard.Architecture.Tests;
 
-/// <summary><c>docs/architecture.md</c> → Forbidden dependencies 1, 2, 3, 5 (Quotes → Jobs) ve 6.</summary>
-public sealed class ForbiddenDependencyTests
+/// <summary>
+/// <c>docs/architecture.md</c> → Forbidden dependencies 1, 2, 3, 5 (Quotes → Jobs; Quotes ↔ Collections,
+/// Collections → Jobs/Quotes yazımı) ve 6; değişmez 1 (gerçekleşme elle yazılmaz, spec 0012).
+/// </summary>
+public sealed partial class ForbiddenDependencyTests
 {
     private static readonly string[] Infrastructure =
     [
@@ -219,6 +223,170 @@ public sealed class ForbiddenDependencyTests
         winQuote.ShouldContain("class WinQuoteCommandHandler");
         winQuote.ShouldContain("new CreateJobFromQuoteCommand(");
     }
+
+    /// <summary>
+    /// Yasak 5 (spec 0012 plan R2): Quotes özellikleri gelir planı satırı deposuna (Collections) bağımlı
+    /// değildir. Denetimin çalıştığı Collections'ta sınanır.
+    /// </summary>
+    [Fact]
+    public void QuotesFeatures_DoNotDependOnRevenueLineRepository()
+    {
+        const string repository =
+            "CompanyScorecard.Application.Common.Persistence.IRevenueLineRepository";
+        var quotes = Types
+            .InAssembly(Layers.Application)
+            .That()
+            .ResideInNamespace("CompanyScorecard.Application.Features.Quotes");
+        quotes.GetTypes().ShouldNotBeEmpty();
+
+        var result = quotes.ShouldNot().HaveDependencyOn(repository).GetResult();
+
+        result.IsSuccessful.ShouldBeTrue(Describe(result));
+        var control = Types
+            .InAssembly(Layers.Application)
+            .That()
+            .HaveName("CollectRevenueLineCommandHandler");
+        control.GetTypes().Count().ShouldBe(1);
+        control.Should().HaveDependencyOn(repository).GetResult().IsSuccessful.ShouldBeTrue();
+    }
+
+    /// <summary>
+    /// Yasak 5 (spec 0012 plan R2): Collections özellikleri işi, teklifi ve iş sayacını yazmaz — iş ve
+    /// teklif depolarına, <c>Job</c>/<c>Quote</c>/<c>JobCounter</c> tiplerine ve iş açan komuta bağımlı
+    /// değildir; iş ve teklif bilgisini yalnız kendi deposunun okuma görünümünden alır. Denetimin çalıştığı
+    /// Jobs'ta sınanır.
+    /// </summary>
+    [Fact]
+    public void CollectionsFeatures_DoNotWriteJobsOrQuotes()
+    {
+        string[] foreignWrites =
+        [
+            "CompanyScorecard.Application.Common.Persistence.IJobRepository",
+            "CompanyScorecard.Application.Common.Persistence.IQuoteRepository",
+            "CompanyScorecard.Domain.Jobs.Job",
+            "CompanyScorecard.Domain.Jobs.JobCounter",
+            "CompanyScorecard.Domain.Quotes.Quote",
+            "CompanyScorecard.Application.Features.Jobs.Commands",
+            "CompanyScorecard.Application.Features.Quotes.Commands",
+        ];
+        var collections = Types
+            .InAssembly(Layers.Application)
+            .That()
+            .ResideInNamespace("CompanyScorecard.Application.Features.Collections");
+        collections.GetTypes().ShouldNotBeEmpty();
+
+        var result = collections.ShouldNot().HaveDependencyOnAny(foreignWrites).GetResult();
+
+        result.IsSuccessful.ShouldBeTrue(Describe(result));
+        var control = Types
+            .InAssembly(Layers.Application)
+            .That()
+            .HaveName("CreateJobFromQuoteCommandHandler");
+        control.Should().HaveDependencyOnAny(foreignWrites).GetResult().IsSuccessful.ShouldBeTrue();
+    }
+
+    /// <summary>
+    /// Değişmez 1 (BR-9; spec 0012 Req 10, AC-6): gerçekleşme elle yazılamaz. Hiçbir istek tipinde (komut,
+    /// sorgu, API istek gövdesi, controller parametresi) gerçekleşme alanı yoktur; satır yalnız
+    /// <c>CollectRevenueLineCommand</c>'ın işleyicisinde tahsil edilir (ve geliştirme tohumunda); gelir
+    /// planı ucundaki tek yazma isteği tahsilattır.
+    /// </summary>
+    [Fact]
+    public void NoEndpointWritesActual()
+    {
+        var requestTypes = Layers
+            .Application.GetTypes()
+            .Where(t => t.IsClass && !t.IsAbstract && typeof(IBaseRequest).IsAssignableFrom(t))
+            .Concat(
+                Layers
+                    .WebApi.GetTypes()
+                    .Where(t =>
+                        t.Namespace == "CompanyScorecard.WebAPI.Contracts"
+                        && t.Name.EndsWith("Request", StringComparison.Ordinal)
+                    )
+            )
+            .ToList();
+        requestTypes.ShouldContain(t => t.Name == "CollectRevenueLineCommand");
+        requestTypes.ShouldContain(t => t.Name == "CollectRequest");
+        var controllerParameters = Layers
+            .WebApi.GetTypes()
+            .Where(t => typeof(ControllerBase).IsAssignableFrom(t))
+            .SelectMany(t =>
+                t.GetMethods(
+                    BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly
+                )
+            )
+            .SelectMany(m => m.GetParameters())
+            .Select(p => $"{p.Member.DeclaringType?.Name}.{p.Member.Name}({p.Name})");
+
+        var offending = requestTypes
+            .SelectMany(t =>
+                t.GetProperties(
+                        BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance
+                    )
+                    .Select(p => $"{t.Name}.{p.Name}")
+                    .Concat(
+                        t.GetConstructors()
+                            .SelectMany(c => c.GetParameters())
+                            .Select(p => $"{t.Name}({p.Name})")
+                    )
+            )
+            .Concat(controllerParameters)
+            .Where(IsActualIdentifier)
+            .ToList();
+
+        offending.ShouldBeEmpty("Gerçekleşme yalnız tahsilattan oluşur (değişmez 1)");
+
+        // Satırı tahsil eden tek yol tahsilat komutudur (kaynak taraması; tohum yalnız geliştirme verisi).
+        string[] allowed =
+        [
+            "src/Application/Features/Collections/Commands/CollectRevenueLine/CollectRevenueLineCommand.cs",
+            "src/Persistence/Seed/DevelopmentDataSeeder.cs",
+        ];
+        var collectors = TenantFilterBypassTests
+            .SourceFiles()
+            .Where(f => !f.RelativePath.StartsWith("src/Domain/", StringComparison.Ordinal))
+            .Where(f => CollectCall().IsMatch(File.ReadAllText(f.FullPath)))
+            .Select(f => f.RelativePath)
+            .Order(StringComparer.Ordinal)
+            .ToList();
+        collectors.ShouldBe(allowed);
+
+        // Gelir planı ucunun tek yazma isteği tahsilattır.
+        var writes = Layers
+            .WebApi.GetTypes()
+            .Where(t => t.Name == "RevenueLinesController")
+            .SelectMany(t =>
+                t.GetMethods(
+                    BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly
+                )
+            )
+            .Where(m =>
+                m.GetCustomAttributes()
+                    .Any(a =>
+                        a
+                            is HttpPostAttribute
+                                or HttpPutAttribute
+                                or HttpPatchAttribute
+                                or HttpDeleteAttribute
+                    )
+            )
+            .Select(m => m.Name)
+            .ToList();
+        writes.ShouldBe(["Collect"]);
+    }
+
+    private static bool IsActualIdentifier(string name)
+    {
+        var lower = name.ToLowerInvariant();
+        return lower.Contains("actual", StringComparison.Ordinal)
+            || lower.Contains("realiz", StringComparison.Ordinal)
+            || lower.Contains("gerceklesme", StringComparison.Ordinal)
+            || lower.Contains("gerçekleşme", StringComparison.Ordinal);
+    }
+
+    [GeneratedRegex(@"\.Collect\s*\(")]
+    private static partial Regex CollectCall();
 
     private static bool IsOrganizationIdentifier(string name)
     {
