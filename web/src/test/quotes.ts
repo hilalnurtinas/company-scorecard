@@ -162,3 +162,59 @@ export const QUOTE_040_SENT_R1 = {
   draftRevision: undefined,
   version: 6,
 };
+
+/**
+ * KAZANILDI teklif (spec 0011): GÖNDERİLDİ 041'den 06.12.2026'da kazanıldı, İŞ-001 açıldı. Yaş
+ * yalnız açık tekliflerde gelir; kazanma tarihi `closedDate`'te (plan 0011 R3).
+ */
+export const QUOTE_041_WON = {
+  ...QUOTE_041_SENT,
+  status: 'won',
+  closedDate: '2026-12-06',
+  ageDays: undefined,
+  jobNumber: 'İŞ-001',
+  version: 6,
+};
+
+/** İŞ-001: ₺1.250.000,50, 3 eşit aylık taksit (spec 0011 AC-6 örneği), Aralık 2026'dan. */
+export const JOB_001 = {
+  id: 'd0000001-0000-4000-8000-000000000001',
+  number: 'İŞ-001',
+  status: 'active',
+  contractAmount: '1250000.50',
+  wonDate: '2026-12-06',
+  template: 'equal_installments',
+  installments: 3,
+  startPeriod: '2026-12',
+  lines: [
+    { period: '2026-12', amount: '416666.83', status: 'pending' },
+    { period: '2027-01', amount: '416666.83', status: 'pending' },
+    { period: '2027-02', amount: '416666.84', status: 'pending' },
+  ],
+};
+
+/** Tek seferlik iş: başlangıç döneminde tek satır. */
+export const JOB_001_ONE_TIME = {
+  ...JOB_001,
+  template: 'one_time',
+  installments: 1,
+  lines: [{ period: '2026-12', amount: '1250000.50', status: 'pending' }],
+};
+
+/** Önizleme (sunucunun hesabı): tek seferlik, Aralık 2026. */
+export const PREVIEW_ONE_TIME = {
+  contractAmount: '1250000.50',
+  lines: [{ period: '2026-12', amount: '1250000.50' }],
+  total: '1250000.50',
+};
+
+/** Önizleme (sunucunun hesabı): 3 eşit aylık taksit, kuruş farkı son taksitte. */
+export const PREVIEW_THREE = {
+  contractAmount: '1250000.50',
+  lines: [
+    { period: '2026-12', amount: '416666.83' },
+    { period: '2027-01', amount: '416666.83' },
+    { period: '2027-02', amount: '416666.84' },
+  ],
+  total: '1250000.50',
+};

@@ -267,6 +267,7 @@ describe('QuoteTransitions', () => {
         .map((button) => button.textContent),
     ).toEqual([
       '×',
+      'Kazanıldı',
       'Revize et',
       'Kaybedildi',
       'Vazgeçildi',

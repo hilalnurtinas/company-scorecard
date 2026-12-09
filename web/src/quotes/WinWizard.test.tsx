@@ -1,0 +1,725 @@
+// Spec 0011 — "Kazanıldı" düğmesi ve Teklifi kazan sihirbazı (AC-2, AC-8, AC-12, AC-13; mockup 0011
+// #teklif-gonderildi-kazan, #teklif-revizyonda-kazan, #kazan-*). Önizleme tutarları sahte sunucudan
+// gelir; önyüz yalnız biçimlendirir.
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { withOrganization } from '../test/customers';
+import { deferred, json, mockFetch, problem, type Handler } from '../test/fetch';
+import {
+  GIZEM,
+  JOB_001,
+  PREVIEW_ONE_TIME,
+  PREVIEW_THREE,
+  QUOTE_040_REVISED,
+  QUOTE_041,
+  QUOTE_041_SENT,
+  QUOTE_041_WON,
+  quotePage,
+  REVISION_040_R0,
+  REVISION_040_R1,
+  REVISION_040_R2_DRAFT,
+  SELIM,
+  SUMMARY_OPEN,
+} from '../test/quotes';
+import { freezeClock, renderAt, signIn } from '../test/render';
+import { UNSAVED_CHANGES_HINT } from './QuotePanel';
+import { TRANSITION_CONFLICT_MESSAGE } from './QuoteTransitions';
+import {
+  PREVIEW_INVALID_MESSAGE,
+  REMAINDER_NOTE,
+  WIN_CONFIRM_MESSAGE,
+  WIN_ERROR_MESSAGE,
+} from './WinWizard';
+
+type Role = 'owner' | 'sales' | 'finance' | 'viewer';
+
+const LIST_PATH = '/teklif-hatti/teklifler';
+
+/** Sahte sunucunun hesabı: 2 eşit taksit. */
+const PREVIEW_TWO = {
+  contractAmount: '1250000.50',
+  lines: [
+    { period: '2026-12', amount: '625000.25' },
+    { period: '2027-01', amount: '625000.25' },
+  ],
+  total: '1250000.50',
+};
+
+/** Sahte sunucunun hesabı: 4 eşit taksit. */
+const PREVIEW_FOUR = {
+  contractAmount: '1250000.50',
+  lines: [
+    { period: '2026-12', amount: '312500.13' },
+    { period: '2027-01', amount: '312500.13' },
+    { period: '2027-02', amount: '312500.13' },
+    { period: '2027-03', amount: '312500.11' },
+  ],
+  total: '1250000.50',
+};
+
+interface Recorded {
+  method: string;
+  path: string;
+  search: URLSearchParams;
+  body: unknown;
+}
+
+/**
+ * Teklif API sahtesi: `quote` GET yanıtı (değiştirilebilir), `preview` önizleme yanıtı (varsayılan:
+ * şablona göre tek seferlik ya da 3 taksit), `win` POST yanıtı.
+ */
+function winApi(
+  role: Role,
+  options: {
+    quote: () => unknown;
+    revisions?: () => unknown[];
+    preview?: Handler;
+    win?: Handler;
+  },
+) {
+  const requests: Recorded[] = [];
+  const handler: Handler = async (request) => {
+    const url = new URL(request.url);
+    const path = url.pathname;
+    const body: unknown = request.method === 'GET' ? undefined : await request.clone().json();
+    requests.push({ method: request.method, path, search: url.searchParams, body });
+    if (request.method === 'POST' && path.endsWith('/win')) {
+      return options.win !== undefined ? options.win(request) : problem(500, 'Hata');
+    }
+    if (path.endsWith('/win-preview')) {
+      if (options.preview !== undefined) return options.preview(request);
+      return json(
+        200,
+        url.searchParams.get('template') === 'equal_installments'
+          ? PREVIEW_THREE
+          : PREVIEW_ONE_TIME,
+      );
+    }
+    if (path === '/api/organizations/current/assignees') return json(200, [GIZEM, SELIM]);
+    if (path === '/api/quotes/summary') return json(200, SUMMARY_OPEN);
+    if (path === '/api/quotes') return json(200, quotePage([QUOTE_041_SENT, QUOTE_040_REVISED]));
+    if (path.endsWith('/history')) return json(200, []);
+    if (path.endsWith('/job')) return json(200, JOB_001);
+    const quote = options.quote() as Record<string, string> & { id: string };
+    if (path.endsWith('/revisions')) {
+      if (options.revisions !== undefined) return json(200, options.revisions());
+      const { amount, amountWhole, subject, sentDate } = quote;
+      return json(200, [{ revision: 'R0', subject, amount, amountWhole, sentDate, state: 'sent' }]);
+    }
+    return path === `/api/quotes/${quote.id}` ? json(200, quote) : problem(404, 'Bulunamadı');
+  };
+  return { handler: withOrganization(role, handler), requests };
+}
+
+function writes(requests: Recorded[]) {
+  return requests.filter((r) => r.method !== 'GET');
+}
+
+function previews(requests: Recorded[]) {
+  return requests
+    .filter((r) => r.path.endsWith('/win-preview'))
+    .map((r) => Object.fromEntries(r.search.entries()));
+}
+
+/** Panel (section) — yükleme iskeleti değil, başlığı gelmiş teklif paneli. */
+async function findPanel(subject: string) {
+  const heading = await screen.findByRole('heading', { level: 3, name: subject });
+  return heading.closest('section, form') as HTMLElement;
+}
+
+function terms(container: HTMLElement) {
+  const dts = within(container)
+    .getAllByRole('term')
+    .map((dt) => dt.textContent);
+  const dds = within(container)
+    .getAllByRole('definition')
+    .map((dd) => dd.textContent);
+  return Object.fromEntries(dts.map((term, index) => [term, dds[index]]));
+}
+
+/** Tablo satırları (başlık hariç) hücre metinleriyle. */
+function rows(table: HTMLElement) {
+  return within(table)
+    .getAllByRole('row')
+    .slice(1)
+    .map((row) => [...row.querySelectorAll('th, td')].map((cell) => cell.textContent));
+}
+
+/** GÖNDERİLDİ 041'i açar ve "Kazanıldı" ile sihirbazı açar (adım 1). */
+async function openWizard(options: { role?: Role; preview?: Handler; win?: Handler } = {}) {
+  let current: unknown = QUOTE_041_SENT;
+  const fake = winApi(options.role ?? 'owner', {
+    quote: () => current,
+    ...(options.preview === undefined ? {} : { preview: options.preview }),
+    ...(options.win === undefined
+      ? {}
+      : {
+          win: async (request) => {
+            const response = await (options.win as Handler)(request);
+            if (response.ok) current = await response.clone().json();
+            return response;
+          },
+        }),
+  });
+  mockFetch(fake.handler);
+  renderAt(`${LIST_PATH}/${QUOTE_041_SENT.id}`);
+  const panel = await findPanel(QUOTE_041_SENT.subject);
+  const user = userEvent.setup();
+  const trigger = within(panel).getByRole('button', { name: 'Kazanıldı' });
+  await user.click(trigger);
+  const dialog = await screen.findByRole('dialog', { name: 'Teklifi kazan · TKF-2026-041' });
+  return { dialog, panel, trigger, user, requests: fake.requests };
+}
+
+/** Sihirbazı açar ve "Devam" ile adım 2'ye geçer (varsayılan önizleme gelmiş). */
+async function openStepTwo(options: { role?: Role; preview?: Handler; win?: Handler } = {}) {
+  const opened = await openWizard(options);
+  await opened.user.click(within(opened.dialog).getByRole('button', { name: 'Devam' }));
+  await within(opened.dialog).findByRole('heading', { description: 'Adım 2/2' });
+  return opened;
+}
+
+describe('Kazanıldı düğmesi', () => {
+  beforeEach(() => {
+    freezeClock();
+    signIn();
+  });
+
+  it.each(['owner', 'sales'] as const)(
+    '%s rolünde GÖNDERİLDİ teklifte iken "Kazanıldı" geçiş düğmelerinin başında gösterilir',
+    async (role) => {
+      mockFetch(winApi(role, { quote: () => QUOTE_041_SENT }).handler);
+      renderAt(`${LIST_PATH}/${QUOTE_041_SENT.id}`);
+      const panel = await findPanel(QUOTE_041_SENT.subject);
+
+      const win = within(panel).getByRole('button', { name: 'Kazanıldı' });
+      expect(
+        within(win.parentElement as HTMLElement)
+          .getAllByRole('button')
+          .map((button) => button.textContent),
+      ).toEqual(['Kazanıldı', 'Revize et', 'Kaybedildi', 'Vazgeçildi']);
+    },
+  );
+
+  it.each(['finance', 'viewer'] as const)(
+    '%s rolünde GÖNDERİLDİ ve REVİZYONDA teklifte iken "Kazanıldı" gösterilmez',
+    async (role) => {
+      mockFetch(winApi(role, { quote: () => QUOTE_041_SENT }).handler);
+      renderAt(`${LIST_PATH}/${QUOTE_041_SENT.id}`);
+      const panel = await findPanel(QUOTE_041_SENT.subject);
+      expect(panel).toHaveTextContent('Bu teklifi yalnız görüntüleyebilirsiniz.');
+      expect(screen.queryByRole('button', { name: 'Kazanıldı' })).not.toBeInTheDocument();
+    },
+  );
+
+  it.each(['finance', 'viewer'] as const)(
+    '%s rolünde REVİZYONDA teklifte iken "Kazanıldı" gösterilmez',
+    async (role) => {
+      mockFetch(
+        winApi(role, {
+          quote: () => QUOTE_040_REVISED,
+          revisions: () => [REVISION_040_R0, REVISION_040_R1, REVISION_040_R2_DRAFT],
+        }).handler,
+      );
+      renderAt(`${LIST_PATH}/${QUOTE_040_REVISED.id}`);
+      const panel = await findPanel(QUOTE_040_REVISED.subject);
+      expect(panel).toHaveTextContent('Bu teklifi yalnız görüntüleyebilirsiniz.');
+      expect(screen.queryByRole('button', { name: 'Kazanıldı' })).not.toBeInTheDocument();
+    },
+  );
+
+  it('TASLAK teklifte iken "Kazanıldı" gösterilmez', async () => {
+    mockFetch(winApi('owner', { quote: () => QUOTE_041 }).handler);
+    renderAt(`${LIST_PATH}/${QUOTE_041.id}`);
+    await screen.findByRole('form', { name: QUOTE_041.subject });
+    expect(screen.getByRole('button', { name: 'Gönder' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Kazanıldı' })).not.toBeInTheDocument();
+  });
+
+  it('REVİZYONDA formu değiştirildiğinde iken "Kazanıldı" pasif ve "Önce değişiklikleri kaydedin." ipucuna bağlı', async () => {
+    mockFetch(
+      winApi('sales', {
+        quote: () => QUOTE_040_REVISED,
+        revisions: () => [REVISION_040_R0, REVISION_040_R1, REVISION_040_R2_DRAFT],
+      }).handler,
+    );
+    renderAt(`${LIST_PATH}/${QUOTE_040_REVISED.id}`);
+    const form = await screen.findByRole('form', { name: 'Teklif' });
+    const subject = await within(form).findByLabelText('Konu (zorunlu)');
+    await waitFor(() => {
+      expect(subject).toHaveValue(REVISION_040_R2_DRAFT.subject);
+    });
+    const win = within(form).getByRole('button', { name: 'Kazanıldı' });
+    expect(win).toBeEnabled();
+    const user = userEvent.setup();
+
+    await user.type(subject, ' ek');
+
+    expect(win).toBeDisabled();
+    expect(win).toHaveAccessibleDescription(UNSAVED_CHANGES_HINT);
+  });
+});
+
+describe('Teklifi kazan sihirbazı', () => {
+  beforeEach(() => {
+    freezeClock();
+    signIn();
+  });
+
+  it('açıldığında iken adım 1 odak tuzaklı diyalogdur: başlık "Adım 1/2" ile okunur ve odakta; müşteri, salt okunur sözleşme tutarı ve bugünkü kazanma tarihi gösterilir', async () => {
+    const { dialog, requests } = await openWizard();
+
+    expect(dialog).toHaveAttribute('aria-modal', 'true');
+    const heading = within(dialog).getByRole('heading', { name: 'Teklifi kazan · TKF-2026-041' });
+    expect(heading).toHaveAccessibleDescription('Adım 1/2');
+    expect(heading).toHaveFocus();
+    expect(terms(dialog)).toEqual({
+      Müşteri: 'Dorukkaya İnşaat A.Ş.',
+      'Sözleşme tutarı': '₺1.250.000,50Geçerli tutar (R0, gönderim 03.12.2026)',
+    });
+    // Sözleşme tutarı alan değil: değiştirilemez (Req 3).
+    expect(within(dialog).queryByRole('textbox')).not.toBeInTheDocument();
+    const date = within(dialog).getByLabelText('Kazanma tarihi (zorunlu)');
+    expect(date).toHaveValue('2026-12-06');
+    expect(date).toHaveAccessibleDescription('Bugün ya da 03.12.2026 ile bugün arası.');
+    expect(within(dialog).queryByRole('note')).not.toBeInTheDocument();
+    expect(
+      within(dialog)
+        .getAllByRole('button')
+        .map((button) => button.textContent),
+    ).toEqual(['Devam', 'İptal']);
+    expect(previews(requests)).toEqual([]);
+  });
+
+  it('REVİZYONDA teklifte iken adım 1 taslak sürümün gönderilmediğini ve sözleşme tutarının geçerli sürümden geldiğini söyler', async () => {
+    mockFetch(
+      winApi('owner', {
+        quote: () => QUOTE_040_REVISED,
+        revisions: () => [REVISION_040_R0, REVISION_040_R1, REVISION_040_R2_DRAFT],
+      }).handler,
+    );
+    renderAt(`${LIST_PATH}/${QUOTE_040_REVISED.id}`);
+    const form = await screen.findByRole('form', { name: 'Teklif' });
+    const user = userEvent.setup();
+
+    await user.click(await within(form).findByRole('button', { name: 'Kazanıldı' }));
+
+    const dialog = await screen.findByRole('dialog', { name: 'Teklifi kazan · TKF-2026-040' });
+    expect(within(dialog).getByRole('note')).toHaveTextContent(
+      'R2 gönderilmedi; sözleşme tutarı R1\'in tutarıdır. Kazanınca R2 "gönderilmedi" olarak kalır.',
+    );
+    expect(terms(dialog)).toEqual({
+      Müşteri: 'Çınar Mimarlık',
+      'Sözleşme tutarı': '₺100.000,00Geçerli tutar (R1, gönderim 03.12.2026)',
+    });
+    expect(within(dialog).getByLabelText('Kazanma tarihi (zorunlu)')).toHaveAccessibleDescription(
+      'Bugün ya da 03.12.2026 ile bugün arası.',
+    );
+  });
+
+  it('"Devam" iken önizlemeyi varsayılanlarla ister; adım 2 başlığı odakta, tek seferlik önizleme sunucunun tutarı ve toplamıyla gösterilir', async () => {
+    const { dialog, requests } = await openStepTwo();
+
+    expect(previews(requests)).toEqual([
+      { date: '2026-12-06', template: 'one_time', startPeriod: '2026-12' },
+    ]);
+    const heading = within(dialog).getByRole('heading', { name: 'Teklifi kazan · TKF-2026-041' });
+    expect(heading).toHaveAccessibleDescription('Adım 2/2');
+    expect(heading).toHaveFocus();
+    const group = within(dialog).getByRole('group', { name: 'Dağıtım şablonu' });
+    expect(group.tagName).toBe('FIELDSET');
+    expect(
+      within(group)
+        .getAllByRole('radio')
+        .map((radio) => radio.parentElement?.textContent.trim()),
+    ).toEqual(['Tek seferlik', 'Eşit aylık taksit']);
+    expect(within(group).getByRole('radio', { name: 'Tek seferlik' })).toBeChecked();
+    expect(within(dialog).queryByLabelText('Taksit sayısı (2–12)')).not.toBeInTheDocument();
+    const period = within(dialog).getByLabelText('Başlangıç dönemi');
+    expect(period).toHaveValue('2026-12');
+    expect(period).toHaveAccessibleDescription(
+      'Kazanma ayı (Aralık 2026) ile en fazla 12 ay ilerisi.',
+    );
+    const table = within(dialog).getByRole('table', { name: 'Gelir planı önizlemesi' });
+    expect(
+      within(table)
+        .getAllByRole('columnheader')
+        .map((th) => [th.textContent, th.getAttribute('scope')]),
+    ).toEqual([
+      ['Dönem', 'col'],
+      ['Tutar', 'col'],
+    ]);
+    expect(rows(table)).toEqual([
+      ['Aralık 2026 2026-12', '₺1.250.000,50'],
+      ['Toplam', '₺1.250.000,50'],
+    ]);
+    const total = within(table).getByText('₺1.250.000,50', { selector: 'tfoot td' });
+    expect(total).toHaveAttribute('aria-live', 'polite');
+    expect(dialog).toHaveTextContent('Sözleşme tutarı ₺1.250.000,50 · toplam eşit');
+    expect(dialog).not.toHaveTextContent(REMAINDER_NOTE);
+    expect(dialog).toHaveTextContent(WIN_CONFIRM_MESSAGE);
+    expect(
+      within(dialog)
+        .getAllByRole('button')
+        .map((button) => button.textContent),
+    ).toEqual(['Kazan ve iş aç', 'Geri', 'İptal']);
+  });
+
+  it('eşit aylık taksit seçildiğinde iken taksit sayısını gösterir, önizlemeyi bekleyip yeniden ister ve kuruş farkı son taksitte olan satırları gösterir', async () => {
+    const { dialog, requests, user } = await openStepTwo();
+
+    await user.click(within(dialog).getByRole('radio', { name: 'Eşit aylık taksit' }));
+    // İstek hemen gitmez: PREVIEW_DEBOUNCE_MS sonra.
+    expect(previews(requests)).toHaveLength(1);
+
+    const table = within(dialog).getByRole('table', { name: 'Gelir planı önizlemesi' });
+    await waitFor(() => {
+      expect(rows(table)).toEqual([
+        ['Aralık 2026 2026-12', '₺416.666,83'],
+        ['Ocak 2027 2027-01', '₺416.666,83'],
+        ['Şubat 2027 2027-02', '₺416.666,84'],
+        ['Toplam', '₺1.250.000,50'],
+      ]);
+    });
+    expect(previews(requests).at(-1)).toEqual({
+      date: '2026-12-06',
+      template: 'equal_installments',
+      installments: '3',
+      startPeriod: '2026-12',
+    });
+    expect(within(dialog).getByLabelText('Taksit sayısı (2–12)')).toHaveValue(3);
+    expect(dialog).toHaveTextContent(REMAINDER_NOTE);
+    expect(dialog).toHaveTextContent('Sözleşme tutarı ₺1.250.000,50 · toplam eşit');
+  });
+
+  it('girdiler art arda değiştiğinde iken son isteğin yanıtı kazanır; geç gelen eski yanıt atılır', async () => {
+    const four = deferred();
+    const two = deferred();
+    const { dialog, requests, user } = await openStepTwo({
+      preview: (request) => {
+        const search = new URL(request.url).searchParams;
+        if (search.get('installments') === '4') return four.promise;
+        if (search.get('installments') === '2') return two.promise;
+        return json(
+          200,
+          search.get('template') === 'equal_installments' ? PREVIEW_THREE : PREVIEW_ONE_TIME,
+        );
+      },
+    });
+    await user.click(within(dialog).getByRole('radio', { name: 'Eşit aylık taksit' }));
+    const table = within(dialog).getByRole('table', { name: 'Gelir planı önizlemesi' });
+    await waitFor(() => {
+      expect(rows(table)).toHaveLength(4);
+    });
+    const installments = within(dialog).getByLabelText('Taksit sayısı (2–12)');
+
+    fireEvent.change(installments, { target: { value: '4' } });
+    await waitFor(() => {
+      expect(previews(requests).at(-1)?.installments).toBe('4');
+    });
+    fireEvent.change(installments, { target: { value: '2' } });
+    await waitFor(() => {
+      expect(previews(requests).at(-1)?.installments).toBe('2');
+    });
+    two.resolve(json(200, PREVIEW_TWO));
+    await waitFor(() => {
+      expect(rows(table)).toEqual([
+        ['Aralık 2026 2026-12', '₺625.000,25'],
+        ['Ocak 2027 2027-01', '₺625.000,25'],
+        ['Toplam', '₺1.250.000,50'],
+      ]);
+    });
+    four.resolve(json(200, PREVIEW_FOUR));
+    await new Promise((resolve) => setTimeout(resolve, 50));
+
+    expect(rows(table)).toHaveLength(3);
+    expect(within(table).queryByText('₺312.500,11')).not.toBeInTheDocument();
+  });
+
+  it("kazanma tarihi sunucuda reddedildiğinde iken adım 1'de kalır, mesaj tarih alanının altında ve odak alanda", async () => {
+    const message = 'Kazanma tarihi gönderim tarihinden (03.12.2026) önce olamaz.';
+    const { dialog, user } = await openWizard({
+      preview: () =>
+        json(400, { title: 'Doğrulama hatası', status: 400, errors: { Date: [message] } }),
+    });
+    const date = within(dialog).getByLabelText('Kazanma tarihi (zorunlu)');
+    fireEvent.change(date, { target: { value: '2026-12-02' } });
+
+    await user.click(within(dialog).getByRole('button', { name: 'Devam' }));
+
+    await waitFor(() => {
+      expect(date).toHaveAttribute('aria-invalid', 'true');
+    });
+    expect(date).toHaveAccessibleDescription(message);
+    expect(date).toHaveClass('is-invalid');
+    expect(date).toHaveFocus();
+    expect(within(dialog).getByRole('heading', { description: 'Adım 1/2' })).toBeInTheDocument();
+    expect(within(dialog).queryByRole('table')).not.toBeInTheDocument();
+  });
+
+  it('adım 2 alanları reddedildiğinde iken hatalar alanların altında, önizleme yerine "Önizleme için hataları düzeltin."; "Kazan ve iş aç" istek göndermez', async () => {
+    const installmentsError = 'Taksit sayısı 2 ile 12 arasında olmalı.';
+    const periodError = 'Başlangıç dönemi kazanma ayından önce olamaz.';
+    const { dialog, requests, user } = await openStepTwo({
+      preview: (request) => {
+        const search = new URL(request.url).searchParams;
+        if (search.get('installments') === '13') {
+          return json(400, {
+            title: 'Doğrulama hatası',
+            status: 400,
+            errors: { Installments: [installmentsError], StartPeriod: [periodError] },
+          });
+        }
+        return json(
+          200,
+          search.get('template') === 'equal_installments' ? PREVIEW_THREE : PREVIEW_ONE_TIME,
+        );
+      },
+    });
+    await user.click(within(dialog).getByRole('radio', { name: 'Eşit aylık taksit' }));
+    const installments = within(dialog).getByLabelText('Taksit sayısı (2–12)');
+    const period = within(dialog).getByLabelText('Başlangıç dönemi');
+
+    fireEvent.change(installments, { target: { value: '13' } });
+    fireEvent.change(period, { target: { value: '2026-11' } });
+
+    await waitFor(() => {
+      expect(installments).toHaveAttribute('aria-invalid', 'true');
+    });
+    expect(installments).toHaveAccessibleDescription(installmentsError);
+    expect(period).toHaveAttribute('aria-invalid', 'true');
+    expect(period).toHaveAccessibleDescription(periodError);
+    expect(dialog).toHaveTextContent(PREVIEW_INVALID_MESSAGE);
+    expect(within(dialog).queryByRole('table')).not.toBeInTheDocument();
+    const confirm = within(dialog).getByRole('button', { name: 'Kazan ve iş aç' });
+    expect(confirm).toHaveAttribute('aria-disabled', 'true');
+
+    await user.click(confirm);
+
+    expect(writes(requests)).toEqual([]);
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+  });
+
+  it('başlangıç dönemi elle seçilmediğinde iken kazanma tarihinin ayını izler; elle seçilince tarih değişse de korunur', async () => {
+    const { dialog, requests, user } = await openWizard();
+    fireEvent.change(within(dialog).getByLabelText('Kazanma tarihi (zorunlu)'), {
+      target: { value: '2026-11-20' },
+    });
+    await user.click(within(dialog).getByRole('button', { name: 'Devam' }));
+    await within(dialog).findByRole('heading', { description: 'Adım 2/2' });
+    expect(previews(requests).at(-1)?.startPeriod).toBe('2026-11');
+    const period = within(dialog).getByLabelText('Başlangıç dönemi');
+    expect(period).toHaveValue('2026-11');
+    expect(period).toHaveAccessibleDescription(
+      'Kazanma ayı (Kasım 2026) ile en fazla 12 ay ilerisi.',
+    );
+
+    fireEvent.change(period, { target: { value: '2027-01' } });
+    await waitFor(() => {
+      expect(previews(requests).at(-1)?.startPeriod).toBe('2027-01');
+    });
+    await user.click(within(dialog).getByRole('button', { name: 'Geri' }));
+    const date = within(dialog).getByLabelText('Kazanma tarihi (zorunlu)');
+    // Geri: girdiler korunur.
+    expect(date).toHaveValue('2026-11-20');
+    fireEvent.change(date, { target: { value: '2026-12-04' } });
+    await user.click(within(dialog).getByRole('button', { name: 'Devam' }));
+    await within(dialog).findByRole('heading', { description: 'Adım 2/2' });
+
+    expect(previews(requests).at(-1)).toEqual({
+      date: '2026-12-04',
+      template: 'one_time',
+      startPeriod: '2027-01',
+    });
+    expect(within(dialog).getByLabelText('Başlangıç dönemi')).toHaveValue('2027-01');
+  });
+
+  it('"Kazan ve iş aç" iken "Kaydediliyor…" gösterir ve düğmeleri kapatır; başarıda paneli KAZANILDI açar, liste ve özeti yeniler', async () => {
+    const response = deferred();
+    const { dialog, requests, user } = await openStepTwo({ win: () => response.promise });
+    await user.click(within(dialog).getByRole('radio', { name: 'Eşit aylık taksit' }));
+    await waitFor(() => {
+      expect(previews(requests).at(-1)?.template).toBe('equal_installments');
+    });
+    await within(dialog).findByText('₺416.666,84');
+    const listLoads = requests.filter((r) => r.path === '/api/quotes').length;
+    const summaryLoads = requests.filter((r) => r.path === '/api/quotes/summary').length;
+
+    await user.click(within(dialog).getByRole('button', { name: 'Kazan ve iş aç' }));
+
+    expect(within(dialog).getByRole('button', { name: 'Kaydediliyor…' })).toBeDisabled();
+    expect(within(dialog).getByRole('button', { name: 'Geri' })).toBeDisabled();
+    expect(within(dialog).getByRole('button', { name: 'İptal' })).toBeDisabled();
+    expect(within(dialog).getByLabelText('Taksit sayısı (2–12)')).toBeDisabled();
+    expect(dialog).toHaveAttribute('aria-busy', 'true');
+    // Kaydedilirken Esc sihirbazı kapatmaz.
+    await user.keyboard('{Escape}');
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    expect(writes(requests).map((r) => [r.path, r.body])).toEqual([
+      [
+        `/api/quotes/${QUOTE_041_SENT.id}/win`,
+        {
+          date: '2026-12-06',
+          template: 'equal_installments',
+          startPeriod: '2026-12',
+          installments: 3,
+          version: QUOTE_041_SENT.version,
+        },
+      ],
+    ]);
+
+    response.resolve(json(200, QUOTE_041_WON));
+
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
+    const panel = await findPanel(QUOTE_041_SENT.subject);
+    expect(within(panel).getByText(/^KAZANILDI/)).toHaveClass('sk-badge-success');
+    expect(within(panel).queryByRole('button', { name: 'Kazanıldı' })).not.toBeInTheDocument();
+    await waitFor(() => {
+      expect(requests.filter((r) => r.path === '/api/quotes').length).toBeGreaterThan(listLoads);
+    });
+    expect(requests.filter((r) => r.path === '/api/quotes/summary').length).toBeGreaterThan(
+      summaryLoads,
+    );
+  });
+
+  it('kayıt başarısız olduğunda iken "Teklif kazanılamadı…" uyarısı odakta; girdiler korunur ve yeniden denenebilir', async () => {
+    const { dialog, requests, user } = await openStepTwo({ win: () => problem(500, 'Hata') });
+    await user.click(within(dialog).getByRole('radio', { name: 'Eşit aylık taksit' }));
+    await within(dialog).findByText('₺416.666,84');
+
+    await user.click(within(dialog).getByRole('button', { name: 'Kazan ve iş aç' }));
+
+    const alert = await within(dialog).findByRole('alert');
+    expect(alert).toHaveTextContent(WIN_ERROR_MESSAGE);
+    expect(alert).toHaveClass('cs-alert-danger');
+    expect(alert).toHaveFocus();
+    expect(alert).not.toHaveTextContent('500');
+    expect(within(dialog).getByRole('radio', { name: 'Eşit aylık taksit' })).toBeChecked();
+    expect(within(dialog).getByLabelText('Taksit sayısı (2–12)')).toHaveValue(3);
+    expect(within(dialog).getByLabelText('Başlangıç dönemi')).toHaveValue('2026-12');
+    expect(within(dialog).getByRole('button', { name: 'Kazan ve iş aç' })).toBeEnabled();
+    expect(writes(requests)).toHaveLength(1);
+  });
+
+  it('teklif bu arada değiştiğinde iken çakışma uyarısı ve "Teklifi yeniden aç" gösterir; düğmeler kapanır, yeniden açınca teklif sunucudan yüklenir', async () => {
+    const { dialog, requests, user } = await openStepTwo({
+      win: () =>
+        json(409, {
+          title: 'Çakışma',
+          status: 409,
+          code: 'quote.concurrency_conflict',
+        }),
+    });
+
+    await user.click(within(dialog).getByRole('button', { name: 'Kazan ve iş aç' }));
+
+    const alert = await within(dialog).findByRole('alert');
+    expect(alert).toHaveTextContent(TRANSITION_CONFLICT_MESSAGE);
+    expect(alert).toHaveClass('cs-alert-warning');
+    expect(alert).toHaveFocus();
+    for (const name of ['Kazan ve iş aç', 'Geri', 'İptal']) {
+      expect(within(dialog).getByRole('button', { name })).toBeDisabled();
+    }
+    const quoteLoads = requests.filter((r) => r.path === `/api/quotes/${QUOTE_041_SENT.id}`).length;
+
+    await user.click(within(alert).getByRole('button', { name: 'Teklifi yeniden aç' }));
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    await waitFor(() => {
+      expect(
+        requests.filter((r) => r.path === `/api/quotes/${QUOTE_041_SENT.id}`).length,
+      ).toBeGreaterThan(quoteLoads);
+    });
+  });
+
+  it.each(['quote.invalid_transition', 'quote.concurrency_conflict'])(
+    "önizleme %s ile reddedildiğinde iken adım 1'de çakışma uyarısı gösterir",
+    async (code) => {
+      const { dialog, user } = await openWizard({
+        preview: () => json(409, { title: 'Çakışma', status: 409, code }),
+      });
+
+      await user.click(within(dialog).getByRole('button', { name: 'Devam' }));
+
+      const alert = await within(dialog).findByRole('alert');
+      expect(alert).toHaveTextContent(TRANSITION_CONFLICT_MESSAGE);
+      expect(within(alert).getByRole('button', { name: 'Teklifi yeniden aç' })).toBeVisible();
+      expect(within(dialog).getByRole('heading', { description: 'Adım 1/2' })).toBeInTheDocument();
+    },
+  );
+
+  it('İptal edildiğinde iken hiçbir şey yazılmaz; odak "Kazanıldı" düğmesine döner, teklif GÖNDERİLDİ kalır', async () => {
+    const { dialog, panel, trigger, requests, user } = await openStepTwo();
+    await user.click(within(dialog).getByRole('radio', { name: 'Eşit aylık taksit' }));
+
+    await user.click(within(dialog).getByRole('button', { name: 'İptal' }));
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(trigger).toHaveFocus();
+    expect(within(panel).getByText('GÖNDERİLDİ')).toBeInTheDocument();
+    expect(writes(requests)).toEqual([]);
+    expect(requests.some((r) => r.path.endsWith('/win'))).toBe(false);
+  });
+
+  it('Esc tuşunda iken yalnız sihirbaz kapanır (panel açık kalır), hiçbir şey yazılmaz ve odak "Kazanıldı" düğmesine döner', async () => {
+    const { trigger, requests, user } = await openWizard();
+
+    await user.keyboard('{Escape}');
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(trigger).toHaveFocus();
+    expect(
+      screen.getByRole('heading', { level: 3, name: QUOTE_041_SENT.subject }),
+    ).toBeInTheDocument();
+    expect(writes(requests)).toEqual([]);
+  });
+
+  it('klavyeyle iken baştan sona tamamlanır: Tab diyalog içinde döner, adım değişince odak başlığa gider', async () => {
+    const { dialog, requests, user } = await openWizard({ win: () => json(200, QUOTE_041_WON) });
+    const date = within(dialog).getByLabelText('Kazanma tarihi (zorunlu)');
+    const next = within(dialog).getByRole('button', { name: 'Devam' });
+    const cancel = within(dialog).getByRole('button', { name: 'İptal' });
+
+    // Adım 1: başlık → tarih → Devam → İptal → (başa) tarih; Shift+Tab sondan döner.
+    await user.tab();
+    expect(date).toHaveFocus();
+    await user.tab();
+    expect(next).toHaveFocus();
+    await user.tab();
+    expect(cancel).toHaveFocus();
+    await user.tab();
+    expect(date).toHaveFocus();
+    await user.tab({ shift: true });
+    expect(cancel).toHaveFocus();
+    await user.tab({ shift: true });
+    expect(next).toHaveFocus();
+
+    await user.keyboard('{Enter}');
+
+    const heading = await within(dialog).findByRole('heading', { description: 'Adım 2/2' });
+    expect(heading).toHaveFocus();
+    // Başlıktan Shift+Tab diyalogdan çıkmaz: son düğmeye gider.
+    await user.tab({ shift: true });
+    expect(within(dialog).getByRole('button', { name: 'İptal' })).toHaveFocus();
+    await user.tab();
+    expect(within(dialog).getByRole('radio', { name: 'Tek seferlik' })).toHaveFocus();
+    await user.tab();
+    expect(within(dialog).getByLabelText('Başlangıç dönemi')).toHaveFocus();
+    await user.tab();
+    const confirm = within(dialog).getByRole('button', { name: 'Kazan ve iş aç' });
+    expect(confirm).toHaveFocus();
+
+    await user.keyboard('{Enter}');
+
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
+    expect(writes(requests).map((r) => r.path)).toEqual([`/api/quotes/${QUOTE_041_SENT.id}/win`]);
+    expect(
+      await screen.findByRole('heading', { level: 3, name: QUOTE_041_SENT.subject }),
+    ).toHaveFocus();
+  });
+});

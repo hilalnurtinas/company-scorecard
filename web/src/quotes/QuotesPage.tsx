@@ -16,8 +16,8 @@ import {
 import { formatAmountWhole, formatDate } from './formatAmount';
 import { canWriteQuotes } from './permissions';
 import { QuotePanel } from './QuotePanel';
+import { QuoteStatusBadge } from './QuoteStatusBadge';
 import { QuoteSummaryCards } from './QuoteSummaryCards';
-import { StatusBadge } from './StatusBadge';
 import { StatusFilter } from './StatusFilter';
 import { useQuotes, useQuoteSummary } from './useQuotes';
 
@@ -95,7 +95,8 @@ export function QuotesPage({ role, userName, panel, customerId }: QuotesPageProp
   );
 
   const handleTransitioned = useCallback(() => {
-    // Durum değişti: liste (süzgeçler korunarak) ve özet kartlar yenilenir (spec 0007 Req 10).
+    // Durum değişti (kazanma dahil): liste (süzgeçler korunarak) ve özet kartlar yenilenir
+    // (spec 0007 Req 10, spec 0011 Req 14).
     setReloadKey((n) => n + 1);
     setSummaryKey((n) => n + 1);
   }, []);
@@ -362,8 +363,10 @@ function QuoteRow({
         )}
       </td>
       <td>
-        <StatusBadge status={quote.status} />
+        {/* Kazanılmış teklif: "KAZANILDI → İŞ-001" (spec 0011 Req 14). */}
+        <QuoteStatusBadge quote={quote} />
       </td>
+      {/* Yaş yalnız açık tekliflerde gelir; kapalı ve kazanılmış teklifte "—" (spec 0011 Req 14). */}
       <td>{quote.ageDays === undefined ? '—' : `${quote.ageDays} g`}</td>
       <td>{quote.assigneeName}</td>
       <td>{formatDate(quote.quoteDate)}</td>

@@ -61,3 +61,16 @@ export function todayInOrganization(now: Date = new Date()): string {
     day: '2-digit',
   }).format(now);
 }
+
+const MONTH = new Intl.DateTimeFormat('tr-TR', { timeZone: 'UTC', month: 'long', year: 'numeric' });
+
+/**
+ * Ay dönemi (`YYYY-AA`) → "Aralık 2026" (spec 0011, gelir planı). Yalnız gösterim: dönem
+ * aritmetiği yok, dönemler sunucudan gelir.
+ */
+export function formatPeriod(period: string): string {
+  const match = /^(\d{4})-(\d{2})$/.exec(period);
+  if (match === null) return period;
+  const date = new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, 1));
+  return Number.isNaN(date.getTime()) ? period : MONTH.format(date);
+}
