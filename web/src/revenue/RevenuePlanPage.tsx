@@ -2,11 +2,12 @@
 // Süzgeç, arama, sıra, sayfalama, satır durumu (GECİKTİ ve gün sayısı) ve kart toplamları sunucuda;
 // tutar yuvarlaması sunucuda (`amountWhole`); önyüz yalnız gösterir ve biçimlendirir
 // (docs/architecture.md, yasak 7).
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import type { RevenueLineItem, RevenueStatusFilter as Filter, Role } from '../api/client';
 import { formatAmountWhole, formatDate, formatPeriod } from '../quotes/formatAmount';
 import { lineBadge } from '../quotes/JobSection';
-import { navigate, QUOTES_PATH, revenueLinePath } from '../router';
+import { navigate, QUOTES_PATH, REVENUE_PATH, revenueLinePath } from '../router';
+import { RevenueLinePanel } from './RevenueLinePanel';
 import { RevenueStatusFilter } from './RevenueStatusFilter';
 import { RevenueSummaryCards } from './RevenueSummaryCards';
 import { useCollectionSummary, useRevenueLines } from './useRevenueLines';
@@ -30,14 +31,14 @@ interface RevenuePlanPageProps {
   lineId: string | undefined;
 }
 
-export function RevenuePlanPage({ lineId }: RevenuePlanPageProps) {
+export function RevenuePlanPage({ role, lineId }: RevenuePlanPageProps) {
   const [query, setQuery] = useState('');
   const [search, setSearch] = useState('');
   // Süzgeç sayfanın kendi durumudur (adreste değil): panel açılıp kapanınca korunur. Varsayılan
   // Açık (Req 3).
   const [status, setStatus] = useState<Filter>('open');
   const [page, setPage] = useState(1);
-  const [reloadKey] = useState(0);
+  const [reloadKey, setReloadKey] = useState(0);
   const lines = useRevenueLines({ search, status, page, reloadKey });
   const summary = useCollectionSummary(reloadKey);
 
@@ -53,6 +54,15 @@ export function RevenuePlanPage({ lineId }: RevenuePlanPageProps) {
       clearTimeout(timer);
     };
   }, [query, search]);
+
+  const closePanel = useCallback(() => {
+    navigate(REVENUE_PATH);
+  }, []);
+  const handleCollected = useCallback(() => {
+    // Tahsilattan sonra liste (süzgeç ve arama korunarak) ve özet kartlar yenilenir; kısmide
+    // kalan satır listede görünür (UX "Sonuç", AC-7).
+    setReloadKey((n) => n + 1);
+  }, []);
 
   function changeStatus(next: Filter) {
     setStatus(next);
@@ -141,8 +151,8 @@ export function RevenuePlanPage({ lineId }: RevenuePlanPageProps) {
     );
   }
 
-  return (
-    <main className="ct">
+  const list = (
+    <>
       <div className="cs-head">
         <div>
           <div className="sk-kpi-eyebrow">İş ve Gelir Planı</div>
@@ -155,6 +165,22 @@ export function RevenuePlanPage({ lineId }: RevenuePlanPageProps) {
         </div>
       </div>
       {body}
+    </>
+  );
+
+  if (lineId === undefined) return <main className="ct">{list}</main>;
+  return (
+    <main className="ct">
+      <div className="cs-split">
+        <div className="cs-left">{list}</div>
+        <RevenueLinePanel
+          key={lineId}
+          id={lineId}
+          role={role}
+          onClose={closePanel}
+          onCollected={handleCollected}
+        />
+      </div>
     </main>
   );
 }

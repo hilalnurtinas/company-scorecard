@@ -170,9 +170,12 @@ describe('RevenuePlanPage', () => {
     await user.keyboard('{Enter}');
 
     expect(window.location.pathname).toBe(`${PATH}/${LINE_001.id}`);
-    await waitFor(() => {
-      expect(within(table).getAllByRole('row')[1]).toHaveAttribute('aria-current', 'true');
-    });
+    // Panel açılınca liste yan yana düzene geçer: tablo yeniden sorgulanır.
+    const split = screen.getByRole('table', { name: 'Gelir planı satırları' });
+    expect(within(split).getAllByRole('row')[1]).toHaveAttribute('aria-current', 'true');
+    expect(
+      await screen.findByRole('heading', { level: 3, name: 'İŞ-001 · Kasım 2026' }),
+    ).toHaveFocus();
   });
 
   it('özet geldiğinde iken üç kart sunucunun kuruşsuz tam tutarlarını ve sayılarını gösterir; Geciken kartı tehlike tonundadır', async () => {

@@ -765,3 +765,8 @@ body {
   display: inline-flex;
   align-items: center;
 }
+/* Satır paneli "Tahsilat kaydedildi." — mockup 0012 #tahsilat-basari (`.mk-ok`). */
+.rv-ok {
+  background: var(--success-soft);
+  color: var(--success);
+}
