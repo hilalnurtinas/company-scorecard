@@ -512,6 +512,38 @@ describe('QuotesPage', () => {
     expect(screen.queryByRole('button', { name: 'Yeni teklif' })).not.toBeInTheDocument();
   });
 
+  it.each(['owner', 'sales'] as const)(
+    '%s rolünde süzülen müşterinin teklifi yokken iken boş durumda "Yeni teklif" görünür ve o müşteriyle yeni teklif adresine gider',
+    async (role) => {
+      mockFetch(quoteApi(role, () => json(200, quotePage([]))));
+      renderAt(CINAR_PATH);
+
+      const heading = await screen.findByRole('heading', {
+        name: 'Bu müşterinin henüz teklifi yok',
+      });
+      const state = heading.closest('.sk-state') as HTMLElement;
+      const user = userEvent.setup();
+      await user.click(await within(state).findByRole('button', { name: 'Yeni teklif' }));
+      expect(window.location.pathname).toBe(`${CINAR_PATH}/yeni`);
+    },
+  );
+
+  it.each(['owner', 'sales'] as const)(
+    '%s rolünde süzülen müşterinin teklifi yokken yeni teklif paneli açıldığında iken boş durumda ikinci "Yeni teklif" düğmesi gösterilmez',
+    async (role) => {
+      mockFetch(quoteApi(role, () => json(200, quotePage([]))));
+      renderAt(`${CINAR_PATH}/yeni`);
+
+      const heading = await screen.findByRole('heading', {
+        name: 'Bu müşterinin henüz teklifi yok',
+      });
+      // Rol yüklendi: başlıktaki "Yeni teklif" yazabilen rolde görünür (olumsuz iddia boş geçmesin).
+      expect(await screen.findByRole('button', { name: 'Yeni teklif' })).toBeInTheDocument();
+      const state = heading.closest('.sk-state') as HTMLElement;
+      expect(within(state).queryByRole('button', { name: 'Yeni teklif' })).not.toBeInTheDocument();
+    },
+  );
+
   it('süzgeçteki müşteri bulunamadığında iken varlığı söylenmeden süzgeçsiz listeye döner', async () => {
     mockFetch(
       withOrganization('owner', (request) =>
