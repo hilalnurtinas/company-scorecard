@@ -1,0 +1,794 @@
+// Teklif paneli — spec 0006 Req 1–4, 9–10; UX "Teklif paneli" durumları (mockup #teklif-*).
+// Doğrulamanın son sözü sunucuda: alan mesajları 400 yanıtının `errors` haritasından gelir.
+// Tutar tr-TR dizesi olarak olduğu gibi gönderilir; ayrıştırma ve yuvarlama sunucuda (plan R3).
+import {
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type ReactNode,
+  type Ref,
+  type SubmitEvent,
+} from 'react';
+import {
+  api,
+  type Assignee,
+  type CreateQuoteRequest,
+  type ProblemDetails,
+  type Quote,
+  type Role,
+  type UpdateQuoteRequest,
+} from '../api/client';
+import { CUSTOMERS_PATH, navigate } from '../router';
+import { ROLE_LABELS } from '../shell/AppShell';
+import { CustomerPicker, type PickedCustomer } from './CustomerPicker';
+import { formatAmountFull, formatDate, toAmountInput, todayInOrganization } from './formatAmount';
+import { canWriteQuotes } from './permissions';
+import { StatusBadge } from './StatusBadge';
+import { useAssignees, useCustomerCount, useQuote } from './useQuotes';
+
+export const SAVE_ERROR_MESSAGE =
+  'Teklif kaydedilemedi. Bağlantınızı kontrol edip tekrar deneyin. Girdiğiniz bilgiler korunuyor.';
+export const CONFLICT_MESSAGE =
+  'Bu teklif siz düzenlerken başka biri tarafından değiştirildi; kaydınız uygulanmadı. Girdiğiniz değerler aşağıda duruyor — gerekirse kopyalayın ve teklifi yeniden açın.';
+/** 404 (müşteri ya da sorumlu bu kurumda yok): hangisinin, neden olmadığı söylenmez (Req 10). */
+export const NOT_FOUND_MESSAGE =
+  'Seçilen müşteri ya da sorumlu bulunamadı. Listeyi yenileyip tekrar seçin.';
+/** Seçilmemiş müşteri: sunucu "Müşteri seçin." alan hatasıyla reddeder. */
+const NO_CUSTOMER_ID = '00000000-0000-0000-0000-000000000000';
+const QUOTE_DATE_REQUIRED_MESSAGE = 'Teklif tarihi zorunludur.';
+const CUSTOMER_HINT = 'Yazdıkça arar; en çok 50 sonuç.';
+const AMOUNT_HINT = 'Örnek: 1.250.000,50';
+
+type Field = 'customer' | 'subject' | 'amount' | 'quoteDate' | 'validUntil' | 'assignee' | 'note';
+type FieldErrors = Partial<Record<Field, string[]>>;
+
+/** Hata yanıtından sonra odak sırası (formdaki sıra). */
+const FIELD_ORDER: readonly Field[] = [
+  'customer',
+  'subject',
+  'amount',
+  'quoteDate',
+  'validUntil',
+  'assignee',
+  'note',
+];
+
+/** Sunucunun alan anahtarı → form alanı. */
+const SERVER_FIELDS: Record<string, Field> = {
+  customerId: 'customer',
+  subject: 'subject',
+  amount: 'amount',
+  quoteDate: 'quoteDate',
+  validUntil: 'validUntil',
+  assigneeId: 'assignee',
+  note: 'note',
+};
+
+interface Values {
+  customer: PickedCustomer | undefined;
+  subject: string;
+  /** tr-TR biçiminde, kullanıcının yazdığı gibi ("1.250.000,50"). */
+  amount: string;
+  quoteDate: string;
+  validUntil: string;
+  /** '' = varsayılan (oluşturan kullanıcı; sunucu belirler). */
+  assigneeId: string;
+  note: string;
+}
+
+function toValues(quote: Quote): Values {
+  return {
+    customer: { id: quote.customerId, title: quote.customerTitle },
+    subject: quote.subject,
+    amount: toAmountInput(quote.amount),
+    quoteDate: quote.quoteDate,
+    validUntil: quote.validUntil ?? '',
+    assigneeId: quote.assigneeId,
+    note: quote.note ?? '',
+  };
+}
+
+/** Sunucunun alan anahtarı ("Subject", "$.amount", "customerId") → form alanı. */
+function fieldOf(key: string): Field | undefined {
+  const base = key.replace(/^\$\./, '').replace(/\[\d+\]$/, '');
+  return SERVER_FIELDS[base.charAt(0).toLowerCase() + base.slice(1)];
+}
+
+function readErrors(errors: Record<string, string[]>): { fields: FieldErrors; other: string[] } {
+  const fields: FieldErrors = {};
+  const other: string[] = [];
+  for (const [key, messages] of Object.entries(errors)) {
+    const field = fieldOf(key);
+    if (field === undefined) {
+      other.push(...messages);
+      continue;
+    }
+    fields[field] = [...new Set([...(fields[field] ?? []), ...messages])];
+  }
+  return { fields, other };
+}
+
+type Alert =
+  | { kind: 'none' }
+  | { kind: 'save-error' }
+  | { kind: 'conflict' }
+  | { kind: 'not-found' }
+  | { kind: 'other'; messages: string[] };
+
+type SaveOutcome =
+  | { kind: 'saved'; quote: Quote }
+  | { kind: 'invalid'; fields: FieldErrors; other: string[] }
+  | { kind: 'conflict' }
+  | { kind: 'not-found' }
+  | { kind: 'save-error' };
+
+/**
+ * Yeni teklifin gövdesi. Teklif tarihi her zaman ekrandaki değerdir (boşsa istek gönderilmez).
+ * Sorumlu seçilmemişse gönderilmez: varsayılan oluşturan kullanıcıdır.
+ */
+function toCreateRequest(
+  values: Values,
+  customerId: string,
+  assigneeId: string,
+): CreateQuoteRequest {
+  const body: CreateQuoteRequest = {
+    customerId,
+    subject: values.subject,
+    amount: values.amount,
+    quoteDate: values.quoteDate,
+  };
+  if (values.validUntil !== '') body.validUntil = values.validUntil;
+  if (assigneeId !== '') body.assigneeId = assigneeId;
+  if (values.note.trim() !== '') body.note = values.note;
+  return body;
+}
+
+function toUpdateRequest(values: Values, customerId: string, quote: Quote): UpdateQuoteRequest {
+  const body: UpdateQuoteRequest = {
+    customerId,
+    subject: values.subject,
+    amount: values.amount,
+    quoteDate: values.quoteDate,
+    assigneeId: values.assigneeId,
+    version: quote.version,
+  };
+  if (values.validUntil !== '') body.validUntil = values.validUntil;
+  if (values.note.trim() !== '') body.note = values.note;
+  return body;
+}
+
+async function send(
+  request: Promise<{ data?: Quote; error?: ProblemDetails; response: Response }>,
+): Promise<SaveOutcome> {
+  try {
+    const { data, error, response } = await request;
+    if (data !== undefined) return { kind: 'saved', quote: data };
+    if (response.status === 400 && error?.errors !== undefined) {
+      return { kind: 'invalid', ...readErrors(error.errors) };
+    }
+    if (response.status === 404) return { kind: 'not-found' };
+    if (response.status === 409 && error?.code === 'quote.concurrency_conflict') {
+      return { kind: 'conflict' };
+    }
+    return { kind: 'save-error' };
+  } catch {
+    // Ağ hatası, okunamayan yanıt.
+    return { kind: 'save-error' };
+  }
+}
+
+/** Esc paneli kapatır (`enabled` false iken — kaydedilmemiş değişiklik, kayıt sürüyor — kapatmaz). */
+function useEscapeToClose(enabled: boolean, onClose: () => void) {
+  useEffect(() => {
+    if (!enabled) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') onClose();
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [enabled, onClose]);
+}
+
+/** Panel açılınca odak panel başlığına gelir (klavye kullanıcısı tablonun sonuna kadar gezmez). */
+function useFocusOnMount<T extends HTMLElement>() {
+  const ref = useRef<T>(null);
+  useEffect(() => {
+    ref.current?.focus();
+  }, []);
+  return ref;
+}
+
+export type QuotePanelTarget = { kind: 'new' } | { kind: 'quote'; id: string };
+
+interface QuotePanelProps {
+  route: QuotePanelTarget;
+  /** Kullanıcının rolü ve adı; kurum bilgisi yüklenirken yok. */
+  role: Role | undefined;
+  userName: string | undefined;
+  /** Panelin açıldığı liste (süzgeç dahil): teklif bulunamazsa buraya dönülür. */
+  listPath: string;
+  onClose: () => void;
+  /** Teklif kaydedildi (oluşturma ya da düzenleme). */
+  onSaved: (quote: Quote, created: boolean) => void;
+}
+
+export function QuotePanel({ route, role, userName, listPath, onClose, onSaved }: QuotePanelProps) {
+  const label = route.kind === 'new' ? 'Yeni teklif' : 'Teklif';
+  if (role === undefined) return <PanelLoading label={label} onClose={onClose} />;
+  if (route.kind === 'new') {
+    return canWriteQuotes(role) ? (
+      <NewQuote userName={userName} onClose={onClose} onSaved={onSaved} />
+    ) : (
+      <NoPermission role={role} onClose={onClose} />
+    );
+  }
+  return (
+    <ExistingQuote
+      id={route.id}
+      role={role}
+      listPath={listPath}
+      onClose={onClose}
+      onSaved={onSaved}
+    />
+  );
+}
+
+function NewQuote({
+  userName,
+  onClose,
+  onSaved,
+}: {
+  userName: string | undefined;
+  onClose: () => void;
+  onSaved: (quote: Quote, created: boolean) => void;
+}) {
+  const customers = useCustomerCount();
+  if (customers.status === 'loading') return <PanelLoading label="Yeni teklif" onClose={onClose} />;
+  if (customers.status === 'ready' && customers.total === 0) {
+    return <NoCustomers onClose={onClose} />;
+  }
+  // Sayım alınamadıysa form yine açılır: müşteri seçimi kendi aramasını yapar.
+  return (
+    <QuoteForm
+      quote={undefined}
+      userName={userName}
+      onClose={onClose}
+      onReload={onClose}
+      onSaved={onSaved}
+    />
+  );
+}
+
+function ExistingQuote({
+  id,
+  role,
+  listPath,
+  onClose,
+  onSaved,
+}: {
+  id: string;
+  role: Role;
+  listPath: string;
+  onClose: () => void;
+  onSaved: (quote: Quote, created: boolean) => void;
+}) {
+  const { state, reload, replace } = useQuote(id);
+
+  useEffect(() => {
+    // Teklif yok ya da başka kurumun: varlığı söylenmez, liste açık kalır (Req 10).
+    if (state.status === 'not-found') navigate(listPath, { replace: true });
+  }, [state.status, listPath]);
+
+  if (state.status === 'loading' || state.status === 'not-found') {
+    return <PanelLoading label="Teklif" onClose={onClose} />;
+  }
+  if (state.status === 'error') return <PanelLoadError onClose={onClose} onRetry={reload} />;
+  const { quote } = state;
+  if (!canWriteQuotes(role)) return <ReadOnlyQuote quote={quote} onClose={onClose} />;
+  return (
+    <QuoteForm
+      key={`${quote.id}:${String(quote.version)}`}
+      quote={quote}
+      userName={undefined}
+      onClose={onClose}
+      onReload={reload}
+      onSaved={(saved) => {
+        replace(saved);
+        onSaved(saved, false);
+      }}
+    />
+  );
+}
+
+function QuoteMeta({ quote }: { quote: Quote | undefined }) {
+  if (quote === undefined) return <div className="qt-meta">Numara kaydedince verilir · TASLAK</div>;
+  return (
+    <div className="qt-meta">
+      {quote.number} · {quote.revision} · <StatusBadge status={quote.status} />
+    </div>
+  );
+}
+
+function PanelHead({
+  title,
+  meta,
+  onClose,
+  disabled = false,
+  headingRef,
+}: {
+  title: string;
+  meta?: ReactNode;
+  onClose: () => void;
+  disabled?: boolean;
+  headingRef?: Ref<HTMLHeadingElement> | undefined;
+}) {
+  const heading = (
+    <h3 ref={headingRef} tabIndex={-1}>
+      {title}
+    </h3>
+  );
+  return (
+    <div className="cs-panel-head">
+      {meta === undefined ? (
+        heading
+      ) : (
+        <div className="qt-head-text">
+          {heading}
+          {meta}
+        </div>
+      )}
+      <button
+        className="cs-x"
+        type="button"
+        aria-label="Paneli kapat"
+        disabled={disabled}
+        onClick={onClose}
+      >
+        ×
+      </button>
+    </div>
+  );
+}
+
+/** Teklif yükleniyor: başlık iskeleti + altı "etiket + alan" iskelet çifti (mockup #teklif-yukleniyor). */
+function PanelLoading({ label, onClose }: { label: string; onClose: () => void }) {
+  useEscapeToClose(true, onClose);
+  return (
+    <section className="cs-panel" aria-label={label} aria-busy="true">
+      <div className="cs-panel-head">
+        <div className="sk-skeleton" style={{ width: '60%', height: 18, margin: 0 }} />
+        <button className="cs-x" type="button" aria-label="Paneli kapat" onClick={onClose}>
+          ×
+        </button>
+      </div>
+      {Array.from({ length: 6 }, (_, index) => (
+        <div key={index}>
+          <div className="sk-skeleton" style={{ width: '30%' }} />
+          <div className="sk-skeleton" style={{ height: 28 }} />
+        </div>
+      ))}
+    </section>
+  );
+}
+
+function PanelLoadError({ onClose, onRetry }: { onClose: () => void; onRetry: () => void }) {
+  useEscapeToClose(true, onClose);
+  return (
+    <section className="cs-panel" aria-label="Teklif">
+      <PanelHead title="Teklif" onClose={onClose} />
+      <div className="sk-state sk-state-error" role="alert">
+        <h3>Teklif yüklenemedi</h3>
+        <p>Sunucuya ulaşılamadı. Verileriniz güvende.</p>
+        <button className="sk-btn" type="button" onClick={onRetry}>
+          Yeniden dene
+        </button>
+      </div>
+    </section>
+  );
+}
+
+function NoPermission({ role, onClose }: { role: Role; onClose: () => void }) {
+  useEscapeToClose(true, onClose);
+  return (
+    <section className="cs-panel" aria-label="Yeni teklif">
+      <div className="sk-state">
+        <h3>Teklif oluşturamazsınız</h3>
+        <p>
+          Rolünüz ({ROLE_LABELS[role]}) teklif oluşturmaya ya da değiştirmeye izin vermiyor. Sahip
+          ya da Satış rolündeki bir kullanıcıdan isteyin.
+        </p>
+      </div>
+    </section>
+  );
+}
+
+function NoCustomers({ onClose }: { onClose: () => void }) {
+  useEscapeToClose(true, onClose);
+  return (
+    <section className="cs-panel" aria-label="Yeni teklif">
+      <PanelHead title="Yeni teklif" onClose={onClose} />
+      <div className="sk-state">
+        <h3>Teklif için önce müşteri kartı açın</h3>
+        <p>Teklif bir müşteri kartına bağlanır. Kurumunuzda henüz müşteri kartı yok.</p>
+        <a
+          className="qt-link"
+          href={CUSTOMERS_PATH}
+          onClick={(event) => {
+            event.preventDefault();
+            navigate(CUSTOMERS_PATH);
+          }}
+        >
+          Müşteriler sekmesine git
+        </a>
+      </div>
+    </section>
+  );
+}
+
+function ReadOnlyQuote({ quote, onClose }: { quote: Quote; onClose: () => void }) {
+  useEscapeToClose(true, onClose);
+  const headingRef = useFocusOnMount<HTMLHeadingElement>();
+  const missing = <span className="cs-muted">—</span>;
+  return (
+    <section className="cs-panel" aria-label="Teklif">
+      <PanelHead
+        title={quote.subject}
+        meta={<QuoteMeta quote={quote} />}
+        onClose={onClose}
+        headingRef={headingRef}
+      />
+      <dl className="cs-dl">
+        <dt>Müşteri</dt>
+        <dd>{quote.customerTitle}</dd>
+        <dt>Tutar</dt>
+        <dd>
+          <span className="sk-amount">{formatAmountFull(quote.amount)}</span>
+        </dd>
+        <dt>Teklif tarihi</dt>
+        <dd>{formatDate(quote.quoteDate)}</dd>
+        <dt>Geçerlilik</dt>
+        <dd>{quote.validUntil !== undefined ? formatDate(quote.validUntil) : missing}</dd>
+        <dt>Sorumlu</dt>
+        <dd>{quote.assigneeName}</dd>
+        <dt>Not</dt>
+        <dd>{quote.note !== undefined && quote.note !== '' ? quote.note : missing}</dd>
+      </dl>
+      <p className="cs-note">Bu teklifi yalnız görüntüleyebilirsiniz.</p>
+    </section>
+  );
+}
+
+/** Sorumlu seçenekleri: kurumun Sahip/Satış kullanıcıları + kayıtlı sorumlu (artık Satış olmasa da). */
+function assigneeOptions(
+  assignees: Assignee[],
+  quote: Quote | undefined,
+  selected: string,
+  userName: string | undefined,
+): { value: string; label: string }[] {
+  const options = assignees.map(({ id, name }) => ({ value: id, label: name }));
+  if (quote !== undefined && !options.some((option) => option.value === quote.assigneeId)) {
+    options.unshift({ value: quote.assigneeId, label: quote.assigneeName });
+  }
+  // Liste alınamadı ya da kullanıcı listede eşlenemedi: varsayılan (oluşturan) seçenek.
+  if (selected === '') options.unshift({ value: '', label: userName ?? 'Ben' });
+  return options;
+}
+
+interface QuoteFormProps {
+  /** Düzenlenen teklif; yeni teklifte yok. */
+  quote: Quote | undefined;
+  /** Oturumdaki kullanıcının adı: yeni teklifte varsayılan sorumlu. */
+  userName: string | undefined;
+  onClose: () => void;
+  onSaved: (quote: Quote, created: boolean) => void;
+  /** "Teklifi yeniden aç": teklifi sunucudan yeniden yükler. */
+  onReload: () => void;
+}
+
+function QuoteForm({ quote, userName, onClose, onSaved, onReload }: QuoteFormProps) {
+  const [today] = useState(() => todayInOrganization());
+  const [values, setValues] = useState<Values>(() =>
+    quote === undefined
+      ? {
+          customer: undefined,
+          subject: '',
+          amount: '',
+          quoteDate: today,
+          validUntil: '',
+          assigneeId: '',
+          note: '',
+        }
+      : toValues(quote),
+  );
+  const [dirty, setDirty] = useState(false);
+  const [errors, setErrors] = useState<FieldErrors>({});
+  const [alert, setAlert] = useState<Alert>({ kind: 'none' });
+  const [saving, setSaving] = useState(false);
+  const assignees = useAssignees();
+  const idPrefix = useId();
+  const inputs = useRef<Partial<Record<Field, HTMLElement | null>>>({});
+  const pendingFocus = useRef<Field | null>(null);
+  // Açılışta odak: mevcut teklifte başlığa, yeni teklifte Müşteri'ye (autoFocus).
+  const headingRef = useFocusOnMount<HTMLHeadingElement>();
+  const customerRef = useRef<HTMLInputElement>(null);
+
+  useEscapeToClose(!dirty && !saving, onClose);
+
+  useEffect(() => {
+    if (quote === undefined) customerRef.current?.focus();
+  }, [quote]);
+
+  useEffect(() => {
+    // Hata yanıtından sonra ilk hatalı alana odak (alanlar yeniden etkinleştikten sonra).
+    if (saving || pendingFocus.current === null) return;
+    const field = pendingFocus.current;
+    (field === 'customer' ? customerRef.current : inputs.current[field])?.focus();
+    pendingFocus.current = null;
+  }, [saving, errors]);
+
+  const assigneeList = assignees.status === 'ready' ? assignees.items : [];
+  // Yeni teklifte varsayılan sorumlu oturumdaki kullanıcıdır (adıyla, tek eşleşmeyse).
+  const matches = assigneeList.filter((assignee) => assignee.name === userName);
+  const defaultAssignee = quote === undefined && matches.length === 1 ? (matches[0]?.id ?? '') : '';
+  const assigneeId = values.assigneeId !== '' ? values.assigneeId : defaultAssignee;
+  const options = assigneeOptions(assigneeList, quote, assigneeId, userName);
+
+  function update<K extends keyof Values>(field: K, value: Values[K]) {
+    setValues((current) => ({ ...current, [field]: value }));
+    setDirty(true);
+  }
+
+  async function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (saving) return;
+    if (values.quoteDate === '') {
+      // Boş tarih gövdede tarih olarak yazılamaz (sunucu yalnız "Geçersiz değer." der): istek
+      // gönderilmeden alan altında söylenir.
+      setErrors({ quoteDate: [QUOTE_DATE_REQUIRED_MESSAGE] });
+      setAlert({ kind: 'none' });
+      pendingFocus.current = 'quoteDate';
+      return;
+    }
+    // Müşteri seçilmemişse boş kimlik gider: sunucu "Müşteri seçin." ile birlikte tüm alan
+    // hatalarını tek yanıtta döndürür (son söz sunucuda).
+    const customerId = values.customer?.id ?? NO_CUSTOMER_ID;
+    setSaving(true);
+    setAlert({ kind: 'none' });
+    const outcome = await send(
+      quote === undefined
+        ? api.POST('/api/quotes', {
+            body: toCreateRequest(values, customerId, assigneeId),
+          })
+        : api.PUT('/api/quotes/{id}', {
+            params: { path: { id: quote.id } },
+            body: toUpdateRequest({ ...values, assigneeId }, customerId, quote),
+          }),
+    );
+    if (outcome.kind === 'saved') {
+      setErrors({});
+      setDirty(false);
+      setSaving(false);
+      onSaved(outcome.quote, quote === undefined);
+      return;
+    }
+    if (outcome.kind === 'invalid') {
+      setErrors(outcome.fields);
+      setAlert(
+        outcome.other.length > 0 ? { kind: 'other', messages: outcome.other } : { kind: 'none' },
+      );
+      pendingFocus.current =
+        FIELD_ORDER.find((field) => outcome.fields[field] !== undefined) ?? null;
+    } else {
+      setErrors({});
+      setAlert(outcome);
+    }
+    setSaving(false);
+  }
+
+  /** Alanın kimliği, hata bağlantısı ve hata/ipucu metni (hata varken ipucunun yerini alır). */
+  function describe(field: Field, hint?: string) {
+    const id = `${idPrefix}-${field}`;
+    const fieldErrors = errors[field];
+    const invalid = fieldErrors !== undefined;
+    const noteId = `${id}-${invalid ? 'err' : 'hint'}`;
+    const describedBy = invalid || hint !== undefined ? noteId : undefined;
+    const note = invalid ? (
+      <div className="cs-err" id={noteId}>
+        {fieldErrors.join(' ')}
+      </div>
+    ) : hint !== undefined ? (
+      <div className="cs-hint" id={noteId}>
+        {hint}
+      </div>
+    ) : null;
+    return {
+      id,
+      invalid,
+      note,
+      attrs: {
+        id,
+        disabled: saving,
+        className: invalid ? 'is-invalid' : undefined,
+        'aria-invalid': invalid ? true : undefined,
+        'aria-describedby': describedBy,
+      },
+    };
+  }
+
+  const heading = quote === undefined ? 'Yeni teklif' : quote.subject;
+  const customerField = describe('customer', CUSTOMER_HINT);
+  const subject = describe('subject');
+  const amount = describe('amount', AMOUNT_HINT);
+  const quoteDate = describe('quoteDate');
+  const validUntil = describe('validUntil');
+  const assignee = describe('assignee');
+  const note = describe('note');
+  const required = <span className="cs-req"> (zorunlu)</span>;
+
+  return (
+    <form
+      className="cs-panel"
+      aria-label={heading}
+      aria-busy={saving}
+      noValidate
+      onSubmit={(event) => void handleSubmit(event)}
+    >
+      <PanelHead
+        title={heading}
+        meta={<QuoteMeta quote={quote} />}
+        onClose={onClose}
+        disabled={saving}
+        headingRef={quote !== undefined ? headingRef : undefined}
+      />
+      {alert.kind === 'save-error' && (
+        <div className="cs-alert cs-alert-danger" role="alert">
+          <span>{SAVE_ERROR_MESSAGE}</span>
+        </div>
+      )}
+      {alert.kind === 'not-found' && (
+        <div className="cs-alert cs-alert-danger" role="alert">
+          <span>{NOT_FOUND_MESSAGE}</span>
+        </div>
+      )}
+      {alert.kind === 'conflict' && (
+        <div className="cs-alert cs-alert-warning" role="alert">
+          <span>{CONFLICT_MESSAGE}</span>
+          <button className="sk-btn" type="button" onClick={onReload}>
+            Teklifi yeniden aç
+          </button>
+        </div>
+      )}
+      {alert.kind === 'other' && (
+        <div className="cs-alert cs-alert-danger" role="alert">
+          {alert.messages.map((message) => (
+            <span key={message}>{message}</span>
+          ))}
+        </div>
+      )}
+      <div className="fld">
+        <label htmlFor={customerField.id}>Müşteri{required}</label>
+        <CustomerPicker
+          id={customerField.id}
+          inputRef={customerRef}
+          value={values.customer}
+          onChange={(customer) => {
+            update('customer', customer);
+          }}
+          disabled={saving}
+          invalid={customerField.invalid}
+          describedBy={customerField.attrs['aria-describedby']}
+        />
+        {customerField.note}
+      </div>
+      <div className="fld">
+        <label htmlFor={subject.id}>Konu{required}</label>
+        <input
+          ref={(element) => {
+            inputs.current.subject = element;
+          }}
+          type="text"
+          {...subject.attrs}
+          value={values.subject}
+          onChange={(event) => {
+            update('subject', event.target.value);
+          }}
+        />
+        {subject.note}
+      </div>
+      <div className="fld">
+        <label htmlFor={amount.id}>Tutar (₺, KDV hariç){required}</label>
+        <input
+          ref={(element) => {
+            inputs.current.amount = element;
+          }}
+          type="text"
+          inputMode="decimal"
+          autoComplete="off"
+          {...amount.attrs}
+          value={values.amount}
+          onChange={(event) => {
+            update('amount', event.target.value);
+          }}
+        />
+        {amount.note}
+      </div>
+      <div className="qt-row2">
+        <div className="fld">
+          <label htmlFor={quoteDate.id}>Teklif tarihi{required}</label>
+          <input
+            ref={(element) => {
+              inputs.current.quoteDate = element;
+            }}
+            type="date"
+            {...quoteDate.attrs}
+            value={values.quoteDate}
+            onChange={(event) => {
+              update('quoteDate', event.target.value);
+            }}
+          />
+          {quoteDate.note}
+        </div>
+        <div className="fld">
+          <label htmlFor={validUntil.id}>Geçerlilik tarihi</label>
+          <input
+            ref={(element) => {
+              inputs.current.validUntil = element;
+            }}
+            type="date"
+            {...validUntil.attrs}
+            value={values.validUntil}
+            onChange={(event) => {
+              update('validUntil', event.target.value);
+            }}
+          />
+          {validUntil.note}
+        </div>
+      </div>
+      <div className="fld">
+        <label htmlFor={assignee.id}>Sorumlu{required}</label>
+        <select
+          ref={(element) => {
+            inputs.current.assignee = element;
+          }}
+          {...assignee.attrs}
+          value={assigneeId}
+          onChange={(event) => {
+            update('assigneeId', event.target.value);
+          }}
+        >
+          {options.map((option) => (
+            <option key={option.value} value={option.value}>
+              {option.label}
+            </option>
+          ))}
+        </select>
+        {assignee.note}
+      </div>
+      <div className="fld">
+        <label htmlFor={note.id}>Not</label>
+        <textarea
+          ref={(element) => {
+            inputs.current.note = element;
+          }}
+          {...note.attrs}
+          value={values.note}
+          onChange={(event) => {
+            update('note', event.target.value);
+          }}
+        />
+        {note.note}
+      </div>
+      <div className="cs-actions">
+        <button className="sk-btn sk-btn-primary" type="submit" disabled={saving}>
+          {saving ? 'Kaydediliyor…' : 'Kaydet'}
+        </button>
+        <button className="sk-btn" type="button" disabled={saving} onClick={onClose}>
+          Vazgeç
+        </button>
+      </div>
+    </form>
+  );
+}

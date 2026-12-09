@@ -1,10 +1,38 @@
 // Küçük uygulama içi yönlendirici: history.pushState + popstate.
-// Rotalar: `/login`, `/` (Karne), `/teklif-hatti/musteriler` (+ `/yeni`, `/<müşteri kimliği>`).
+// Rotalar: `/login`, `/` (Karne), `/teklif-hatti` (→ Teklifler),
+// `/teklif-hatti/teklifler` (+ `/yeni`, `/<teklif kimliği>`, `/musteri/<müşteri kimliği>`;
+// süzülmüşken panel de süzgeçle: `/musteri/<müşteri kimliği>/yeni`, `/musteri/<…>/<teklif kimliği>`),
+// `/teklif-hatti/musteriler` (+ `/yeni`, `/<müşteri kimliği>`).
 import { useSyncExternalStore } from 'react';
 
 const NAVIGATE_EVENT = 'app:navigate';
 
-export const CUSTOMERS_PATH = '/teklif-hatti/musteriler';
+export const PIPELINE_PATH = '/teklif-hatti';
+export const QUOTES_PATH = `${PIPELINE_PATH}/teklifler`;
+export const NEW_QUOTE_PATH = `${QUOTES_PATH}/yeni`;
+const CUSTOMER_QUOTES_PATH = `${QUOTES_PATH}/musteri`;
+
+/** Teklifler sekmesi, bir müşteriye göre süzülmüş (spec 0006 Req 7–8). */
+export function customerQuotesPath(customerId: string): string {
+  return `${CUSTOMER_QUOTES_PATH}/${customerId}`;
+}
+
+/** Teklif listesi: süzgeç verilmişse o müşterinin süzülmüş listesi. */
+export function quotesPath(customerId?: string): string {
+  return customerId === undefined ? QUOTES_PATH : customerQuotesPath(customerId);
+}
+
+/** Yeni teklif paneli; süzülmüş listede süzgeç korunur. */
+export function newQuotePath(customerId?: string): string {
+  return `${quotesPath(customerId)}/yeni`;
+}
+
+/** Teklif paneli; süzülmüş listede süzgeç korunur. */
+export function quotePath(id: string, customerId?: string): string {
+  return `${quotesPath(customerId)}/${id}`;
+}
+
+export const CUSTOMERS_PATH = `${PIPELINE_PATH}/musteriler`;
 export const NEW_CUSTOMER_PATH = `${CUSTOMERS_PATH}/yeni`;
 
 export function customerPath(id: string): string {
@@ -14,9 +42,14 @@ export function customerPath(id: string): string {
 /** Müşteriler sayfasında sağ panelde ne açık: yok, yeni kart, mevcut kart. */
 export type CustomerPanelRoute = { kind: 'none' } | { kind: 'new' } | { kind: 'card'; id: string };
 
+/** Teklifler sayfasında sağ panelde ne açık: yok, yeni teklif, mevcut teklif. */
+export type QuotePanelRoute = { kind: 'none' } | { kind: 'new' } | { kind: 'quote'; id: string };
+
 export type Route =
   | { name: 'login' }
   | { name: 'scorecard' }
+  | { name: 'redirect'; to: string }
+  | { name: 'quotes'; panel: QuotePanelRoute; customerId: string | undefined }
   | { name: 'customers'; panel: CustomerPanelRoute }
   | { name: 'unknown' };
 
@@ -25,6 +58,29 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export function matchRoute(pathname: string): Route {
   if (pathname === '/login') return { name: 'login' };
   if (pathname === '/') return { name: 'scorecard' };
+  if (pathname === PIPELINE_PATH) return { name: 'redirect', to: QUOTES_PATH };
+  if (pathname === QUOTES_PATH) {
+    return { name: 'quotes', panel: { kind: 'none' }, customerId: undefined };
+  }
+  if (pathname === NEW_QUOTE_PATH) {
+    return { name: 'quotes', panel: { kind: 'new' }, customerId: undefined };
+  }
+  if (pathname.startsWith(`${CUSTOMER_QUOTES_PATH}/`)) {
+    const [customerId = '', rest, ...extra] = pathname
+      .slice(CUSTOMER_QUOTES_PATH.length + 1)
+      .split('/');
+    if (UUID.test(customerId) && extra.length === 0) {
+      if (rest === undefined) return { name: 'quotes', panel: { kind: 'none' }, customerId };
+      if (rest === 'yeni') return { name: 'quotes', panel: { kind: 'new' }, customerId };
+      if (UUID.test(rest))
+        return { name: 'quotes', panel: { kind: 'quote', id: rest }, customerId };
+    }
+  }
+  if (pathname.startsWith(`${QUOTES_PATH}/`)) {
+    const id = pathname.slice(QUOTES_PATH.length + 1);
+    if (UUID.test(id))
+      return { name: 'quotes', panel: { kind: 'quote', id }, customerId: undefined };
+  }
   if (pathname === CUSTOMERS_PATH) return { name: 'customers', panel: { kind: 'none' } };
   if (pathname === NEW_CUSTOMER_PATH) return { name: 'customers', panel: { kind: 'new' } };
   if (pathname.startsWith(`${CUSTOMERS_PATH}/`)) {

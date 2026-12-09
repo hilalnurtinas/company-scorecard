@@ -2,7 +2,14 @@ import { useEffect } from 'react';
 import { LoginPage } from './auth/LoginPage';
 import { SessionGuard } from './auth/SessionGuard';
 import { CustomersPage } from './customers/CustomersPage';
-import { matchRoute, navigate, usePathname, type CustomerPanelRoute } from './router';
+import { QuotesPage } from './quotes/QuotesPage';
+import {
+  matchRoute,
+  navigate,
+  usePathname,
+  type CustomerPanelRoute,
+  type QuotePanelRoute,
+} from './router';
 import { ScorecardPage } from './scorecard/ScorecardPage';
 import { useCurrentOrganization } from './scorecard/useCurrentOrganization';
 import { AppShell } from './shell/AppShell';
@@ -34,19 +41,48 @@ function CustomersRoute({ panel }: { panel: CustomerPanelRoute }) {
   );
 }
 
+function QuotesRoute({
+  panel,
+  customerId,
+}: {
+  panel: QuotePanelRoute;
+  customerId: string | undefined;
+}) {
+  const current = useCurrentOrganization();
+  return (
+    <AppShell
+      organization={current.status === 'ready' ? current.organization : undefined}
+      loading={current.status === 'loading'}
+    >
+      {/* Süzgeç değişince arama ve sayfa sıfırlanır (başlık toplamı süzgece aittir). */}
+      <QuotesPage
+        key={customerId ?? 'all'}
+        role={current.status === 'ready' ? current.organization.role : undefined}
+        userName={current.status === 'ready' ? current.organization.userName : undefined}
+        panel={panel}
+        customerId={customerId}
+      />
+    </AppShell>
+  );
+}
+
 export function App() {
   const route = matchRoute(usePathname());
-  const known = route.name !== 'unknown';
+  // Bilinmeyen adres Karne'ye, `/teklif-hatti` Teklifler sekmesine gider (geçmişe yazılmaz).
+  const redirectTo =
+    route.name === 'unknown' ? '/' : route.name === 'redirect' ? route.to : undefined;
 
   useEffect(() => {
-    if (!known) navigate('/', { replace: true });
-  }, [known]);
+    if (redirectTo !== undefined) navigate(redirectTo, { replace: true });
+  }, [redirectTo]);
 
   if (route.name === 'login') return <LoginPage />;
-  if (route.name === 'unknown') return null;
+  if (route.name === 'unknown' || route.name === 'redirect') return null;
   return (
     <SessionGuard>
-      {route.name === 'scorecard' ? <ScorecardRoute /> : <CustomersRoute panel={route.panel} />}
+      {route.name === 'scorecard' && <ScorecardRoute />}
+      {route.name === 'quotes' && <QuotesRoute panel={route.panel} customerId={route.customerId} />}
+      {route.name === 'customers' && <CustomersRoute panel={route.panel} />}
     </SessionGuard>
   );
 }

@@ -1,6 +1,7 @@
 using CompanyScorecard.Application.Common.Security;
 using CompanyScorecard.Domain.Customers;
 using CompanyScorecard.Domain.Organizations;
+using CompanyScorecard.Domain.Quotes;
 using CompanyScorecard.Domain.Users;
 using Microsoft.EntityFrameworkCore;
 
@@ -21,6 +22,12 @@ public sealed class ScorecardDbContext(
 
     public DbSet<Customer> Customers => Set<Customer>();
 
+    public DbSet<Quote> Quotes => Set<Quote>();
+
+    public DbSet<QuoteRevision> QuoteRevisions => Set<QuoteRevision>();
+
+    public DbSet<QuoteCounter> QuoteCounters => Set<QuoteCounter>();
+
     /// <summary>Global filtreler bu özelliği her sorguda parametre olarak okur.</summary>
     internal Guid? CurrentOrganizationId => tenantContext.OrganizationId;
 
@@ -38,6 +45,21 @@ public sealed class ScorecardDbContext(
             );
         modelBuilder
             .Entity<Customer>()
+            .HasQueryFilter(c =>
+                CurrentOrganizationId != null && c.OrganizationId == CurrentOrganizationId
+            );
+        modelBuilder
+            .Entity<Quote>()
+            .HasQueryFilter(q =>
+                CurrentOrganizationId != null && q.OrganizationId == CurrentOrganizationId
+            );
+        modelBuilder
+            .Entity<QuoteRevision>()
+            .HasQueryFilter(r =>
+                CurrentOrganizationId != null && r.OrganizationId == CurrentOrganizationId
+            );
+        modelBuilder
+            .Entity<QuoteCounter>()
             .HasQueryFilter(c =>
                 CurrentOrganizationId != null && c.OrganizationId == CurrentOrganizationId
             );

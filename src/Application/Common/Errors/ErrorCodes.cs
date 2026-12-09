@@ -12,4 +12,5 @@ public static class ErrorCodes
     public const string ServerError = "server.error";
     public const string CustomerDuplicateTitle = "customer.duplicate_title";
     public const string CustomerConcurrencyConflict = "customer.concurrency_conflict";
+    public const string QuoteConcurrencyConflict = "quote.concurrency_conflict";
 }

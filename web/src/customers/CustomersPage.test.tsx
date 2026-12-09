@@ -296,4 +296,28 @@ describe('CustomersPage', () => {
       expect(screen.getByRole('searchbox', { name: 'Müşteri ara' })).toBeEnabled();
     },
   );
+
+  it('Müşteriler sekmesindeyken iken Teklif Hattı sekmeleri görünür, Müşteriler seçili; Teklifler sekmesi teklifleri açar', async () => {
+    mockFetch(
+      withOrganization('sales', (request) =>
+        new URL(request.url).pathname === '/api/quotes'
+          ? json(200, { items: [], total: 0, page: 1, pageSize: 50 })
+          : json(200, firstPage()),
+      ),
+    );
+    renderAt(LIST_PATH);
+
+    await screen.findByRole('table', { name: 'Müşteriler' });
+    const tablist = screen.getByRole('tablist', { name: 'Teklif Hattı' });
+    const tabs = within(tablist).getAllByRole('tab');
+    expect(tabs.map((tab) => tab.textContent)).toEqual(['Teklifler', 'Müşteriler']);
+    expect(tabs[1]).toHaveAttribute('aria-selected', 'true');
+    expect(tabs[1]).toHaveAttribute('href', LIST_PATH);
+    expect(tabs[0]).toHaveAttribute('aria-selected', 'false');
+
+    const user = userEvent.setup();
+    await user.click(tabs[0] as HTMLElement);
+    expect(window.location.pathname).toBe('/teklif-hatti/teklifler');
+    expect(await screen.findByRole('heading', { level: 2, name: 'Teklifler' })).toBeVisible();
+  });
 });
