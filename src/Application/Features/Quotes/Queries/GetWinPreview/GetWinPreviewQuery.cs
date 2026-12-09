@@ -55,7 +55,7 @@ public sealed class GetWinPreviewQueryHandler(
     {
         rules.EnsureSession();
         var quote = rules.EnsureFound(
-            await quotes.GetForUpdateAsync(request.Id, cancellationToken)
+            await quotes.GetWithRevisionsAsync(request.Id, cancellationToken)
         );
         rules.EnsureWinnable(quote);
         rules.EnsureWinDate(quote, request.Date, OrganizationClock.Today(timeProvider));

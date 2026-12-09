@@ -18,6 +18,12 @@ public interface IQuoteRepository
     Task<Quote?> GetForUpdateAsync(Guid id, CancellationToken cancellationToken);
 
     /// <summary>
+    /// Salt okuma için teklif ve sürümleri (izlenmez; kaydedilmez) — ör. kazanma önizlemesi (spec 0011
+    /// review round 1 F-4).
+    /// </summary>
+    Task<Quote?> GetWithRevisionsAsync(Guid id, CancellationToken cancellationToken);
+
+    /// <summary>
     /// Son değişiklik sırası (en yeni üstte; eşitlikte numara azalan), sayfa başına
     /// <see cref="PageSize"/>. <paramref name="foldedSearch"/> <c>CustomerText.Fold</c> ile katlanmış
     /// arama metnidir; teklif no + konu ve müşterinin arama anahtarında aranır.

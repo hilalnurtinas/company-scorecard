@@ -26,6 +26,12 @@ internal sealed class QuoteRepository(ScorecardDbContext dbContext) : IQuoteRepo
             .Quotes.Include(q => q.Revisions)
             .SingleOrDefaultAsync(q => q.Id == id, cancellationToken);
 
+    public Task<Quote?> GetWithRevisionsAsync(Guid id, CancellationToken cancellationToken) =>
+        dbContext
+            .Quotes.AsNoTracking()
+            .Include(q => q.Revisions)
+            .SingleOrDefaultAsync(q => q.Id == id, cancellationToken);
+
     public async Task<QuotePageResult> ListAsync(
         string? foldedSearch,
         Guid? customerId,
