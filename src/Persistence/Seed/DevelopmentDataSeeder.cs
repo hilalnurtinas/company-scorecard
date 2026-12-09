@@ -1,9 +1,13 @@
 using CompanyScorecard.Application.Common.Persistence;
 using CompanyScorecard.Application.Common.Security;
+using CompanyScorecard.Domain.Common;
 using CompanyScorecard.Domain.Customers;
+using CompanyScorecard.Domain.EventLog;
 using CompanyScorecard.Domain.Organizations;
+using CompanyScorecard.Domain.Quotes;
 using CompanyScorecard.Domain.Users;
 using CompanyScorecard.Persistence.Contexts;
+using CompanyScorecard.Persistence.Repositories;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
@@ -15,7 +19,11 @@ namespace CompanyScorecard.Persistence.Seed;
 /// müşteriler (spec 0005). Parola repoda değil, <c>Seed:Password</c> (user-secrets ya da ortam
 /// değişkeni) ayarından gelir; yoksa atlanır. Var olan kullanıcı ADR-0006 aramasıyla
 /// (<see cref="IUserCredentialLookup"/>) tespit edilir. Müşteriler kurumun kendi kiracı bağlamıyla
-/// yazılır (filtre atlanmaz); kurumda hiç müşteri yoksa eklenir.
+/// yazılır (filtre atlanmaz); kurumda hiç müşteri yoksa eklenir. Uydurma teklifler (spec 0006) bu
+/// müşterilere, kurumun kullanıcısı sorumlu olarak ve gerçek numaralandırma yoluyla (sayaç) eklenir;
+/// kurumda hiç teklif yoksa; oluşturma olayıyla birlikte (spec 0007). Örneklerin bir kısmı gönderilir ve
+/// kapatılır (olaylarıyla); yalnız tohumun aynı çalıştırmada eklediği teklife uygulanır (kullanıcının
+/// teklifine dokunulmaz; tekrar çalıştırma güvenli).
 /// </summary>
 public sealed class DevelopmentDataSeeder(
     ScorecardDbContext dbContext,
@@ -34,7 +42,8 @@ public sealed class DevelopmentDataSeeder(
         string Email,
         string FullName,
         UserRole Role,
-        SampleCustomer[] Customers
+        SampleCustomer[] Customers,
+        SampleQuote[] Quotes
     )[] Samples =
     [
         (
@@ -114,6 +123,52 @@ public sealed class DevelopmentDataSeeder(
                     "ece.polat@zumrut.example",
                     "+90 224 555 12 12",
                     ["peyzaj"]
+                ),
+            ],
+            [
+                new(
+                    "Çınar Mimarlık",
+                    "Ofis binası mekanik tesisat projesi",
+                    "1.250.000,50",
+                    40,
+                    30,
+                    null,
+                    new(38, QuoteStatus.Lost, 10, LossReason.Price)
+                ),
+                new(
+                    "Akasya Yapı Denetim Ltd.",
+                    "Otopark havalandırma revizyonu",
+                    "384.900",
+                    21,
+                    15,
+                    "Keşif sonrası güncellenecek.",
+                    new(20)
+                ),
+                new(
+                    "Kartal Makine Ltd.",
+                    "Kompresör hattı bakım sözleşmesi",
+                    "96.000,00",
+                    12,
+                    null,
+                    null,
+                    new(10)
+                ),
+                new(
+                    "Çınar Mimarlık",
+                    "Cephe aydınlatma statik hesapları",
+                    "42.750,49",
+                    5,
+                    30,
+                    null,
+                    new(null, QuoteStatus.Abandoned, 3)
+                ),
+                new(
+                    "Defne Enerji Ltd.",
+                    "GES saha etüdü",
+                    "158.000",
+                    1,
+                    45,
+                    "Yerinde inceleme dahil."
                 ),
             ]
         ),
@@ -195,6 +250,43 @@ public sealed class DevelopmentDataSeeder(
                     null,
                     ["ambalaj", "sanayi"]
                 ),
+            ],
+            [
+                new(
+                    "Ada Liman Hizmetleri A.Ş.",
+                    "Konteyner sahası depolama hizmeti",
+                    "2.480.000",
+                    30,
+                    60,
+                    null,
+                    new(28)
+                ),
+                new(
+                    "Bora Soğuk Zincir Ltd.",
+                    "Soğuk zincir dağıtım, Ege bölgesi",
+                    "735.250,75",
+                    18,
+                    30,
+                    "Yıllık sözleşme önerisi.",
+                    new(15, QuoteStatus.Abandoned, 2)
+                ),
+                new(
+                    "Güneş Depoculuk A.Ş.",
+                    "Raf sistemi kiralama",
+                    "64.300",
+                    9,
+                    null,
+                    null,
+                    new(7)
+                ),
+                new(
+                    "İpek Yolu Dış Ticaret A.Ş.",
+                    "İhracat gümrük operasyonu paketi",
+                    "412.000,00",
+                    3,
+                    20,
+                    null
+                ),
             ]
         ),
     ];
@@ -214,6 +306,7 @@ public sealed class DevelopmentDataSeeder(
         var now = timeProvider.GetUtcNow();
         var added = 0;
         var organizationIds = new Guid[Samples.Length];
+        var userIds = new Guid[Samples.Length];
         for (var i = 0; i < Samples.Length; i++)
         {
             var sample = Samples[i];
@@ -221,22 +314,23 @@ public sealed class DevelopmentDataSeeder(
             if (await credentialLookup.FindByEmailAsync(email, cancellationToken) is { } existing)
             {
                 organizationIds[i] = existing.OrganizationId;
+                userIds[i] = existing.UserId;
                 continue;
             }
 
             var organization = Organization.Create(sample.Organization, now);
             dbContext.Organizations.Add(organization);
-            dbContext.Users.Add(
-                User.Create(
-                    organization.Id,
-                    email,
-                    sample.FullName,
-                    passwordHashService.Hash(password),
-                    sample.Role,
-                    now
-                )
+            var user = User.Create(
+                organization.Id,
+                email,
+                sample.FullName,
+                passwordHashService.Hash(password),
+                sample.Role,
+                now
             );
+            dbContext.Users.Add(user);
             organizationIds[i] = organization.Id;
+            userIds[i] = user.Id;
             added++;
         }
 
@@ -255,6 +349,171 @@ public sealed class DevelopmentDataSeeder(
         }
 
         logger.LogInformation("Geliştirme verisi: {Count} müşteri eklendi.", customers);
+
+        var seededQuotes = new IReadOnlyList<SeededQuote>[Samples.Length];
+        for (var i = 0; i < Samples.Length; i++)
+        {
+            seededQuotes[i] = await SeedQuotesAsync(
+                organizationIds[i],
+                userIds[i],
+                Samples[i].Quotes,
+                now,
+                cancellationToken
+            );
+        }
+
+        logger.LogInformation(
+            "Geliştirme verisi: {Count} teklif eklendi.",
+            seededQuotes.Sum(q => q.Count)
+        );
+
+        var transitioned = 0;
+        for (var i = 0; i < Samples.Length; i++)
+        {
+            transitioned += await SeedTransitionsAsync(
+                organizationIds[i],
+                userIds[i],
+                seededQuotes[i],
+                now,
+                cancellationToken
+            );
+        }
+
+        logger.LogInformation(
+            "Geliştirme verisi: {Count} teklifin durumu değiştirildi.",
+            transitioned
+        );
+    }
+
+    private async Task<IReadOnlyList<SeededQuote>> SeedQuotesAsync(
+        Guid organizationId,
+        Guid assigneeUserId,
+        SampleQuote[] samples,
+        DateTimeOffset now,
+        CancellationToken cancellationToken
+    )
+    {
+        await using var tenantDb = new ScorecardDbContext(
+            dbContextOptions,
+            new SeedTenant(organizationId)
+        );
+        if (await tenantDb.Quotes.AnyAsync(cancellationToken))
+        {
+            return [];
+        }
+
+        var customerIds = await tenantDb
+            .Customers.AsNoTracking()
+            .ToDictionaryAsync(c => c.Title, c => c.Id, StringComparer.Ordinal, cancellationToken);
+        var repository = new QuoteRepository(tenantDb);
+        var eventLog = new EventLog(tenantDb);
+        var today = OrganizationClock.Today(now);
+        var added = new List<SeededQuote>();
+        foreach (var sample in samples)
+        {
+            if (!customerIds.TryGetValue(sample.CustomerTitle, out var customerId))
+            {
+                continue;
+            }
+
+            var quoteDate = today.AddDays(-sample.DaysAgo);
+            var content = new QuoteContent(
+                sample.Subject,
+                QuoteAmount.Parse(sample.Amount),
+                quoteDate,
+                sample.ValidDays is { } days ? quoteDate.AddDays(days) : null,
+                sample.Note
+            );
+            var created = await repository.AddWithNextNumberAsync(
+                organizationId,
+                OrganizationClock.Year(now),
+                number =>
+                {
+                    var quote = Quote.Create(
+                        organizationId,
+                        number,
+                        customerId,
+                        assigneeUserId,
+                        content,
+                        now
+                    );
+                    eventLog.Append(EventLogEntry.QuoteCreated(quote, assigneeUserId, now));
+                    return quote;
+                },
+                cancellationToken
+            );
+            added.Add(new SeededQuote(sample, created.Id));
+        }
+
+        return added;
+    }
+
+    /// <summary>
+    /// Örnek geçişler (spec 0007): yalnız tohumun bu çalıştırmada eklediği (kimliğiyle bilinen) ve hâlâ
+    /// TASLAK olan örnek teklif gönderilir ve gerekiyorsa kapatılır; her geçiş olayıyla aynı kayıtta
+    /// yazılır. Kullanıcının oluşturduğu, konusu örnekle aynı teklife dokunulmaz.
+    /// </summary>
+    private async Task<int> SeedTransitionsAsync(
+        Guid organizationId,
+        Guid userId,
+        IReadOnlyList<SeededQuote> seeded,
+        DateTimeOffset now,
+        CancellationToken cancellationToken
+    )
+    {
+        await using var tenantDb = new ScorecardDbContext(
+            dbContextOptions,
+            new SeedTenant(organizationId)
+        );
+        var eventLog = new EventLog(tenantDb);
+        var today = OrganizationClock.Today(now);
+        var applied = 0;
+        foreach (var (sample, quoteId) in seeded)
+        {
+            if (sample.Flow is not { } flow)
+            {
+                continue;
+            }
+
+            var quote = await tenantDb
+                .Quotes.Include(q => q.Revisions)
+                .Where(q => q.Id == quoteId && q.Status == QuoteStatus.Draft)
+                .FirstOrDefaultAsync(cancellationToken);
+            if (quote is null)
+            {
+                continue;
+            }
+
+            if (flow.SentDaysAgo is { } sentDaysAgo)
+            {
+                quote.Send(today.AddDays(-sentDaysAgo), now);
+                eventLog.Append(
+                    EventLogEntry.QuoteTransitioned(quote, QuoteStatus.Draft, userId, now)
+                );
+            }
+
+            var beforeClose = quote.Status;
+            var closedDate = today.AddDays(-(flow.ClosedDaysAgo ?? 0));
+            switch (flow.Close)
+            {
+                case QuoteStatus.Lost:
+                    quote.Lose(flow.Reason ?? LossReason.Price, null, closedDate, now);
+                    break;
+                case QuoteStatus.Abandoned:
+                    quote.Abandon(null, closedDate, now);
+                    break;
+            }
+
+            if (flow.Close is not null)
+            {
+                eventLog.Append(EventLogEntry.QuoteTransitioned(quote, beforeClose, userId, now));
+            }
+
+            await tenantDb.SaveChangesAsync(cancellationToken);
+            applied++;
+        }
+
+        return applied;
     }
 
     private async Task<int> SeedCustomersAsync(
@@ -296,6 +555,30 @@ public sealed class DevelopmentDataSeeder(
         string? Email,
         string? Phone,
         string[] Tags
+    );
+
+    /// <summary>Tohumun eklediği teklif ve örneği.</summary>
+    private sealed record SeededQuote(SampleQuote Sample, Guid QuoteId);
+
+    private sealed record SampleQuote(
+        string CustomerTitle,
+        string Subject,
+        string Amount,
+        int DaysAgo,
+        int? ValidDays,
+        string? Note,
+        SampleFlow? Flow = null
+    );
+
+    /// <summary>
+    /// Örnek teklifin geçişleri: <see cref="SentDaysAgo"/> varsa gönderilir; <see cref="Close"/> varsa
+    /// kapatılır (kayıpta neden).
+    /// </summary>
+    private sealed record SampleFlow(
+        int? SentDaysAgo,
+        QuoteStatus? Close = null,
+        int? ClosedDaysAgo = null,
+        LossReason? Reason = null
     );
 
     /// <summary>Tohumlama yalnız ilgili kurumun kiracı bağlamında yazar ve okur.</summary>

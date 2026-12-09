@@ -81,6 +81,8 @@ Sürümler `global.json`, `Directory.Packages.props` (merkezi paket yönetimi), 
 - macOS'ta `scripts/residue` (ANEW v1.35) `launchd` (pid 1) altındaki sistem servislerini (CacheDelete uzantıları, WebKit, `mdmclient`) check yetimi sayar — hayatta kalanların komut satırlarını incele; dotnet/MSBuild/node/testhost/konteyner yoksa "clean (macOS launchd servisleri hariç)" olarak kaydet; ayrıca `sh` = bash 3.2 olduğu için residue'yu `PATH`'in başında `sh → dash` kısayoluyla çalıştır — from spec 0004 (insan kararı)
 - `NArchitecture.Core.*` paketleri `net8.0` için derlenmiş — uyumsuzlukta yama değil, ADR-0001: kaynak olarak al — from bootstrap
 - ASP.NET Core "Request starting/finished" (Information) sorgu dizesini loglar — kişisel veri taşıyabilen sorgu parametreleri için `Logging:LogLevel:Microsoft.AspNetCore` en az `Warning` kalır; düşürmek KVKK testini (0005 AC-9) kırar. Ters vekil / erişim logları da sorgu dizesini yazar; dağıtımda maskelenir — from spec 0005, review round 1
+- PostgreSQL BEFORE DELETE satır tetikleyicileri FK `ON DELETE CASCADE` silmelerinde de çalışır — salt ekleme tablosuna cascade veren bir FK üst satırın silinmesini engeller; silme yolu ADR ister — from spec 0007, review round 1
+- WebAPI sözleşme tiplerinde `Nullable<enum>` OpenAPI'de `oneOf[null,$ref]` üretilir, `type: string, enum` sözleşmesini karşılamaz — geçici çözüm 1'den başlayan enum + `JsonIgnore(WhenWritingDefault)`; her zaman dolu alanlarda kullanılmaz — from spec 0007, review round 1
 
 ## Enforced by tooling
 <!-- Filled by the walking skeleton as these become real check steps. -->

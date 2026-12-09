@@ -1,16 +1,56 @@
 {
   "openapi": "3.1.0",
-  "info": { "title": "Şirket Karnesi API", "version": "0.1.0", "description": "Spec 0004 walking skeleton + spec 0005 müşteri kartı sözleşmesi. Önyüz istemcisi bu dosyadan üretilir; backend'in ürettiği OpenAPI bu sözleşmeyi kapsamalıdır (sözleşme testi)." },
+  "info": {
+    "title": "Şirket Karnesi API",
+    "version": "0.1.0",
+    "description": "Spec 0004 walking skeleton + spec 0005 müşteri kartı + spec 0006 teklif + spec 0007 durum geçişleri sözleşmesi. Önyüz istemcisi bu dosyadan üretilir; backend'in ürettiği OpenAPI bu sözleşmeyi kapsamalıdır (sözleşme testi)."
+  },
   "paths": {
     "/api/auth/login": {
       "post": {
         "operationId": "login",
         "summary": "E-posta ve parolayla giriş",
-        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/LoginRequest" } } } },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginRequest"
+              }
+            }
+          }
+        },
         "responses": {
-          "200": { "description": "Giriş başarılı", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/LoginResponse" } } } },
-          "400": { "description": "Geçersiz istek", "content": { "application/problem+json": { "schema": { "$ref": "#/components/schemas/ProblemDetails" } } } },
-          "401": { "description": "E-posta ya da parola hatalı (iki durumda aynı yanıt)", "content": { "application/problem+json": { "schema": { "$ref": "#/components/schemas/ProblemDetails" } } } }
+          "200": {
+            "description": "Giriş başarılı",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoginResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Geçersiz istek",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "E-posta ya da parola hatalı (iki durumda aynı yanıt)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
         }
       }
     },
@@ -18,10 +58,32 @@
       "get": {
         "operationId": "getCurrentOrganization",
         "summary": "Oturumdaki kullanıcının kurumu ve kendisi",
-        "security": [ { "bearer": [] } ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
         "responses": {
-          "200": { "description": "Kurum ve kullanıcı", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/CurrentOrganizationResponse" } } } },
-          "401": { "description": "Oturum yok ya da süresi dolmuş", "content": { "application/problem+json": { "schema": { "$ref": "#/components/schemas/ProblemDetails" } } } }
+          "200": {
+            "description": "Kurum ve kullanıcı",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CurrentOrganizationResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Oturum yok ya da süresi dolmuş",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
         }
       }
     },
@@ -29,28 +91,132 @@
       "get": {
         "operationId": "listCustomers",
         "summary": "Kurumun müşterileri: unvana göre Türkçe alfabe sırası, 50'lik sayfa, Türkçe karaktere duyarsız arama",
-        "security": [ { "bearer": [] } ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
         "parameters": [
-          { "name": "search", "in": "query", "required": false, "schema": { "type": "string" } },
-          { "name": "page", "in": "query", "required": false, "schema": { "type": "integer", "minimum": 1 } }
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
         ],
         "responses": {
-          "200": { "description": "Müşteri sayfası", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/CustomerPage" } } } },
-          "400": { "description": "Geçersiz istek", "content": { "application/problem+json": { "schema": { "$ref": "#/components/schemas/ProblemDetails" } } } },
-          "401": { "description": "Oturum yok ya da süresi dolmuş", "content": { "application/problem+json": { "schema": { "$ref": "#/components/schemas/ProblemDetails" } } } }
+          "200": {
+            "description": "Müşteri sayfası",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Geçersiz istek",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Oturum yok ya da süresi dolmuş",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
         }
       },
       "post": {
         "operationId": "createCustomer",
         "summary": "Yeni müşteri kartı (Sahip, Satış)",
-        "security": [ { "bearer": [] } ],
-        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/CreateCustomerRequest" } } } },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateCustomerRequest"
+              }
+            }
+          }
+        },
         "responses": {
-          "201": { "description": "Oluşturulan kart", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Customer" } } } },
-          "400": { "description": "Alan kurala uymuyor (errors: alan → mesajlar)", "content": { "application/problem+json": { "schema": { "$ref": "#/components/schemas/ProblemDetails" } } } },
-          "401": { "description": "Oturum yok ya da süresi dolmuş", "content": { "application/problem+json": { "schema": { "$ref": "#/components/schemas/ProblemDetails" } } } },
-          "403": { "description": "Rol yazamaz (Finans, Görüntüleyici)", "content": { "application/problem+json": { "schema": { "$ref": "#/components/schemas/ProblemDetails" } } } },
-          "409": { "description": "Aynı unvanla müşteri var (code: customer.duplicate_title; existingCustomerId, existingTitle)", "content": { "application/problem+json": { "schema": { "$ref": "#/components/schemas/ProblemDetails" } } } }
+          "201": {
+            "description": "Oluşturulan kart",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Customer"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Alan kurala uymuyor (errors: alan → mesajlar)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Oturum yok ya da süresi dolmuş",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Rol yazamaz (Finans, Görüntüleyici)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Aynı unvanla müşteri var (code: customer.duplicate_title; existingCustomerId, existingTitle)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
         }
       }
     },
@@ -58,92 +224,1254 @@
       "get": {
         "operationId": "getCustomer",
         "summary": "Müşteri kartı",
-        "security": [ { "bearer": [] } ],
-        "parameters": [ { "name": "id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } } ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
         "responses": {
-          "200": { "description": "Kart", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Customer" } } } },
-          "401": { "description": "Oturum yok ya da süresi dolmuş", "content": { "application/problem+json": { "schema": { "$ref": "#/components/schemas/ProblemDetails" } } } },
-          "404": { "description": "Kart yok ya da başka kurumun (aynı yanıt)", "content": { "application/problem+json": { "schema": { "$ref": "#/components/schemas/ProblemDetails" } } } }
+          "200": {
+            "description": "Kart",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Customer"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Oturum yok ya da süresi dolmuş",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Kart yok ya da başka kurumun (aynı yanıt)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
         }
       },
       "put": {
         "operationId": "updateCustomer",
         "summary": "Müşteri kartını düzenle (Sahip, Satış); version açıldığı andaki sürümdür",
-        "security": [ { "bearer": [] } ],
-        "parameters": [ { "name": "id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } } ],
-        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/UpdateCustomerRequest" } } } },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateCustomerRequest"
+              }
+            }
+          }
+        },
         "responses": {
-          "200": { "description": "Kaydedilen kart", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Customer" } } } },
-          "400": { "description": "Alan kurala uymuyor (errors: alan → mesajlar)", "content": { "application/problem+json": { "schema": { "$ref": "#/components/schemas/ProblemDetails" } } } },
-          "401": { "description": "Oturum yok ya da süresi dolmuş", "content": { "application/problem+json": { "schema": { "$ref": "#/components/schemas/ProblemDetails" } } } },
-          "403": { "description": "Rol yazamaz (Finans, Görüntüleyici)", "content": { "application/problem+json": { "schema": { "$ref": "#/components/schemas/ProblemDetails" } } } },
-          "404": { "description": "Kart yok ya da başka kurumun (aynı yanıt)", "content": { "application/problem+json": { "schema": { "$ref": "#/components/schemas/ProblemDetails" } } } },
-          "409": { "description": "Aynı unvan (customer.duplicate_title) ya da kart bu arada değişti (customer.concurrency_conflict)", "content": { "application/problem+json": { "schema": { "$ref": "#/components/schemas/ProblemDetails" } } } }
+          "200": {
+            "description": "Kaydedilen kart",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Customer"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Alan kurala uymuyor (errors: alan → mesajlar)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Oturum yok ya da süresi dolmuş",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Rol yazamaz (Finans, Görüntüleyici)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Kart yok ya da başka kurumun (aynı yanıt)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Aynı unvan (customer.duplicate_title) ya da kart bu arada değişti (customer.concurrency_conflict)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/quotes": {
+      "get": {
+        "operationId": "listQuotes",
+        "summary": "Kurumun teklifleri: son değişiklik sırası, 50'lik sayfa, Türkçe karaktere duyarsız arama (no, müşteri, konu), müşteri süzgeci",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "customerId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "all",
+                "open",
+                "draft",
+                "sent",
+                "lost",
+                "abandoned"
+              ]
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Teklif sayfası",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QuotePage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Geçersiz istek",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Oturum yok ya da süresi dolmuş",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "createQuote",
+        "summary": "Yeni teklif: TASLAK, R0, TKF-YYYY-NNN (Sahip, Satış)",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateQuoteRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Oluşturulan teklif",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Quote"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Alan kurala uymuyor (errors: alan → mesajlar)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Oturum yok ya da süresi dolmuş",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Rol yazamaz (Finans, Görüntüleyici)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Müşteri ya da sorumlu bu kurumda yok (aynı yanıt)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/quotes/{id}": {
+      "get": {
+        "operationId": "getQuote",
+        "summary": "Teklif",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Teklif",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Quote"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Oturum yok ya da süresi dolmuş",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Teklif yok ya da başka kurumun (aynı yanıt)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "operationId": "updateQuote",
+        "summary": "TASLAK teklifi düzenle (Sahip, Satış); version açıldığı andaki sürümdür",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateQuoteRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Kaydedilen teklif",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Quote"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Alan kurala uymuyor (errors: alan → mesajlar)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Oturum yok ya da süresi dolmuş",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Rol yazamaz (Finans, Görüntüleyici)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Teklif, müşteri ya da sorumlu bu kurumda yok (aynı yanıt)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Teklif bu arada değişti (quote.concurrency_conflict) ya da TASLAK değil (quote.not_editable)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/organizations/current/assignees": {
+      "get": {
+        "operationId": "listAssignees",
+        "summary": "Teklif sorumlusu olabilecek kullanıcılar (Sahip, Satış): ad ve kimlik; e-posta yok",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Kullanıcılar",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Assignee"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Oturum yok ya da süresi dolmuş",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/quotes/{id}/transitions": {
+      "post": {
+        "operationId": "transitionQuote",
+        "summary": "Teklif durum geçişi (Sahip, Satış): sent · lost · abandoned",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TransitionQuoteRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Geçişten sonraki teklif",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Quote"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Alan kurala uymuyor (errors: alan → mesajlar)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Oturum yok ya da süresi dolmuş",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Rol geçiş yapamaz (Finans, Görüntüleyici)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Teklif yok ya da başka kurumun (aynı yanıt)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Geçersiz geçiş (quote.invalid_transition) ya da teklif bu arada değişti (quote.concurrency_conflict)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/quotes/{id}/history": {
+      "get": {
+        "operationId": "getQuoteHistory",
+        "summary": "Teklifin olay kaydı, eskiden yeniye",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Olaylar",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/QuoteEvent"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Oturum yok ya da süresi dolmuş",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Teklif yok ya da başka kurumun (aynı yanıt)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/quotes/summary": {
+      "get": {
+        "operationId": "getQuoteSummary",
+        "summary": "Açık hat özeti (GÖNDERİLDİ + REVİZYONDA); müşteri süzgecine uyar",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "customerId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Özet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QuoteSummary"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Oturum yok ya da süresi dolmuş",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
         }
       }
     }
   },
   "components": {
-    "securitySchemes": { "bearer": { "type": "http", "scheme": "bearer", "bearerFormat": "JWT" } },
+    "securitySchemes": {
+      "bearer": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT"
+      }
+    },
     "schemas": {
-      "Customer": {
-        "type": "object", "required": ["id", "title", "tags", "version"],
+      "Quote": {
+        "type": "object",
+        "required": [
+          "id",
+          "number",
+          "revision",
+          "status",
+          "customerId",
+          "customerTitle",
+          "subject",
+          "amount",
+          "amountWhole",
+          "quoteDate",
+          "assigneeId",
+          "assigneeName",
+          "updatedAt",
+          "version"
+        ],
         "properties": {
-          "id": { "type": "string", "format": "uuid" },
-          "title": { "type": "string" },
-          "contactName": { "type": "string" },
-          "email": { "type": "string" },
-          "phone": { "type": "string" },
-          "tags": { "type": "array", "items": { "type": "string" } },
-          "version": { "type": "integer", "description": "İyimser kilit sürümü; düzenlemede geri gönderilir" }
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "number": {
+            "type": "string",
+            "description": "TKF-YYYY-NNN"
+          },
+          "revision": {
+            "type": "string",
+            "description": "R0"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "sent",
+              "lost",
+              "abandoned"
+            ]
+          },
+          "customerId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "customerTitle": {
+            "type": "string"
+          },
+          "subject": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "string",
+            "description": "Tam tutar, değişmez kültür (1250000.50)"
+          },
+          "amountWhole": {
+            "type": "string",
+            "description": "Kuruşsuz, AwayFromZero (1250001)"
+          },
+          "quoteDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "validUntil": {
+            "type": "string",
+            "format": "date"
+          },
+          "assigneeId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "assigneeName": {
+            "type": "string"
+          },
+          "note": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "version": {
+            "type": "integer"
+          },
+          "sentDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "closedDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "lossReason": {
+            "type": "string",
+            "enum": [
+              "price",
+              "competitor",
+              "timing",
+              "other"
+            ]
+          },
+          "closingNote": {
+            "type": "string"
+          },
+          "ageDays": {
+            "type": "integer",
+            "description": "Açık tekliflerde gönderimden bugüne gün; diğerlerinde yok"
+          }
+        }
+      },
+      "QuotePage": {
+        "type": "object",
+        "required": [
+          "items",
+          "total",
+          "page",
+          "pageSize"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Quote"
+            }
+          },
+          "total": {
+            "type": "integer"
+          },
+          "page": {
+            "type": "integer"
+          },
+          "pageSize": {
+            "type": "integer"
+          }
+        }
+      },
+      "CreateQuoteRequest": {
+        "type": "object",
+        "required": [
+          "customerId",
+          "subject",
+          "amount"
+        ],
+        "properties": {
+          "customerId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "subject": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "string",
+            "description": "tr-TR biçimi: 1.250.000,50"
+          },
+          "quoteDate": {
+            "type": "string",
+            "format": "date",
+            "description": "Yoksa kurumun bugünü"
+          },
+          "validUntil": {
+            "type": "string",
+            "format": "date"
+          },
+          "assigneeId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Yoksa oluşturan"
+          },
+          "note": {
+            "type": "string"
+          }
+        }
+      },
+      "UpdateQuoteRequest": {
+        "type": "object",
+        "required": [
+          "customerId",
+          "subject",
+          "amount",
+          "quoteDate",
+          "assigneeId",
+          "version"
+        ],
+        "properties": {
+          "customerId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "subject": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "string",
+            "description": "tr-TR biçimi: 1.250.000,50"
+          },
+          "quoteDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "validUntil": {
+            "type": "string",
+            "format": "date"
+          },
+          "assigneeId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "note": {
+            "type": "string"
+          },
+          "version": {
+            "type": "integer"
+          }
+        }
+      },
+      "Assignee": {
+        "type": "object",
+        "required": [
+          "id",
+          "name"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          }
+        }
+      },
+      "Customer": {
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "tags",
+          "version"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string"
+          },
+          "contactName": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "phone": {
+            "type": "string"
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "version": {
+            "type": "integer",
+            "description": "İyimser kilit sürümü; düzenlemede geri gönderilir"
+          }
         }
       },
       "CustomerPage": {
-        "type": "object", "required": ["items", "total", "page", "pageSize"],
+        "type": "object",
+        "required": [
+          "items",
+          "total",
+          "page",
+          "pageSize"
+        ],
         "properties": {
-          "items": { "type": "array", "items": { "$ref": "#/components/schemas/Customer" } },
-          "total": { "type": "integer" }, "page": { "type": "integer" }, "pageSize": { "type": "integer" }
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Customer"
+            }
+          },
+          "total": {
+            "type": "integer"
+          },
+          "page": {
+            "type": "integer"
+          },
+          "pageSize": {
+            "type": "integer"
+          }
         }
       },
       "CreateCustomerRequest": {
-        "type": "object", "required": ["title"],
+        "type": "object",
+        "required": [
+          "title"
+        ],
         "properties": {
-          "title": { "type": "string" }, "contactName": { "type": "string" }, "email": { "type": "string" },
-          "phone": { "type": "string" }, "tags": { "type": "array", "items": { "type": "string" } }
+          "title": {
+            "type": "string"
+          },
+          "contactName": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "phone": {
+            "type": "string"
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
         }
       },
       "UpdateCustomerRequest": {
-        "type": "object", "required": ["title", "version"],
+        "type": "object",
+        "required": [
+          "title",
+          "version"
+        ],
         "properties": {
-          "title": { "type": "string" }, "contactName": { "type": "string" }, "email": { "type": "string" },
-          "phone": { "type": "string" }, "tags": { "type": "array", "items": { "type": "string" } },
-          "version": { "type": "integer" }
+          "title": {
+            "type": "string"
+          },
+          "contactName": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "phone": {
+            "type": "string"
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "version": {
+            "type": "integer"
+          }
         }
       },
       "LoginRequest": {
-        "type": "object", "required": ["email", "password"],
-        "properties": { "email": { "type": "string", "format": "email" }, "password": { "type": "string" } }
+        "type": "object",
+        "required": [
+          "email",
+          "password"
+        ],
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email"
+          },
+          "password": {
+            "type": "string"
+          }
+        }
       },
       "LoginResponse": {
-        "type": "object", "required": ["accessToken", "expiresAt"],
-        "properties": { "accessToken": { "type": "string" }, "expiresAt": { "type": "string", "format": "date-time" } }
+        "type": "object",
+        "required": [
+          "accessToken",
+          "expiresAt"
+        ],
+        "properties": {
+          "accessToken": {
+            "type": "string"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
       },
       "CurrentOrganizationResponse": {
-        "type": "object", "required": ["organizationName", "userName", "role"],
+        "type": "object",
+        "required": [
+          "organizationName",
+          "userName",
+          "role"
+        ],
         "properties": {
-          "organizationName": { "type": "string" },
-          "userName": { "type": "string" },
-          "role": { "type": "string", "enum": ["owner", "sales", "finance", "viewer"] }
+          "organizationName": {
+            "type": "string"
+          },
+          "userName": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "owner",
+              "sales",
+              "finance",
+              "viewer"
+            ]
+          }
         }
       },
       "ProblemDetails": {
-        "type": "object", "required": ["title", "status"],
+        "type": "object",
+        "required": [
+          "title",
+          "status"
+        ],
         "properties": {
-          "type": { "type": "string" }, "title": { "type": "string" }, "status": { "type": "integer" },
-          "detail": { "type": "string" }, "code": { "type": "string", "description": "Değişmeyen İngilizce hata kodu, ör. auth.invalid_credentials" },
-          "errors": { "type": "object", "description": "Alan adı → Türkçe mesajlar (400)", "additionalProperties": { "type": "array", "items": { "type": "string" } } },
-          "existingCustomerId": { "type": "string", "format": "uuid", "description": "customer.duplicate_title: mevcut kartın kimliği" },
-          "existingTitle": { "type": "string", "description": "customer.duplicate_title: mevcut kartın unvanı" }
+          "type": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "status": {
+            "type": "integer"
+          },
+          "detail": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string",
+            "description": "Değişmeyen İngilizce hata kodu, ör. auth.invalid_credentials"
+          },
+          "errors": {
+            "type": "object",
+            "description": "Alan adı → Türkçe mesajlar (400)",
+            "additionalProperties": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "existingCustomerId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "customer.duplicate_title: mevcut kartın kimliği"
+          },
+          "existingTitle": {
+            "type": "string",
+            "description": "customer.duplicate_title: mevcut kartın unvanı"
+          }
+        }
+      },
+      "TransitionQuoteRequest": {
+        "type": "object",
+        "required": [
+          "target",
+          "date",
+          "version"
+        ],
+        "properties": {
+          "target": {
+            "type": "string",
+            "description": "sent · lost · abandoned; tanımsız hedef 409 quote.invalid_transition"
+          },
+          "date": {
+            "type": "string",
+            "format": "date",
+            "description": "Gönderim ya da kapanış tarihi"
+          },
+          "lossReason": {
+            "type": "string",
+            "description": "price · competitor · timing · other (lost için zorunlu)"
+          },
+          "note": {
+            "type": "string",
+            "description": "En çok 500 karakter; lossReason=other ise zorunlu"
+          },
+          "version": {
+            "type": "integer"
+          }
+        }
+      },
+      "QuoteEvent": {
+        "type": "object",
+        "required": [
+          "type",
+          "occurredAt",
+          "userName"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "created",
+              "sent",
+              "lost",
+              "abandoned"
+            ]
+          },
+          "fromStatus": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "sent",
+              "lost",
+              "abandoned"
+            ]
+          },
+          "toStatus": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "sent",
+              "lost",
+              "abandoned"
+            ]
+          },
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "lossReason": {
+            "type": "string",
+            "enum": [
+              "price",
+              "competitor",
+              "timing",
+              "other"
+            ]
+          },
+          "occurredAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "userName": {
+            "type": "string"
+          }
+        }
+      },
+      "QuoteSummary": {
+        "type": "object",
+        "required": [
+          "openTotal",
+          "openTotalWhole",
+          "openCount"
+        ],
+        "properties": {
+          "openTotal": {
+            "type": "string",
+            "description": "Değişmez kültür, 2 ondalık"
+          },
+          "openTotalWhole": {
+            "type": "string",
+            "description": "Kuruşsuz, AwayFromZero"
+          },
+          "openCount": {
+            "type": "integer"
+          },
+          "averageAgeDays": {
+            "type": "integer",
+            "description": "Açık teklif yoksa yok"
+          }
         }
       }
     }

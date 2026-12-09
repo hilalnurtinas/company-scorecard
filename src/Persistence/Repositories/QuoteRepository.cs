@@ -1,0 +1,303 @@
+using CompanyScorecard.Application.Common.Errors;
+using CompanyScorecard.Application.Common.Persistence;
+using CompanyScorecard.Domain.Quotes;
+using CompanyScorecard.Persistence.Configurations;
+using CompanyScorecard.Persistence.Contexts;
+using Microsoft.EntityFrameworkCore;
+using Npgsql;
+
+namespace CompanyScorecard.Persistence.Repositories;
+
+/// <summary>
+/// Teklifler; her sorgu (sayaç artırması dahil) kiracı filtresinden geçer — filtre atlanmaz, ham SQL
+/// yok. Numara: sayaç satırı <c>ExecuteUpdate</c> ile atomik artırılır (satır kilidi eşzamanlıları
+/// sıraya koyar) ve teklif aynı transaction'da eklenir (spec 0006, plan R1). Arama katlanmış
+/// <c>search_key</c>'lerde kaçışlı <c>LIKE</c>.
+/// </summary>
+internal sealed class QuoteRepository(ScorecardDbContext dbContext) : IQuoteRepository
+{
+    private const string LikeEscape = "\\";
+
+    public Task<QuoteView?> GetViewAsync(Guid id, CancellationToken cancellationToken) =>
+        Rows().Where(r => r.Id == id).Select(ToView).SingleOrDefaultAsync(cancellationToken);
+
+    public Task<Quote?> GetForUpdateAsync(Guid id, CancellationToken cancellationToken) =>
+        dbContext
+            .Quotes.Include(q => q.Revisions)
+            .SingleOrDefaultAsync(q => q.Id == id, cancellationToken);
+
+    public async Task<QuotePageResult> ListAsync(
+        string? foldedSearch,
+        Guid? customerId,
+        IReadOnlyCollection<QuoteStatus>? statuses,
+        int page,
+        CancellationToken cancellationToken
+    )
+    {
+        var query = Rows();
+        if (customerId is { } customer)
+        {
+            query = query.Where(r => r.CustomerId == customer);
+        }
+
+        if (statuses is not null)
+        {
+            var selected = statuses.ToArray();
+            query = query.Where(r => selected.Contains(r.Status));
+        }
+
+        if (!string.IsNullOrEmpty(foldedSearch))
+        {
+            var pattern = "%" + EscapeLike(foldedSearch) + "%";
+            query = query.Where(r =>
+                EF.Functions.Like(r.SearchKey, pattern, LikeEscape)
+                || EF.Functions.Like(r.CustomerSearchKey, pattern, LikeEscape)
+            );
+        }
+
+        var total = await query.CountAsync(cancellationToken);
+        var items = await query
+            .OrderByDescending(r => r.UpdatedAt)
+            .ThenByDescending(r => r.Year)
+            .ThenByDescending(r => r.Sequence)
+            .Skip((page - 1) * IQuoteRepository.PageSize)
+            .Take(IQuoteRepository.PageSize)
+            .Select(ToView)
+            .ToListAsync(cancellationToken);
+        return new QuotePageResult(items, total);
+    }
+
+    public async Task<IReadOnlyList<OpenQuote>> ListOpenAsync(
+        Guid? customerId,
+        CancellationToken cancellationToken
+    )
+    {
+        var open = QuoteStatuses.Open;
+        var query = Rows().Where(r => open.Contains(r.Status) && r.SentDate != null);
+        if (customerId is { } customer)
+        {
+            query = query.Where(r => r.CustomerId == customer);
+        }
+
+        return await query
+            .Select(r => new OpenQuote(r.Amount, r.SentDate!.Value))
+            .ToListAsync(cancellationToken);
+    }
+
+    public async Task<Quote> AddWithNextNumberAsync(
+        Guid organizationId,
+        int year,
+        Func<QuoteNumber, Quote> create,
+        CancellationToken cancellationToken
+    )
+    {
+        await using var transaction = await dbContext.Database.BeginTransactionAsync(
+            cancellationToken
+        );
+        var sequence = await NextSequenceAsync(organizationId, year, cancellationToken);
+        var quote = create(new QuoteNumber(year, sequence));
+        dbContext.Quotes.Add(quote);
+        await dbContext.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return quote;
+    }
+
+    public async Task UpdateAsync(
+        Quote quote,
+        uint expectedVersion,
+        CancellationToken cancellationToken
+    )
+    {
+        var entry = dbContext.Entry(quote);
+        entry.Property(q => q.Version).OriginalValue = expectedVersion;
+
+        // Yalnız R0 alanları değişse de teklif satırı güncellenir: xmin denetlenir ve ilerler.
+        entry.Property(q => q.UpdatedAt).IsModified = true;
+        try
+        {
+            await dbContext.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            throw new QuoteConcurrencyConflictException();
+        }
+    }
+
+    /// <summary>
+    /// Sayacı artırır ve yeni değeri okur (transaction içinde; satır kilidi commit'e kadar tutulur).
+    /// Yılın ilk teklifinde satır yoktur: eklenir; eşzamanlı ilk ekleme yarışında birincil anahtar ihlali
+    /// alınırsa (EF kayıt noktasına geri döner) satır artık vardır — artırma bir kez daha denenir.
+    /// </summary>
+    private async Task<int> NextSequenceAsync(
+        Guid organizationId,
+        int year,
+        CancellationToken cancellationToken
+    )
+    {
+        for (var attempt = 0; attempt < 2; attempt++)
+        {
+            var updated = await Counter(organizationId, year)
+                .ExecuteUpdateAsync(
+                    setters => setters.SetProperty(c => c.Last, c => c.Last + 1),
+                    cancellationToken
+                );
+            if (updated == 1)
+            {
+                return await Counter(organizationId, year)
+                    .Select(c => c.Last)
+                    .SingleAsync(cancellationToken);
+            }
+
+            if (attempt == 0)
+            {
+                await StartCounterAsync(organizationId, year, cancellationToken);
+            }
+        }
+
+        throw new InvalidOperationException("Teklif sayacı artırılamadı.");
+    }
+
+    private async Task StartCounterAsync(
+        Guid organizationId,
+        int year,
+        CancellationToken cancellationToken
+    )
+    {
+        var counter = QuoteCounter.Start(organizationId, year);
+        dbContext.QuoteCounters.Add(counter);
+        try
+        {
+            await dbContext.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateException exception) when (IsCounterKeyViolation(exception))
+        {
+            // Başka bir istek aynı yılın sayacını bizden önce açtı.
+        }
+        finally
+        {
+            dbContext.Entry(counter).State = EntityState.Detached;
+        }
+    }
+
+    private IQueryable<QuoteCounter> Counter(Guid organizationId, int year) =>
+        dbContext.QuoteCounters.Where(c => c.OrganizationId == organizationId && c.Year == year);
+
+    /// <summary>Teklif + geçerli sürüm (v1: R0) + müşteri unvanı + sorumlu adı; hepsi kiracı süzgeçli.</summary>
+    private IQueryable<QuoteRow> Rows() =>
+        from quote in dbContext.Quotes.AsNoTracking()
+        join revision in dbContext.QuoteRevisions.AsNoTracking() on quote.Id equals revision.QuoteId
+        join customer in dbContext.Customers.AsNoTracking() on quote.CustomerId equals customer.Id
+        join assignee in dbContext.Users.AsNoTracking() on quote.AssigneeUserId equals assignee.Id
+        where revision.RevisionNo == QuoteRevision.InitialRevisionNo
+        select new QuoteRow
+        {
+            Id = quote.Id,
+            Number = quote.Number,
+            Year = quote.Year,
+            Sequence = quote.Sequence,
+            RevisionNo = revision.RevisionNo,
+            Status = quote.Status,
+            CustomerId = quote.CustomerId,
+            CustomerTitle = customer.Title,
+            CustomerSearchKey = customer.SearchKey,
+            SearchKey = quote.SearchKey,
+            Subject = revision.Subject,
+            Amount = revision.Amount,
+            QuoteDate = revision.QuoteDate,
+            ValidUntil = revision.ValidUntil,
+            AssigneeId = quote.AssigneeUserId,
+            AssigneeName = assignee.FullName,
+            Note = revision.Note,
+            UpdatedAt = quote.UpdatedAt,
+            Version = quote.Version,
+            SentDate = quote.SentDate,
+            ClosedDate = quote.ClosedDate,
+            LossReason = quote.LossReason,
+            ClosingNote = quote.ClosingNote,
+        };
+
+    private static readonly System.Linq.Expressions.Expression<Func<QuoteRow, QuoteView>> ToView =
+        r => new QuoteView(
+            r.Id,
+            r.Number,
+            r.RevisionNo,
+            r.Status,
+            r.CustomerId,
+            r.CustomerTitle,
+            r.Subject,
+            r.Amount,
+            r.QuoteDate,
+            r.ValidUntil,
+            r.AssigneeId,
+            r.AssigneeName,
+            r.Note,
+            r.UpdatedAt,
+            r.Version,
+            r.SentDate,
+            r.ClosedDate,
+            r.LossReason,
+            r.ClosingNote
+        );
+
+    private static bool IsCounterKeyViolation(DbUpdateException exception) =>
+        exception.InnerException
+            is PostgresException
+            {
+                SqlState: PostgresErrorCodes.UniqueViolation,
+                ConstraintName: QuoteCounterConfiguration.KeyName,
+            };
+
+    private static string EscapeLike(string text) =>
+        text.Replace(LikeEscape, LikeEscape + LikeEscape, StringComparison.Ordinal)
+            .Replace("%", LikeEscape + "%", StringComparison.Ordinal)
+            .Replace("_", LikeEscape + "_", StringComparison.Ordinal);
+
+    private sealed class QuoteRow
+    {
+        public Guid Id { get; init; }
+
+        public string Number { get; init; } = string.Empty;
+
+        public int Year { get; init; }
+
+        public int Sequence { get; init; }
+
+        public int RevisionNo { get; init; }
+
+        public QuoteStatus Status { get; init; }
+
+        public Guid CustomerId { get; init; }
+
+        public string CustomerTitle { get; init; } = string.Empty;
+
+        public string CustomerSearchKey { get; init; } = string.Empty;
+
+        public string SearchKey { get; init; } = string.Empty;
+
+        public string Subject { get; init; } = string.Empty;
+
+        public decimal Amount { get; init; }
+
+        public DateOnly QuoteDate { get; init; }
+
+        public DateOnly? ValidUntil { get; init; }
+
+        public Guid AssigneeId { get; init; }
+
+        public string AssigneeName { get; init; } = string.Empty;
+
+        public string? Note { get; init; }
+
+        public DateTimeOffset UpdatedAt { get; init; }
+
+        public uint Version { get; init; }
+
+        public DateOnly? SentDate { get; init; }
+
+        public DateOnly? ClosedDate { get; init; }
+
+        public LossReason? LossReason { get; init; }
+
+        public string? ClosingNote { get; init; }
+    }
+}

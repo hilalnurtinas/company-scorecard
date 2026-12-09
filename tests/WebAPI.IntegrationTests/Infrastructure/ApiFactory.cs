@@ -109,6 +109,56 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         await db.SaveChangesAsync();
     }
 
+    /// <summary>
+    /// Teste özgü yeni kurum ve kullanıcısı (spec 0006): kurum ve yıl başına sayaç gibi kurum genelindeki
+    /// durumu sınayan testler paylaşılan kurumları etkilemeden kendi kurumlarında çalışır.
+    /// </summary>
+    public async Task<TestTenant> AddTenantAsync(string organizationName, UserRole role)
+    {
+        await using var scope = Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<ScorecardDbContext>();
+        var hasher = scope.ServiceProvider.GetRequiredService<IPasswordHashService>();
+        var tenant = AddTenant(
+            db,
+            hasher,
+            organizationName,
+            UniqueEmail(),
+            $"Test Sahibi {organizationName}",
+            role
+        );
+        await db.SaveChangesAsync();
+        return tenant;
+    }
+
+    /// <summary>Var olan kuruma teste özgü yeni kullanıcı (spec 0006).</summary>
+    public async Task<TestTenant> AddUserAsync(TestTenant tenant, string fullName, UserRole role)
+    {
+        await using var scope = Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<ScorecardDbContext>();
+        var hasher = scope.ServiceProvider.GetRequiredService<IPasswordHashService>();
+        var user = AddUser(db, hasher, tenant, UniqueEmail(), fullName, role);
+        await db.SaveChangesAsync();
+        return user;
+    }
+
+    /// <summary>
+    /// Kurumun kendi kiracı bağlamıyla açılan <see cref="ScorecardDbContext"/> üzerinde iş yapar (kiracı
+    /// filtresi atlanmaz): testin hazırlık adımları API'nin sunmadığı durumları (ör. sayaç değeri, rol
+    /// değişikliği) kurar ve veritabanını doğrudan okur.
+    /// </summary>
+    public async Task WithTenantDbAsync(TestTenant tenant, Func<ScorecardDbContext, Task> action)
+    {
+        await using var scope = Services.CreateAsyncScope();
+        var options = scope.ServiceProvider.GetRequiredService<
+            DbContextOptions<ScorecardDbContext>
+        >();
+        await using var db = new ScorecardDbContext(
+            options,
+            new FixedTenantContext(tenant.OrganizationId, tenant.UserId)
+        );
+        await action(db);
+    }
+
     async Task IAsyncLifetime.DisposeAsync()
     {
         await DisposeAsync();
@@ -183,6 +233,10 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
             UserId = user.Id,
         };
     }
+
+    private static string UniqueEmail() => $"u{Guid.NewGuid():N}@x-test.example";
+
+    private sealed record FixedTenantContext(Guid? OrganizationId, Guid? UserId) : ITenantContext;
 
     private static string RandomSecret() => Convert.ToHexString(RandomNumberGenerator.GetBytes(24));
 }

@@ -74,10 +74,198 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/quotes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Kurumun teklifleri: son değişiklik sırası, 50'lik sayfa, Türkçe karaktere duyarsız arama (no, müşteri, konu), müşteri süzgeci */
+        get: operations["listQuotes"];
+        put?: never;
+        /** Yeni teklif: TASLAK, R0, TKF-YYYY-NNN (Sahip, Satış) */
+        post: operations["createQuote"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/quotes/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Teklif */
+        get: operations["getQuote"];
+        /** TASLAK teklifi düzenle (Sahip, Satış); version açıldığı andaki sürümdür */
+        put: operations["updateQuote"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/organizations/current/assignees": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Teklif sorumlusu olabilecek kullanıcılar (Sahip, Satış): ad ve kimlik; e-posta yok */
+        get: operations["listAssignees"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/quotes/{id}/transitions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Teklif durum geçişi (Sahip, Satış): sent · lost · abandoned */
+        post: operations["transitionQuote"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/quotes/{id}/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Teklifin olay kaydı, eskiden yeniye */
+        get: operations["getQuoteHistory"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/quotes/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Açık hat özeti (GÖNDERİLDİ + REVİZYONDA); müşteri süzgecine uyar */
+        get: operations["getQuoteSummary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        Quote: {
+            /** Format: uuid */
+            id: string;
+            /** @description TKF-YYYY-NNN */
+            number: string;
+            /** @description R0 */
+            revision: string;
+            /** @enum {string} */
+            status: "draft" | "sent" | "lost" | "abandoned";
+            /** Format: uuid */
+            customerId: string;
+            customerTitle: string;
+            subject: string;
+            /** @description Tam tutar, değişmez kültür (1250000.50) */
+            amount: string;
+            /** @description Kuruşsuz, AwayFromZero (1250001) */
+            amountWhole: string;
+            /** Format: date */
+            quoteDate: string;
+            /** Format: date */
+            validUntil?: string;
+            /** Format: uuid */
+            assigneeId: string;
+            assigneeName: string;
+            note?: string;
+            /** Format: date-time */
+            updatedAt: string;
+            version: number;
+            /** Format: date */
+            sentDate?: string;
+            /** Format: date */
+            closedDate?: string;
+            /** @enum {string} */
+            lossReason?: "price" | "competitor" | "timing" | "other";
+            closingNote?: string;
+            /** @description Açık tekliflerde gönderimden bugüne gün; diğerlerinde yok */
+            ageDays?: number;
+        };
+        QuotePage: {
+            items: components["schemas"]["Quote"][];
+            total: number;
+            page: number;
+            pageSize: number;
+        };
+        CreateQuoteRequest: {
+            /** Format: uuid */
+            customerId: string;
+            subject: string;
+            /** @description tr-TR biçimi: 1.250.000,50 */
+            amount: string;
+            /**
+             * Format: date
+             * @description Yoksa kurumun bugünü
+             */
+            quoteDate?: string;
+            /** Format: date */
+            validUntil?: string;
+            /**
+             * Format: uuid
+             * @description Yoksa oluşturan
+             */
+            assigneeId?: string;
+            note?: string;
+        };
+        UpdateQuoteRequest: {
+            /** Format: uuid */
+            customerId: string;
+            subject: string;
+            /** @description tr-TR biçimi: 1.250.000,50 */
+            amount: string;
+            /** Format: date */
+            quoteDate: string;
+            /** Format: date */
+            validUntil?: string;
+            /** Format: uuid */
+            assigneeId: string;
+            note?: string;
+            version: number;
+        };
+        Assignee: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+        };
         Customer: {
             /** Format: uuid */
             id: string;
@@ -144,6 +332,44 @@ export interface components {
             existingCustomerId?: string;
             /** @description customer.duplicate_title: mevcut kartın unvanı */
             existingTitle?: string;
+        };
+        TransitionQuoteRequest: {
+            /** @description sent · lost · abandoned; tanımsız hedef 409 quote.invalid_transition */
+            target: string;
+            /**
+             * Format: date
+             * @description Gönderim ya da kapanış tarihi
+             */
+            date: string;
+            /** @description price · competitor · timing · other (lost için zorunlu) */
+            lossReason?: string;
+            /** @description En çok 500 karakter; lossReason=other ise zorunlu */
+            note?: string;
+            version: number;
+        };
+        QuoteEvent: {
+            /** @enum {string} */
+            type: "created" | "sent" | "lost" | "abandoned";
+            /** @enum {string} */
+            fromStatus?: "draft" | "sent" | "lost" | "abandoned";
+            /** @enum {string} */
+            toStatus?: "draft" | "sent" | "lost" | "abandoned";
+            /** Format: date */
+            date?: string;
+            /** @enum {string} */
+            lossReason?: "price" | "competitor" | "timing" | "other";
+            /** Format: date-time */
+            occurredAt: string;
+            userName: string;
+        };
+        QuoteSummary: {
+            /** @description Değişmez kültür, 2 ondalık */
+            openTotal: string;
+            /** @description Kuruşsuz, AwayFromZero */
+            openTotalWhole: string;
+            openCount: number;
+            /** @description Açık teklif yoksa yok */
+            averageAgeDays?: number;
         };
     };
     responses: never;
@@ -428,6 +654,391 @@ export interface operations {
             };
             /** @description Aynı unvan (customer.duplicate_title) ya da kart bu arada değişti (customer.concurrency_conflict) */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    listQuotes: {
+        parameters: {
+            query?: {
+                search?: string;
+                customerId?: string;
+                status?: "all" | "open" | "draft" | "sent" | "lost" | "abandoned";
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Teklif sayfası */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuotePage"];
+                };
+            };
+            /** @description Geçersiz istek */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Oturum yok ya da süresi dolmuş */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    createQuote: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateQuoteRequest"];
+            };
+        };
+        responses: {
+            /** @description Oluşturulan teklif */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Quote"];
+                };
+            };
+            /** @description Alan kurala uymuyor (errors: alan → mesajlar) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Oturum yok ya da süresi dolmuş */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rol yazamaz (Finans, Görüntüleyici) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Müşteri ya da sorumlu bu kurumda yok (aynı yanıt) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    getQuote: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Teklif */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Quote"];
+                };
+            };
+            /** @description Oturum yok ya da süresi dolmuş */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Teklif yok ya da başka kurumun (aynı yanıt) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    updateQuote: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateQuoteRequest"];
+            };
+        };
+        responses: {
+            /** @description Kaydedilen teklif */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Quote"];
+                };
+            };
+            /** @description Alan kurala uymuyor (errors: alan → mesajlar) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Oturum yok ya da süresi dolmuş */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rol yazamaz (Finans, Görüntüleyici) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Teklif, müşteri ya da sorumlu bu kurumda yok (aynı yanıt) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Teklif bu arada değişti (quote.concurrency_conflict) ya da TASLAK değil (quote.not_editable) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    listAssignees: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Kullanıcılar */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Assignee"][];
+                };
+            };
+            /** @description Oturum yok ya da süresi dolmuş */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    transitionQuote: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TransitionQuoteRequest"];
+            };
+        };
+        responses: {
+            /** @description Geçişten sonraki teklif */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Quote"];
+                };
+            };
+            /** @description Alan kurala uymuyor (errors: alan → mesajlar) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Oturum yok ya da süresi dolmuş */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rol geçiş yapamaz (Finans, Görüntüleyici) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Teklif yok ya da başka kurumun (aynı yanıt) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Geçersiz geçiş (quote.invalid_transition) ya da teklif bu arada değişti (quote.concurrency_conflict) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    getQuoteHistory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Olaylar */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuoteEvent"][];
+                };
+            };
+            /** @description Oturum yok ya da süresi dolmuş */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Teklif yok ya da başka kurumun (aynı yanıt) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    getQuoteSummary: {
+        parameters: {
+            query?: {
+                customerId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Özet */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuoteSummary"];
+                };
+            };
+            /** @description Oturum yok ya da süresi dolmuş */
+            401: {
                 headers: {
                     [name: string]: unknown;
                 };

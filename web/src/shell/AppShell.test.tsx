@@ -53,7 +53,7 @@ describe('AppShell', () => {
     expect(await screen.findByText(ORGANIZATION.organizationName)).toBeInTheDocument();
   });
 
-  it("Teklif Hattı tıklandığında iken /teklif-hatti/musteriler açılır ve aria-current Teklif Hattı'na geçer", async () => {
+  it("Teklif Hattı tıklandığında iken /teklif-hatti/teklifler açılır ve aria-current Teklif Hattı'na geçer", async () => {
     mockFetch((request) =>
       new URL(request.url).pathname === '/api/customers'
         ? json(200, { items: [], total: 0, page: 1, pageSize: 50 })
@@ -63,12 +63,12 @@ describe('AppShell', () => {
 
     const nav = screen.getByRole('navigation', { name: 'Ana menü' });
     const pipeline = within(nav).getByRole('link', { name: 'Teklif Hattı' });
-    expect(pipeline).toHaveAttribute('href', '/teklif-hatti/musteriler');
+    expect(pipeline).toHaveAttribute('href', '/teklif-hatti/teklifler');
     expect(pipeline).not.toHaveAttribute('aria-current');
 
     await userEvent.setup().click(pipeline);
 
-    expect(window.location.pathname).toBe('/teklif-hatti/musteriler');
+    expect(window.location.pathname).toBe('/teklif-hatti/teklifler');
     const navOnRoute = screen.getByRole('navigation', { name: 'Ana menü' });
     expect(within(navOnRoute).getByRole('link', { name: 'Teklif Hattı' })).toHaveAttribute(
       'aria-current',

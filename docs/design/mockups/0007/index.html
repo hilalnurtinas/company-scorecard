@@ -1,0 +1,589 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Teklif Durum Geçişleri Mockup</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap">
+<style>
+/* Mockup 0006 — tasarım sistemi satır içi: tokens.json → :root, ardından components/bundle.css (docs/design/mockups/README.md) */
+:root{--surface:#f1f4f9;--surface-raised:#ffffff;--line:#e3e8f0;--ink:#111827;--ink-muted:#5b6576;--nav:#121a2b;--on-nav:#e6ebf3;--on-nav-muted:#9aa6b8;--brand:#2f5bea;--on-brand:#ffffff;--brand-soft:#e3eafd;--target:#c9d1de;--success:#15803d;--success-soft:#dcfce7;--danger:#b42318;--danger-soft:#fde4e1;--warning:#a15c07;--warning-soft:#fef3c7;--info:#1d4ed8;--info-soft:#dbe7ff;--neutral-soft:#e8ecf2;--space-1:4px;--space-2:8px;--space-3:12px;--space-4:16px;--space-6:24px;--radius-sm:6px;--radius-md:8px;--radius-pill:999px;--font-sans:"Inter", system-ui, -apple-system, "Segoe UI", sans-serif;}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--surface:#0d1320;--surface-raised:#161e2e;--line:#273246;--ink:#e8edf5;--ink-muted:#9aa6b8;--nav:#0a0f1a;--on-nav:#e6ebf3;--on-nav-muted:#8b97aa;--brand:#6b8cff;--on-brand:#0d1320;--brand-soft:#1c2a52;--target:#3a4760;--success:#4ade80;--success-soft:#0f2e1c;--danger:#f87171;--danger-soft:#3a1513;--warning:#fbbf24;--warning-soft:#33240a;--info:#93b4ff;--info-soft:#18264a;--neutral-soft:#232d40;color-scheme:dark}}
+:root[data-theme="dark"]{--surface:#0d1320;--surface-raised:#161e2e;--line:#273246;--ink:#e8edf5;--ink-muted:#9aa6b8;--nav:#0a0f1a;--on-nav:#e6ebf3;--on-nav-muted:#8b97aa;--brand:#6b8cff;--on-brand:#0d1320;--brand-soft:#1c2a52;--target:#3a4760;--success:#4ade80;--success-soft:#0f2e1c;--danger:#f87171;--danger-soft:#3a1513;--warning:#fbbf24;--warning-soft:#33240a;--info:#93b4ff;--info-soft:#18264a;--neutral-soft:#232d40;color-scheme:dark}
+
+body { margin: 0; font-family: var(--font-sans); font-size: 14px; line-height: 20px; background: var(--surface); color: var(--ink); font-variant-numeric: tabular-nums; }
+.sk-pad { padding: var(--space-4); }
+.sk-row { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; }
+
+/* Badge — durum rozeti */
+.sk-badge { display: inline-block; font-size: 11px; line-height: 16px; font-weight: 600; letter-spacing: .04em; padding: 2px var(--space-2); border-radius: var(--radius-sm); background: var(--neutral-soft); color: var(--ink-muted); white-space: nowrap; }
+.sk-badge-success { background: var(--success-soft); color: var(--success); }
+.sk-badge-danger { background: var(--danger-soft); color: var(--danger); }
+.sk-badge-warning { background: var(--warning-soft); color: var(--warning); }
+.sk-badge-info { background: var(--info-soft); color: var(--info); }
+
+/* KpiCard — kahraman sayı kartı */
+.sk-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-4); }
+@media (max-width: 560px) { .sk-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.sk-kpi { background: var(--surface-raised); border: 1px solid var(--line); border-radius: var(--radius-md); padding: var(--space-4); min-width: 0; }
+.sk-kpi-eyebrow { font-size: 11px; line-height: 16px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-muted); }
+.sk-kpi-value { font-size: 28px; line-height: 34px; font-weight: 700; margin-top: var(--space-1); }
+.sk-kpi-meta { font-size: 12px; line-height: 16px; color: var(--brand); font-weight: 600; margin-top: var(--space-1); }
+.sk-kpi-hero { background: var(--nav); border-color: var(--line); color: var(--on-nav); }
+.sk-kpi-hero .sk-kpi-eyebrow { color: var(--on-nav-muted); }
+.sk-kpi-hero .sk-kpi-meta { color: var(--on-nav); }
+.sk-kpi-danger .sk-kpi-value { color: var(--danger); }
+.sk-kpi-danger .sk-kpi-meta { color: var(--danger); }
+.sk-progress { height: 6px; border-radius: var(--radius-pill); background: color-mix(in srgb, var(--on-nav) 18%, transparent); margin-top: var(--space-3); overflow: hidden; }
+.sk-progress > span { display: block; height: 100%; border-radius: var(--radius-pill); background: var(--brand); }
+
+/* DataTable */
+.sk-table-wrap { background: var(--surface-raised); border: 1px solid var(--line); border-radius: var(--radius-md); overflow-x: auto; }
+.sk-table { width: 100%; border-collapse: collapse; }
+.sk-table th { text-align: left; font-size: 11px; line-height: 16px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-muted); padding: var(--space-3) var(--space-4); border-bottom: 1px solid var(--line); }
+.sk-table td { padding: var(--space-3) var(--space-4); border-bottom: 1px solid var(--line); vertical-align: middle; }
+.sk-table tr:last-child td { border-bottom: 0; }
+.sk-table tr.is-selected td { background: var(--brand-soft); }
+.sk-cell-title { font-weight: 600; }
+.sk-cell-id { display: block; font-size: 12px; line-height: 16px; color: var(--ink-muted); }
+.sk-amount { font-weight: 600; white-space: nowrap; }
+.sk-table tfoot td { font-weight: 600; background: var(--surface); }
+
+/* Sidebar */
+.sk-shell { display: grid; grid-template-columns: 220px minmax(0, 1fr); min-height: 100%; }
+.sk-nav { background: var(--nav); color: var(--on-nav-muted); padding: var(--space-4) 0; display: flex; flex-direction: column; gap: 2px; }
+.sk-nav-brand { color: var(--on-nav); font-weight: 700; letter-spacing: .02em; padding: var(--space-2) var(--space-4) var(--space-4); }
+.sk-nav-brand b { color: var(--on-nav); font-weight: 800; }
+.sk-nav a { color: var(--on-nav-muted); text-decoration: none; padding: var(--space-2) var(--space-4); font-size: 13px; }
+.sk-nav a[aria-current="page"] { background: var(--brand); color: var(--on-brand); font-weight: 600; }
+@media (max-width: 560px) {
+  .sk-shell { grid-template-columns: minmax(0, 1fr); }
+  .sk-nav { flex-direction: row; align-items: center; overflow-x: auto; padding: 0 var(--space-2); gap: 0; }
+  .sk-nav-brand { padding: var(--space-3) var(--space-2); white-space: nowrap; }
+  .sk-nav a { white-space: nowrap; padding: var(--space-3) var(--space-2); }
+}
+.sk-topbar { display: flex; justify-content: space-between; align-items: center; padding: var(--space-3) var(--space-6); background: var(--surface-raised); border-bottom: 1px solid var(--line); font-weight: 600; }
+.sk-user { display: flex; align-items: center; gap: var(--space-2); font-weight: 400; font-size: 12px; color: var(--ink-muted); }
+.sk-avatar { width: 24px; height: 24px; border-radius: var(--radius-pill); background: var(--brand); color: var(--on-brand); display: grid; place-items: center; font-size: 10px; font-weight: 700; }
+
+/* States */
+.sk-state { background: var(--surface-raised); border: 1px solid var(--line); border-radius: var(--radius-md); padding: var(--space-6); text-align: center; }
+.sk-state h3 { margin: 0 0 var(--space-1); font-size: 15px; line-height: 22px; }
+.sk-state p { margin: 0 0 var(--space-3); color: var(--ink-muted); }
+.sk-state-error h3 { color: var(--danger); }
+.sk-btn { font: inherit; font-weight: 600; font-size: 13px; height: 32px; padding: 0 var(--space-4); border-radius: var(--radius-md); border: 1px solid var(--line); background: var(--surface-raised); color: var(--ink); cursor: pointer; }
+.sk-btn-primary { background: var(--brand); border-color: var(--brand); color: var(--on-brand); }
+.sk-btn:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+.sk-skeleton { height: 12px; border-radius: var(--radius-sm); background: var(--neutral-soft); margin: var(--space-3) 0; }
+
+html, body { height: 100%; }
+.mk-bar { display: flex; flex-wrap: wrap; gap: var(--space-1); padding: var(--space-2) max(16px, env(safe-area-inset-right, 0px)) var(--space-2) max(16px, env(safe-area-inset-left, 0px)); background: var(--surface-raised); border-bottom: 1px dashed var(--line); font-size: 12px; }
+.mk-bar span { color: var(--ink-muted); margin-right: var(--space-2); align-self: center; }
+.mk-bar a { color: var(--ink-muted); text-decoration: none; padding: 2px var(--space-2); border-radius: var(--radius-sm); border: 1px solid var(--line); }
+.mk-bar a[aria-current="true"] { background: var(--brand); border-color: var(--brand); color: var(--on-brand); }
+.mk-view { min-height: calc(100% - 41px); }
+.mk-view[hidden] { display: none !important; }
+
+.ct { padding: var(--space-6); display: flex; flex-direction: column; gap: var(--space-4); }
+.ct h2 { margin: 0; font-size: 20px; line-height: 28px; }
+.sk-shell { min-height: calc(100vh - 41px); }
+.mk-head { display: flex; justify-content: space-between; align-items: flex-end; gap: var(--space-4); }
+.mk-tools { display: flex; gap: var(--space-2); }
+.mk-search { font: inherit; height: 36px; width: 100%; max-width: 360px; padding: 0 var(--space-3); border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface-raised); color: var(--ink); }
+.mk-search:focus-visible, .fld input:focus-visible, .sk-table tr:focus-visible { outline: 2px solid var(--brand); outline-offset: 1px; }
+.mk-note { color: var(--ink-muted); font-size: 13px; margin: 0; }
+.mk-muted { color: var(--ink-muted); }
+.mk-tags { color: var(--ink-muted); font-size: 13px; }
+.sk-table tbody tr { cursor: pointer; }
+.mk-pager { display: flex; justify-content: space-between; align-items: center; color: var(--ink-muted); font-size: 13px; }
+.mk-split { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: var(--space-4); align-items: start; }
+.mk-left { display: flex; flex-direction: column; gap: var(--space-4); min-width: 0; }
+.mk-panel { background: var(--surface-raised); border: 1px solid var(--line); border-radius: var(--radius-md); padding: var(--space-4); display: flex; flex-direction: column; gap: var(--space-3); position: sticky; top: var(--space-4); }
+.mk-panel .sk-state { border: 0; padding: var(--space-4) 0; }
+.mk-panel-head { display: flex; justify-content: space-between; align-items: center; }
+.mk-panel-head h3 { margin: 0; font-size: 16px; line-height: 24px; }
+.mk-x { font: inherit; font-size: 18px; width: 32px; height: 32px; border: 0; background: transparent; color: var(--ink-muted); border-radius: var(--radius-sm); cursor: pointer; }
+.mk-x:focus-visible { outline: 2px solid var(--brand); }
+.fld { display: flex; flex-direction: column; gap: var(--space-1); }
+.fld label { font-size: 12px; font-weight: 600; color: var(--ink-muted); }
+.fld input { font: inherit; height: 36px; padding: 0 var(--space-3); border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface-raised); color: var(--ink); }
+.fld input:disabled { background: var(--surface); color: var(--ink-muted); }
+.fld input.is-invalid { border-color: var(--danger); }
+.mk-req { font-weight: 400; }
+.mk-err { font-size: 12px; line-height: 16px; color: var(--danger); }
+.mk-hint { font-size: 12px; line-height: 16px; color: var(--ink-muted); }
+.mk-actions { display: flex; gap: var(--space-2); padding-top: var(--space-2); }
+.mk-alert { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-2); padding: var(--space-2) var(--space-3); border-radius: var(--radius-md); font-size: 13px; }
+.mk-alert-danger { background: var(--danger-soft); color: var(--danger); }
+.mk-alert-warning { background: var(--warning-soft); color: var(--warning); }
+.mk-dl { display: grid; grid-template-columns: 110px 1fr; gap: var(--space-2) var(--space-3); margin: 0; }
+.mk-dl dt { font-size: 12px; font-weight: 600; color: var(--ink-muted); }
+.mk-dl dd { margin: 0; overflow-wrap: anywhere; }
+.mk-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+@media (max-width: 900px) { .mk-split { grid-template-columns: minmax(0, 1fr); } .mk-panel { position: static; } }
+@media (prefers-reduced-motion: no-preference) { .sk-skeleton { animation: pulse 1.4s ease-in-out infinite; } @keyframes pulse { 50% { opacity: .5; } } }
+
+.mk-tabs { display: flex; gap: var(--space-1); border-bottom: 1px solid var(--line); }
+.mk-tabs a { padding: var(--space-2) var(--space-3); color: var(--ink-muted); text-decoration: none; font-weight: 600; border-bottom: 2px solid transparent; margin-bottom: -1px; }
+.mk-tabs a[aria-selected="true"] { color: var(--brand); border-bottom-color: var(--brand); }
+.mk-chip { display: inline-flex; align-items: center; gap: var(--space-1); background: var(--brand-soft); color: var(--brand); border-radius: var(--radius-pill); padding: 2px var(--space-2) 2px var(--space-3); font-size: 12px; font-weight: 600; }
+.mk-chip button { font: inherit; border: 0; background: transparent; color: inherit; cursor: pointer; padding: 0 4px; }
+.fld select, .fld textarea { font: inherit; padding: 0 var(--space-3); border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface-raised); color: var(--ink); }
+.fld select { height: 36px; }
+.fld textarea { padding: var(--space-2) var(--space-3); min-height: 64px; resize: vertical; }
+.fld select:disabled, .fld textarea:disabled { background: var(--surface); color: var(--ink-muted); }
+.fld select.is-invalid, .fld textarea.is-invalid { border-color: var(--danger); }
+.mk-row2 { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3); }
+.mk-meta { font-size: 12px; color: var(--ink-muted); }
+.mk-link { color: var(--brand); font-weight: 600; text-decoration: none; }
+
+.mk-kpis3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-4); }
+.mk-filters { display: flex; flex-wrap: wrap; gap: var(--space-1); }
+.mk-filters button { font: inherit; font-size: 12px; font-weight: 600; padding: 4px var(--space-3); border-radius: var(--radius-pill); border: 1px solid var(--line); background: var(--surface-raised); color: var(--ink-muted); cursor: pointer; }
+.mk-filters button[aria-pressed="true"] { background: var(--brand-soft); border-color: var(--brand); color: var(--brand); }
+.mk-hist { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-2); border-top: 1px solid var(--line); padding-top: var(--space-3); }
+.mk-hist li { display: flex; flex-direction: column; font-size: 13px; }
+.mk-hist small { color: var(--ink-muted); font-size: 12px; }
+.mk-dialog-back { position: fixed; inset: 0; background: color-mix(in srgb, var(--nav) 45%, transparent); display: grid; place-items: center; z-index: 5; }
+.mk-dialog { background: var(--surface-raised); border: 1px solid var(--line); border-radius: var(--radius-md); padding: var(--space-6); width: 420px; max-width: calc(100% - 32px); display: flex; flex-direction: column; gap: var(--space-3); }
+.mk-dialog h3 { margin: 0; font-size: 16px; }
+.mk-radio { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-2); border: 0; padding: 0; margin: 0; }
+.mk-radio legend { font-size: 12px; font-weight: 600; color: var(--ink-muted); margin-bottom: var(--space-1); }
+.mk-radio label { display: flex; gap: var(--space-2); align-items: center; border: 1px solid var(--line); border-radius: var(--radius-md); padding: var(--space-2) var(--space-3); }
+.mk-radio.is-invalid label { border-color: var(--danger); }
+</style>
+</head>
+<body>
+<nav class="mk-bar" aria-label="Mockup durumları">
+  <span>Mockup 0007 ·</span>
+  <a href="#teklifler-ozet">Teklifler · özet kartlar dolu</a>
+  <a href="#teklifler-ozet-acik-yok">Teklifler · özet, açık teklif yok</a>
+  <a href="#teklifler-ozet-yukleniyor">Teklifler · özet yükleniyor</a>
+  <a href="#teklifler-ozet-hata">Teklifler · özet hata</a>
+  <a href="#teklifler-durum-acik">Teklifler · durum süzgeci: Açık</a>
+  <a href="#teklifler-durum-sonuc-yok">Teklifler · durum süzgecinde sonuç yok</a>
+  <a href="#teklif-taslak">Teklif · TASLAK</a>
+  <a href="#teklif-gonder-onay">Teklif · gönder onayı</a>
+  <a href="#teklif-gonderildi">Teklif · GÖNDERİLDİ</a>
+  <a href="#teklif-kaybedildi-formu">Teklif · kaybedildi formu</a>
+  <a href="#teklif-vazgecildi-formu">Teklif · vazgeçildi formu</a>
+  <a href="#teklif-gecis-dogrulama-hatasi">Teklif · geçiş doğrulama hatası</a>
+  <a href="#teklif-gecis-kaydediliyor">Teklif · geçiş kaydediliyor</a>
+  <a href="#teklif-gecis-hatasi">Teklif · geçiş hatası</a>
+  <a href="#teklif-gecis-cakisma">Teklif · geçiş çakışması</a>
+  <a href="#teklif-kapali">Teklif · kapalı (KAYBEDİLDİ)</a>
+  <a href="#teklif-salt-okunur-rol">Teklif · salt okunur rol</a>
+</nav>
+
+<!-- Teklifler · özet kartlar dolu -->
+<section class="mk-view" id="v-teklifler-ozet" hidden>
+<div class="sk-shell">
+  <nav class="sk-nav" aria-label="Ana menü">
+    <div class="sk-nav-brand">ŞİRKET <b>KARNESİ</b></div>
+    <a href="#teklifler-ozet">Karne</a>
+    <a href="#teklifler-ozet" aria-current="page">Teklif Hattı</a>
+    <a href="#teklifler-ozet">İş ve Gelir Planı</a>
+    <a href="#teklifler-ozet">Giderler</a>
+    <a href="#teklifler-ozet">Hedefler</a>
+    <a href="#teklifler-ozet">Ayarlar</a>
+  </nav>
+  <div>
+    <div class="sk-topbar"><span>Boreas Mühendislik A.Ş.</span><span class="sk-user">Gizem Yalın (Satış) <span class="sk-avatar">GY</span></span></div>
+    <main class="ct">
+<div class="mk-head"><div><div class="sk-kpi-eyebrow">Teklif Hattı</div><h2>Teklifler</h2><div class="sk-cell-id">41 teklif · Tüm tutarlar KDV hariç</div></div><button class="sk-btn sk-btn-primary" type="button">Yeni teklif</button></div>
+<div class="mk-kpis3" aria-live="polite"><div class="sk-kpi"><div class="sk-kpi-eyebrow">Açık teklif hattı</div><div class="sk-kpi-value">₺3.825.001</div><div class="sk-kpi-meta">GÖNDERİLDİ ve REVİZYONDA</div></div><div class="sk-kpi"><div class="sk-kpi-eyebrow">Açık teklif</div><div class="sk-kpi-value">3</div><div class="sk-kpi-meta">teklif yanıt bekliyor</div></div><div class="sk-kpi"><div class="sk-kpi-eyebrow">Ortalama yaş</div><div class="sk-kpi-value">6 gün</div><div class="sk-kpi-meta">gönderimden bugüne</div></div></div><div class="mk-tabs" role="tablist" aria-label="Teklif Hattı"><a href="#" role="tab" aria-selected="true">Teklifler</a><a href="#" role="tab" aria-selected="false">Müşteriler</a></div>
+<div class="mk-tools"><label class="mk-sr" for="q">Teklif ara</label><input class="mk-search" id="q" type="search" placeholder="Teklif no, müşteri ya da konu ara" value=""></div><div class="mk-filters" role="group" aria-label="Durum süzgeci"><button type="button" aria-pressed="true">Tümü</button><button type="button" aria-pressed="false">Açık</button><button type="button" aria-pressed="false">TASLAK</button><button type="button" aria-pressed="false">GÖNDERİLDİ</button><button type="button" aria-pressed="false">KAYBEDİLDİ</button><button type="button" aria-pressed="false">VAZGEÇİLDİ</button></div><div class="sk-table-wrap"><table class="sk-table"><caption class="mk-sr">Teklifler</caption><thead><tr><th scope="col">No</th><th scope="col">Müşteri</th><th scope="col">Konu</th><th scope="col">Tutar</th><th scope="col">Durum</th><th scope="col">Yaş</th><th scope="col">Sorumlu</th><th scope="col">Teklif tarihi</th></tr></thead><tbody><tr tabindex="0"><td><span class="sk-cell-title">TKF-2026-041</span><span class="sk-cell-id">R0</span></td><td>Dorukkaya İnşaat A.Ş.</td><td>Şantiye aydınlatma projesi</td><td><span class="sk-amount">₺1.250.001</span></td><td><span class="sk-badge sk-badge-info">GÖNDERİLDİ</span></td><td>3 g</td><td>Gizem Yalın</td><td>06.12.2026</td></tr><tr tabindex="0"><td><span class="sk-cell-title">TKF-2026-040</span><span class="sk-cell-id">R0</span></td><td>Çınar Mimarlık</td><td>Ofis elektrik tesisatı yenileme</td><td><span class="sk-amount">₺395.000</span></td><td><span class="sk-badge sk-badge-info">GÖNDERİLDİ</span></td><td>4 g</td><td>Selim Boreas</td><td>05.12.2026</td></tr><tr tabindex="0"><td><span class="sk-cell-title">TKF-2026-039</span><span class="sk-cell-id">R0</span></td><td>Karayel Lojistik A.Ş.</td><td>Depo yangın algılama sistemi</td><td><span class="sk-amount">₺612.400</span></td><td><span class="sk-badge">TASLAK</span></td><td>—</td><td>Gizem Yalın</td><td>04.12.2026</td></tr><tr tabindex="0"><td><span class="sk-cell-title">TKF-2026-038</span><span class="sk-cell-id">R0</span></td><td>Selvi Yapı Ltd. Şti.</td><td>Konut sitesi zayıf akım</td><td><span class="sk-amount">₺2.180.000</span></td><td><span class="sk-badge sk-badge-info">GÖNDERİLDİ</span></td><td>10 g</td><td>Gizem Yalın</td><td>28.11.2026</td></tr><tr tabindex="0"><td><span class="sk-cell-title">TKF-2026-037</span><span class="sk-cell-id">R0</span></td><td>Toprak Enerji</td><td>Trafo bakım sözleşmesi</td><td><span class="sk-amount">₺148.750</span></td><td><span class="sk-badge sk-badge-danger">KAYBEDİLDİ</span></td><td>—</td><td>Selim Boreas</td><td>20.11.2026</td></tr><tr tabindex="0"><td><span class="sk-cell-title">TKF-2026-036</span><span class="sk-cell-id">R0</span></td><td>Akasya Peyzaj Ltd. Şti.</td><td>Park aydınlatma direkleri</td><td><span class="sk-amount">₺87.300</span></td><td><span class="sk-badge">VAZGEÇİLDİ</span></td><td>—</td><td>Gizem Yalın</td><td>18.11.2026</td></tr></tbody></table></div><div class="mk-pager"><span>1–41 / 41 teklif</span><span class="sk-row"><button class="sk-btn" type="button" disabled>Önceki</button><button class="sk-btn" type="button" disabled>Sonraki</button></span></div>
+    </main>
+  </div>
+</div>
+</section>
+<!-- Teklifler · özet, açık teklif yok -->
+<section class="mk-view" id="v-teklifler-ozet-acik-yok" hidden>
+<div class="sk-shell">
+  <nav class="sk-nav" aria-label="Ana menü">
+    <div class="sk-nav-brand">ŞİRKET <b>KARNESİ</b></div>
+    <a href="#teklifler-ozet-acik-yok">Karne</a>
+    <a href="#teklifler-ozet-acik-yok" aria-current="page">Teklif Hattı</a>
+    <a href="#teklifler-ozet-acik-yok">İş ve Gelir Planı</a>
+    <a href="#teklifler-ozet-acik-yok">Giderler</a>
+    <a href="#teklifler-ozet-acik-yok">Hedefler</a>
+    <a href="#teklifler-ozet-acik-yok">Ayarlar</a>
+  </nav>
+  <div>
+    <div class="sk-topbar"><span>Boreas Mühendislik A.Ş.</span><span class="sk-user">Gizem Yalın (Satış) <span class="sk-avatar">GY</span></span></div>
+    <main class="ct">
+<div class="mk-head"><div><div class="sk-kpi-eyebrow">Teklif Hattı</div><h2>Teklifler</h2><div class="sk-cell-id">2 teklif · Tüm tutarlar KDV hariç</div></div><button class="sk-btn sk-btn-primary" type="button">Yeni teklif</button></div>
+<div class="mk-kpis3" aria-live="polite"><div class="sk-kpi"><div class="sk-kpi-eyebrow">Açık teklif hattı</div><div class="sk-kpi-value">₺0</div><div class="sk-kpi-meta">Açık teklif yok</div></div><div class="sk-kpi"><div class="sk-kpi-eyebrow">Açık teklif</div><div class="sk-kpi-value">0</div><div class="sk-kpi-meta">teklif yanıt bekliyor</div></div><div class="sk-kpi"><div class="sk-kpi-eyebrow">Ortalama yaş</div><div class="sk-kpi-value">—</div><div class="sk-kpi-meta">Açık teklif yok</div></div></div><div class="mk-tabs" role="tablist" aria-label="Teklif Hattı"><a href="#" role="tab" aria-selected="true">Teklifler</a><a href="#" role="tab" aria-selected="false">Müşteriler</a></div>
+<div class="mk-tools"><label class="mk-sr" for="q">Teklif ara</label><input class="mk-search" id="q" type="search" placeholder="Teklif no, müşteri ya da konu ara" value=""></div><div class="mk-filters" role="group" aria-label="Durum süzgeci"><button type="button" aria-pressed="true">Tümü</button><button type="button" aria-pressed="false">Açık</button><button type="button" aria-pressed="false">TASLAK</button><button type="button" aria-pressed="false">GÖNDERİLDİ</button><button type="button" aria-pressed="false">KAYBEDİLDİ</button><button type="button" aria-pressed="false">VAZGEÇİLDİ</button></div><div class="sk-table-wrap"><table class="sk-table"><caption class="mk-sr">Teklifler</caption><thead><tr><th scope="col">No</th><th scope="col">Müşteri</th><th scope="col">Konu</th><th scope="col">Tutar</th><th scope="col">Durum</th><th scope="col">Yaş</th><th scope="col">Sorumlu</th><th scope="col">Teklif tarihi</th></tr></thead><tbody><tr tabindex="0"><td><span class="sk-cell-title">TKF-2026-039</span><span class="sk-cell-id">R0</span></td><td>Karayel Lojistik A.Ş.</td><td>Depo yangın algılama sistemi</td><td><span class="sk-amount">₺612.400</span></td><td><span class="sk-badge">TASLAK</span></td><td>—</td><td>Gizem Yalın</td><td>04.12.2026</td></tr><tr tabindex="0"><td><span class="sk-cell-title">TKF-2026-037</span><span class="sk-cell-id">R0</span></td><td>Toprak Enerji</td><td>Trafo bakım sözleşmesi</td><td><span class="sk-amount">₺148.750</span></td><td><span class="sk-badge sk-badge-danger">KAYBEDİLDİ</span></td><td>—</td><td>Selim Boreas</td><td>20.11.2026</td></tr></tbody></table></div><div class="mk-pager"><span>1–2 / 2 teklif</span><span class="sk-row"><button class="sk-btn" type="button" disabled>Önceki</button><button class="sk-btn" type="button" disabled>Sonraki</button></span></div>
+    </main>
+  </div>
+</div>
+</section>
+<!-- Teklifler · özet yükleniyor -->
+<section class="mk-view" id="v-teklifler-ozet-yukleniyor" hidden>
+<div class="sk-shell">
+  <nav class="sk-nav" aria-label="Ana menü">
+    <div class="sk-nav-brand">ŞİRKET <b>KARNESİ</b></div>
+    <a href="#teklifler-ozet-yukleniyor">Karne</a>
+    <a href="#teklifler-ozet-yukleniyor" aria-current="page">Teklif Hattı</a>
+    <a href="#teklifler-ozet-yukleniyor">İş ve Gelir Planı</a>
+    <a href="#teklifler-ozet-yukleniyor">Giderler</a>
+    <a href="#teklifler-ozet-yukleniyor">Hedefler</a>
+    <a href="#teklifler-ozet-yukleniyor">Ayarlar</a>
+  </nav>
+  <div>
+    <div class="sk-topbar"><span>Boreas Mühendislik A.Ş.</span><span class="sk-user">Gizem Yalın (Satış) <span class="sk-avatar">GY</span></span></div>
+    <main class="ct">
+<div class="mk-head"><div><div class="sk-kpi-eyebrow">Teklif Hattı</div><h2>Teklifler</h2><div class="sk-cell-id">41 teklif · Tüm tutarlar KDV hariç</div></div><button class="sk-btn sk-btn-primary" type="button">Yeni teklif</button></div>
+<div class="mk-kpis3"><div class="sk-kpi" aria-busy="true"><div class="sk-skeleton" style="width:60%"></div><div class="sk-skeleton" style="height:24px"></div></div><div class="sk-kpi" aria-busy="true"><div class="sk-skeleton" style="width:60%"></div><div class="sk-skeleton" style="height:24px"></div></div><div class="sk-kpi" aria-busy="true"><div class="sk-skeleton" style="width:60%"></div><div class="sk-skeleton" style="height:24px"></div></div></div><div class="mk-tabs" role="tablist" aria-label="Teklif Hattı"><a href="#" role="tab" aria-selected="true">Teklifler</a><a href="#" role="tab" aria-selected="false">Müşteriler</a></div>
+<div class="mk-tools"><label class="mk-sr" for="q">Teklif ara</label><input class="mk-search" id="q" type="search" placeholder="Teklif no, müşteri ya da konu ara" value=""></div><div class="mk-filters" role="group" aria-label="Durum süzgeci"><button type="button" aria-pressed="true">Tümü</button><button type="button" aria-pressed="false">Açık</button><button type="button" aria-pressed="false">TASLAK</button><button type="button" aria-pressed="false">GÖNDERİLDİ</button><button type="button" aria-pressed="false">KAYBEDİLDİ</button><button type="button" aria-pressed="false">VAZGEÇİLDİ</button></div><div class="sk-table-wrap"><table class="sk-table"><caption class="mk-sr">Teklifler</caption><thead><tr><th scope="col">No</th><th scope="col">Müşteri</th><th scope="col">Konu</th><th scope="col">Tutar</th><th scope="col">Durum</th><th scope="col">Yaş</th><th scope="col">Sorumlu</th><th scope="col">Teklif tarihi</th></tr></thead><tbody><tr tabindex="0"><td><span class="sk-cell-title">TKF-2026-041</span><span class="sk-cell-id">R0</span></td><td>Dorukkaya İnşaat A.Ş.</td><td>Şantiye aydınlatma projesi</td><td><span class="sk-amount">₺1.250.001</span></td><td><span class="sk-badge sk-badge-info">GÖNDERİLDİ</span></td><td>3 g</td><td>Gizem Yalın</td><td>06.12.2026</td></tr><tr tabindex="0"><td><span class="sk-cell-title">TKF-2026-040</span><span class="sk-cell-id">R0</span></td><td>Çınar Mimarlık</td><td>Ofis elektrik tesisatı yenileme</td><td><span class="sk-amount">₺395.000</span></td><td><span class="sk-badge sk-badge-info">GÖNDERİLDİ</span></td><td>4 g</td><td>Selim Boreas</td><td>05.12.2026</td></tr><tr tabindex="0"><td><span class="sk-cell-title">TKF-2026-039</span><span class="sk-cell-id">R0</span></td><td>Karayel Lojistik A.Ş.</td><td>Depo yangın algılama sistemi</td><td><span class="sk-amount">₺612.400</span></td><td><span class="sk-badge">TASLAK</span></td><td>—</td><td>Gizem Yalın</td><td>04.12.2026</td></tr><tr tabindex="0"><td><span class="sk-cell-title">TKF-2026-038</span><span class="sk-cell-id">R0</span></td><td>Selvi Yapı Ltd. Şti.</td><td>Konut sitesi zayıf akım</td><td><span class="sk-amount">₺2.180.000</span></td><td><span class="sk-badge sk-badge-info">GÖNDERİLDİ</span></td><td>10 g</td><td>Gizem Yalın</td><td>28.11.2026</td></tr><tr tabindex="0"><td><span class="sk-cell-title">TKF-2026-037</span><span class="sk-cell-id">R0</span></td><td>Toprak Enerji</td><td>Trafo bakım sözleşmesi</td><td><span class="sk-amount">₺148.750</span></td><td><span class="sk-badge sk-badge-danger">KAYBEDİLDİ</span></td><td>—</td><td>Selim Boreas</td><td>20.11.2026</td></tr><tr tabindex="0"><td><span class="sk-cell-title">TKF-2026-036</span><span class="sk-cell-id">R0</span></td><td>Akasya Peyzaj Ltd. Şti.</td><td>Park aydınlatma direkleri</td><td><span class="sk-amount">₺87.300</span></td><td><span class="sk-badge">VAZGEÇİLDİ</span></td><td>—</td><td>Gizem Yalın</td><td>18.11.2026</td></tr></tbody></table></div><div class="mk-pager"><span>1–41 / 41 teklif</span><span class="sk-row"><button class="sk-btn" type="button" disabled>Önceki</button><button class="sk-btn" type="button" disabled>Sonraki</button></span></div>
+    </main>
+  </div>
+</div>
+</section>
+<!-- Teklifler · özet hata -->
+<section class="mk-view" id="v-teklifler-ozet-hata" hidden>
+<div class="sk-shell">
+  <nav class="sk-nav" aria-label="Ana menü">
+    <div class="sk-nav-brand">ŞİRKET <b>KARNESİ</b></div>
+    <a href="#teklifler-ozet-hata">Karne</a>
+    <a href="#teklifler-ozet-hata" aria-current="page">Teklif Hattı</a>
+    <a href="#teklifler-ozet-hata">İş ve Gelir Planı</a>
+    <a href="#teklifler-ozet-hata">Giderler</a>
+    <a href="#teklifler-ozet-hata">Hedefler</a>
+    <a href="#teklifler-ozet-hata">Ayarlar</a>
+  </nav>
+  <div>
+    <div class="sk-topbar"><span>Boreas Mühendislik A.Ş.</span><span class="sk-user">Gizem Yalın (Satış) <span class="sk-avatar">GY</span></span></div>
+    <main class="ct">
+<div class="mk-head"><div><div class="sk-kpi-eyebrow">Teklif Hattı</div><h2>Teklifler</h2><div class="sk-cell-id">41 teklif · Tüm tutarlar KDV hariç</div></div><button class="sk-btn sk-btn-primary" type="button">Yeni teklif</button></div>
+<div class="mk-kpis3" aria-live="polite"><div class="sk-kpi"><div class="sk-kpi-eyebrow">Açık teklif hattı</div><div class="sk-kpi-value">—</div><div class="sk-kpi-meta"></div></div><div class="sk-kpi"><div class="sk-kpi-eyebrow">Açık teklif</div><div class="sk-kpi-value">—</div><div class="sk-kpi-meta"></div></div><div class="sk-kpi"><div class="sk-kpi-eyebrow">Ortalama yaş</div><div class="sk-kpi-value">—</div><div class="sk-kpi-meta"></div></div></div><div class="mk-alert mk-alert-danger" role="alert"><span>Özet yüklenemedi.</span><button class="sk-btn" type="button">Yeniden dene</button></div><div class="mk-tabs" role="tablist" aria-label="Teklif Hattı"><a href="#" role="tab" aria-selected="true">Teklifler</a><a href="#" role="tab" aria-selected="false">Müşteriler</a></div>
+<div class="mk-tools"><label class="mk-sr" for="q">Teklif ara</label><input class="mk-search" id="q" type="search" placeholder="Teklif no, müşteri ya da konu ara" value=""></div><div class="mk-filters" role="group" aria-label="Durum süzgeci"><button type="button" aria-pressed="true">Tümü</button><button type="button" aria-pressed="false">Açık</button><button type="button" aria-pressed="false">TASLAK</button><button type="button" aria-pressed="false">GÖNDERİLDİ</button><button type="button" aria-pressed="false">KAYBEDİLDİ</button><button type="button" aria-pressed="false">VAZGEÇİLDİ</button></div><div class="sk-table-wrap"><table class="sk-table"><caption class="mk-sr">Teklifler</caption><thead><tr><th scope="col">No</th><th scope="col">Müşteri</th><th scope="col">Konu</th><th scope="col">Tutar</th><th scope="col">Durum</th><th scope="col">Yaş</th><th scope="col">Sorumlu</th><th scope="col">Teklif tarihi</th></tr></thead><tbody><tr tabindex="0"><td><span class="sk-cell-title">TKF-2026-041</span><span class="sk-cell-id">R0</span></td><td>Dorukkaya İnşaat A.Ş.</td><td>Şantiye aydınlatma projesi</td><td><span class="sk-amount">₺1.250.001</span></td><td><span class="sk-badge sk-badge-info">GÖNDERİLDİ</span></td><td>3 g</td><td>Gizem Yalın</td><td>06.12.2026</td></tr><tr tabindex="0"><td><span class="sk-cell-title">TKF-2026-040</span><span class="sk-cell-id">R0</span></td><td>Çınar Mimarlık</td><td>Ofis elektrik tesisatı yenileme</td><td><span class="sk-amount">₺395.000</span></td><td><span class="sk-badge sk-badge-info">GÖNDERİLDİ</span></td><td>4 g</td><td>Selim Boreas</td><td>05.12.2026</td></tr><tr tabindex="0"><td><span class="sk-cell-title">TKF-2026-039</span><span class="sk-cell-id">R0</span></td><td>Karayel Lojistik A.Ş.</td><td>Depo yangın algılama sistemi</td><td><span class="sk-amount">₺612.400</span></td><td><span class="sk-badge">TASLAK</span></td><td>—</td><td>Gizem Yalın</td><td>04.12.2026</td></tr><tr tabindex="0"><td><span class="sk-cell-title">TKF-2026-038</span><span class="sk-cell-id">R0</span></td><td>Selvi Yapı Ltd. Şti.</td><td>Konut sitesi zayıf akım</td><td><span class="sk-amount">₺2.180.000</span></td><td><span class="sk-badge sk-badge-info">GÖNDERİLDİ</span></td><td>10 g</td><td>Gizem Yalın</td><td>28.11.2026</td></tr><tr tabindex="0"><td><span class="sk-cell-title">TKF-2026-037</span><span class="sk-cell-id">R0</span></td><td>Toprak Enerji</td><td>Trafo bakım sözleşmesi</td><td><span class="sk-amount">₺148.750</span></td><td><span class="sk-badge sk-badge-danger">KAYBEDİLDİ</span></td><td>—</td><td>Selim Boreas</td><td>20.11.2026</td></tr><tr tabindex="0"><td><span class="sk-cell-title">TKF-2026-036</span><span class="sk-cell-id">R0</span></td><td>Akasya Peyzaj Ltd. Şti.</td><td>Park aydınlatma direkleri</td><td><span class="sk-amount">₺87.300</span></td><td><span class="sk-badge">VAZGEÇİLDİ</span></td><td>—</td><td>Gizem Yalın</td><td>18.11.2026</td></tr></tbody></table></div><div class="mk-pager"><span>1–41 / 41 teklif</span><span class="sk-row"><button class="sk-btn" type="button" disabled>Önceki</button><button class="sk-btn" type="button" disabled>Sonraki</button></span></div>
+    </main>
+  </div>
+</div>
+</section>
+<!-- Teklifler · durum süzgeci: Açık -->
+<section class="mk-view" id="v-teklifler-durum-acik" hidden>
+<div class="sk-shell">
+  <nav class="sk-nav" aria-label="Ana menü">
+    <div class="sk-nav-brand">ŞİRKET <b>KARNESİ</b></div>
+    <a href="#teklifler-durum-acik">Karne</a>
+    <a href="#teklifler-durum-acik" aria-current="page">Teklif Hattı</a>
+    <a href="#teklifler-durum-acik">İş ve Gelir Planı</a>
+    <a href="#teklifler-durum-acik">Giderler</a>
+    <a href="#teklifler-durum-acik">Hedefler</a>
+    <a href="#teklifler-durum-acik">Ayarlar</a>
+  </nav>
+  <div>
+    <div class="sk-topbar"><span>Boreas Mühendislik A.Ş.</span><span class="sk-user">Gizem Yalın (Satış) <span class="sk-avatar">GY</span></span></div>
+    <main class="ct">
+<div class="mk-head"><div><div class="sk-kpi-eyebrow">Teklif Hattı</div><h2>Teklifler</h2><div class="sk-cell-id">41 teklif · Tüm tutarlar KDV hariç</div></div><button class="sk-btn sk-btn-primary" type="button">Yeni teklif</button></div>
+<div class="mk-kpis3" aria-live="polite"><div class="sk-kpi"><div class="sk-kpi-eyebrow">Açık teklif hattı</div><div class="sk-kpi-value">₺3.825.001</div><div class="sk-kpi-meta">GÖNDERİLDİ ve REVİZYONDA</div></div><div class="sk-kpi"><div class="sk-kpi-eyebrow">Açık teklif</div><div class="sk-kpi-value">3</div><div class="sk-kpi-meta">teklif yanıt bekliyor</div></div><div class="sk-kpi"><div class="sk-kpi-eyebrow">Ortalama yaş</div><div class="sk-kpi-value">6 gün</div><div class="sk-kpi-meta">gönderimden bugüne</div></div></div><div class="mk-tabs" role="tablist" aria-label="Teklif Hattı"><a href="#" role="tab" aria-selected="true">Teklifler</a><a href="#" role="tab" aria-selected="false">Müşteriler</a></div>
+<div class="mk-tools"><label class="mk-sr" for="q">Teklif ara</label><input class="mk-search" id="q" type="search" placeholder="Teklif no, müşteri ya da konu ara" value=""></div><div class="mk-filters" role="group" aria-label="Durum süzgeci"><button type="button" aria-pressed="false">Tümü</button><button type="button" aria-pressed="true">Açık</button><button type="button" aria-pressed="false">TASLAK</button><button type="button" aria-pressed="false">GÖNDERİLDİ</button><button type="button" aria-pressed="false">KAYBEDİLDİ</button><button type="button" aria-pressed="false">VAZGEÇİLDİ</button></div><div class="sk-table-wrap"><table class="sk-table"><caption class="mk-sr">Teklifler</caption><thead><tr><th scope="col">No</th><th scope="col">Müşteri</th><th scope="col">Konu</th><th scope="col">Tutar</th><th scope="col">Durum</th><th scope="col">Yaş</th><th scope="col">Sorumlu</th><th scope="col">Teklif tarihi</th></tr></thead><tbody><tr tabindex="0"><td><span class="sk-cell-title">TKF-2026-041</span><span class="sk-cell-id">R0</span></td><td>Dorukkaya İnşaat A.Ş.</td><td>Şantiye aydınlatma projesi</td><td><span class="sk-amount">₺1.250.001</span></td><td><span class="sk-badge sk-badge-info">GÖNDERİLDİ</span></td><td>3 g</td><td>Gizem Yalın</td><td>06.12.2026</td></tr><tr tabindex="0"><td><span class="sk-cell-title">TKF-2026-040</span><span class="sk-cell-id">R0</span></td><td>Çınar Mimarlık</td><td>Ofis elektrik tesisatı yenileme</td><td><span class="sk-amount">₺395.000</span></td><td><span class="sk-badge sk-badge-info">GÖNDERİLDİ</span></td><td>4 g</td><td>Selim Boreas</td><td>05.12.2026</td></tr><tr tabindex="0"><td><span class="sk-cell-title">TKF-2026-038</span><span class="sk-cell-id">R0</span></td><td>Selvi Yapı Ltd. Şti.</td><td>Konut sitesi zayıf akım</td><td><span class="sk-amount">₺2.180.000</span></td><td><span class="sk-badge sk-badge-info">GÖNDERİLDİ</span></td><td>10 g</td><td>Gizem Yalın</td><td>28.11.2026</td></tr></tbody></table></div><div class="mk-pager"><span>1–3 / 3 teklif</span><span class="sk-row"><button class="sk-btn" type="button" disabled>Önceki</button><button class="sk-btn" type="button" disabled>Sonraki</button></span></div>
+    </main>
+  </div>
+</div>
+</section>
+<!-- Teklifler · durum süzgecinde sonuç yok -->
+<section class="mk-view" id="v-teklifler-durum-sonuc-yok" hidden>
+<div class="sk-shell">
+  <nav class="sk-nav" aria-label="Ana menü">
+    <div class="sk-nav-brand">ŞİRKET <b>KARNESİ</b></div>
+    <a href="#teklifler-durum-sonuc-yok">Karne</a>
+    <a href="#teklifler-durum-sonuc-yok" aria-current="page">Teklif Hattı</a>
+    <a href="#teklifler-durum-sonuc-yok">İş ve Gelir Planı</a>
+    <a href="#teklifler-durum-sonuc-yok">Giderler</a>
+    <a href="#teklifler-durum-sonuc-yok">Hedefler</a>
+    <a href="#teklifler-durum-sonuc-yok">Ayarlar</a>
+  </nav>
+  <div>
+    <div class="sk-topbar"><span>Boreas Mühendislik A.Ş.</span><span class="sk-user">Gizem Yalın (Satış) <span class="sk-avatar">GY</span></span></div>
+    <main class="ct">
+<div class="mk-head"><div><div class="sk-kpi-eyebrow">Teklif Hattı</div><h2>Teklifler</h2><div class="sk-cell-id">41 teklif · Tüm tutarlar KDV hariç</div></div><button class="sk-btn sk-btn-primary" type="button">Yeni teklif</button></div>
+<div class="mk-kpis3" aria-live="polite"><div class="sk-kpi"><div class="sk-kpi-eyebrow">Açık teklif hattı</div><div class="sk-kpi-value">₺3.825.001</div><div class="sk-kpi-meta">GÖNDERİLDİ ve REVİZYONDA</div></div><div class="sk-kpi"><div class="sk-kpi-eyebrow">Açık teklif</div><div class="sk-kpi-value">3</div><div class="sk-kpi-meta">teklif yanıt bekliyor</div></div><div class="sk-kpi"><div class="sk-kpi-eyebrow">Ortalama yaş</div><div class="sk-kpi-value">6 gün</div><div class="sk-kpi-meta">gönderimden bugüne</div></div></div><div class="mk-tabs" role="tablist" aria-label="Teklif Hattı"><a href="#" role="tab" aria-selected="true">Teklifler</a><a href="#" role="tab" aria-selected="false">Müşteriler</a></div>
+<div class="mk-tools"><label class="mk-sr" for="q">Teklif ara</label><input class="mk-search" id="q" type="search" placeholder="Teklif no, müşteri ya da konu ara" value=""></div><div class="mk-filters" role="group" aria-label="Durum süzgeci"><button type="button" aria-pressed="false">Tümü</button><button type="button" aria-pressed="false">Açık</button><button type="button" aria-pressed="false">TASLAK</button><button type="button" aria-pressed="false">GÖNDERİLDİ</button><button type="button" aria-pressed="true">KAYBEDİLDİ</button><button type="button" aria-pressed="false">VAZGEÇİLDİ</button></div><div class="sk-state"><h3>Bu durumda teklif yok</h3><p>Başka bir durum seçin ya da süzgeci temizleyin.</p><button class="sk-btn" type="button">Süzgeci temizle</button></div>
+    </main>
+  </div>
+</div>
+</section>
+<!-- Teklif · TASLAK -->
+<section class="mk-view" id="v-teklif-taslak" hidden>
+<div class="sk-shell">
+  <nav class="sk-nav" aria-label="Ana menü">
+    <div class="sk-nav-brand">ŞİRKET <b>KARNESİ</b></div>
+    <a href="#teklif-taslak">Karne</a>
+    <a href="#teklif-taslak" aria-current="page">Teklif Hattı</a>
+    <a href="#teklif-taslak">İş ve Gelir Planı</a>
+    <a href="#teklif-taslak">Giderler</a>
+    <a href="#teklif-taslak">Hedefler</a>
+    <a href="#teklif-taslak">Ayarlar</a>
+  </nav>
+  <div>
+    <div class="sk-topbar"><span>Boreas Mühendislik A.Ş.</span><span class="sk-user">Gizem Yalın (Satış) <span class="sk-avatar">GY</span></span></div>
+    <main class="ct">
+<div class="mk-split"><div class="mk-left"><div class="mk-head"><div><div class="sk-kpi-eyebrow">Teklif Hattı</div><h2>Teklifler</h2><div class="sk-cell-id">41 teklif · Tüm tutarlar KDV hariç</div></div><button class="sk-btn sk-btn-primary" type="button">Yeni teklif</button></div>
+<div class="mk-kpis3" aria-live="polite"><div class="sk-kpi"><div class="sk-kpi-eyebrow">Açık teklif hattı</div><div class="sk-kpi-value">₺3.825.001</div><div class="sk-kpi-meta">GÖNDERİLDİ ve REVİZYONDA</div></div><div class="sk-kpi"><div class="sk-kpi-eyebrow">Açık teklif</div><div class="sk-kpi-value">3</div><div class="sk-kpi-meta">teklif yanıt bekliyor</div></div><div class="sk-kpi"><div class="sk-kpi-eyebrow">Ortalama yaş</div><div class="sk-kpi-value">6 gün</div><div class="sk-kpi-meta">gönderimden bugüne</div></div></div><div class="mk-tabs" role="tablist" aria-label="Teklif Hattı"><a href="#" role="tab" aria-selected="true">Teklifler</a><a href="#" role="tab" aria-selected="false">Müşteriler</a></div>
+<div class="mk-tools"><label class="mk-sr" for="q">Teklif ara</label><input class="mk-search" id="q" type="search" placeholder="Teklif no, müşteri ya da konu ara" value=""></div><div class="mk-filters" role="group" aria-label="Durum süzgeci"><button type="button" aria-pressed="true">Tümü</button><button type="button" aria-pressed="false">Açık</button><button type="button" aria-pressed="false">TASLAK</button><button type="button" aria-pressed="false">GÖNDERİLDİ</button><button type="button" aria-pressed="false">KAYBEDİLDİ</button><button type="button" aria-pressed="false">VAZGEÇİLDİ</button></div><div class="sk-table-wrap"><table class="sk-table"><caption class="mk-sr">Teklifler</caption><thead><tr><th scope="col">No</th><th scope="col">Müşteri</th><th scope="col">Konu</th><th scope="col">Tutar</th><th scope="col">Durum</th><th scope="col">Yaş</th><th scope="col">Sorumlu</th><th scope="col">Teklif tarihi</th></tr></thead><tbody><tr tabindex="0"><td><span class="sk-cell-title">TKF-2026-041</span><span class="sk-cell-id">R0</span></td><td>Dorukkaya İnşaat A.Ş.</td><td>Şantiye aydınlatma projesi</td><td><span class="sk-amount">₺1.250.001</span></td><td><span class="sk-badge sk-badge-info">GÖNDERİLDİ</span></td><td>3 g</td><td>Gizem Yalın</td><td>06.12.2026</td></tr><tr tabindex="0"><td><span class="sk-cell-title">TKF-2026-040</span><span class="sk-cell-id">R0</span></td><td>Çınar Mimarlık</td><td>Ofis elektrik tesisatı yenileme</td><td><span class="sk-amount">₺395.000</span></td><td><span class="sk-badge sk-badge-info">GÖNDERİLDİ</span></td><td>4 g</td><td>Selim Boreas</td><td>05.12.2026</td></tr><tr class="is-selected" aria-current="true" tabindex="0"><td><span class="sk-cell-title">TKF-2026-039</span><span class="sk-cell-id">R0</span></td><td>Karayel Lojistik A.Ş.</td><td>Depo yangın algılama sistemi</td><td><span class="sk-amount">₺612.400</span></td><td><span class="sk-badge">TASLAK</span></td><td>—</td><td>Gizem Yalın</td><td>04.12.2026</td></tr><tr tabindex="0"><td><span class="sk-cell-title">TKF-2026-038</span><span class="sk-cell-id">R0</span></td><td>Selvi Yapı Ltd. Şti.</td><td>Konut sitesi zayıf akım</td><td><span class="sk-amount">₺2.180.000</span></td><td><span class="sk-badge sk-badge-info">GÖNDERİLDİ</span></td><td>10 g</td><td>Gizem Yalın</td><td>28.11.2026</td></tr><tr tabindex="0"><td><span class="sk-cell-title">TKF-2026-037</span><span class="sk-cell-id">R0</span></td><td>Toprak Enerji</td><td>Trafo bakım sözleşmesi</td><td><span class="sk-amount">₺148.750</span></td><td><span class="sk-badge sk-badge-danger">KAYBEDİLDİ</span></td><td>—</td><td>Selim Boreas</td><td>20.11.2026</td></tr><tr tabindex="0"><td><span class="sk-cell-title">TKF-2026-036</span><span class="sk-cell-id">R0</span></td><td>Akasya Peyzaj Ltd. Şti.</td><td>Park aydınlatma direkleri</td><td><span class="sk-amount">₺87.300</span></td><td><span class="sk-badge">VAZGEÇİLDİ</span></td><td>—</td><td>Gizem Yalın</td><td>18.11.2026</td></tr></tbody></table></div><div class="mk-pager"><span>1–41 / 41 teklif</span><span class="sk-row"><button class="sk-btn" type="button" disabled>Önceki</button><button class="sk-btn" type="button" disabled>Sonraki</button></span></div></div><form class="mk-panel" aria-label="Depo yangın algılama sistemi" onsubmit="event.preventDefault()">
+<div class="mk-panel-head"><div><h3>Depo yangın algılama sistemi</h3><div class="mk-meta">TKF-2026-039 · R0 · <span class="sk-badge">TASLAK</span></div></div><button class="mk-x" type="button" aria-label="Paneli kapat">×</button></div>
+
+<div class="fld"><label for="ac">Müşteri <span class="mk-req">(zorunlu)</span></label><input id="ac" role="combobox" aria-expanded="false" aria-autocomplete="list" placeholder="Müşteri ara ve seçin" value="Karayel Lojistik A.Ş." aria-describedby="ac-hint"><div class="mk-hint" id="ac-hint">Yazdıkça arar; en çok 50 sonuç.</div></div>
+<div class="fld"><label for="ak">Konu <span class="mk-req">(zorunlu)</span></label><input id="ak" type="text" value="Depo yangın algılama sistemi"></div>
+<div class="fld"><label for="at">Tutar (₺, KDV hariç) <span class="mk-req">(zorunlu)</span></label><input id="at" type="text" value="612.400" inputmode="decimal" aria-describedby="at-hint"><div class="mk-hint" id="at-hint">Örnek: 1.250.000,50</div></div>
+<div class="mk-row2"><div class="fld"><label for="ad">Teklif tarihi <span class="mk-req">(zorunlu)</span></label><input id="ad" type="date" value="2026-12-04"></div><div class="fld"><label for="ag">Geçerlilik tarihi</label><input id="ag" type="date" value=""></div></div>
+<div class="fld"><label for="as">Sorumlu <span class="mk-req">(zorunlu)</span></label><select id="as"><option selected>Gizem Yalın</option><option>Selim Boreas</option></select></div>
+<div class="fld"><label for="an">Not</label><textarea id="an"></textarea></div>
+<div class="mk-actions"><button class="sk-btn sk-btn-primary" type="submit">Kaydet</button><button class="sk-btn" type="button">Gönder</button><button class="sk-btn" type="button">Vazgeçildi</button></div>
+<h4 class="sk-kpi-eyebrow" style="margin:0">Geçmiş</h4><ul class="mk-hist" aria-label="Geçmiş"><li>Oluşturuldu<small>Gizem Yalın · 04.12.2026 09:12</small></li></ul></form></div>
+    </main>
+  </div>
+</div>
+</section>
+<!-- Teklif · gönder onayı -->
+<section class="mk-view" id="v-teklif-gonder-onay" hidden>
+<div class="sk-shell">
+  <nav class="sk-nav" aria-label="Ana menü">
+    <div class="sk-nav-brand">ŞİRKET <b>KARNESİ</b></div>
+    <a href="#teklif-gonder-onay">Karne</a>
+    <a href="#teklif-gonder-onay" aria-current="page">Teklif Hattı</a>
+    <a href="#teklif-gonder-onay">İş ve Gelir Planı</a>
+    <a href="#teklif-gonder-onay">Giderler</a>
+    <a href="#teklif-gonder-onay">Hedefler</a>
+    <a href="#teklif-gonder-onay">Ayarlar</a>
+  </nav>
+  <div>
+    <div class="sk-topbar"><span>Boreas Mühendislik A.Ş.</span><span class="sk-user">Gizem Yalın (Satış) <span class="sk-avatar">GY</span></span></div>
+    <main class="ct">
+<div class="mk-split"><div class="mk-left"><div class="mk-head"><div><div class="sk-kpi-eyebrow">Teklif Hattı</div><h2>Teklifler</h2><div class="sk-cell-id">41 teklif · Tüm tutarlar KDV hariç</div></div><button class="sk-btn sk-btn-primary" type="button">Yeni teklif</button></div>
+<div class="mk-kpis3" aria-live="polite"><div class="sk-kpi"><div class="sk-kpi-eyebrow">Açık teklif hattı</div><div class="sk-kpi-value">₺3.825.001</div><div class="sk-kpi-meta">GÖNDERİLDİ ve REVİZYONDA</div></div><div class="sk-kpi"><div class="sk-kpi-eyebrow">Açık teklif</div><div class="sk-kpi-value">3</div><div class="sk-kpi-meta">teklif yanıt bekliyor</div></div><div class="sk-kpi"><div class="sk-kpi-eyebrow">Ortalama yaş</div><div class="sk-kpi-value">6 gün</div><div class="sk-kpi-meta">gönderimden bugüne</div></div></div><div class="mk-tabs" role="tablist" aria-label="Teklif Hattı"><a href="#" role="tab" aria-selected="true">Teklifler</a><a href="#" role="tab" aria-selected="false">Müşteriler</a></div>
+<div class="mk-tools"><label class="mk-sr" for="q">Teklif ara</label><input class="mk-search" id="q" type="search" placeholder="Teklif no, müşteri ya da konu ara" value=""></div><div class="mk-filters" role="group" aria-label="Durum süzgeci"><button type="button" aria-pressed="true">Tümü</button><button type="button" aria-pressed="false">Açık</button><button type="button" aria-pressed="false">TASLAK</button><button type="button" aria-pressed="false">GÖNDERİLDİ</button><button type="button" aria-pressed="false">KAYBEDİLDİ</button><button type="button" aria-pressed="false">VAZGEÇİLDİ</button></div><div class="sk-table-wrap"><table class="sk-table"><caption class="mk-sr">Teklifler</caption><thead><tr><th scope="col">No</th><th scope="col">Müşteri</th><th scope="col">Konu</th><th scope="col">Tutar</th><th scope="col">Durum</th><th scope="col">Yaş</th><th scope="col">Sorumlu</th><th scope="col">Teklif tarihi</th></tr></thead><tbody><tr tabindex="0"><td><span class="sk-cell-title">TKF-2026-041</span><span class="sk-cell-id">R0</span></td><td>Dorukkaya İnşaat A.Ş.</td><td>Şantiye aydınlatma projesi</td><td><span class="sk-amount">₺1.250.001</span></td><td><span class="sk-badge sk-badge-info">GÖNDERİLDİ</span></td><td>3 g</td><td>Gizem Yalın</td><td>06.12.2026</td></tr><tr tabindex="0"><td><span class="sk-cell-title">TKF-2026-040</span><span class="sk-cell-id">R0</span></td><td>Çınar Mimarlık</td><td>Ofis elektrik tesisatı yenileme</td><td><span class="sk-amount">₺395.000</span></td><td><span class="sk-badge sk-badge-info">GÖNDERİLDİ</span></td><td>4 g</td><td>Selim Boreas</td><td>05.12.2026</td></tr><tr class="is-selected" aria-current="true" tabindex="0"><td><span class="sk-cell-title">TKF-2026-039</span><span class="sk-cell-id">R0</span></td><td>Karayel Lojistik A.Ş.</td><td>Depo yangın algılama sistemi</td><td><span class="sk-amount">₺612.400</span></td><td><span class="sk-badge">TASLAK</span></td><td>—</td><td>Gizem Yalın</td><td>04.12.2026</td></tr><tr tabindex="0"><td><span class="sk-cell-title">TKF-2026-038</span><span class="sk-cell-id">R0</span></td><td>Selvi Yapı Ltd. Şti.</td><td>Konut sitesi zayıf akım</td><td><span class="sk-amount">₺2.180.000</span></td><td><span class="sk-badge sk-badge-info">GÖNDERİLDİ</span></td><td>10 g</td><td>Gizem Yalın</td><td>28.11.2026</td></tr><tr tabindex="0"><td><span class="sk-cell-title">TKF-2026-037</span><span class="sk-cell-id">R0</span></td><td>Toprak Enerji</td><td>Trafo bakım sözleşmesi</td><td><span class="sk-amount">₺148.750</span></td><td><span class="sk-badge sk-badge-danger">KAYBEDİLDİ</span></td><td>—</td><td>Selim Boreas</td><td>20.11.2026</td></tr><tr tabindex="0"><td><span class="sk-cell-title">TKF-2026-036</span><span class="sk-cell-id">R0</span></td><td>Akasya Peyzaj Ltd. Şti.</td><td>Park aydınlatma direkleri</td><td><span class="sk-amount">₺87.300</span></td><td><span class="sk-badge">VAZGEÇİLDİ</span></td><td>—</td><td>Gizem Yalın</td><td>18.11.2026</td></tr></tbody></table></div><div class="mk-pager"><span>1–41 / 41 teklif</span><span class="sk-row"><button class="sk-btn" type="button" disabled>Önceki</button><button class="sk-btn" type="button" disabled>Sonraki</button></span></div></div><form class="mk-panel" aria-label="Depo yangın algılama sistemi" onsubmit="event.preventDefault()">
+<div class="mk-panel-head"><div><h3>Depo yangın algılama sistemi</h3><div class="mk-meta">TKF-2026-039 · R0 · <span class="sk-badge">TASLAK</span></div></div><button class="mk-x" type="button" aria-label="Paneli kapat">×</button></div>
+
+<div class="fld"><label for="ac">Müşteri <span class="mk-req">(zorunlu)</span></label><input id="ac" role="combobox" aria-expanded="false" aria-autocomplete="list" placeholder="Müşteri ara ve seçin" value="Karayel Lojistik A.Ş." aria-describedby="ac-hint"><div class="mk-hint" id="ac-hint">Yazdıkça arar; en çok 50 sonuç.</div></div>
+<div class="fld"><label for="ak">Konu <span class="mk-req">(zorunlu)</span></label><input id="ak" type="text" value="Depo yangın algılama sistemi"></div>
+<div class="fld"><label for="at">Tutar (₺, KDV hariç) <span class="mk-req">(zorunlu)</span></label><input id="at" type="text" value="612.400" inputmode="decimal" aria-describedby="at-hint"><div class="mk-hint" id="at-hint">Örnek: 1.250.000,50</div></div>
+<div class="mk-row2"><div class="fld"><label for="ad">Teklif tarihi <span class="mk-req">(zorunlu)</span></label><input id="ad" type="date" value="2026-12-04"></div><div class="fld"><label for="ag">Geçerlilik tarihi</label><input id="ag" type="date" value=""></div></div>
+<div class="fld"><label for="as">Sorumlu <span class="mk-req">(zorunlu)</span></label><select id="as"><option selected>Gizem Yalın</option><option>Selim Boreas</option></select></div>
+<div class="fld"><label for="an">Not</label><textarea id="an"></textarea></div>
+<div class="mk-actions"><button class="sk-btn sk-btn-primary" type="submit">Kaydet</button><button class="sk-btn" type="button">Gönder</button><button class="sk-btn" type="button">Vazgeçildi</button></div>
+<h4 class="sk-kpi-eyebrow" style="margin:0">Geçmiş</h4><ul class="mk-hist" aria-label="Geçmiş"><li>Oluşturuldu<small>Gizem Yalın · 04.12.2026 09:12</small></li></ul></form></div><div class="mk-dialog-back"><div class="mk-dialog" role="dialog" aria-modal="true" aria-labelledby="dlg-t"><h3 id="dlg-t">Teklifi gönder</h3><div class="fld"><label for="gd">Gönderim tarihi <span class="mk-req">(zorunlu)</span></label><input id="gd" type="date" value="2026-12-08"></div><p class="mk-note">Gönderildikten sonra teklif düzenlenemez. Bu işlem geri alınamaz.</p><div class="mk-actions"><button class="sk-btn sk-btn-primary" type="button">Gönder</button><button class="sk-btn" type="button">İptal</button></div></div></div>
+    </main>
+  </div>
+</div>
+</section>
+<!-- Teklif · GÖNDERİLDİ -->
+<section class="mk-view" id="v-teklif-gonderildi" hidden>
+<div class="sk-shell">
+  <nav class="sk-nav" aria-label="Ana menü">
+    <div class="sk-nav-brand">ŞİRKET <b>KARNESİ</b></div>
+    <a href="#teklif-gonderildi">Karne</a>
+    <a href="#teklif-gonderildi" aria-current="page">Teklif Hattı</a>
+    <a href="#teklif-gonderildi">İş ve Gelir Planı</a>
+    <a href="#teklif-gonderildi">Giderler</a>
+    <a href="#teklif-gonderildi">Hedefler</a>
+    <a href="#teklif-gonderildi">Ayarlar</a>
+  </nav>
+  <div>
+    <div class="sk-topbar"><span>Boreas Mühendislik A.Ş.</span><span class="sk-user">Gizem Yalın (Satış) <span class="sk-avatar">GY</span></span></div>
+    <main class="ct">
+<div class="mk-split"><div class="mk-left"><div class="mk-head"><div><div class="sk-kpi-eyebrow">Teklif Hattı</div><h2>Teklifler</h2><div class="sk-cell-id">41 teklif · Tüm tutarlar KDV hariç</div></div><button class="sk-btn sk-btn-primary" type="button">Yeni teklif</button></div>
+<div class="mk-kpis3" aria-live="polite"><div class="sk-kpi"><div class="sk-kpi-eyebrow">Açık teklif hattı</div><div class="sk-kpi-value">₺3.825.001</div><div class="sk-kpi-meta">GÖNDERİLDİ ve REVİZYONDA</div></div><div class="sk-kpi"><div class="sk-kpi-eyebrow">Açık teklif</div><div class="sk-kpi-value">3</div><div class="sk-kpi-meta">teklif yanıt bekliyor</div></div><div class="sk-kpi"><div class="sk-kpi-eyebrow">Ortalama yaş</div><div class="sk-kpi-value">6 gün</div><div class="sk-kpi-meta">gönderimden bugüne</div></div></div><div class="mk-tabs" role="tablist" aria-label="Teklif Hattı"><a href="#" role="tab" aria-selected="true">Teklifler</a><a href="#" role="tab" aria-selected="false">Müşteriler</a></div>
+<div class="mk-tools"><label class="mk-sr" for="q">Teklif ara</label><input class="mk-search" id="q" type="search" placeholder="Teklif no, müşteri ya da konu ara" value=""></div><div class="mk-filters" role="group" aria-label="Durum süzgeci"><button type="button" aria-pressed="true">Tümü</button><button type="button" aria-pressed="false">Açık</button><button type="button" aria-pressed="false">TASLAK</button><button type="button" aria-pressed="false">GÖNDERİLDİ</button><button type="button" aria-pressed="false">KAYBEDİLDİ</button><button type="button" aria-pressed="false">VAZGEÇİLDİ</button></div><div class="sk-table-wrap"><table class="sk-table"><caption class="mk-sr">Teklifler</caption><thead><tr><th scope="col">No</th><th scope="col">Müşteri</th><th scope="col">Konu</th><th scope="col">Tutar</th><th scope="col">Durum</th><th scope="col">Yaş</th><th scope="col">Sorumlu</th><th scope="col">Teklif tarihi</th></tr></thead><tbody><tr class="is-selected" aria-current="true" tabindex="0"><td><span class="sk-cell-title">TKF-2026-041</span><span class="sk-cell-id">R0</span></td><td>Dorukkaya İnşaat A.Ş.</td><td>Şantiye aydınlatma projesi</td><td><span class="sk-amount">₺1.250.001</span></td><td><span class="sk-badge sk-badge-info">GÖNDERİLDİ</span></td><td>3 g</td><td>Gizem Yalın</td><td>06.12.2026</td></tr><tr tabindex="0"><td><span class="sk-cell-title">TKF-2026-040</span><span class="sk-cell-id">R0</span></td><td>Çınar Mimarlık</td><td>Ofis elektrik tesisatı yenileme</td><td><span class="sk-amount">₺395.000</span></td><td><span class="sk-badge sk-badge-info">GÖNDERİLDİ</span></td><td>4 g</td><td>Selim Boreas</td><td>05.12.2026</td></tr><tr tabindex="0"><td><span class="sk-cell-title">TKF-2026-039</span><span class="sk-cell-id">R0</span></td><td>Karayel Lojistik A.Ş.</td><td>Depo yangın algılama sistemi</td><td><span class="sk-amount">₺612.400</span></td><td><span class="sk-badge">TASLAK</span></td><td>—</td><td>Gizem Yalın</td><td>04.12.2026</td></tr><tr tabindex="0"><td><span class="sk-cell-title">TKF-2026-038</span><span class="sk-cell-id">R0</span></td><td>Selvi Yapı Ltd. Şti.</td><td>Konut sitesi zayıf akım</td><td><span class="sk-amount">₺2.180.000</span></td><td><span class="sk-badge sk-badge-info">GÖNDERİLDİ</span></td><td>10 g</td><td>Gizem Yalın</td><td>28.11.2026</td></tr><tr tabindex="0"><td><span class="sk-cell-title">TKF-2026-037</span><span class="sk-cell-id">R0</span></td><td>Toprak Enerji</td><td>Trafo bakım sözleşmesi</td><td><span class="sk-amount">₺148.750</span></td><td><span class="sk-badge sk-badge-danger">KAYBEDİLDİ</span></td><td>—</td><td>Selim Boreas</td><td>20.11.2026</td></tr><tr tabindex="0"><td><span class="sk-cell-title">TKF-2026-036</span><span class="sk-cell-id">R0</span></td><td>Akasya Peyzaj Ltd. Şti.</td><td>Park aydınlatma direkleri</td><td><span class="sk-amount">₺87.300</span></td><td><span class="sk-badge">VAZGEÇİLDİ</span></td><td>—</td><td>Gizem Yalın</td><td>18.11.2026</td></tr></tbody></table></div><div class="mk-pager"><span>1–41 / 41 teklif</span><span class="sk-row"><button class="sk-btn" type="button" disabled>Önceki</button><button class="sk-btn" type="button" disabled>Sonraki</button></span></div></div><section class="mk-panel" aria-label="Teklif"><div class="mk-panel-head"><div><h3>Şantiye aydınlatma projesi</h3><div class="mk-meta">TKF-2026-041 · R0 · <span class="sk-badge sk-badge-info">GÖNDERİLDİ</span></div></div><button class="mk-x" type="button" aria-label="Paneli kapat">×</button></div><dl class="mk-dl"><dt>Müşteri</dt><dd>Dorukkaya İnşaat A.Ş.</dd><dt>Tutar</dt><dd><span class="sk-amount">₺1.250.000,50</span></dd><dt>Teklif tarihi</dt><dd>06.12.2026</dd><dt>Gönderim tarihi</dt><dd>05.12.2026</dd><dt>Yaş</dt><dd>3 gün</dd><dt>Sorumlu</dt><dd>Gizem Yalın</dd></dl><div class="mk-actions"><button class="sk-btn" type="button">Kaybedildi</button><button class="sk-btn" type="button">Vazgeçildi</button></div><h4 class="sk-kpi-eyebrow" style="margin:0">Geçmiş</h4><ul class="mk-hist" aria-label="Geçmiş"><li>Oluşturuldu<small>Gizem Yalın · 06.12.2026 10:14</small></li><li>Gönderildi · 05.12.2026<small>Gizem Yalın · 06.12.2026 16:02</small></li></ul></section></div>
+    </main>
+  </div>
+</div>
+</section>
+<!-- Teklif · kaybedildi formu -->
+<section class="mk-view" id="v-teklif-kaybedildi-formu" hidden>
+<div class="sk-shell">
+  <nav class="sk-nav" aria-label="Ana menü">
+    <div class="sk-nav-brand">ŞİRKET <b>KARNESİ</b></div>
+    <a href="#teklif-kaybedildi-formu">Karne</a>
+    <a href="#teklif-kaybedildi-formu" aria-current="page">Teklif Hattı</a>
+    <a href="#teklif-kaybedildi-formu">İş ve Gelir Planı</a>
+    <a href="#teklif-kaybedildi-formu">Giderler</a>
+    <a href="#teklif-kaybedildi-formu">Hedefler</a>
+    <a href="#teklif-kaybedildi-formu">Ayarlar</a>
+  </nav>
+  <div>
+    <div class="sk-topbar"><span>Boreas Mühendislik A.Ş.</span><span class="sk-user">Gizem Yalın (Satış) <span class="sk-avatar">GY</span></span></div>
+    <main class="ct">
+<div class="mk-split"><div class="mk-left"><div class="mk-head"><div><div class="sk-kpi-eyebrow">Teklif Hattı</div><h2>Teklifler</h2><div class="sk-cell-id">41 teklif · Tüm tutarlar KDV hariç</div></div><button class="sk-btn sk-btn-primary" type="button">Yeni teklif</button></div>
+<div class="mk-kpis3" aria-live="polite"><div class="sk-kpi"><div class="sk-kpi-eyebrow">Açık teklif hattı</div><div class="sk-kpi-value">₺3.825.001</div><div class="sk-kpi-meta">GÖNDERİLDİ ve REVİZYONDA</div></div><div class="sk-kpi"><div class="sk-kpi-eyebrow">Açık teklif</div><div class="sk-kpi-value">3</div><div class="sk-kpi-meta">teklif yanıt bekliyor</div></div><div class="sk-kpi"><div class="sk-kpi-eyebrow">Ortalama yaş</div><div class="sk-kpi-value">6 gün</div><div class="sk-kpi-meta">gönderimden bugüne</div></div></div><div class="mk-tabs" role="tablist" aria-label="Teklif Hattı"><a href="#" role="tab" aria-selected="true">Teklifler</a><a href="#" role="tab" aria-selected="false">Müşteriler</a></div>
+<div class="mk-tools"><label class="mk-sr" for="q">Teklif ara</label><input class="mk-search" id="q" type="search" placeholder="Teklif no, müşteri ya da konu ara" value=""></div><div class="mk-filters" role="group" aria-label="Durum süzgeci"><button type="button" aria-pressed="true">Tümü</button><button type="button" aria-pressed="false">Açık</button><button type="button" aria-pressed="false">TASLAK</button><button type="button" aria-pressed="false">GÖNDERİLDİ</button><button type="button" aria-pressed="false">KAYBEDİLDİ</button><button type="button" aria-pressed="false">VAZGEÇİLDİ</button></div><div class="sk-table-wrap"><table class="sk-table"><caption class="mk-sr">Teklifler</caption><thead><tr><th scope="col">No</th><th scope="col">Müşteri</th><th scope="col">Konu</th><th scope="col">Tutar</th><th scope="col">Durum</th><th scope="col">Yaş</th><th scope="col">Sorumlu</th><th scope="col">Teklif tarihi</th></tr></thead><tbody><tr class="is-selected" aria-current="true" tabindex="0"><td><span class="sk-cell-title">TKF-2026-041</span><span class="sk-cell-id">R0</span></td><td>Dorukkaya İnşaat A.Ş.</td><td>Şantiye aydınlatma projesi</td><td><span class="sk-amount">₺1.250.001</span></td><td><span class="sk-badge sk-badge-info">GÖNDERİLDİ</span></td><td>3 g</td><td>Gizem Yalın</td><td>06.12.2026</td></tr><tr tabindex="0"><td><span class="sk-cell-title">TKF-2026-040</span><span class="sk-cell-id">R0</span></td><td>Çınar Mimarlık</td><td>Ofis elektrik tesisatı yenileme</td><td><span class="sk-amount">₺395.000</span></td><td><span class="sk-badge sk-badge-info">GÖNDERİLDİ</span></td><td>4 g</td><td>Selim Boreas</td><td>05.12.2026</td></tr><tr tabindex="0"><td><span class="sk-cell-title">TKF-2026-039</span><span class="sk-cell-id">R0</span></td><td>Karayel Lojistik A.Ş.</td><td>Depo yangın algılama sistemi</td><td><span class="sk-amount">₺612.400</span></td><td><span class="sk-badge">TASLAK</span></td><td>—</td><td>Gizem Yalın</td><td>04.12.2026</td></tr><tr tabindex="0"><td><span class="sk-cell-title">TKF-2026-038</span><span class="sk-cell-id">R0</span></td><td>Selvi Yapı Ltd. Şti.</td><td>Konut sitesi zayıf akım</td><td><span class="sk-amount">₺2.180.000</span></td><td><span class="sk-badge sk-badge-info">GÖNDERİLDİ</span></td><td>10 g</td><td>Gizem Yalın</td><td>28.11.2026</td></tr><tr tabindex="0"><td><span class="sk-cell-title">TKF-2026-037</span><span class="sk-cell-id">R0</span></td><td>Toprak Enerji</td><td>Trafo bakım sözleşmesi</td><td><span class="sk-amount">₺148.750</span></td><td><span class="sk-badge sk-badge-danger">KAYBEDİLDİ</span></td><td>—</td><td>Selim Boreas</td><td>20.11.2026</td></tr><tr tabindex="0"><td><span class="sk-cell-title">TKF-2026-036</span><span class="sk-cell-id">R0</span></td><td>Akasya Peyzaj Ltd. Şti.</td><td>Park aydınlatma direkleri</td><td><span class="sk-amount">₺87.300</span></td><td><span class="sk-badge">VAZGEÇİLDİ</span></td><td>—</td><td>Gizem Yalın</td><td>18.11.2026</td></tr></tbody></table></div><div class="mk-pager"><span>1–41 / 41 teklif</span><span class="sk-row"><button class="sk-btn" type="button" disabled>Önceki</button><button class="sk-btn" type="button" disabled>Sonraki</button></span></div></div><section class="mk-panel" aria-label="Teklif"><div class="mk-panel-head"><div><h3>Şantiye aydınlatma projesi</h3><div class="mk-meta">TKF-2026-041 · R0 · <span class="sk-badge sk-badge-info">GÖNDERİLDİ</span></div></div><button class="mk-x" type="button" aria-label="Paneli kapat">×</button></div><dl class="mk-dl"><dt>Müşteri</dt><dd>Dorukkaya İnşaat A.Ş.</dd><dt>Tutar</dt><dd><span class="sk-amount">₺1.250.000,50</span></dd><dt>Teklif tarihi</dt><dd>06.12.2026</dd><dt>Gönderim tarihi</dt><dd>05.12.2026</dd><dt>Yaş</dt><dd>3 gün</dd><dt>Sorumlu</dt><dd>Gizem Yalın</dd></dl><div class="mk-actions"><button class="sk-btn" type="button">Kaybedildi</button><button class="sk-btn" type="button">Vazgeçildi</button></div><h4 class="sk-kpi-eyebrow" style="margin:0">Geçmiş</h4><ul class="mk-hist" aria-label="Geçmiş"><li>Oluşturuldu<small>Gizem Yalın · 06.12.2026 10:14</small></li><li>Gönderildi · 05.12.2026<small>Gizem Yalın · 06.12.2026 16:02</small></li></ul></section></div><div class="mk-dialog-back"><div class="mk-dialog" role="dialog" aria-modal="true" aria-labelledby="dlg-t"><h3 id="dlg-t">Kaybedildi olarak kapat</h3><fieldset class="mk-radio"><legend>Kayıp nedeni <span class="mk-req">(zorunlu)</span></legend><label><input type="radio" name="lr"> Fiyat</label><label><input type="radio" name="lr"> Rakip</label><label><input type="radio" name="lr"> Zamanlama</label><label><input type="radio" name="lr"> Diğer</label></fieldset><div class="fld"><label for="ld">Açıklama</label><textarea id="ld"></textarea><div class="mk-hint">"Diğer" seçilirse zorunlu; en çok 500 karakter.</div></div><div class="fld"><label for="lc">Kapanış tarihi <span class="mk-req">(zorunlu)</span></label><input id="lc" type="date" value="2026-12-08"></div><p class="mk-note">Bu işlem geri alınamaz.</p><div class="mk-actions"><button class="sk-btn sk-btn-primary" type="button">Kaybedildi olarak kapat</button><button class="sk-btn" type="button">İptal</button></div></div></div>
+    </main>
+  </div>
+</div>
+</section>
+<!-- Teklif · vazgeçildi formu -->
+<section class="mk-view" id="v-teklif-vazgecildi-formu" hidden>
+<div class="sk-shell">
+  <nav class="sk-nav" aria-label="Ana menü">
+    <div class="sk-nav-brand">ŞİRKET <b>KARNESİ</b></div>
+    <a href="#teklif-vazgecildi-formu">Karne</a>
+    <a href="#teklif-vazgecildi-formu" aria-current="page">Teklif Hattı</a>
+    <a href="#teklif-vazgecildi-formu">İş ve Gelir Planı</a>
+    <a href="#teklif-vazgecildi-formu">Giderler</a>
+    <a href="#teklif-vazgecildi-formu">Hedefler</a>
+    <a href="#teklif-vazgecildi-formu">Ayarlar</a>
+  </nav>
+  <div>
+    <div class="sk-topbar"><span>Boreas Mühendislik A.Ş.</span><span class="sk-user">Gizem Yalın (Satış) <span class="sk-avatar">GY</span></span></div>
+    <main class="ct">
+<div class="mk-split"><div class="mk-left"><div class="mk-head"><div><div class="sk-kpi-eyebrow">Teklif Hattı</div><h2>Teklifler</h2><div class="sk-cell-id">41 teklif · Tüm tutarlar KDV hariç</div></div><button class="sk-btn sk-btn-primary" type="button">Yeni teklif</button></div>
+<div class="mk-kpis3" aria-live="polite"><div class="sk-kpi"><div class="sk-kpi-eyebrow">Açık teklif hattı</div><div class="sk-kpi-value">₺3.825.001</div><div class="sk-kpi-meta">GÖNDERİLDİ ve REVİZYONDA</div></div><div class="sk-kpi"><div class="sk-kpi-eyebrow">Açık teklif</div><div class="sk-kpi-value">3</div><div class="sk-kpi-meta">teklif yanıt bekliyor</div></div><div class="sk-kpi"><div class="sk-kpi-eyebrow">Ortalama yaş</div><div class="sk-kpi-value">6 gün</div><div class="sk-kpi-meta">gönderimden bugüne</div></div></div><div class="mk-tabs" role="tablist" aria-label="Teklif Hattı"><a href="#" role="tab" aria-selected="true">Teklifler</a><a href="#" role="tab" aria-selected="false">Müşteriler</a></div>
+<div class="mk-tools"><label class="mk-sr" for="q">Teklif ara</label><input class="mk-search" id="q" type="search" placeholder="Teklif no, müşteri ya da konu ara" value=""></div><div class="mk-filters" role="group" aria-label="Durum süzgeci"><button type="button" aria-pressed="true">Tümü</button><button type="button" aria-pressed="false">Açık</button><button type="button" aria-pressed="false">TASLAK</button><button type="button" aria-pressed="false">GÖNDERİLDİ</button><button type="button" aria-pressed="false">KAYBEDİLDİ</button><button type="button" aria-pressed="false">VAZGEÇİLDİ</button></div><div class="sk-table-wrap"><table class="sk-table"><caption class="mk-sr">Teklifler</caption><thead><tr><th scope="col">No</th><th scope="col">Müşteri</th><th scope="col">Konu</th><th scope="col">Tutar</th><th scope="col">Durum</th><th scope="col">Yaş</th><th scope="col">Sorumlu</th><th scope="col">Teklif tarihi</th></tr></thead><tbody><tr class="is-selected" aria-current="true" tabindex="0"><td><span class="sk-cell-title">TKF-2026-041</span><span class="sk-cell-id">R0</span></td><td>Dorukkaya İnşaat A.Ş.</td><td>Şantiye aydınlatma projesi</td><td><span class="sk-amount">₺1.250.001</span></td><td><span class="sk-badge sk-badge-info">GÖNDERİLDİ</span></td><td>3 g</td><td>Gizem Yalın</td><td>06.12.2026</td></tr><tr tabindex="0"><td><span class="sk-cell-title">TKF-2026-040</span><span class="sk-cell-id">R0</span></td><td>Çınar Mimarlık</td><td>Ofis elektrik tesisatı yenileme</td><td><span class="sk-amount">₺395.000</span></td><td><span class="sk-badge sk-badge-info">GÖNDERİLDİ</span></td><td>4 g</td><td>Selim Boreas</td><td>05.12.2026</td></tr><tr tabindex="0"><td><span class="sk-cell-title">TKF-2026-039</span><span class="sk-cell-id">R0</span></td><td>Karayel Lojistik A.Ş.</td><td>Depo yangın algılama sistemi</td><td><span class="sk-amount">₺612.400</span></td><td><span class="sk-badge">TASLAK</span></td><td>—</td><td>Gizem Yalın</td><td>04.12.2026</td></tr><tr tabindex="0"><td><span class="sk-cell-title">TKF-2026-038</span><span class="sk-cell-id">R0</span></td><td>Selvi Yapı Ltd. Şti.</td><td>Konut sitesi zayıf akım</td><td><span class="sk-amount">₺2.180.000</span></td><td><span class="sk-badge sk-badge-info">GÖNDERİLDİ</span></td><td>10 g</td><td>Gizem Yalın</td><td>28.11.2026</td></tr><tr tabindex="0"><td><span class="sk-cell-title">TKF-2026-037</span><span class="sk-cell-id">R0</span></td><td>Toprak Enerji</td><td>Trafo bakım sözleşmesi</td><td><span class="sk-amount">₺148.750</span></td><td><span class="sk-badge sk-badge-danger">KAYBEDİLDİ</span></td><td>—</td><td>Selim Boreas</td><td>20.11.2026</td></tr><tr tabindex="0"><td><span class="sk-cell-title">TKF-2026-036</span><span class="sk-cell-id">R0</span></td><td>Akasya Peyzaj Ltd. Şti.</td><td>Park aydınlatma direkleri</td><td><span class="sk-amount">₺87.300</span></td><td><span class="sk-badge">VAZGEÇİLDİ</span></td><td>—</td><td>Gizem Yalın</td><td>18.11.2026</td></tr></tbody></table></div><div class="mk-pager"><span>1–41 / 41 teklif</span><span class="sk-row"><button class="sk-btn" type="button" disabled>Önceki</button><button class="sk-btn" type="button" disabled>Sonraki</button></span></div></div><section class="mk-panel" aria-label="Teklif"><div class="mk-panel-head"><div><h3>Şantiye aydınlatma projesi</h3><div class="mk-meta">TKF-2026-041 · R0 · <span class="sk-badge sk-badge-info">GÖNDERİLDİ</span></div></div><button class="mk-x" type="button" aria-label="Paneli kapat">×</button></div><dl class="mk-dl"><dt>Müşteri</dt><dd>Dorukkaya İnşaat A.Ş.</dd><dt>Tutar</dt><dd><span class="sk-amount">₺1.250.000,50</span></dd><dt>Teklif tarihi</dt><dd>06.12.2026</dd><dt>Gönderim tarihi</dt><dd>05.12.2026</dd><dt>Yaş</dt><dd>3 gün</dd><dt>Sorumlu</dt><dd>Gizem Yalın</dd></dl><div class="mk-actions"><button class="sk-btn" type="button">Kaybedildi</button><button class="sk-btn" type="button">Vazgeçildi</button></div><h4 class="sk-kpi-eyebrow" style="margin:0">Geçmiş</h4><ul class="mk-hist" aria-label="Geçmiş"><li>Oluşturuldu<small>Gizem Yalın · 06.12.2026 10:14</small></li><li>Gönderildi · 05.12.2026<small>Gizem Yalın · 06.12.2026 16:02</small></li></ul></section></div><div class="mk-dialog-back"><div class="mk-dialog" role="dialog" aria-modal="true" aria-labelledby="dlg-t"><h3 id="dlg-t">Vazgeçildi olarak kapat</h3><div class="fld"><label for="vd">Açıklama</label><textarea id="vd"></textarea><div class="mk-hint">İsteğe bağlı; en çok 500 karakter.</div></div><div class="fld"><label for="vc">Kapanış tarihi <span class="mk-req">(zorunlu)</span></label><input id="vc" type="date" value="2026-12-08"></div><p class="mk-note">Bu işlem geri alınamaz.</p><div class="mk-actions"><button class="sk-btn sk-btn-primary" type="button">Vazgeçildi olarak kapat</button><button class="sk-btn" type="button">İptal</button></div></div></div>
+    </main>
+  </div>
+</div>
+</section>
+<!-- Teklif · geçiş doğrulama hatası -->
+<section class="mk-view" id="v-teklif-gecis-dogrulama-hatasi" hidden>
+<div class="sk-shell">
+  <nav class="sk-nav" aria-label="Ana menü">
+    <div class="sk-nav-brand">ŞİRKET <b>KARNESİ</b></div>
+    <a href="#teklif-gecis-dogrulama-hatasi">Karne</a>
+    <a href="#teklif-gecis-dogrulama-hatasi" aria-current="page">Teklif Hattı</a>
+    <a href="#teklif-gecis-dogrulama-hatasi">İş ve Gelir Planı</a>
+    <a href="#teklif-gecis-dogrulama-hatasi">Giderler</a>
+    <a href="#teklif-gecis-dogrulama-hatasi">Hedefler</a>
+    <a href="#teklif-gecis-dogrulama-hatasi">Ayarlar</a>
+  </nav>
+  <div>
+    <div class="sk-topbar"><span>Boreas Mühendislik A.Ş.</span><span class="sk-user">Gizem Yalın (Satış) <span class="sk-avatar">GY</span></span></div>
+    <main class="ct">
+<div class="mk-split"><div class="mk-left"><div class="mk-head"><div><div class="sk-kpi-eyebrow">Teklif Hattı</div><h2>Teklifler</h2><div class="sk-cell-id">41 teklif · Tüm tutarlar KDV hariç</div></div><button class="sk-btn sk-btn-primary" type="button">Yeni teklif</button></div>
+<div class="mk-kpis3" aria-live="polite"><div class="sk-kpi"><div class="sk-kpi-eyebrow">Açık teklif hattı</div><div class="sk-kpi-value">₺3.825.001</div><div class="sk-kpi-meta">GÖNDERİLDİ ve REVİZYONDA</div></div><div class="sk-kpi"><div class="sk-kpi-eyebrow">Açık teklif</div><div class="sk-kpi-value">3</div><div class="sk-kpi-meta">teklif yanıt bekliyor</div></div><div class="sk-kpi"><div class="sk-kpi-eyebrow">Ortalama yaş</div><div class="sk-kpi-value">6 gün</div><div class="sk-kpi-meta">gönderimden bugüne</div></div></div><div class="mk-tabs" role="tablist" aria-label="Teklif Hattı"><a href="#" role="tab" aria-selected="true">Teklifler</a><a href="#" role="tab" aria-selected="false">Müşteriler</a></div>
+<div class="mk-tools"><label class="mk-sr" for="q">Teklif ara</label><input class="mk-search" id="q" type="search" placeholder="Teklif no, müşteri ya da konu ara" value=""></div><div class="mk-filters" role="group" aria-label="Durum süzgeci"><button type="button" aria-pressed="true">Tümü</button><button type="button" aria-pressed="false">Açık</button><button type="button" aria-pressed="false">TASLAK</button><button type="button" aria-pressed="false">GÖNDERİLDİ</button><button type="button" aria-pressed="false">KAYBEDİLDİ</button><button type="button" aria-pressed="false">VAZGEÇİLDİ</button></div><div class="sk-table-wrap"><table class="sk-table"><caption class="mk-sr">Teklifler</caption><thead><tr><th scope="col">No</th><th scope="col">Müşteri</th><th scope="col">Konu</th><th scope="col">Tutar</th><th scope="col">Durum</th><th scope="col">Yaş</th><th scope="col">Sorumlu</th><th scope="col">Teklif tarihi</th></tr></thead><tbody><tr class="is-selected" aria-current="true" tabindex="0"><td><span class="sk-cell-title">TKF-2026-041</span><span class="sk-cell-id">R0</span></td><td>Dorukkaya İnşaat A.Ş.</td><td>Şantiye aydınlatma projesi</td><td><span class="sk-amount">₺1.250.001</span></td><td><span class="sk-badge sk-badge-info">GÖNDERİLDİ</span></td><td>3 g</td><td>Gizem Yalın</td><td>06.12.2026</td></tr><tr tabindex="0"><td><span class="sk-cell-title">TKF-2026-040</span><span class="sk-cell-id">R0</span></td><td>Çınar Mimarlık</td><td>Ofis elektrik tesisatı yenileme</td><td><span class="sk-amount">₺395.000</span></td><td><span class="sk-badge sk-badge-info">GÖNDERİLDİ</span></td><td>4 g</td><td>Selim Boreas</td><td>05.12.2026</td></tr><tr tabindex="0"><td><span class="sk-cell-title">TKF-2026-039</span><span class="sk-cell-id">R0</span></td><td>Karayel Lojistik A.Ş.</td><td>Depo yangın algılama sistemi</td><td><span class="sk-amount">₺612.400</span></td><td><span class="sk-badge">TASLAK</span></td><td>—</td><td>Gizem Yalın</td><td>04.12.2026</td></tr><tr tabindex="0"><td><span class="sk-cell-title">TKF-2026-038</span><span class="sk-cell-id">R0</span></td><td>Selvi Yapı Ltd. Şti.</td><td>Konut sitesi zayıf akım</td><td><span class="sk-amount">₺2.180.000</span></td><td><span class="sk-badge sk-badge-info">GÖNDERİLDİ</span></td><td>10 g</td><td>Gizem Yalın</td><td>28.11.2026</td></tr><tr tabindex="0"><td><span class="sk-cell-title">TKF-2026-037</span><span class="sk-cell-id">R0</span></td><td>Toprak Enerji</td><td>Trafo bakım sözleşmesi</td><td><span class="sk-amount">₺148.750</span></td><td><span class="sk-badge sk-badge-danger">KAYBEDİLDİ</span></td><td>—</td><td>Selim Boreas</td><td>20.11.2026</td></tr><tr tabindex="0"><td><span class="sk-cell-title">TKF-2026-036</span><span class="sk-cell-id">R0</span></td><td>Akasya Peyzaj Ltd. Şti.</td><td>Park aydınlatma direkleri</td><td><span class="sk-amount">₺87.300</span></td><td><span class="sk-badge">VAZGEÇİLDİ</span></td><td>—</td><td>Gizem Yalın</td><td>18.11.2026</td></tr></tbody></table></div><div class="mk-pager"><span>1–41 / 41 teklif</span><span class="sk-row"><button class="sk-btn" type="button" disabled>Önceki</button><button class="sk-btn" type="button" disabled>Sonraki</button></span></div></div><section class="mk-panel" aria-label="Teklif"><div class="mk-panel-head"><div><h3>Şantiye aydınlatma projesi</h3><div class="mk-meta">TKF-2026-041 · R0 · <span class="sk-badge sk-badge-info">GÖNDERİLDİ</span></div></div><button class="mk-x" type="button" aria-label="Paneli kapat">×</button></div><dl class="mk-dl"><dt>Müşteri</dt><dd>Dorukkaya İnşaat A.Ş.</dd><dt>Tutar</dt><dd><span class="sk-amount">₺1.250.000,50</span></dd><dt>Teklif tarihi</dt><dd>06.12.2026</dd><dt>Gönderim tarihi</dt><dd>05.12.2026</dd><dt>Yaş</dt><dd>3 gün</dd><dt>Sorumlu</dt><dd>Gizem Yalın</dd></dl><div class="mk-actions"><button class="sk-btn" type="button">Kaybedildi</button><button class="sk-btn" type="button">Vazgeçildi</button></div><h4 class="sk-kpi-eyebrow" style="margin:0">Geçmiş</h4><ul class="mk-hist" aria-label="Geçmiş"><li>Oluşturuldu<small>Gizem Yalın · 06.12.2026 10:14</small></li><li>Gönderildi · 05.12.2026<small>Gizem Yalın · 06.12.2026 16:02</small></li></ul></section></div><div class="mk-dialog-back"><div class="mk-dialog" role="dialog" aria-modal="true" aria-labelledby="dlg-t"><h3 id="dlg-t">Kaybedildi olarak kapat</h3><fieldset class="mk-radio"><legend>Kayıp nedeni <span class="mk-req">(zorunlu)</span></legend><label><input type="radio" name="lr"> Fiyat</label><label><input type="radio" name="lr"> Rakip</label><label><input type="radio" name="lr"> Zamanlama</label><label><input type="radio" name="lr" checked> Diğer</label></fieldset><div class="fld"><label for="ld">Açıklama</label><textarea id="ld" class="is-invalid" aria-invalid="true" aria-describedby="ld-err"></textarea><div class="mk-err" id="ld-err">Açıklama zorunludur.</div></div><div class="fld"><label for="lc">Kapanış tarihi <span class="mk-req">(zorunlu)</span></label><input id="lc" type="date" value="2026-12-08" aria-invalid="true" aria-describedby="lc-err" class="is-invalid"><div class="mk-err" id="lc-err">Kapanış tarihi gönderim tarihinden önce olamaz.</div></div><div class="mk-actions"><button class="sk-btn sk-btn-primary" type="button">Kaybedildi olarak kapat</button><button class="sk-btn" type="button">İptal</button></div></div></div>
+    </main>
+  </div>
+</div>
+</section>
+<!-- Teklif · geçiş kaydediliyor -->
+<section class="mk-view" id="v-teklif-gecis-kaydediliyor" hidden>
+<div class="sk-shell">
+  <nav class="sk-nav" aria-label="Ana menü">
+    <div class="sk-nav-brand">ŞİRKET <b>KARNESİ</b></div>
+    <a href="#teklif-gecis-kaydediliyor">Karne</a>
+    <a href="#teklif-gecis-kaydediliyor" aria-current="page">Teklif Hattı</a>
+    <a href="#teklif-gecis-kaydediliyor">İş ve Gelir Planı</a>
+    <a href="#teklif-gecis-kaydediliyor">Giderler</a>
+    <a href="#teklif-gecis-kaydediliyor">Hedefler</a>
+    <a href="#teklif-gecis-kaydediliyor">Ayarlar</a>
+  </nav>
+  <div>
+    <div class="sk-topbar"><span>Boreas Mühendislik A.Ş.</span><span class="sk-user">Gizem Yalın (Satış) <span class="sk-avatar">GY</span></span></div>
+    <main class="ct">
+<div class="mk-split"><div class="mk-left"><div class="mk-head"><div><div class="sk-kpi-eyebrow">Teklif Hattı</div><h2>Teklifler</h2><div class="sk-cell-id">41 teklif · Tüm tutarlar KDV hariç</div></div><button class="sk-btn sk-btn-primary" type="button">Yeni teklif</button></div>
+<div class="mk-kpis3" aria-live="polite"><div class="sk-kpi"><div class="sk-kpi-eyebrow">Açık teklif hattı</div><div class="sk-kpi-value">₺3.825.001</div><div class="sk-kpi-meta">GÖNDERİLDİ ve REVİZYONDA</div></div><div class="sk-kpi"><div class="sk-kpi-eyebrow">Açık teklif</div><div class="sk-kpi-value">3</div><div class="sk-kpi-meta">teklif yanıt bekliyor</div></div><div class="sk-kpi"><div class="sk-kpi-eyebrow">Ortalama yaş</div><div class="sk-kpi-value">6 gün</div><div class="sk-kpi-meta">gönderimden bugüne</div></div></div><div class="mk-tabs" role="tablist" aria-label="Teklif Hattı"><a href="#" role="tab" aria-selected="true">Teklifler</a><a href="#" role="tab" aria-selected="false">Müşteriler</a></div>
+<div class="mk-tools"><label class="mk-sr" for="q">Teklif ara</label><input class="mk-search" id="q" type="search" placeholder="Teklif no, müşteri ya da konu ara" value=""></div><div class="mk-filters" role="group" aria-label="Durum süzgeci"><button type="button" aria-pressed="true">Tümü</button><button type="button" aria-pressed="false">Açık</button><button type="button" aria-pressed="false">TASLAK</button><button type="button" aria-pressed="false">GÖNDERİLDİ</button><button type="button" aria-pressed="false">KAYBEDİLDİ</button><button type="button" aria-pressed="false">VAZGEÇİLDİ</button></div><div class="sk-table-wrap"><table class="sk-table"><caption class="mk-sr">Teklifler</caption><thead><tr><th scope="col">No</th><th scope="col">Müşteri</th><th scope="col">Konu</th><th scope="col">Tutar</th><th scope="col">Durum</th><th scope="col">Yaş</th><th scope="col">Sorumlu</th><th scope="col">Teklif tarihi</th></tr></thead><tbody><tr class="is-selected" aria-current="true" tabindex="0"><td><span class="sk-cell-title">TKF-2026-041</span><span class="sk-cell-id">R0</span></td><td>Dorukkaya İnşaat A.Ş.</td><td>Şantiye aydınlatma projesi</td><td><span class="sk-amount">₺1.250.001</span></td><td><span class="sk-badge sk-badge-info">GÖNDERİLDİ</span></td><td>3 g</td><td>Gizem Yalın</td><td>06.12.2026</td></tr><tr tabindex="0"><td><span class="sk-cell-title">TKF-2026-040</span><span class="sk-cell-id">R0</span></td><td>Çınar Mimarlık</td><td>Ofis elektrik tesisatı yenileme</td><td><span class="sk-amount">₺395.000</span></td><td><span class="sk-badge sk-badge-info">GÖNDERİLDİ</span></td><td>4 g</td><td>Selim Boreas</td><td>05.12.2026</td></tr><tr tabindex="0"><td><span class="sk-cell-title">TKF-2026-039</span><span class="sk-cell-id">R0</span></td><td>Karayel Lojistik A.Ş.</td><td>Depo yangın algılama sistemi</td><td><span class="sk-amount">₺612.400</span></td><td><span class="sk-badge">TASLAK</span></td><td>—</td><td>Gizem Yalın</td><td>04.12.2026</td></tr><tr tabindex="0"><td><span class="sk-cell-title">TKF-2026-038</span><span class="sk-cell-id">R0</span></td><td>Selvi Yapı Ltd. Şti.</td><td>Konut sitesi zayıf akım</td><td><span class="sk-amount">₺2.180.000</span></td><td><span class="sk-badge sk-badge-info">GÖNDERİLDİ</span></td><td>10 g</td><td>Gizem Yalın</td><td>28.11.2026</td></tr><tr tabindex="0"><td><span class="sk-cell-title">TKF-2026-037</span><span class="sk-cell-id">R0</span></td><td>Toprak Enerji</td><td>Trafo bakım sözleşmesi</td><td><span class="sk-amount">₺148.750</span></td><td><span class="sk-badge sk-badge-danger">KAYBEDİLDİ</span></td><td>—</td><td>Selim Boreas</td><td>20.11.2026</td></tr><tr tabindex="0"><td><span class="sk-cell-title">TKF-2026-036</span><span class="sk-cell-id">R0</span></td><td>Akasya Peyzaj Ltd. Şti.</td><td>Park aydınlatma direkleri</td><td><span class="sk-amount">₺87.300</span></td><td><span class="sk-badge">VAZGEÇİLDİ</span></td><td>—</td><td>Gizem Yalın</td><td>18.11.2026</td></tr></tbody></table></div><div class="mk-pager"><span>1–41 / 41 teklif</span><span class="sk-row"><button class="sk-btn" type="button" disabled>Önceki</button><button class="sk-btn" type="button" disabled>Sonraki</button></span></div></div><section class="mk-panel" aria-label="Teklif"><div class="mk-panel-head"><div><h3>Şantiye aydınlatma projesi</h3><div class="mk-meta">TKF-2026-041 · R0 · <span class="sk-badge sk-badge-info">GÖNDERİLDİ</span></div></div><button class="mk-x" type="button" aria-label="Paneli kapat">×</button></div><dl class="mk-dl"><dt>Müşteri</dt><dd>Dorukkaya İnşaat A.Ş.</dd><dt>Tutar</dt><dd><span class="sk-amount">₺1.250.000,50</span></dd><dt>Teklif tarihi</dt><dd>06.12.2026</dd><dt>Gönderim tarihi</dt><dd>05.12.2026</dd><dt>Yaş</dt><dd>3 gün</dd><dt>Sorumlu</dt><dd>Gizem Yalın</dd></dl><div class="mk-actions"><button class="sk-btn" type="button">Kaybedildi</button><button class="sk-btn" type="button">Vazgeçildi</button></div><h4 class="sk-kpi-eyebrow" style="margin:0">Geçmiş</h4><ul class="mk-hist" aria-label="Geçmiş"><li>Oluşturuldu<small>Gizem Yalın · 06.12.2026 10:14</small></li><li>Gönderildi · 05.12.2026<small>Gizem Yalın · 06.12.2026 16:02</small></li></ul></section></div><div class="mk-dialog-back"><div class="mk-dialog" role="dialog" aria-modal="true" aria-labelledby="dlg-t" aria-busy="true"><h3 id="dlg-t">Kaybedildi olarak kapat</h3><fieldset class="mk-radio"><legend>Kayıp nedeni <span class="mk-req">(zorunlu)</span></legend><label><input type="radio" name="lr" disabled> Fiyat</label><label><input type="radio" name="lr" disabled> Rakip</label><label><input type="radio" name="lr" disabled> Zamanlama</label><label><input type="radio" name="lr" disabled> Diğer</label></fieldset><div class="fld"><label for="ld">Açıklama</label><textarea id="ld" disabled></textarea><div class="mk-hint">"Diğer" seçilirse zorunlu; en çok 500 karakter.</div></div><div class="fld"><label for="lc">Kapanış tarihi <span class="mk-req">(zorunlu)</span></label><input id="lc" type="date" value="2026-12-08" disabled></div><div class="mk-actions"><button class="sk-btn sk-btn-primary" type="button" disabled>Kaydediliyor…</button><button class="sk-btn" type="button" disabled>İptal</button></div></div></div>
+    </main>
+  </div>
+</div>
+</section>
+<!-- Teklif · geçiş hatası -->
+<section class="mk-view" id="v-teklif-gecis-hatasi" hidden>
+<div class="sk-shell">
+  <nav class="sk-nav" aria-label="Ana menü">
+    <div class="sk-nav-brand">ŞİRKET <b>KARNESİ</b></div>
+    <a href="#teklif-gecis-hatasi">Karne</a>
+    <a href="#teklif-gecis-hatasi" aria-current="page">Teklif Hattı</a>
+    <a href="#teklif-gecis-hatasi">İş ve Gelir Planı</a>
+    <a href="#teklif-gecis-hatasi">Giderler</a>
+    <a href="#teklif-gecis-hatasi">Hedefler</a>
+    <a href="#teklif-gecis-hatasi">Ayarlar</a>
+  </nav>
+  <div>
+    <div class="sk-topbar"><span>Boreas Mühendislik A.Ş.</span><span class="sk-user">Gizem Yalın (Satış) <span class="sk-avatar">GY</span></span></div>
+    <main class="ct">
+<div class="mk-split"><div class="mk-left"><div class="mk-head"><div><div class="sk-kpi-eyebrow">Teklif Hattı</div><h2>Teklifler</h2><div class="sk-cell-id">41 teklif · Tüm tutarlar KDV hariç</div></div><button class="sk-btn sk-btn-primary" type="button">Yeni teklif</button></div>
+<div class="mk-kpis3" aria-live="polite"><div class="sk-kpi"><div class="sk-kpi-eyebrow">Açık teklif hattı</div><div class="sk-kpi-value">₺3.825.001</div><div class="sk-kpi-meta">GÖNDERİLDİ ve REVİZYONDA</div></div><div class="sk-kpi"><div class="sk-kpi-eyebrow">Açık teklif</div><div class="sk-kpi-value">3</div><div class="sk-kpi-meta">teklif yanıt bekliyor</div></div><div class="sk-kpi"><div class="sk-kpi-eyebrow">Ortalama yaş</div><div class="sk-kpi-value">6 gün</div><div class="sk-kpi-meta">gönderimden bugüne</div></div></div><div class="mk-tabs" role="tablist" aria-label="Teklif Hattı"><a href="#" role="tab" aria-selected="true">Teklifler</a><a href="#" role="tab" aria-selected="false">Müşteriler</a></div>
+<div class="mk-tools"><label class="mk-sr" for="q">Teklif ara</label><input class="mk-search" id="q" type="search" placeholder="Teklif no, müşteri ya da konu ara" value=""></div><div class="mk-filters" role="group" aria-label="Durum süzgeci"><button type="button" aria-pressed="true">Tümü</button><button type="button" aria-pressed="false">Açık</button><button type="button" aria-pressed="false">TASLAK</button><button type="button" aria-pressed="false">GÖNDERİLDİ</button><button type="button" aria-pressed="false">KAYBEDİLDİ</button><button type="button" aria-pressed="false">VAZGEÇİLDİ</button></div><div class="sk-table-wrap"><table class="sk-table"><caption class="mk-sr">Teklifler</caption><thead><tr><th scope="col">No</th><th scope="col">Müşteri</th><th scope="col">Konu</th><th scope="col">Tutar</th><th scope="col">Durum</th><th scope="col">Yaş</th><th scope="col">Sorumlu</th><th scope="col">Teklif tarihi</th></tr></thead><tbody><tr class="is-selected" aria-current="true" tabindex="0"><td><span class="sk-cell-title">TKF-2026-041</span><span class="sk-cell-id">R0</span></td><td>Dorukkaya İnşaat A.Ş.</td><td>Şantiye aydınlatma projesi</td><td><span class="sk-amount">₺1.250.001</span></td><td><span class="sk-badge sk-badge-info">GÖNDERİLDİ</span></td><td>3 g</td><td>Gizem Yalın</td><td>06.12.2026</td></tr><tr tabindex="0"><td><span class="sk-cell-title">TKF-2026-040</span><span class="sk-cell-id">R0</span></td><td>Çınar Mimarlık</td><td>Ofis elektrik tesisatı yenileme</td><td><span class="sk-amount">₺395.000</span></td><td><span class="sk-badge sk-badge-info">GÖNDERİLDİ</span></td><td>4 g</td><td>Selim Boreas</td><td>05.12.2026</td></tr><tr tabindex="0"><td><span class="sk-cell-title">TKF-2026-039</span><span class="sk-cell-id">R0</span></td><td>Karayel Lojistik A.Ş.</td><td>Depo yangın algılama sistemi</td><td><span class="sk-amount">₺612.400</span></td><td><span class="sk-badge">TASLAK</span></td><td>—</td><td>Gizem Yalın</td><td>04.12.2026</td></tr><tr tabindex="0"><td><span class="sk-cell-title">TKF-2026-038</span><span class="sk-cell-id">R0</span></td><td>Selvi Yapı Ltd. Şti.</td><td>Konut sitesi zayıf akım</td><td><span class="sk-amount">₺2.180.000</span></td><td><span class="sk-badge sk-badge-info">GÖNDERİLDİ</span></td><td>10 g</td><td>Gizem Yalın</td><td>28.11.2026</td></tr><tr tabindex="0"><td><span class="sk-cell-title">TKF-2026-037</span><span class="sk-cell-id">R0</span></td><td>Toprak Enerji</td><td>Trafo bakım sözleşmesi</td><td><span class="sk-amount">₺148.750</span></td><td><span class="sk-badge sk-badge-danger">KAYBEDİLDİ</span></td><td>—</td><td>Selim Boreas</td><td>20.11.2026</td></tr><tr tabindex="0"><td><span class="sk-cell-title">TKF-2026-036</span><span class="sk-cell-id">R0</span></td><td>Akasya Peyzaj Ltd. Şti.</td><td>Park aydınlatma direkleri</td><td><span class="sk-amount">₺87.300</span></td><td><span class="sk-badge">VAZGEÇİLDİ</span></td><td>—</td><td>Gizem Yalın</td><td>18.11.2026</td></tr></tbody></table></div><div class="mk-pager"><span>1–41 / 41 teklif</span><span class="sk-row"><button class="sk-btn" type="button" disabled>Önceki</button><button class="sk-btn" type="button" disabled>Sonraki</button></span></div></div><section class="mk-panel" aria-label="Teklif"><div class="mk-panel-head"><div><h3>Şantiye aydınlatma projesi</h3><div class="mk-meta">TKF-2026-041 · R0 · <span class="sk-badge sk-badge-info">GÖNDERİLDİ</span></div></div><button class="mk-x" type="button" aria-label="Paneli kapat">×</button></div><dl class="mk-dl"><dt>Müşteri</dt><dd>Dorukkaya İnşaat A.Ş.</dd><dt>Tutar</dt><dd><span class="sk-amount">₺1.250.000,50</span></dd><dt>Teklif tarihi</dt><dd>06.12.2026</dd><dt>Gönderim tarihi</dt><dd>05.12.2026</dd><dt>Yaş</dt><dd>3 gün</dd><dt>Sorumlu</dt><dd>Gizem Yalın</dd></dl><div class="mk-actions"><button class="sk-btn" type="button">Kaybedildi</button><button class="sk-btn" type="button">Vazgeçildi</button></div><h4 class="sk-kpi-eyebrow" style="margin:0">Geçmiş</h4><ul class="mk-hist" aria-label="Geçmiş"><li>Oluşturuldu<small>Gizem Yalın · 06.12.2026 10:14</small></li><li>Gönderildi · 05.12.2026<small>Gizem Yalın · 06.12.2026 16:02</small></li></ul></section></div><div class="mk-dialog-back"><div class="mk-dialog" role="dialog" aria-modal="true" aria-labelledby="dlg-t"><h3 id="dlg-t">Kaybedildi olarak kapat</h3><div class="mk-alert mk-alert-danger" role="alert"><span>Durum değiştirilemedi. Bağlantınızı kontrol edip tekrar deneyin.</span></div><fieldset class="mk-radio"><legend>Kayıp nedeni <span class="mk-req">(zorunlu)</span></legend><label><input type="radio" name="lr"> Fiyat</label><label><input type="radio" name="lr"> Rakip</label><label><input type="radio" name="lr"> Zamanlama</label><label><input type="radio" name="lr"> Diğer</label></fieldset><div class="fld"><label for="ld">Açıklama</label><textarea id="ld"></textarea><div class="mk-hint">"Diğer" seçilirse zorunlu; en çok 500 karakter.</div></div><div class="fld"><label for="lc">Kapanış tarihi <span class="mk-req">(zorunlu)</span></label><input id="lc" type="date" value="2026-12-08"></div><div class="mk-actions"><button class="sk-btn sk-btn-primary" type="button">Kaybedildi olarak kapat</button><button class="sk-btn" type="button">İptal</button></div></div></div>
+    </main>
+  </div>
+</div>
+</section>
+<!-- Teklif · geçiş çakışması -->
+<section class="mk-view" id="v-teklif-gecis-cakisma" hidden>
+<div class="sk-shell">
+  <nav class="sk-nav" aria-label="Ana menü">
+    <div class="sk-nav-brand">ŞİRKET <b>KARNESİ</b></div>
+    <a href="#teklif-gecis-cakisma">Karne</a>
+    <a href="#teklif-gecis-cakisma" aria-current="page">Teklif Hattı</a>
+    <a href="#teklif-gecis-cakisma">İş ve Gelir Planı</a>
+    <a href="#teklif-gecis-cakisma">Giderler</a>
+    <a href="#teklif-gecis-cakisma">Hedefler</a>
+    <a href="#teklif-gecis-cakisma">Ayarlar</a>
+  </nav>
+  <div>
+    <div class="sk-topbar"><span>Boreas Mühendislik A.Ş.</span><span class="sk-user">Gizem Yalın (Satış) <span class="sk-avatar">GY</span></span></div>
+    <main class="ct">
+<div class="mk-split"><div class="mk-left"><div class="mk-head"><div><div class="sk-kpi-eyebrow">Teklif Hattı</div><h2>Teklifler</h2><div class="sk-cell-id">41 teklif · Tüm tutarlar KDV hariç</div></div><button class="sk-btn sk-btn-primary" type="button">Yeni teklif</button></div>
+<div class="mk-kpis3" aria-live="polite"><div class="sk-kpi"><div class="sk-kpi-eyebrow">Açık teklif hattı</div><div class="sk-kpi-value">₺3.825.001</div><div class="sk-kpi-meta">GÖNDERİLDİ ve REVİZYONDA</div></div><div class="sk-kpi"><div class="sk-kpi-eyebrow">Açık teklif</div><div class="sk-kpi-value">3</div><div class="sk-kpi-meta">teklif yanıt bekliyor</div></div><div class="sk-kpi"><div class="sk-kpi-eyebrow">Ortalama yaş</div><div class="sk-kpi-value">6 gün</div><div class="sk-kpi-meta">gönderimden bugüne</div></div></div><div class="mk-tabs" role="tablist" aria-label="Teklif Hattı"><a href="#" role="tab" aria-selected="true">Teklifler</a><a href="#" role="tab" aria-selected="false">Müşteriler</a></div>
+<div class="mk-tools"><label class="mk-sr" for="q">Teklif ara</label><input class="mk-search" id="q" type="search" placeholder="Teklif no, müşteri ya da konu ara" value=""></div><div class="mk-filters" role="group" aria-label="Durum süzgeci"><button type="button" aria-pressed="true">Tümü</button><button type="button" aria-pressed="false">Açık</button><button type="button" aria-pressed="false">TASLAK</button><button type="button" aria-pressed="false">GÖNDERİLDİ</button><button type="button" aria-pressed="false">KAYBEDİLDİ</button><button type="button" aria-pressed="false">VAZGEÇİLDİ</button></div><div class="sk-table-wrap"><table class="sk-table"><caption class="mk-sr">Teklifler</caption><thead><tr><th scope="col">No</th><th scope="col">Müşteri</th><th scope="col">Konu</th><th scope="col">Tutar</th><th scope="col">Durum</th><th scope="col">Yaş</th><th scope="col">Sorumlu</th><th scope="col">Teklif tarihi</th></tr></thead><tbody><tr class="is-selected" aria-current="true" tabindex="0"><td><span class="sk-cell-title">TKF-2026-041</span><span class="sk-cell-id">R0</span></td><td>Dorukkaya İnşaat A.Ş.</td><td>Şantiye aydınlatma projesi</td><td><span class="sk-amount">₺1.250.001</span></td><td><span class="sk-badge sk-badge-info">GÖNDERİLDİ</span></td><td>3 g</td><td>Gizem Yalın</td><td>06.12.2026</td></tr><tr tabindex="0"><td><span class="sk-cell-title">TKF-2026-040</span><span class="sk-cell-id">R0</span></td><td>Çınar Mimarlık</td><td>Ofis elektrik tesisatı yenileme</td><td><span class="sk-amount">₺395.000</span></td><td><span class="sk-badge sk-badge-info">GÖNDERİLDİ</span></td><td>4 g</td><td>Selim Boreas</td><td>05.12.2026</td></tr><tr tabindex="0"><td><span class="sk-cell-title">TKF-2026-039</span><span class="sk-cell-id">R0</span></td><td>Karayel Lojistik A.Ş.</td><td>Depo yangın algılama sistemi</td><td><span class="sk-amount">₺612.400</span></td><td><span class="sk-badge">TASLAK</span></td><td>—</td><td>Gizem Yalın</td><td>04.12.2026</td></tr><tr tabindex="0"><td><span class="sk-cell-title">TKF-2026-038</span><span class="sk-cell-id">R0</span></td><td>Selvi Yapı Ltd. Şti.</td><td>Konut sitesi zayıf akım</td><td><span class="sk-amount">₺2.180.000</span></td><td><span class="sk-badge sk-badge-info">GÖNDERİLDİ</span></td><td>10 g</td><td>Gizem Yalın</td><td>28.11.2026</td></tr><tr tabindex="0"><td><span class="sk-cell-title">TKF-2026-037</span><span class="sk-cell-id">R0</span></td><td>Toprak Enerji</td><td>Trafo bakım sözleşmesi</td><td><span class="sk-amount">₺148.750</span></td><td><span class="sk-badge sk-badge-danger">KAYBEDİLDİ</span></td><td>—</td><td>Selim Boreas</td><td>20.11.2026</td></tr><tr tabindex="0"><td><span class="sk-cell-title">TKF-2026-036</span><span class="sk-cell-id">R0</span></td><td>Akasya Peyzaj Ltd. Şti.</td><td>Park aydınlatma direkleri</td><td><span class="sk-amount">₺87.300</span></td><td><span class="sk-badge">VAZGEÇİLDİ</span></td><td>—</td><td>Gizem Yalın</td><td>18.11.2026</td></tr></tbody></table></div><div class="mk-pager"><span>1–41 / 41 teklif</span><span class="sk-row"><button class="sk-btn" type="button" disabled>Önceki</button><button class="sk-btn" type="button" disabled>Sonraki</button></span></div></div><section class="mk-panel" aria-label="Teklif"><div class="mk-panel-head"><div><h3>Şantiye aydınlatma projesi</h3><div class="mk-meta">TKF-2026-041 · R0 · <span class="sk-badge sk-badge-info">GÖNDERİLDİ</span></div></div><button class="mk-x" type="button" aria-label="Paneli kapat">×</button></div><dl class="mk-dl"><dt>Müşteri</dt><dd>Dorukkaya İnşaat A.Ş.</dd><dt>Tutar</dt><dd><span class="sk-amount">₺1.250.000,50</span></dd><dt>Teklif tarihi</dt><dd>06.12.2026</dd><dt>Gönderim tarihi</dt><dd>05.12.2026</dd><dt>Yaş</dt><dd>3 gün</dd><dt>Sorumlu</dt><dd>Gizem Yalın</dd></dl><div class="mk-actions"><button class="sk-btn" type="button">Kaybedildi</button><button class="sk-btn" type="button">Vazgeçildi</button></div><h4 class="sk-kpi-eyebrow" style="margin:0">Geçmiş</h4><ul class="mk-hist" aria-label="Geçmiş"><li>Oluşturuldu<small>Gizem Yalın · 06.12.2026 10:14</small></li><li>Gönderildi · 05.12.2026<small>Gizem Yalın · 06.12.2026 16:02</small></li></ul></section></div><div class="mk-dialog-back"><div class="mk-dialog" role="dialog" aria-modal="true" aria-labelledby="dlg-t"><h3 id="dlg-t">Kaybedildi olarak kapat</h3><div class="mk-alert mk-alert-warning" role="alert"><span>Bu teklif siz işlem yaparken değişti; işleminiz uygulanmadı. Teklifi yeniden açıp güncel durumunu görün.</span><button class="sk-btn" type="button">Teklifi yeniden aç</button></div><fieldset class="mk-radio"><legend>Kayıp nedeni <span class="mk-req">(zorunlu)</span></legend><label><input type="radio" name="lr"> Fiyat</label><label><input type="radio" name="lr"> Rakip</label><label><input type="radio" name="lr"> Zamanlama</label><label><input type="radio" name="lr"> Diğer</label></fieldset><div class="fld"><label for="ld">Açıklama</label><textarea id="ld"></textarea><div class="mk-hint">"Diğer" seçilirse zorunlu; en çok 500 karakter.</div></div><div class="fld"><label for="lc">Kapanış tarihi <span class="mk-req">(zorunlu)</span></label><input id="lc" type="date" value="2026-12-08"></div><div class="mk-actions"><button class="sk-btn sk-btn-primary" type="button">Kaybedildi olarak kapat</button><button class="sk-btn" type="button">İptal</button></div></div></div>
+    </main>
+  </div>
+</div>
+</section>
+<!-- Teklif · kapalı (KAYBEDİLDİ) -->
+<section class="mk-view" id="v-teklif-kapali" hidden>
+<div class="sk-shell">
+  <nav class="sk-nav" aria-label="Ana menü">
+    <div class="sk-nav-brand">ŞİRKET <b>KARNESİ</b></div>
+    <a href="#teklif-kapali">Karne</a>
+    <a href="#teklif-kapali" aria-current="page">Teklif Hattı</a>
+    <a href="#teklif-kapali">İş ve Gelir Planı</a>
+    <a href="#teklif-kapali">Giderler</a>
+    <a href="#teklif-kapali">Hedefler</a>
+    <a href="#teklif-kapali">Ayarlar</a>
+  </nav>
+  <div>
+    <div class="sk-topbar"><span>Boreas Mühendislik A.Ş.</span><span class="sk-user">Gizem Yalın (Satış) <span class="sk-avatar">GY</span></span></div>
+    <main class="ct">
+<div class="mk-split"><div class="mk-left"><div class="mk-head"><div><div class="sk-kpi-eyebrow">Teklif Hattı</div><h2>Teklifler</h2><div class="sk-cell-id">41 teklif · Tüm tutarlar KDV hariç</div></div><button class="sk-btn sk-btn-primary" type="button">Yeni teklif</button></div>
+<div class="mk-kpis3" aria-live="polite"><div class="sk-kpi"><div class="sk-kpi-eyebrow">Açık teklif hattı</div><div class="sk-kpi-value">₺3.825.001</div><div class="sk-kpi-meta">GÖNDERİLDİ ve REVİZYONDA</div></div><div class="sk-kpi"><div class="sk-kpi-eyebrow">Açık teklif</div><div class="sk-kpi-value">3</div><div class="sk-kpi-meta">teklif yanıt bekliyor</div></div><div class="sk-kpi"><div class="sk-kpi-eyebrow">Ortalama yaş</div><div class="sk-kpi-value">6 gün</div><div class="sk-kpi-meta">gönderimden bugüne</div></div></div><div class="mk-tabs" role="tablist" aria-label="Teklif Hattı"><a href="#" role="tab" aria-selected="true">Teklifler</a><a href="#" role="tab" aria-selected="false">Müşteriler</a></div>
+<div class="mk-tools"><label class="mk-sr" for="q">Teklif ara</label><input class="mk-search" id="q" type="search" placeholder="Teklif no, müşteri ya da konu ara" value=""></div><div class="mk-filters" role="group" aria-label="Durum süzgeci"><button type="button" aria-pressed="true">Tümü</button><button type="button" aria-pressed="false">Açık</button><button type="button" aria-pressed="false">TASLAK</button><button type="button" aria-pressed="false">GÖNDERİLDİ</button><button type="button" aria-pressed="false">KAYBEDİLDİ</button><button type="button" aria-pressed="false">VAZGEÇİLDİ</button></div><div class="sk-table-wrap"><table class="sk-table"><caption class="mk-sr">Teklifler</caption><thead><tr><th scope="col">No</th><th scope="col">Müşteri</th><th scope="col">Konu</th><th scope="col">Tutar</th><th scope="col">Durum</th><th scope="col">Yaş</th><th scope="col">Sorumlu</th><th scope="col">Teklif tarihi</th></tr></thead><tbody><tr tabindex="0"><td><span class="sk-cell-title">TKF-2026-041</span><span class="sk-cell-id">R0</span></td><td>Dorukkaya İnşaat A.Ş.</td><td>Şantiye aydınlatma projesi</td><td><span class="sk-amount">₺1.250.001</span></td><td><span class="sk-badge sk-badge-info">GÖNDERİLDİ</span></td><td>3 g</td><td>Gizem Yalın</td><td>06.12.2026</td></tr><tr tabindex="0"><td><span class="sk-cell-title">TKF-2026-040</span><span class="sk-cell-id">R0</span></td><td>Çınar Mimarlık</td><td>Ofis elektrik tesisatı yenileme</td><td><span class="sk-amount">₺395.000</span></td><td><span class="sk-badge sk-badge-info">GÖNDERİLDİ</span></td><td>4 g</td><td>Selim Boreas</td><td>05.12.2026</td></tr><tr tabindex="0"><td><span class="sk-cell-title">TKF-2026-039</span><span class="sk-cell-id">R0</span></td><td>Karayel Lojistik A.Ş.</td><td>Depo yangın algılama sistemi</td><td><span class="sk-amount">₺612.400</span></td><td><span class="sk-badge">TASLAK</span></td><td>—</td><td>Gizem Yalın</td><td>04.12.2026</td></tr><tr tabindex="0"><td><span class="sk-cell-title">TKF-2026-038</span><span class="sk-cell-id">R0</span></td><td>Selvi Yapı Ltd. Şti.</td><td>Konut sitesi zayıf akım</td><td><span class="sk-amount">₺2.180.000</span></td><td><span class="sk-badge sk-badge-info">GÖNDERİLDİ</span></td><td>10 g</td><td>Gizem Yalın</td><td>28.11.2026</td></tr><tr class="is-selected" aria-current="true" tabindex="0"><td><span class="sk-cell-title">TKF-2026-037</span><span class="sk-cell-id">R0</span></td><td>Toprak Enerji</td><td>Trafo bakım sözleşmesi</td><td><span class="sk-amount">₺148.750</span></td><td><span class="sk-badge sk-badge-danger">KAYBEDİLDİ</span></td><td>—</td><td>Selim Boreas</td><td>20.11.2026</td></tr><tr tabindex="0"><td><span class="sk-cell-title">TKF-2026-036</span><span class="sk-cell-id">R0</span></td><td>Akasya Peyzaj Ltd. Şti.</td><td>Park aydınlatma direkleri</td><td><span class="sk-amount">₺87.300</span></td><td><span class="sk-badge">VAZGEÇİLDİ</span></td><td>—</td><td>Gizem Yalın</td><td>18.11.2026</td></tr></tbody></table></div><div class="mk-pager"><span>1–41 / 41 teklif</span><span class="sk-row"><button class="sk-btn" type="button" disabled>Önceki</button><button class="sk-btn" type="button" disabled>Sonraki</button></span></div></div><section class="mk-panel" aria-label="Teklif"><div class="mk-panel-head"><div><h3>Trafo bakım sözleşmesi</h3><div class="mk-meta">TKF-2026-037 · R0 · <span class="sk-badge sk-badge-danger">KAYBEDİLDİ</span></div></div><button class="mk-x" type="button" aria-label="Paneli kapat">×</button></div><dl class="mk-dl"><dt>Müşteri</dt><dd>Toprak Enerji</dd><dt>Tutar</dt><dd><span class="sk-amount">₺148.750,00</span></dd><dt>Gönderim tarihi</dt><dd>20.11.2026</dd><dt>Kapanış tarihi</dt><dd>02.12.2026</dd><dt>Kayıp nedeni</dt><dd>Fiyat</dd><dt>Sorumlu</dt><dd>Selim Boreas</dd></dl><h4 class="sk-kpi-eyebrow" style="margin:0">Geçmiş</h4><ul class="mk-hist" aria-label="Geçmiş"><li>Oluşturuldu<small>Selim Boreas · 20.11.2026 09:40</small></li><li>Gönderildi · 20.11.2026<small>Selim Boreas · 20.11.2026 11:05</small></li><li>Kaybedildi · Fiyat<small>Selim Boreas · 02.12.2026 14:30</small></li></ul></section></div>
+    </main>
+  </div>
+</div>
+</section>
+<!-- Teklif · salt okunur rol -->
+<section class="mk-view" id="v-teklif-salt-okunur-rol" hidden>
+<div class="sk-shell">
+  <nav class="sk-nav" aria-label="Ana menü">
+    <div class="sk-nav-brand">ŞİRKET <b>KARNESİ</b></div>
+    <a href="#teklif-salt-okunur-rol">Karne</a>
+    <a href="#teklif-salt-okunur-rol" aria-current="page">Teklif Hattı</a>
+    <a href="#teklif-salt-okunur-rol">İş ve Gelir Planı</a>
+    <a href="#teklif-salt-okunur-rol">Giderler</a>
+    <a href="#teklif-salt-okunur-rol">Hedefler</a>
+    <a href="#teklif-salt-okunur-rol">Ayarlar</a>
+  </nav>
+  <div>
+    <div class="sk-topbar"><span>Boreas Mühendislik A.Ş.</span><span class="sk-user">Kerem Aydın (Görüntüleyici) <span class="sk-avatar">KA</span></span></div>
+    <main class="ct">
+<div class="mk-split"><div class="mk-left"><div class="mk-head"><div><div class="sk-kpi-eyebrow">Teklif Hattı</div><h2>Teklifler</h2><div class="sk-cell-id">41 teklif · Tüm tutarlar KDV hariç</div></div></div>
+<div class="mk-kpis3" aria-live="polite"><div class="sk-kpi"><div class="sk-kpi-eyebrow">Açık teklif hattı</div><div class="sk-kpi-value">₺3.825.001</div><div class="sk-kpi-meta">GÖNDERİLDİ ve REVİZYONDA</div></div><div class="sk-kpi"><div class="sk-kpi-eyebrow">Açık teklif</div><div class="sk-kpi-value">3</div><div class="sk-kpi-meta">teklif yanıt bekliyor</div></div><div class="sk-kpi"><div class="sk-kpi-eyebrow">Ortalama yaş</div><div class="sk-kpi-value">6 gün</div><div class="sk-kpi-meta">gönderimden bugüne</div></div></div><div class="mk-tabs" role="tablist" aria-label="Teklif Hattı"><a href="#" role="tab" aria-selected="true">Teklifler</a><a href="#" role="tab" aria-selected="false">Müşteriler</a></div>
+<div class="mk-tools"><label class="mk-sr" for="q">Teklif ara</label><input class="mk-search" id="q" type="search" placeholder="Teklif no, müşteri ya da konu ara" value=""></div><div class="mk-note">Teklifleri yalnız görüntüleyebilirsiniz.</div><div class="mk-filters" role="group" aria-label="Durum süzgeci"><button type="button" aria-pressed="true">Tümü</button><button type="button" aria-pressed="false">Açık</button><button type="button" aria-pressed="false">TASLAK</button><button type="button" aria-pressed="false">GÖNDERİLDİ</button><button type="button" aria-pressed="false">KAYBEDİLDİ</button><button type="button" aria-pressed="false">VAZGEÇİLDİ</button></div><div class="sk-table-wrap"><table class="sk-table"><caption class="mk-sr">Teklifler</caption><thead><tr><th scope="col">No</th><th scope="col">Müşteri</th><th scope="col">Konu</th><th scope="col">Tutar</th><th scope="col">Durum</th><th scope="col">Yaş</th><th scope="col">Sorumlu</th><th scope="col">Teklif tarihi</th></tr></thead><tbody><tr class="is-selected" aria-current="true" tabindex="0"><td><span class="sk-cell-title">TKF-2026-041</span><span class="sk-cell-id">R0</span></td><td>Dorukkaya İnşaat A.Ş.</td><td>Şantiye aydınlatma projesi</td><td><span class="sk-amount">₺1.250.001</span></td><td><span class="sk-badge sk-badge-info">GÖNDERİLDİ</span></td><td>3 g</td><td>Gizem Yalın</td><td>06.12.2026</td></tr><tr tabindex="0"><td><span class="sk-cell-title">TKF-2026-040</span><span class="sk-cell-id">R0</span></td><td>Çınar Mimarlık</td><td>Ofis elektrik tesisatı yenileme</td><td><span class="sk-amount">₺395.000</span></td><td><span class="sk-badge sk-badge-info">GÖNDERİLDİ</span></td><td>4 g</td><td>Selim Boreas</td><td>05.12.2026</td></tr><tr tabindex="0"><td><span class="sk-cell-title">TKF-2026-039</span><span class="sk-cell-id">R0</span></td><td>Karayel Lojistik A.Ş.</td><td>Depo yangın algılama sistemi</td><td><span class="sk-amount">₺612.400</span></td><td><span class="sk-badge">TASLAK</span></td><td>—</td><td>Gizem Yalın</td><td>04.12.2026</td></tr><tr tabindex="0"><td><span class="sk-cell-title">TKF-2026-038</span><span class="sk-cell-id">R0</span></td><td>Selvi Yapı Ltd. Şti.</td><td>Konut sitesi zayıf akım</td><td><span class="sk-amount">₺2.180.000</span></td><td><span class="sk-badge sk-badge-info">GÖNDERİLDİ</span></td><td>10 g</td><td>Gizem Yalın</td><td>28.11.2026</td></tr><tr tabindex="0"><td><span class="sk-cell-title">TKF-2026-037</span><span class="sk-cell-id">R0</span></td><td>Toprak Enerji</td><td>Trafo bakım sözleşmesi</td><td><span class="sk-amount">₺148.750</span></td><td><span class="sk-badge sk-badge-danger">KAYBEDİLDİ</span></td><td>—</td><td>Selim Boreas</td><td>20.11.2026</td></tr><tr tabindex="0"><td><span class="sk-cell-title">TKF-2026-036</span><span class="sk-cell-id">R0</span></td><td>Akasya Peyzaj Ltd. Şti.</td><td>Park aydınlatma direkleri</td><td><span class="sk-amount">₺87.300</span></td><td><span class="sk-badge">VAZGEÇİLDİ</span></td><td>—</td><td>Gizem Yalın</td><td>18.11.2026</td></tr></tbody></table></div><div class="mk-pager"><span>1–41 / 41 teklif</span><span class="sk-row"><button class="sk-btn" type="button" disabled>Önceki</button><button class="sk-btn" type="button" disabled>Sonraki</button></span></div></div><section class="mk-panel" aria-label="Teklif"><div class="mk-panel-head"><div><h3>Şantiye aydınlatma projesi</h3><div class="mk-meta">TKF-2026-041 · R0 · <span class="sk-badge sk-badge-info">GÖNDERİLDİ</span></div></div><button class="mk-x" type="button" aria-label="Paneli kapat">×</button></div><dl class="mk-dl"><dt>Müşteri</dt><dd>Dorukkaya İnşaat A.Ş.</dd><dt>Tutar</dt><dd><span class="sk-amount">₺1.250.000,50</span></dd><dt>Teklif tarihi</dt><dd>06.12.2026</dd><dt>Gönderim tarihi</dt><dd>05.12.2026</dd><dt>Yaş</dt><dd>3 gün</dd><dt>Sorumlu</dt><dd>Gizem Yalın</dd></dl><p class="mk-note">Bu teklifi yalnız görüntüleyebilirsiniz.</p><h4 class="sk-kpi-eyebrow" style="margin:0">Geçmiş</h4><ul class="mk-hist" aria-label="Geçmiş"><li>Oluşturuldu<small>Gizem Yalın · 06.12.2026 10:14</small></li><li>Gönderildi · 05.12.2026<small>Gizem Yalın · 06.12.2026 16:02</small></li></ul></section></div>
+    </main>
+  </div>
+</div>
+</section>
+
+<script>
+(function () {
+  var names = ["teklifler-ozet", "teklifler-ozet-acik-yok", "teklifler-ozet-yukleniyor", "teklifler-ozet-hata", "teklifler-durum-acik", "teklifler-durum-sonuc-yok", "teklif-taslak", "teklif-gonder-onay", "teklif-gonderildi", "teklif-kaybedildi-formu", "teklif-vazgecildi-formu", "teklif-gecis-dogrulama-hatasi", "teklif-gecis-kaydediliyor", "teklif-gecis-hatasi", "teklif-gecis-cakisma", "teklif-kapali", "teklif-salt-okunur-rol"];
+  function show() {
+    var h = location.hash.replace('#', '');
+    if (names.indexOf(h) < 0) h = names[0];
+    names.forEach(function (n) { document.getElementById('v-' + n).hidden = (n !== h); });
+    document.querySelectorAll('.mk-bar a').forEach(function (a) { a.setAttribute('aria-current', a.getAttribute('href') === '#' + h ? 'true' : 'false'); });
+  }
+  window.addEventListener('hashchange', show);
+  show();
+})();
+</script>
+</body>
+</html>

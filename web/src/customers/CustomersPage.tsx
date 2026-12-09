@@ -2,6 +2,7 @@
 // Sıralama, arama ve sayfalama sunucuda; önyüz yalnız gösterir (docs/architecture.md, yasak 7).
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import type { Customer, Role } from '../api/client';
+import { PipelineTabs } from '../pipeline/PipelineTabs';
 import {
   customerPath,
   CUSTOMERS_PATH,
@@ -96,6 +97,7 @@ export function CustomersPage({ role, panel }: CustomersPageProps) {
         </div>
         {newButton}
       </div>
+      <PipelineTabs active="customers" />
       <div className="cs-tools">
         <label className="cs-sr" htmlFor="customer-search">
           Müşteri ara

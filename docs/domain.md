@@ -50,11 +50,13 @@ Kodda İngilizce karşılık, arayüzde ve belgelerde Türkçe terim kullanılı
 | Gerçekleşme | `Actual` | Dönemde tahsil edilen tutar (nakit esası) | Elle girilmez |
 | Karne | `Scorecard` | Hesaplanan görünüm: hedef vs gerçekleşme, açık hat, gelir−gider, geciken tahsilat, projeksiyon | **Varlık değildir, tablo yoktur** |
 | Kazanma oranı | `WinRate` | Kazanılan / sonuçlanan teklifler | |
-| Olay kaydı | `EventLog` | Durum geçişi, revizyon, hedef değişikliği, geçmiş ay düzeltmesi | Salt ekleme |
+| Olay kaydı | `EventLog` | Teklif oluşturma, durum geçişi, revizyon, hedef değişikliği, geçmiş ay düzeltmesi | Salt ekleme |
 
 ## Business rules
 - **BR-1** Teklif durumları: TASLAK → GÖNDERİLDİ ⇄ REVİZYONDA → KAZANILDI | KAYBEDİLDİ | VAZGEÇİLDİ.
   Bunun dışında geçiş yoktur. KAZANILDI / KAYBEDİLDİ / VAZGEÇİLDİ son durumlardır.
+  TASLAK → VAZGEÇİLDİ de geçerlidir (gönderilmemiş, yanlış açılmış teklif; spec 0007). TASLAK →
+  KAYBEDİLDİ geçersizdir.
 - **BR-2** KAYBEDİLDİ'ye geçiş kayıp nedeni (fiyat · rakip · zamanlama · diğer) olmadan yapılamaz.
 - **BR-3** Revizyon salt eklemedir: R0, R1, … sırayla artar; eski sürüm silinmez ve değiştirilmez.
   Geçerli tutar son sürümün tutarıdır.
@@ -91,6 +93,11 @@ Kodda İngilizce karşılık, arayüzde ve belgelerde Türkçe terim kullanılı
 1. Gerçekleşme yalnız tahsilattan oluşur; hiçbir ekran veya uç nokta onu elle yazamaz (BR-9).
 2. Bir işin satır toplamı = sözleşme tutarı, her an (BR-6, BR-8).
 3. Revizyon, EventLog ve hedef tarihçesi salt eklemedir: güncelleme ve silme yoktur.
+   EventLog için üç katmanda uygulanır: domain'de değiştirme metodu yok, kayıt anında koruyucu,
+   veritabanında UPDATE/DELETE'i reddeden tetikleyici (spec 0007). Kurum silme (KVKK) bu kayıtlar
+   için ayrı, ADR'li bir yol ister.
+   Revizyonda salt ekleme **gönderilmiş** sürümler içindir: TASLAK teklifin sürümü (R0) gönderilene
+   kadar düzenlenebilir, GÖNDERİLDİ anında donar (spec 0006; 0005 netleştirme kararı).
 4. Karne, GECİKTİ ve roll-up'lar hesaplanır; saklanmaz, ayrı tabloda tutulmaz (önbellek ADR ister).
 5. Hiçbir kurum, başka bir kurumun verisini göremez veya değiştiremez.
 
