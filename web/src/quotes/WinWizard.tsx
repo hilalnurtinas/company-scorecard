@@ -703,6 +703,8 @@ function StepTwo({
 
 interface WinActionProps {
   quote: Quote;
+  /** Birincil düğme olarak çiz (GÖNDERİLDİ paneli; plan 0011 A-3). */
+  primary?: boolean;
   /** Panel kaydederken ya da kaydedilmemiş değişiklik varken düğme pasif. */
   disabled?: boolean;
   describedBy?: string | undefined;
@@ -718,6 +720,7 @@ interface WinActionProps {
  */
 export function WinAction({
   quote,
+  primary = false,
   disabled = false,
   describedBy,
   onOpenChange,
@@ -743,7 +746,7 @@ export function WinAction({
     <>
       <button
         ref={trigger}
-        className="sk-btn"
+        className={primary ? 'sk-btn sk-btn-primary' : 'sk-btn'}
         type="button"
         disabled={disabled}
         aria-describedby={describedBy}

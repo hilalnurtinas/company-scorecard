@@ -521,7 +521,8 @@ const ACTIONS: Partial<Record<Quote['status'], Action[]>> = {
     { target: 'abandoned', label: 'Vazgeçildi' },
   ],
   sent: [
-    { target: 'revised', label: 'Revize et', primary: true },
+    // Birincil düğme "Kazanıldı"dır (spec 0011 mockup; plan 0011 A-3).
+    { target: 'revised', label: 'Revize et' },
     { target: 'lost', label: 'Kaybedildi' },
     { target: 'abandoned', label: 'Vazgeçildi' },
   ],

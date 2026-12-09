@@ -146,7 +146,7 @@ describe('Revizyon paneli', () => {
     signIn();
   });
 
-  it('GÖNDERİLDİ teklifte (R1) iken "Revize et" birincil düğme, gönderim tarihi sürümle ve yaş ilk gönderimle gösterilir', async () => {
+  it('GÖNDERİLDİ teklifte (R1) iken "Kazanıldı" birincil, "Revize et" normal düğme, gönderim tarihi sürümle ve yaş ilk gönderimle gösterilir', async () => {
     mockFetch(
       revisionApi('sales', { quote: () => QUOTE_040_SENT_R1, revisions: () => SENT_REVISIONS })
         .handler,
@@ -170,7 +170,12 @@ describe('Revizyon paneli', () => {
       });
     });
     const revise = within(panel).getByRole('button', { name: 'Revize et' });
-    expect(revise).toHaveClass('sk-btn sk-btn-primary');
+    // Supersedes 0008 AC-14 birincil düğme seçimi (spec 0011 mockup; plan 0011 A-3).
+    expect(revise).toHaveClass('sk-btn');
+    expect(revise).not.toHaveClass('sk-btn-primary');
+    expect(within(panel).getByRole('button', { name: 'Kazanıldı' })).toHaveClass(
+      'sk-btn sk-btn-primary',
+    );
     const actions = revise.parentElement as HTMLElement;
     expect(
       within(actions)

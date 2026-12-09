@@ -731,6 +731,7 @@ function QuoteDetails({
               {canWin && (
                 <WinAction
                   quote={quote}
+                  primary
                   onOpenChange={setDialogOpen}
                   onWon={onTransitioned}
                   onReload={onReload}
