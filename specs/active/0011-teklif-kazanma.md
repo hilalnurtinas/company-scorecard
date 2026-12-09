@@ -103,7 +103,7 @@ sözleşme, İş ve Gelir Planı ekranı, gelir planının düzenlenmesi, tahsil
     "Teklifi yeniden aç").
   - Teklifler listesi: "KAZANILDI → İŞ-NNN" rozetli satır · KAZANILDI süzgeci · KAZANILDI
     süzgecinde sonuç yok ("Bu durumda teklif yok", "Süzgeci temizle").
-- Design reference: Mockup: yayımlanmadı (insan kararı) · kaynak: docs/design/mockups/0011/index.html
+- Design reference: Mockup: yayımlanmadı (insan kararı) · kaynak: docs/design/mockups/0011/index.html @9298cf4
 - Accessibility: sihirbaz odak tuzaklı diyalog (`role="dialog"`, `aria-modal`, Esc kapatır, odak
   "Kazanıldı" düğmesine döner); adım başlığı "Adım 1/2" metniyle okunur ve adım değişince odak
   başlığa gider; şablon radyo grubu (`fieldset`/`legend`); önizleme tablosu başlıklı
