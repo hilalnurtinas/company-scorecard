@@ -259,8 +259,11 @@ mockup'ı değiştirilmez; değişiklik yeni mockup'ta yaşar.
 3. Spec'te listelenen her durum var ve mockup'taki içerik/mesajla aynı anlamda.
 4. Rozet renkleri durumla eşleşiyor — tek kaynak:
    `docs/design/design-system/project/components/Badge/README.md` eşleme tablosu.
-5. Tutar biçimi: kurumun para birimi (v1: `₺`), tr-TR, bin ayracı, varsayılan kuruşsuz
-   (`docs/domain.md` BR-15) — tabloda ve formda tam tutar (`₺395.000`); yalnız karnenin kahraman
+5. Tutar biçimi: kurumun para birimi (v1: `₺`), tr-TR, bin ayracı; aşağıda istisnası sayılmayan
+   her yerde kuruşsuz (`docs/domain.md` BR-15) — tabloda ve özet kartlarda tam tutar, kuruşsuz
+   (`₺395.000`); formda girildiği ve saklandığı gibi kuruşlu, sembolsüz (`1.250.000,50`, spec 0006
+   Req 3); salt okunur panel ayrıntısında ve Sürümler listesinde sembollü, kuruşlu tam tutar
+   (`₺1.250.000,50`; mockup 0006–0008); yalnız karnenin kahraman
    kartlarında kısaltma: tr-TR compact sayı (`Intl.NumberFormat('tr-TR', {notation: 'compact',
    maximumFractionDigits: 1})`) ve sembol **önde** — `₺4,5 Mn`, `₺3,3 Mn`, `₺612 B`.
 6. Boş ve hata metinleri mockup'taki metinle aynı anlamda; teknik ayrıntı göstermiyor.
