@@ -1,4 +1,5 @@
 using System.Diagnostics.CodeAnalysis;
+using System.Globalization;
 using CompanyScorecard.Application.Common.Errors;
 using CompanyScorecard.Application.Common.Persistence;
 using CompanyScorecard.Application.Common.Security;
@@ -142,12 +143,14 @@ public sealed class QuoteBusinessRules(
 
     /// <summary>
     /// Hedef kodu tanımlı ve geçiş izinli olmalı (Req 4, <see cref="QuoteTransition"/>); tanımsız hedef de
-    /// aynı yanıtı alır (plan R4).
+    /// aynı yanıtı alır (plan R4). KAZANILDI bu yolla hedeflenemez: kazanma iş açmadan olmaz, yalnız
+    /// kazanma komutuyla (spec 0011 plan R4).
     /// </summary>
     public QuoteStatus EnsureTransitionAllowed(Quote quote, string? target)
     {
         if (
             !QuoteCodes.TryParseStatus(target, out var to)
+            || to == QuoteStatus.Won
             || !QuoteTransition.IsAllowed(quote.Status, to)
         )
         {
@@ -155,6 +158,44 @@ public sealed class QuoteBusinessRules(
         }
 
         return to;
+    }
+
+    /// <summary>
+    /// Teklif kazanılabilir olmalı: yalnız GÖNDERİLDİ ya da REVİZYONDA (spec 0011 Req 1); aksi 409
+    /// <c>quote.invalid_transition</c>, hiçbir şey yazılmaz.
+    /// </summary>
+    public void EnsureWinnable(Quote quote)
+    {
+        if (!QuoteTransition.IsAllowed(quote.Status, QuoteStatus.Won))
+        {
+            throw new QuoteInvalidTransitionException();
+        }
+    }
+
+    /// <summary>
+    /// Kazanma tarihi (spec 0011 Req 2): bugünden ileri ve geçerli (son gönderilmiş) sürümün gönderim
+    /// tarihinden önce olamaz; alan hatası (<c>date</c>). Gönderim tarihi mesajda <c>dd.MM.yyyy</c>
+    /// biçimindedir (spec, User experience).
+    /// </summary>
+    public void EnsureWinDate(Quote quote, DateOnly date, DateOnly today)
+    {
+        if (quote.CheckTransitionDate(date, today) is not { } error)
+        {
+            return;
+        }
+
+        var message = error switch
+        {
+            QuoteTransitionDateError.Future => "Kazanma tarihi bugünden ileri olamaz.",
+            QuoteTransitionDateError.BeforeSentDate when quote.LastSentDate is { } sentDate =>
+                "Kazanma tarihi gönderim tarihinden ("
+                    + sentDate.ToString("dd.MM.yyyy", CultureInfo.InvariantCulture)
+                    + ") önce olamaz.",
+            _ => "Kazanma tarihi teklif tarihinden önce olamaz.",
+        };
+        throw new ValidationException([
+            new ValidationExceptionModel { Property = DateField, Errors = [message] },
+        ]);
     }
 
     /// <summary>
