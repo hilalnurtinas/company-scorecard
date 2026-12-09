@@ -1,6 +1,6 @@
 # Spec 0012 — Tahsilat kaydı
 
-- Status: Draft
+- Status: Approved
 - Mode: lite
 - Plan: `specs/plans/0012-plan.md`
 - Self-critique: done
