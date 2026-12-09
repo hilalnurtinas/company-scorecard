@@ -1,6 +1,6 @@
 # Spec 0011 — Teklif kazanma ve iş açılması
 
-- Status: In progress
+- Status: Shipped
 - Mode: lite
 - Plan: `specs/plans/0011-plan.md`
 - Self-critique: done
@@ -138,46 +138,46 @@ sözleşme, İş ve Gelir Planı ekranı, gelir planının düzenlenmesi, tahsil
   kazanma geri alma; kazanma oranı; karne kartları ve projeksiyon; işe ait olay türleri.
 
 ## Acceptance criteria
-- [ ] AC-1 — Sahip ve Satış GÖNDERİLDİ teklifi kazanır: teklif KAZANILDI, kazanma tarihi saklanır,
+- [x] AC-1 — Sahip ve Satış GÖNDERİLDİ teklifi kazanır: teklif KAZANILDI, kazanma tarihi saklanır,
   AKTİF bir iş açılır; sözleşme tutarı geçerli tutara eşittir.
-- [ ] AC-2 — REVİZYONDA teklif kazanılır: sözleşme tutarı son gönderilmiş sürümün tutarıdır, taslak
+- [x] AC-2 — REVİZYONDA teklif kazanılır: sözleşme tutarı son gönderilmiş sürümün tutarıdır, taslak
   sürüm "gönderilmedi" olarak kalır ve değişmez; sihirbaz adım 1 uyarıyı gösterir.
-- [ ] AC-3 — İzinli geçiş listesi tam olarak on çifttir (0009'un sekizi + iki KAZANILDI çifti);
+- [x] AC-3 — İzinli geçiş listesi tam olarak on çifttir (0009'un sekizi + iki KAZANILDI çifti);
   TASLAK, KAYBEDİLDİ, VAZGEÇİLDİ ve KAZANILDI'dan KAZANILDI'ya istek reddedilir; KAZANILDI'dan
   hiçbir geçiş yoktur; reddedilen istekte teklif, iş ve olay kaydı değişmez.
-- [ ] AC-4 — Kazanma tarihi: bugün ve gönderim tarihi kabul edilir; yarın ve gönderim tarihinden
+- [x] AC-4 — Kazanma tarihi: bugün ve gönderim tarihi kabul edilir; yarın ve gönderim tarihinden
   bir gün önce reddedilir.
-- [ ] AC-5 — Tek seferlik: başlangıç döneminde sözleşme tutarına eşit tek BEKLİYOR satır.
-- [ ] AC-6 — Eşit taksit: N=2 ve N=12 kabul, N=1 ve N=13 reddedilir; satırlar ardışık aylardadır;
+- [x] AC-5 — Tek seferlik: başlangıç döneminde sözleşme tutarına eşit tek BEKLİYOR satır.
+- [x] AC-6 — Eşit taksit: N=2 ve N=12 kabul, N=1 ve N=13 reddedilir; satırlar ardışık aylardadır;
   ₺1.250.000,50 / 3 → 416.666,83 · 416.666,83 · 416.666,84; ₺200,00 / 3 → 66,67 · 66,67 · 66,66;
   ₺0,05 / 5 → beş kez 0,01 kabul, ₺0,05 / 6 reddedilir ("Her taksit en az ₺0,01 olmalı.");
   her durumda satır toplamı sözleşme tutarına eşittir (sınır ve rastgele tutarlarla).
-- [ ] AC-7 — Başlangıç dönemi: kazanma ayı ve 12 ay ilerisi kabul; bir ay öncesi ve 13 ay ilerisi
+- [x] AC-7 — Başlangıç dönemi: kazanma ayı ve 12 ay ilerisi kabul; bir ay öncesi ve 13 ay ilerisi
   reddedilir; yıl geçişi (Kasım'dan 3 taksit → 2026-11, 2026-12, 2027-01) doğru; geçen ay
   tarihli kazanmada başlangıç dönemi geçen ay olabilir.
-- [ ] AC-8 — Hep-ya-hiç: iş, satır ya da olay kaydından biri yazılamazsa teklif durumu değişmez
+- [x] AC-8 — Hep-ya-hiç: iş, satır ya da olay kaydından biri yazılamazsa teklif durumu değişmez
   ve hiçbir iş ya da satır kalmaz; sihirbaz iptalinde hiçbir şey yazılmaz.
-- [ ] AC-9 — İş numarası: kurumun ilk işi İŞ-001, sonraki İŞ-002; iki kurumun sayaçları
+- [x] AC-9 — İş numarası: kurumun ilk işi İŞ-001, sonraki İŞ-002; iki kurumun sayaçları
   bağımsızdır; eşzamanlı iki kazanma farklı ve ardışık numara alır; aynı teklif iki kez
   kazanılamaz (eşzamanlı ikinci istek çakışma alır, tek iş açılır).
-- [ ] AC-10 — Olay kaydı "Kazanıldı" olayını ek bilgisiyle (kazanma tarihi, iş no, şablon, taksit
+- [x] AC-10 — Olay kaydı "Kazanıldı" olayını ek bilgisiyle (kazanma tarihi, iş no, şablon, taksit
   sayısı) yazar; Geçmiş "Kazanıldı · İŞ-001" gösterir; olay kaydı güncellenemez ve silinemez.
-- [ ] AC-11 — Panel ve liste: kazanılmış teklifte İş bölümü (no, AKTİF, sözleşme tutarı, kazanma
+- [x] AC-11 — Panel ve liste: kazanılmış teklifte İş bölümü (no, AKTİF, sözleşme tutarı, kazanma
   tarihi, şablon, satırlar) ve geçiş düğmesi yok; liste rozeti "KAZANILDI → İŞ-NNN", Yaş "—"; KAZANILDI
   süzgeci yalnız kazanılmışları gösterir; açık hat kartları kazanılan teklifi saymaz.
-- [ ] AC-12 — Sihirbaz durumları mockup'la aynı anlamda: adım 1 ve 2, önizleme anında güncellenir,
+- [x] AC-12 — Sihirbaz durumları mockup'la aynı anlamda: adım 1 ve 2, önizleme anında güncellenir,
   doğrulama hataları alan yanında, kaydediliyor, hata (girdiler korunur), çakışma; klavyeyle
   baştan sona tamamlanır, odak tuzağı ve Esc çalışır.
-- [ ] AC-13 — Yetki: Finans ve Görüntüleyici "Kazanıldı" düğmesini görmez, sunucu isteklerini
+- [x] AC-13 — Yetki: Finans ve Görüntüleyici "Kazanıldı" düğmesini görmez, sunucu isteklerini
   reddeder; tüm roller İş bölümünü görür; başka kurumun teklifinde kazanma "bulunamadı" ile
   reddedilir ve hiçbir şey yazılmaz; oturumsuz istek reddedilir.
 
 ## Definition of Done
-- [ ] Every acceptance criterion mapped to proof (test or reproducible observation)
-- [ ] `scripts/check` green
-- [ ] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
-- [ ] Docs / ADRs updated if behavior or architecture changed
-- [ ] Spec moved to `specs/done/` (it becomes immutable there)
+- [x] Every acceptance criterion mapped to proof (test or reproducible observation)
+- [x] `scripts/check` green
+- [x] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
+- [x] Docs / ADRs updated if behavior or architecture changed
+- [x] Spec moved to `specs/done/` (it becomes immutable there)
 
 ## Scorecard (fill at ship — honest numbers make the process improvable)
 | Metric | Value |
