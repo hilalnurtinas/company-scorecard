@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { matchRoute, newQuotePath, quotePath, quotesPath, revenueLinePath } from './router';
+import {
+  matchRoute,
+  newQuotePath,
+  quotePath,
+  quotesPath,
+  revenueLinePath,
+  targetMonthPath,
+  targetQuarterPath,
+  targetsYearPath,
+} from './router';
 
 const CUSTOMER = '44444444-4444-4444-8444-444444444444';
 const QUOTE = 'c0000040-0000-4000-8000-000000000040';
@@ -75,4 +84,52 @@ describe('router', () => {
       expect(matchRoute(path)).toEqual({ name: 'unknown' });
     },
   );
+
+  it('hedef adresleri eşlendiğinde iken yılsız, yıllı, ay ve çeyrek paneli açık eşlenir (spec 0015)', () => {
+    expect(matchRoute('/hedefler')).toEqual({
+      name: 'targets',
+      year: undefined,
+      panel: { kind: 'none' },
+    });
+    expect(matchRoute('/hedefler/2026')).toEqual({
+      name: 'targets',
+      year: 2026,
+      panel: { kind: 'none' },
+    });
+    expect(matchRoute('/hedefler/2026/ay/1')).toEqual({
+      name: 'targets',
+      year: 2026,
+      panel: { kind: 'month', index: 1 },
+    });
+    expect(matchRoute('/hedefler/2025/ay/12')).toEqual({
+      name: 'targets',
+      year: 2025,
+      panel: { kind: 'month', index: 12 },
+    });
+    expect(matchRoute('/hedefler/2027/ceyrek/4')).toEqual({
+      name: 'targets',
+      year: 2027,
+      panel: { kind: 'quarter', index: 4 },
+    });
+    expect(targetsYearPath(2026)).toBe('/hedefler/2026');
+    expect(targetMonthPath(2026, 11)).toBe('/hedefler/2026/ay/11');
+    expect(targetQuarterPath(2026, 4)).toBe('/hedefler/2026/ceyrek/4');
+  });
+
+  it.each([
+    '/hedefler/',
+    '/hedefler/26',
+    '/hedefler/abcd',
+    '/hedefler/2026/',
+    '/hedefler/2026/ay',
+    '/hedefler/2026/ay/0',
+    '/hedefler/2026/ay/13',
+    '/hedefler/2026/ay/01',
+    '/hedefler/2026/ceyrek/0',
+    '/hedefler/2026/ceyrek/5',
+    '/hedefler/2026/yil',
+    '/hedefler/2026/ay/12/fazla',
+  ])('geçersiz hedef adresi %s eşlendiğinde iken bilinmeyen adrestir', (path) => {
+    expect(matchRoute(path)).toEqual({ name: 'unknown' });
+  });
 });

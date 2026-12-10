@@ -37,7 +37,7 @@ describe('AppShell', () => {
     expect(banner).toHaveTextContent(`Selim Boreas (${label})`);
   });
 
-  it('yan menüde iken Karne, Teklif Hattı ve İş ve Gelir Planı etkin, diğer öğeler pasif ve bağlantısızdır', async () => {
+  it('yan menüde iken Karne, Teklif Hattı, İş ve Gelir Planı ve Hedefler etkin, Giderler ve Ayarlar pasif ve bağlantısızdır', async () => {
     mockFetch(() => json(200, ORGANIZATION));
     renderAt('/');
 
@@ -51,7 +51,12 @@ describe('AppShell', () => {
       'href',
       '/is-ve-gelir-plani',
     );
-    for (const item of ['Giderler', 'Hedefler', 'Ayarlar']) {
+    // Spec 0015 "Supersedes" 0004/0005 menü beklentisi: "Hedefler" artık "yakında" değildir (Req 1).
+    expect(within(nav).getByRole('link', { name: 'Hedefler' })).toHaveAttribute(
+      'href',
+      '/hedefler',
+    );
+    for (const item of ['Giderler', 'Ayarlar']) {
       const element = within(nav).getByText(item);
       expect(element).toHaveAttribute('aria-disabled', 'true');
       expect(element).not.toHaveAttribute('href');

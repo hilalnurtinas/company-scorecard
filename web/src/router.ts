@@ -3,7 +3,8 @@
 // `/teklif-hatti/teklifler` (+ `/yeni`, `/<teklif kimliği>`, `/musteri/<müşteri kimliği>`;
 // süzülmüşken panel de süzgeçle: `/musteri/<müşteri kimliği>/yeni`, `/musteri/<…>/<teklif kimliği>`),
 // `/teklif-hatti/musteriler` (+ `/yeni`, `/<müşteri kimliği>`),
-// `/is-ve-gelir-plani` (+ `/<gelir planı satırı kimliği>`: satır paneli açık; spec 0012).
+// `/is-ve-gelir-plani` (+ `/<gelir planı satırı kimliği>`: satır paneli açık; spec 0012),
+// `/hedefler` (+ `/<yıl>`, `/<yıl>/ay/<1–12>`, `/<yıl>/ceyrek/<1–4>`: dönem paneli açık; spec 0015).
 import { useSyncExternalStore } from 'react';
 
 const NAVIGATE_EVENT = 'app:navigate';
@@ -48,6 +49,28 @@ export function revenueLinePath(id: string): string {
   return `${REVENUE_PATH}/${id}`;
 }
 
+/** Hedefler ekranı (spec 0015 Req 1); yılsız adres sunucunun "bu yıl"ını açar. */
+export const TARGETS_PATH = '/hedefler';
+
+/** Seçili yılın hedef tablosu (Req 1). */
+export function targetsYearPath(year: number): string {
+  return `${TARGETS_PATH}/${String(year)}`;
+}
+
+/** Ay (1–12) hedef paneli açık (Req 6). */
+export function targetMonthPath(year: number, month: number): string {
+  return `${targetsYearPath(year)}/ay/${String(month)}`;
+}
+
+/** Çeyrek (1–4) hedef paneli açık (Req 6). */
+export function targetQuarterPath(year: number, quarter: number): string {
+  return `${targetsYearPath(year)}/ceyrek/${String(quarter)}`;
+}
+
+/** Hedefler ekranında sağ panelde ne açık: yok, bir ay, bir çeyrek. Yıl satırı seçilemez. */
+export type TargetPanelRoute =
+  { kind: 'none' } | { kind: 'month'; index: number } | { kind: 'quarter'; index: number };
+
 /** Müşteriler sayfasında sağ panelde ne açık: yok, yeni kart, mevcut kart. */
 export type CustomerPanelRoute = { kind: 'none' } | { kind: 'new' } | { kind: 'card'; id: string };
 
@@ -61,7 +84,27 @@ export type Route =
   | { name: 'quotes'; panel: QuotePanelRoute; customerId: string | undefined }
   | { name: 'customers'; panel: CustomerPanelRoute }
   | { name: 'revenue'; lineId: string | undefined }
+  | { name: 'targets'; year: number | undefined; panel: TargetPanelRoute }
   | { name: 'unknown' };
+
+const YEAR = /^[1-9]\d{3}$/;
+const MONTH_INDEX = /^(?:[1-9]|1[0-2])$/;
+const QUARTER_INDEX = /^[1-4]$/;
+
+/** `/hedefler/<yıl>[/ay/<n>|/ceyrek/<n>]`; yıl aralığının son sözü sunucuda (404). */
+function matchTargets(rest: string): Route {
+  const [year = '', kind, index = '', ...extra] = rest.split('/');
+  if (!YEAR.test(year) || extra.length > 0) return { name: 'unknown' };
+  const selected = Number(year);
+  if (kind === undefined) return { name: 'targets', year: selected, panel: { kind: 'none' } };
+  if (kind === 'ay' && MONTH_INDEX.test(index)) {
+    return { name: 'targets', year: selected, panel: { kind: 'month', index: Number(index) } };
+  }
+  if (kind === 'ceyrek' && QUARTER_INDEX.test(index)) {
+    return { name: 'targets', year: selected, panel: { kind: 'quarter', index: Number(index) } };
+  }
+  return { name: 'unknown' };
+}
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -102,6 +145,10 @@ export function matchRoute(pathname: string): Route {
     const id = pathname.slice(REVENUE_PATH.length + 1);
     if (UUID.test(id)) return { name: 'revenue', lineId: id };
   }
+  if (pathname === TARGETS_PATH)
+    return { name: 'targets', year: undefined, panel: { kind: 'none' } };
+  if (pathname.startsWith(`${TARGETS_PATH}/`))
+    return matchTargets(pathname.slice(TARGETS_PATH.length + 1));
   return { name: 'unknown' };
 }
 
