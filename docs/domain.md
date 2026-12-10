@@ -109,7 +109,8 @@ Kodda İngilizce karşılık, arayüzde ve belgelerde Türkçe terim kullanılı
 2. Bir işin satır toplamı = sözleşme tutarı, her an (BR-6, BR-8).
 3. Revizyon, EventLog ve hedef tarihçesi salt eklemedir: güncelleme ve silme yoktur.
    Tahsilat geri alma kaydı (gerekçe, geri alınan not; spec 0013) da salt eklemedir; kurum
-   silmede temizlenebilsin diye veritabanında yalnız güncelleme reddedilir.
+   silmede temizlenebilsin diye veritabanında güncelleme ve TRUNCATE reddedilir, DELETE kurum
+   silme (FK CASCADE) için açıktır; uygulamada güncelleme ve silme reddedilir.
    EventLog için üç katmanda uygulanır: domain'de değiştirme metodu yok, kayıt anında koruyucu,
    veritabanında UPDATE/DELETE'i reddeden tetikleyici (spec 0007). Kurum silme (KVKK) bu kayıtlar
    için ayrı, ADR'li bir yol ister.
@@ -124,7 +125,8 @@ Kodda İngilizce karşılık, arayüzde ve belgelerde Türkçe terim kullanılı
    "başka kurumun verisine erişilemez" testi zorunludur. Bkz. `docs/security.md`.
 2. **Para hesapları** — `decimal`/`numeric(18,2)`, `float` yasak; dağıtım farkı son taksite (BR-6);
    yuvarlama `AwayFromZero` (`docs/conventions.md`).
-3. **Salt ekleme kayıtları** — QuoteRevision, EventLog, hedef tarihçesi (invariant 3).
+3. **Salt ekleme kayıtları** — QuoteRevision, EventLog, tahsilat geri alma kaydı (spec 0013), hedef
+   tarihçesi (invariant 3).
 4. **Yetki ve roller** — görüntüleyici hiçbir şey değiştiremez; rol kontrolü sunucuda.
 5. **Excel içe aktarım** — güvenilmeyen girdi; boyut/satır sınırı, doğrulama, formül enjeksiyonu
    önlemi; doğrulamadan geçmeyen veri yazılmaz, aktarım hep-ya-hiç.
