@@ -15,7 +15,8 @@ export type TargetYearState =
   | { status: 'loading' }
   | { status: 'error' }
   | { status: 'not-found' }
-  | { status: 'ready'; data: TargetYear };
+  /** `requested`: istenen yıl (yok = sunucunun bu yılı); ekran eski yılın tablosunu göstermez. */
+  | { status: 'ready'; requested: number | undefined; data: TargetYear };
 
 function isTargetYear(data: TargetYear | undefined): data is TargetYear {
   // Sözleşme dışı gövde (ör. vekil sunucunun sayfası) hata sayılır; ekran çökmez.
@@ -45,7 +46,7 @@ export function useTargetYear(year: number | undefined, reloadKey: number) {
       .GET('/api/targets', { params: { query: year === undefined ? {} : { year } } })
       .then(({ data, response }) => {
         if (!active) return;
-        if (isTargetYear(data)) setState({ status: 'ready', data });
+        if (isTargetYear(data)) setState({ status: 'ready', requested: year, data });
         else setState({ status: response.status === 404 ? 'not-found' : 'error' });
       })
       .catch(() => {

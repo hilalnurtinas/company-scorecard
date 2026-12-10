@@ -10,10 +10,12 @@ import {
   usePathname,
   type CustomerPanelRoute,
   type QuotePanelRoute,
+  type TargetPanelRoute,
 } from './router';
 import { ScorecardPage } from './scorecard/ScorecardPage';
 import { useCurrentOrganization } from './scorecard/useCurrentOrganization';
 import { AppShell } from './shell/AppShell';
+import { TargetsPage } from './targets/TargetsPage';
 
 function ScorecardRoute() {
   const current = useCurrentOrganization();
@@ -83,6 +85,23 @@ function RevenueRoute({ lineId }: { lineId: string | undefined }) {
   );
 }
 
+function TargetsRoute({ year, panel }: { year: number | undefined; panel: TargetPanelRoute }) {
+  const current = useCurrentOrganization();
+  return (
+    <AppShell
+      organization={current.status === 'ready' ? current.organization : undefined}
+      loading={current.status === 'loading'}
+    >
+      {/* Yıl ya da panel değişince sayfa yeniden kurulmaz: tablo ve satır odağı korunur. */}
+      <TargetsPage
+        role={current.status === 'ready' ? current.organization.role : undefined}
+        year={year}
+        panel={panel}
+      />
+    </AppShell>
+  );
+}
+
 export function App() {
   const route = matchRoute(usePathname());
   // Bilinmeyen adres Karne'ye, `/teklif-hatti` Teklifler sekmesine gider (geçmişe yazılmaz).
@@ -101,6 +120,7 @@ export function App() {
       {route.name === 'quotes' && <QuotesRoute panel={route.panel} customerId={route.customerId} />}
       {route.name === 'customers' && <CustomersRoute panel={route.panel} />}
       {route.name === 'revenue' && <RevenueRoute lineId={route.lineId} />}
+      {route.name === 'targets' && <TargetsRoute year={route.year} panel={route.panel} />}
     </SessionGuard>
   );
 }

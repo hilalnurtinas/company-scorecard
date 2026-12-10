@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { json, mockFetch, ORGANIZATION } from '../test/fetch';
 import { freezeClock, renderAt, signIn } from '../test/render';
 import { SUMMARY_EMPTY } from '../test/revenue';
+import { YEAR_2026 } from '../test/targets';
 import { initials } from './AppShell';
 
 describe('AppShell', () => {
@@ -121,6 +122,38 @@ describe('AppShell', () => {
       await screen.findByRole('heading', { level: 2, name: 'Gelir planı' }),
     ).toBeInTheDocument();
   });
+
+  it.each(['owner', 'finance', 'sales', 'viewer'])(
+    "%s rolünde Hedefler tıklandığında iken /hedefler açılır ve aria-current Hedefler'e geçer",
+    async (role) => {
+      mockFetch((request) => {
+        const path = new URL(request.url).pathname;
+        if (path === '/api/targets') return json(200, YEAR_2026);
+        return json(200, { ...ORGANIZATION, role });
+      });
+      renderAt('/');
+
+      const nav = screen.getByRole('navigation', { name: 'Ana menü' });
+      const targets = within(nav).getByRole('link', { name: 'Hedefler' });
+      expect(targets).not.toHaveAttribute('aria-disabled');
+      expect(targets).not.toHaveAttribute('aria-current');
+
+      await userEvent.setup().click(targets);
+
+      expect(window.location.pathname).toBe('/hedefler');
+      const navOnRoute = screen.getByRole('navigation', { name: 'Ana menü' });
+      expect(within(navOnRoute).getByRole('link', { name: 'Hedefler' })).toHaveAttribute(
+        'aria-current',
+        'page',
+      );
+      expect(within(navOnRoute).getByRole('link', { name: 'Karne' })).not.toHaveAttribute(
+        'aria-current',
+      );
+      expect(
+        await screen.findByRole('heading', { level: 2, name: 'Aylık hedefler' }),
+      ).toBeInTheDocument();
+    },
+  );
 
   it.each([
     ['Selim Boreas', 'SB'],
