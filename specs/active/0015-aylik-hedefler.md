@@ -91,7 +91,7 @@ aya böl"), hedef değişikliğinde gerekçe.
     girilen değer korunur) · çakışma (Req 11) · başarı ("Hedef kaydedildi.") · salt okunur rol ·
     tarihçesi boş dönem ("Bu dönemin hedefi hiç değişmedi.").
 - Design reference: Mockup: yayımlanmadı (insan kararı) · kaynak:
-  docs/design/mockups/0015/index.html @d32e23a. Sekmeler:
+  docs/design/mockups/0015/index.html @28144ed (ilk onay @d32e23a; R-08 aşağıda). Sekmeler:
   `#hedefler-dolu`, `#hedefler-yukleniyor`, `#hedefler-hata`, `#hedefler-bos`, `#hedef-ay`,
   `#hedef-ay-gecmis-ay`, `#hedef-ceyrek`, `#hedef-dogrulama-hatasi`, `#hedef-kaydediliyor`,
   `#hedef-hatasi`, `#hedef-cakisma`, `#hedef-basari`, `#hedef-ay-bos`, `#hedef-salt-okunur-rol`.
@@ -120,6 +120,9 @@ aya böl"), hedef değişikliğinde gerekçe.
   dosyadır (`docs/process.md` adım 2'den sapma; 0007'den beri insan kararı).
 - Size: 12 gereksinim, 10 kabul kriteri; tek kullanıcı yeteneği (hedef koymak ve izlemek). Ekran,
   roll-up ve tarihçe birlikte doğrulanmalıdır; bölme önerilmez.
+- Spec değişikliği (R-08, 2026-12-10, BUILD sırasında; hilalnurtinas kararı): AC-3 Req 4'e uyduruldu (eşitse
+  fark yazılmaz, "Elle" notu kalır); mockup @28144ed: `#hedef-ay-bos` (Ocak 2026) geçmiş ay uyarısını gösterir
+  (Req 9), `#hedef-ceyrek` panelinde "Elle çeyrek hedefi" satırı (Req 6).
 - Kapsam dışı: karne ve hedef→gerçekleşme kartı; gelir dışı metrikler (B-1); Excel içe aktarım;
   toplu dağıtım; gerekçe; ay kilidi (BR-12); yıl seçicide üç yıl dışı; elle yıl hedefi; mobil giriş
   düzeni; bildirim.
@@ -130,8 +133,8 @@ aya böl"), hedef değişikliğinde gerekçe.
 - [ ] AC-2 — Roll-up: çeyrek hedefi ay hedeflerinin toplamı, yıl hedefi 12 ay hedefinin toplamıdır;
   hedefi olmayan ay toplama girmez; hiç hedefi olmayan çeyrek ve yıl "—"; elle çeyrek hedefi yılı
   değiştirmez; toplamlar saklanmaz.
-- [ ] AC-3 — Elle çeyrek hedefi: girilince çeyrek satırı onu ve "ay toplamı … (… düşük/yüksek)"
-  notunu gösterir, eşitse not yok; panelde fark uyarısı; kaldırılınca çeyrek ay toplamına döner.
+- [ ] AC-3 — Elle çeyrek hedefi: girilince çeyrek satırı onu ve "Elle · ay toplamı … (… düşük/yüksek)"
+  notunu gösterir, eşitse not farksız ("Elle · ay toplamı ₺X"); panelde fark uyarısı; kaldırılınca çeyrek ay toplamına döner.
 - [ ] AC-4 — Değer sınırları: ₺1 ve ₺999.999.999.999 kabul (`450.000` ve `450000` aynı); 0, negatif,
   kuruşlu (`450.000,50`), sayı olmayan, boş ve üst sınır + 1 alan yanındaki mesajla reddedilir;
   reddedilen istekte hedef, tarihçe ve olay kaydı değişmez.
