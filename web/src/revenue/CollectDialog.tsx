@@ -35,7 +35,9 @@ export const COLLECT_ERROR_MESSAGE =
   'Tahsilat kaydedilemedi. Bağlantınızı kontrol edip tekrar deneyin.';
 export const COLLECT_CONFLICT_MESSAGE =
   'Bu satır siz işlem yaparken değişti. Tahsilat kaydedilmedi.';
-export const IRREVERSIBLE_MESSAGE = 'Tahsilat kaydedildikten sonra geri alınamaz.';
+/** Onay adımının son maddesi — spec 0013 Req 11 (0012 Req 7'deki "geri alınamaz" metninin yerine). */
+export const REVERSIBLE_MESSAGE =
+  'Yanlış girilirse tahsilat satır panelinden gerekçeyle geri alınabilir.';
 export const PREVIEW_ERROR_MESSAGE = 'Önizleme alınamadı.';
 /** Girdi değişikliğinden sonra önizleme bu kadar bekleyip istenir (plan 0012 R7). */
 export const PREVIEW_DEBOUNCE_MS = 250;
@@ -458,7 +460,7 @@ export function CollectDialog({ line, onCancel, onDone, onReload }: CollectDialo
                 gerçekleşmesi değişir.
               </li>
             )}
-            <li className="warn">{IRREVERSIBLE_MESSAGE}</li>
+            <li>{REVERSIBLE_MESSAGE}</li>
           </ul>
         ) : (
           <p className="cs-note">{PREVIEW_ERROR_MESSAGE}</p>
