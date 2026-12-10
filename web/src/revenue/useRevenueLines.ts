@@ -264,3 +264,53 @@ export function collectRevenueLine(
     (data) => isDetail(data),
   );
 }
+
+/** Geri alma diyaloğunun tek alanı: gerekçe (sunucunun 400 `errors` anahtarı `reason`). */
+export type ReverseOutcome =
+  | { kind: 'ok'; data: RevenueLineDetail }
+  | { kind: 'invalid'; reason: string[]; other: string[] }
+  | { kind: 'conflict' }
+  | { kind: 'error' };
+
+/**
+ * POST /api/revenue-lines/{id}/reverse-collection — satır, geri alma kaydı ve olay tek işlemde
+ * (spec 0013 Req 9). Gerekçe kuralları sunucuda (Req 2); 409 (satır değişti ya da tahsil
+ * edilmemiş) ve 404 çakışmadır (Req 10), 403 yetki mesajıdır (Req 12).
+ */
+export async function reverseCollection(
+  id: string,
+  body: { reason: string; version: number },
+): Promise<ReverseOutcome> {
+  try {
+    const result = await api.POST('/api/revenue-lines/{id}/reverse-collection', {
+      params: { path: { id } },
+      body,
+    });
+    const { data, response } = result;
+    // Gövde okunamazsa (vekil sayfası, boş yanıt) hata nesnesi olmayabilir.
+    const error = result.error as ProblemDetails | undefined;
+    if (data !== undefined) return isDetail(data) ? { kind: 'ok', data } : { kind: 'error' };
+    if (response.status === 400 && error?.errors !== undefined) {
+      const reason: string[] = [];
+      const other: string[] = [];
+      for (const [key, messages] of Object.entries(error.errors)) {
+        if (key.replace(/^\$\./, '').toLowerCase() === 'reason') reason.push(...messages);
+        else other.push(...messages);
+      }
+      return { kind: 'invalid', reason: [...new Set(reason)], other };
+    }
+    if (response.status === 403) return { kind: 'invalid', reason: [], other: [FORBIDDEN_MESSAGE] };
+    if (
+      response.status === 404 ||
+      (response.status === 409 &&
+        (error?.code === 'revenue_line.concurrency_conflict' ||
+          error?.code === 'revenue_line.not_collected'))
+    ) {
+      return { kind: 'conflict' };
+    }
+    return { kind: 'error' };
+  } catch {
+    // Ağ hatası, okunamayan yanıt.
+    return { kind: 'error' };
+  }
+}
