@@ -3,7 +3,7 @@
 - Status: Draft
 - Mode: lite
 - Plan: `specs/plans/0015-plan.md`
-- Self-critique: pending (öz-eleştiri önerileri spec onayında karara bağlanır)
+- Self-critique: done
 
 ## Intent
 Şirket sahibi her ay için **tahsil edilen gelir** hedefini koymak ve hedefin yıl içinde nasıl
@@ -91,7 +91,7 @@ aya böl"), hedef değişikliğinde gerekçe.
     girilen değer korunur) · çakışma (Req 11) · başarı ("Hedef kaydedildi.") · salt okunur rol ·
     tarihçesi boş dönem ("Bu dönemin hedefi hiç değişmedi.").
 - Design reference: Mockup: yayımlanmadı (insan kararı) · kaynak:
-  docs/design/mockups/0015/index.html (sabit sürüm: bu spec taslağının commit'i). Sekmeler:
+  docs/design/mockups/0015/index.html @d32e23a. Sekmeler:
   `#hedefler-dolu`, `#hedefler-yukleniyor`, `#hedefler-hata`, `#hedefler-bos`, `#hedef-ay`,
   `#hedef-ay-gecmis-ay`, `#hedef-ceyrek`, `#hedef-dogrulama-hatasi`, `#hedef-kaydediliyor`,
   `#hedef-hatasi`, `#hedef-cakisma`, `#hedef-basari`, `#hedef-ay-bos`, `#hedef-salt-okunur-rol`.
