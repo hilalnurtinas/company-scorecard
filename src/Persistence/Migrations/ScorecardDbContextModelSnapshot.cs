@@ -211,6 +211,66 @@ namespace CompanyScorecard.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("CompanyScorecard.Domain.Jobs.CollectionReversal", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("amount");
+
+                    b.Property<DateOnly>("CollectedDate")
+                        .HasColumnType("date")
+                        .HasColumnName("collected_date");
+
+                    b.Property<string>("CollectedNote")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("collected_note");
+
+                    b.Property<Guid>("OrganizationId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("organization_id");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("reason");
+
+                    b.Property<Guid>("RevenueLineId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("revenue_line_id");
+
+                    b.Property<DateTimeOffset>("ReversedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("reversed_at");
+
+                    b.Property<Guid>("ReversedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("reversed_by");
+
+                    b.HasKey("Id")
+                        .HasName("pk_collection_reversals");
+
+                    b.HasIndex("OrganizationId")
+                        .HasDatabaseName("ix_collection_reversals_organization_id");
+
+                    b.HasIndex("RevenueLineId")
+                        .HasDatabaseName("ix_collection_reversals_revenue_line_id");
+
+                    b.HasIndex("ReversedBy")
+                        .HasDatabaseName("ix_collection_reversals_reversed_by");
+
+                    b.ToTable("collection_reversals", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_collection_reversals_amount_positive", "amount > 0");
+                        });
+                });
+
             modelBuilder.Entity("CompanyScorecard.Domain.Jobs.Job", b =>
                 {
                     b.Property<Guid>("Id")
@@ -680,6 +740,30 @@ namespace CompanyScorecard.Persistence.Migrations
                         .OnDelete(DeleteBehavior.NoAction)
                         .IsRequired()
                         .HasConstraintName("fk_event_log_users_user_id");
+                });
+
+            modelBuilder.Entity("CompanyScorecard.Domain.Jobs.CollectionReversal", b =>
+                {
+                    b.HasOne("CompanyScorecard.Domain.Organizations.Organization", null)
+                        .WithMany()
+                        .HasForeignKey("OrganizationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_collection_reversals_organizations_organization_id");
+
+                    b.HasOne("CompanyScorecard.Domain.Jobs.RevenueLine", null)
+                        .WithMany()
+                        .HasForeignKey("RevenueLineId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired()
+                        .HasConstraintName("fk_collection_reversals_revenue_lines_revenue_line_id");
+
+                    b.HasOne("CompanyScorecard.Domain.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("ReversedBy")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired()
+                        .HasConstraintName("fk_collection_reversals_users_reversed_by");
                 });
 
             modelBuilder.Entity("CompanyScorecard.Domain.Jobs.Job", b =>

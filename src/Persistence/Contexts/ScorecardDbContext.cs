@@ -40,6 +40,9 @@ public sealed class ScorecardDbContext(
 
     public DbSet<JobCounter> JobCounters => Set<JobCounter>();
 
+    /// <summary>Salt ekleme tahsilat geri alma kayıtları (spec 0013).</summary>
+    public DbSet<CollectionReversal> CollectionReversals => Set<CollectionReversal>();
+
     /// <summary>Global filtreler bu özelliği her sorguda parametre olarak okur.</summary>
     internal Guid? CurrentOrganizationId => tenantContext.OrganizationId;
 
@@ -94,6 +97,11 @@ public sealed class ScorecardDbContext(
             .Entity<JobCounter>()
             .HasQueryFilter(c =>
                 CurrentOrganizationId != null && c.OrganizationId == CurrentOrganizationId
+            );
+        modelBuilder
+            .Entity<CollectionReversal>()
+            .HasQueryFilter(r =>
+                CurrentOrganizationId != null && r.OrganizationId == CurrentOrganizationId
             );
     }
 }

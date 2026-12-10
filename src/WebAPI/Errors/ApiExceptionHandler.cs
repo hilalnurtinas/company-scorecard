@@ -143,6 +143,14 @@ public sealed class ApiExceptionHandler(ILogger<ApiExceptionHandler> logger) : I
                     ProblemTitles.RevenueLineAlreadyCollected
                 );
                 break;
+            case RevenueLineNotCollectedException:
+                await ApiProblemWriter.WriteAsync(
+                    httpContext,
+                    StatusCodes.Status409Conflict,
+                    ErrorCodes.RevenueLineNotCollected,
+                    ProblemTitles.RevenueLineNotCollected
+                );
+                break;
             case BusinessException business:
                 await ApiProblemWriter.WriteAsync(
                     httpContext,
