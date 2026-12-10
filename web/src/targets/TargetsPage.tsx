@@ -2,7 +2,7 @@
 // yalnız sunucunun verdiği yılları (`selectableYears`) sunar; tablo, toplamlar ve farklar
 // sunucudan gelir (docs/architecture.md, yasak 7). Panel açılıp kapanınca tablo yeniden kurulmaz:
 // Esc ile kapanınca odak seçili satıra döner.
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Role } from '../api/client';
 import { todayInOrganization } from '../quotes/formatAmount';
 import {
@@ -14,6 +14,7 @@ import {
   type TargetPanelRoute,
 } from '../router';
 import { canSetTargets } from './permissions';
+import { TargetPanel } from './TargetPanel';
 import { TargetTable } from './TargetTable';
 import { useTargetYear } from './useTargets';
 
@@ -39,7 +40,7 @@ function fallbackYears(): number[] {
 }
 
 export function TargetsPage({ role, year, panel }: TargetsPageProps) {
-  const [reloadKey] = useState(0);
+  const [reloadKey, setReloadKey] = useState(0);
   const { state, retry } = useTargetYear(year, reloadKey);
   const listRef = useRef<HTMLDivElement>(null);
 
@@ -53,6 +54,19 @@ export function TargetsPage({ role, year, panel }: TargetsPageProps) {
     state.status === 'ready' && (state.requested === year || state.data.year === year)
       ? state.data
       : undefined;
+  const shownYear = year ?? data?.year;
+
+  const closePanel = useCallback(() => {
+    // Odak seçili satıra döner (satır panel kapanınca yeniden kurulmaz).
+    listRef.current?.querySelector<HTMLElement>('tbody tr[aria-current="true"]')?.focus();
+    if (shownYear !== undefined) navigate(targetsYearPath(shownYear));
+    else navigate(TARGETS_PATH);
+  }, [shownYear]);
+
+  const handleChanged = useCallback(() => {
+    // Kaydet ya da kaldır sonrası tablo ve toplamlar yenilenir (UX "Flow").
+    setReloadKey((n) => n + 1);
+  }, []);
 
   const years = state.status === 'ready' ? state.data.selectableYears : fallbackYears();
   const selectValue = year ?? (state.status === 'ready' ? state.data.year : undefined);
@@ -99,9 +113,10 @@ export function TargetsPage({ role, year, panel }: TargetsPageProps) {
     );
   }
 
+  const panelOpen = panel.kind !== 'none' && year !== undefined;
   return (
     <main className="ct">
-      <div className="tg-single">
+      <div className={panelOpen ? 'cs-split' : 'tg-single'}>
         <div className="cs-left" ref={listRef}>
           <div className="cs-head">
             <div>
@@ -129,6 +144,15 @@ export function TargetsPage({ role, year, panel }: TargetsPageProps) {
           </div>
           {body}
         </div>
+        {panelOpen && (
+          <TargetPanel
+            key={`${panel.kind}:${String(panel.index)}:${String(year)}`}
+            period={{ year, scope: panel.kind, index: panel.index }}
+            role={role}
+            onClose={closePanel}
+            onChanged={handleChanged}
+          />
+        )}
       </div>
     </main>
   );

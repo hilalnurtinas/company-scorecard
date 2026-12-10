@@ -6,7 +6,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { withOrganization } from '../test/customers';
 import { deferred, json, mockFetch, problem, type Handler } from '../test/fetch';
 import { freezeClock, renderAt, signIn } from '../test/render';
-import { YEAR_2025, YEAR_2026, YEAR_2026_EMPTY } from '../test/targets';
+import { DETAIL_DEC, DETAIL_Q4, YEAR_2025, YEAR_2026, YEAR_2026_EMPTY } from '../test/targets';
 
 type Role = 'owner' | 'sales' | 'finance' | 'viewer';
 
@@ -16,6 +16,8 @@ function yearApi(
 ): Handler {
   return withOrganization(role, (request) => {
     const url = new URL(request.url);
+    if (url.pathname === '/api/targets/2026/months/12') return json(200, DETAIL_DEC);
+    if (url.pathname === '/api/targets/2026/quarters/4') return json(200, DETAIL_Q4);
     if (url.pathname !== '/api/targets') return problem(404, 'Bulunamadı');
     const found = years[url.searchParams.get('year') ?? ''];
     return found === undefined ? problem(404, 'Bulunamadı') : json(200, found);
