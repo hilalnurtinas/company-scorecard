@@ -15,10 +15,12 @@ public interface IEventLog
     /// <summary>Satırı, durumu değiştiren kayıtla birlikte yazılmak üzere ekler.</summary>
     void Append(EventLogEntry entry);
 
-    /// <summary>Varlığın olayları, eskiden yeniye; işlemi yapan kullanıcının adıyla.</summary>
-    Task<IReadOnlyList<EventLogView>> ListForEntityAsync(
-        string entityType,
-        Guid entityId,
+    /// <summary>
+    /// Teklifin olayları (varlık türü <c>quote</c>), eskiden yeniye; işlemi yapan kullanıcının adıyla.
+    /// Gelir planı satırı olayları <c>IRevenueLineRepository.ListEventsAsync</c> ile okunur.
+    /// </summary>
+    Task<IReadOnlyList<EventLogView>> ListForQuoteAsync(
+        Guid quoteId,
         CancellationToken cancellationToken
     );
 }

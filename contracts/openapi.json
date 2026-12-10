@@ -3,7 +3,7 @@
   "info": {
     "title": "Şirket Karnesi API",
     "version": "0.1.0",
-    "description": "Spec 0004 walking skeleton + spec 0005 müşteri kartı + spec 0006 teklif + spec 0007 durum geçişleri + spec 0008 revizyon zinciri sözleşmesi. Önyüz istemcisi bu dosyadan üretilir; backend'in ürettiği OpenAPI bu sözleşmeyi kapsamalıdır (sözleşme testi)."
+    "description": "Spec 0004 walking skeleton + spec 0005 müşteri kartı + spec 0006 teklif + spec 0007 durum geçişleri + spec 0008 revizyon zinciri + spec 0011 teklif kazanma + spec 0012 tahsilat sözleşmesi. Önyüz istemcisi bu dosyadan üretilir; backend'in ürettiği OpenAPI bu sözleşmeyi kapsamalıdır (sözleşme testi)."
   },
   "paths": {
     "/api/auth/login": {
@@ -1286,6 +1286,365 @@
           }
         }
       }
+    },
+    "/api/revenue-lines": {
+      "get": {
+        "operationId": "listRevenueLines",
+        "summary": "Kurumun gelir planı satırları (dört rol; spec 0012): dönem → iş no → oluşma sırası, 50'lik sayfa, iş no ve müşteride Türkçe karaktere duyarsız arama",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "open",
+                "overdue",
+                "collected",
+                "all"
+              ]
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Satır sayfası",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RevenueLinePage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Geçersiz istek",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Oturum yok ya da süresi dolmuş",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/revenue-lines/summary": {
+      "get": {
+        "operationId": "getCollectionSummary",
+        "summary": "Özet kartlar (dört rol; spec 0012 Req 4): bu ayın gerçekleşmesi, geciken ve bekleyen; süzgeçten bağımsız",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Özet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CollectionSummary"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Oturum yok ya da süresi dolmuş",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/revenue-lines/{id}": {
+      "get": {
+        "operationId": "getRevenueLine",
+        "summary": "Satır ayrıntısı ve geçmişi (dört rol)",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Satır",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RevenueLineDetail"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Oturum yok ya da süresi dolmuş",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Satır yok ya da başka kurumun (aynı yanıt)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/revenue-lines/{id}/collect-preview": {
+      "get": {
+        "operationId": "previewCollection",
+        "summary": "Tahsilat önizlemesi (Sahip, Finans; spec 0012 Req 7): kalan tutar ve gerçekleşme ayı; hiçbir şey yazılmaz",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "amount",
+            "in": "query",
+            "required": true,
+            "description": "tr-TR biçimi: 250.000,00",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "date",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Önizleme",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CollectPreview"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Alan kurala uymuyor (errors: alan → mesajlar)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Oturum yok ya da süresi dolmuş",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Rol tahsilat yapamaz (Satış, Görüntüleyici)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Satır yok ya da başka kurumun (aynı yanıt)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Satır tahsil edilmiş (revenue_line.already_collected)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/revenue-lines/{id}/collect": {
+      "post": {
+        "operationId": "collectRevenueLine",
+        "summary": "Tahsilat kaydı (Sahip, Finans; spec 0012): tam ya da kısmi (satırı böler); satır, kalan satır ve olaylar tek işlemde",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CollectRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Tahsil edilmiş satır",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RevenueLineDetail"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Alan kurala uymuyor (errors: alan → mesajlar)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Oturum yok ya da süresi dolmuş",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Rol tahsilat yapamaz (Satış, Görüntüleyici)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Satır yok ya da başka kurumun (aynı yanıt)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Satır bu arada değişti (revenue_line.concurrency_conflict) ya da tahsil edilmiş (revenue_line.already_collected)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -2040,11 +2399,16 @@
       "RevenueLine": {
         "type": "object",
         "required": [
+          "id",
           "period",
           "amount",
           "status"
         ],
         "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
           "period": {
             "type": "string",
             "description": "YYYY-AA"
@@ -2056,8 +2420,15 @@
           "status": {
             "type": "string",
             "enum": [
-              "pending"
-            ]
+              "pending",
+              "overdue",
+              "collected"
+            ],
+            "description": "overdue saklanmaz: BEKLİYOR ve dönemi kurumun saat dilimine göre geçmiş (BR-7)"
+          },
+          "overdueDays": {
+            "type": "integer",
+            "description": "Yalnız overdue: dönemin son gününden bugüne geçen gün"
           }
         }
       },
@@ -2117,6 +2488,319 @@
             "items": {
               "$ref": "#/components/schemas/RevenueLine"
             }
+          }
+        }
+      },
+      "RevenueLineItem": {
+        "type": "object",
+        "required": [
+          "id",
+          "jobNumber",
+          "customerTitle",
+          "period",
+          "amount",
+          "amountWhole",
+          "status"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "jobNumber": {
+            "type": "string",
+            "description": "İŞ-001"
+          },
+          "customerTitle": {
+            "type": "string"
+          },
+          "period": {
+            "type": "string",
+            "description": "YYYY-AA"
+          },
+          "amount": {
+            "type": "string",
+            "description": "Tam tutar, değişmez kültür"
+          },
+          "amountWhole": {
+            "type": "string",
+            "description": "Kuruşsuz, AwayFromZero"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "overdue",
+              "collected"
+            ],
+            "description": "overdue saklanmaz: BEKLİYOR ve dönemi kurumun saat dilimine göre geçmiş (BR-7)"
+          },
+          "overdueDays": {
+            "type": "integer",
+            "description": "Yalnız overdue: dönemin son gününden bugüne geçen gün"
+          },
+          "collectedDate": {
+            "type": "string",
+            "format": "date"
+          }
+        }
+      },
+      "RevenueLinePage": {
+        "type": "object",
+        "required": [
+          "items",
+          "total",
+          "organizationTotal",
+          "page",
+          "pageSize"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RevenueLineItem"
+            }
+          },
+          "total": {
+            "type": "integer",
+            "description": "Süzgeç ve aramayla eşleşen satır sayısı"
+          },
+          "organizationTotal": {
+            "type": "integer",
+            "description": "Kurumun tüm satırları"
+          },
+          "page": {
+            "type": "integer"
+          },
+          "pageSize": {
+            "type": "integer"
+          }
+        }
+      },
+      "CollectionSummary": {
+        "type": "object",
+        "required": [
+          "month",
+          "collectedWhole",
+          "collectedCount",
+          "overdueWhole",
+          "overdueCount",
+          "pendingWhole",
+          "pendingCount"
+        ],
+        "properties": {
+          "month": {
+            "type": "string",
+            "description": "Bu ay, YYYY-AA (kurumun saat dilimi)"
+          },
+          "collectedWhole": {
+            "type": "string",
+            "description": "Bu ayın gerçekleşmesi: tahsilat tarihi bu ayda olan tutarlar, kuruşsuz (BR-9)"
+          },
+          "collectedCount": {
+            "type": "integer"
+          },
+          "overdueWhole": {
+            "type": "string",
+            "description": "GECİKTİ satırların toplamı, kuruşsuz"
+          },
+          "overdueCount": {
+            "type": "integer"
+          },
+          "pendingWhole": {
+            "type": "string",
+            "description": "Dönemi bu ay ya da ileride olan BEKLİYOR satırların toplamı, kuruşsuz"
+          },
+          "pendingCount": {
+            "type": "integer"
+          }
+        }
+      },
+      "RevenueLineEvent": {
+        "type": "object",
+        "required": [
+          "type",
+          "occurredAt",
+          "userName"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "collected",
+              "split",
+              "split_created"
+            ],
+            "description": "split: bu satır bölündü; split_created: bu satır bölünerek oluştu (aynı olay)"
+          },
+          "occurredAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "userName": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "string",
+            "description": "collected: tahsil edilen; split ve split_created: kalan tutar"
+          },
+          "period": {
+            "type": "string",
+            "description": "YYYY-AA; split_created: kaynak satırın dönemi"
+          },
+          "date": {
+            "type": "string",
+            "format": "date",
+            "description": "collected: tahsilat tarihi"
+          },
+          "partial": {
+            "type": "boolean",
+            "description": "collected: kısmi tahsilat"
+          },
+          "pastMonthCorrection": {
+            "type": "boolean",
+            "description": "collected: tahsilat tarihi geçmiş bir ayda (BR-12)"
+          }
+        }
+      },
+      "RevenueLineDetail": {
+        "type": "object",
+        "required": [
+          "id",
+          "jobNumber",
+          "customerTitle",
+          "quoteId",
+          "quoteNumber",
+          "wonDate",
+          "period",
+          "amount",
+          "status",
+          "version",
+          "events"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "jobNumber": {
+            "type": "string"
+          },
+          "customerTitle": {
+            "type": "string"
+          },
+          "quoteId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "quoteNumber": {
+            "type": "string",
+            "description": "TKF-2026-041"
+          },
+          "wonDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "period": {
+            "type": "string",
+            "description": "YYYY-AA"
+          },
+          "amount": {
+            "type": "string",
+            "description": "Tam tutar, değişmez kültür"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "overdue",
+              "collected"
+            ],
+            "description": "overdue saklanmaz: BEKLİYOR ve dönemi kurumun saat dilimine göre geçmiş (BR-7)"
+          },
+          "overdueDays": {
+            "type": "integer",
+            "description": "Yalnız overdue: dönemin son gününden bugüne geçen gün"
+          },
+          "collectedDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "note": {
+            "type": "string"
+          },
+          "collectedBy": {
+            "type": "string",
+            "description": "Kaydeden kullanıcının adı"
+          },
+          "collectedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "version": {
+            "type": "integer"
+          },
+          "events": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RevenueLineEvent"
+            }
+          }
+        }
+      },
+      "CollectRequest": {
+        "type": "object",
+        "required": [
+          "amount",
+          "date",
+          "version"
+        ],
+        "properties": {
+          "amount": {
+            "type": "string",
+            "description": "tr-TR biçimi: 250.000,00; 0,01 ≤ tutar ≤ satır tutarı, en çok 2 ondalık"
+          },
+          "date": {
+            "type": "string",
+            "format": "date",
+            "description": "Kazanma tarihi ≤ tarih ≤ bugün (kurumun saat dilimi)"
+          },
+          "note": {
+            "type": "string",
+            "description": "En çok 500 karakter"
+          },
+          "version": {
+            "type": "integer"
+          }
+        }
+      },
+      "CollectPreview": {
+        "type": "object",
+        "required": [
+          "amount",
+          "remaining",
+          "actualMonth",
+          "pastMonth",
+          "partial"
+        ],
+        "properties": {
+          "amount": {
+            "type": "string",
+            "description": "Sunucunun okuduğu tahsil edilen tutar, değişmez kültür, iki ondalık (250000.00); onay adımı bunu gösterir, kullanıcı metnini değil"
+          },
+          "remaining": {
+            "type": "string",
+            "description": "Satır tutarı − tahsil edilen, değişmez kültür; tam tahsilatta 0.00"
+          },
+          "actualMonth": {
+            "type": "string",
+            "description": "Gerçekleşmenin yazılacağı ay (tahsilat tarihinin ayı), YYYY-AA"
+          },
+          "pastMonth": {
+            "type": "boolean"
+          },
+          "partial": {
+            "type": "boolean"
           }
         }
       }

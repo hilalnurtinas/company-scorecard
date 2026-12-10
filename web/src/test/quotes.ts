@@ -187,9 +187,9 @@ export const JOB_001 = {
   installments: 3,
   startPeriod: '2026-12',
   lines: [
-    { period: '2026-12', amount: '416666.83', status: 'pending' },
-    { period: '2027-01', amount: '416666.83', status: 'pending' },
-    { period: '2027-02', amount: '416666.84', status: 'pending' },
+    { id: 'line-1', period: '2026-12', amount: '416666.83', status: 'pending' },
+    { id: 'line-2', period: '2027-01', amount: '416666.83', status: 'pending' },
+    { id: 'line-3', period: '2027-02', amount: '416666.84', status: 'pending' },
   ],
 };
 
@@ -198,7 +198,7 @@ export const JOB_001_ONE_TIME = {
   ...JOB_001,
   template: 'one_time',
   installments: 1,
-  lines: [{ period: '2026-12', amount: '1250000.50', status: 'pending' }],
+  lines: [{ id: 'line-1', period: '2026-12', amount: '1250000.50', status: 'pending' }],
 };
 
 /** Önizleme (sunucunun hesabı): tek seferlik, Aralık 2026. */

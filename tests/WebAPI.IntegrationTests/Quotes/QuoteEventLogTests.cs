@@ -350,10 +350,9 @@ public sealed class QuoteEventLogTests(ApiFactory factory)
             inner.Append(entry);
         }
 
-        public Task<IReadOnlyList<EventLogView>> ListForEntityAsync(
-            string entityType,
-            Guid entityId,
+        public Task<IReadOnlyList<EventLogView>> ListForQuoteAsync(
+            Guid quoteId,
             CancellationToken cancellationToken
-        ) => inner.ListForEntityAsync(entityType, entityId, cancellationToken);
+        ) => inner.ListForQuoteAsync(quoteId, cancellationToken);
     }
 }

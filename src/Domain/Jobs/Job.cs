@@ -1,4 +1,5 @@
 using CompanyScorecard.Domain.Common;
+using CompanyScorecard.Domain.Customers;
 
 namespace CompanyScorecard.Domain.Jobs;
 
@@ -24,6 +25,12 @@ public sealed class Job : ITenantOwned
 
     /// <summary>Görünen numara (<see cref="JobNumber"/>); saklanır, değişmez.</summary>
     public string Number { get; private set; } = string.Empty;
+
+    /// <summary>
+    /// Arama anahtarı (spec 0012 Req 3, plan R6): katlanmış iş numarası (<c>İŞ-001</c> → <c>is-001</c>,
+    /// <see cref="CustomerText.Fold"/>); arama metni de aynı katlamayla aranır.
+    /// </summary>
+    public string SearchKey { get; private set; } = string.Empty;
 
     /// <summary>Kaynak teklif.</summary>
     public Guid QuoteId { get; private set; }
@@ -93,6 +100,7 @@ public sealed class Job : ITenantOwned
             OrganizationId = organizationId,
             Sequence = number.Sequence,
             Number = number.ToString(),
+            SearchKey = CustomerText.Fold(number.ToString()),
             QuoteId = quoteId,
             CustomerId = customerId,
             ContractAmount = contractAmount,

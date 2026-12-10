@@ -85,6 +85,9 @@ Sürümler `global.json`, `Directory.Packages.props` (merkezi paket yönetimi), 
 - WebAPI sözleşme tiplerinde `Nullable<enum>` OpenAPI'de `oneOf[null,$ref]` üretilir, `type: string, enum` sözleşmesini karşılamaz — geçici çözüm 1'den başlayan enum + `JsonIgnore(WhenWritingDefault)`; her zaman dolu alanlarda kullanılmaz — from spec 0007, review round 1
 - Şemaya işaret eden null olabilir başvuru tipi de OpenAPI'de `oneOf[null,$ref]` üretir, sözleşmedeki `$ref`'i karşılamaz — geçici çözüm: özellik null olamaz bildirilir, `= null!`, `JsonIgnore(WhenWritingNull)`; yalnız sunucunun yazdığı (hiç okumadığı) tiplerde — from spec 0008, review round 1
 - React 19: açılışta odak veren efekt pasif `useEffect` olursa, async veriden sonra çizilen panelde ayrı bir görevde çalışır; arada odak `<body>`'de kalır ve testler dalgalanır — odak `useLayoutEffect` ya da `autoFocus` ile commit içinde verilir — from fix/ci-48241831206, review round 1
+- Nullable açıkken null olamayan `string` sorgu parametresine örtük `[Required]` gelir; boş değer FluentValidation'a ulaşmaz, genel ModelState mesajı döner — doğrulanacak alan `string?` bildirilir — from spec 0012, review round 1
+- EF Core tek SaveChanges içindeki eklemeleri birincil anahtara göre dizer; aynı milisaniyede üretilen UUIDv7'lerin sırası rastgeledir — ekleme sırası anlam taşıyorsa (identity `sequence`) kayıtlar aynı transaction'da ayrı SaveChanges ile yazılır — from spec 0012, review round 1
+- Onay ekranında para tutarı sunucunun okuduğu değerden biçimlenir, kullanıcının yazdığı metin geri yansıtılmaz — önizleme yanıtı okunan tutarı döner — from spec 0012, review round 2
 
 ## Enforced by tooling
 <!-- Filled by the walking skeleton as these become real check steps. -->

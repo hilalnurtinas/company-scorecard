@@ -148,9 +148,10 @@ describe('Kazanılmış teklif paneli ve İş bölümü', () => {
         ['Durum', 'col'],
       ]);
       expect(rows(table)).toEqual([
-        ['Aralık 2026 2026-12', '₺416.666,83', 'BEKLİYOR'],
-        ['Ocak 2027 2027-01', '₺416.666,83', 'BEKLİYOR'],
-        ['Şubat 2027 2027-02', '₺416.666,84', 'BEKLİYOR'],
+        ['Aralık 2026', '₺416.666,83', 'BEKLİYOR'],
+        ['Ocak 2027', '₺416.666,83', 'BEKLİYOR'],
+        ['Şubat 2027', '₺416.666,84', 'BEKLİYOR'],
+        ['Toplam', '₺1.250.000,50', ''],
       ]);
       for (const badge of within(table).getAllByText('BEKLİYOR')) {
         expect(badge).toHaveAttribute('class', 'sk-badge sk-badge-info');
@@ -182,7 +183,7 @@ describe('Kazanılmış teklif paneli ve İş bölümü', () => {
       expect(panel).toHaveTextContent('Bu teklifi yalnız görüntüleyebilirsiniz.');
       const job = within(panel).getByRole('region', { name: 'İş' });
       const table = await within(job).findByRole('table', { name: 'Gelir planı' });
-      expect(rows(table)).toHaveLength(3);
+      expect(rows(table)).toHaveLength(4);
       expect(within(job).getByText('AKTİF')).toBeInTheDocument();
       for (const name of ['Kazanıldı', 'Revize et', 'Kaybedildi', 'Vazgeçildi']) {
         expect(screen.queryByRole('button', { name })).not.toBeInTheDocument();
@@ -196,7 +197,50 @@ describe('Kazanılmış teklif paneli ve İş bölümü', () => {
     const job = within(panel).getByRole('region', { name: 'İş' });
     const table = await within(job).findByRole('table', { name: 'Gelir planı' });
     expect(terms(job.querySelector('dl') as Element).Dağıtım).toBe('Tek seferlik');
-    expect(rows(table)).toEqual([['Aralık 2026 2026-12', '₺1.250.000,50', 'BEKLİYOR']]);
+    expect(rows(table)).toEqual([
+      ['Aralık 2026', '₺1.250.000,50', 'BEKLİYOR'],
+      ['Toplam', '₺1.250.000,50', ''],
+    ]);
+  });
+
+  it('tahsilattan sonra iken satırlar üç durumu (TAHSİL EDİLDİ, GECİKTİ · N g, BEKLİYOR) ve bölünmüş satırları ayrı gösterir; tahsilat düğmesi yok (spec 0012 Req 14)', async () => {
+    const { panel } = await openWon('owner', () =>
+      json(200, {
+        ...JOB_001,
+        lines: [
+          { id: 'line-1', period: '2026-11', amount: '250000.00', status: 'collected' },
+          {
+            id: 'line-4',
+            period: '2026-11',
+            amount: '166666.83',
+            status: 'overdue',
+            overdueDays: 9,
+          },
+          { id: 'line-2', period: '2026-12', amount: '416666.83', status: 'pending' },
+          { id: 'line-3', period: '2027-01', amount: '416666.84', status: 'pending' },
+        ],
+      }),
+    );
+
+    const job = within(panel).getByRole('region', { name: 'İş' });
+    const table = await within(job).findByRole('table', { name: 'Gelir planı' });
+    expect(rows(table)).toEqual([
+      ['Kasım 2026', '₺250.000,00', 'TAHSİL EDİLDİ'],
+      ['Kasım 2026', '₺166.666,83', 'GECİKTİ · 9 g'],
+      ['Aralık 2026', '₺416.666,83', 'BEKLİYOR'],
+      ['Ocak 2027', '₺416.666,84', 'BEKLİYOR'],
+      // Toplam satırı sunucunun sözleşme tutarıdır, bölünmeden sonra da aynı (BR-8).
+      ['Toplam', '₺1.250.000,50', ''],
+    ]);
+    expect(within(table).getByText('TAHSİL EDİLDİ')).toHaveAttribute(
+      'class',
+      'sk-badge sk-badge-success',
+    );
+    expect(within(table).getByText('GECİKTİ · 9 g')).toHaveAttribute(
+      'class',
+      'sk-badge sk-badge-danger',
+    );
+    expect(within(panel).queryByRole('button', { name: 'Tahsil edildi' })).not.toBeInTheDocument();
   });
 
   it('iş yüklenirken iken İş bölümünde iskelet gösterir; panelin geri kalanı görünür', async () => {

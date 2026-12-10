@@ -3,6 +3,7 @@ import { LoginPage } from './auth/LoginPage';
 import { SessionGuard } from './auth/SessionGuard';
 import { CustomersPage } from './customers/CustomersPage';
 import { QuotesPage } from './quotes/QuotesPage';
+import { RevenuePlanPage } from './revenue/RevenuePlanPage';
 import {
   matchRoute,
   navigate,
@@ -66,6 +67,22 @@ function QuotesRoute({
   );
 }
 
+function RevenueRoute({ lineId }: { lineId: string | undefined }) {
+  const current = useCurrentOrganization();
+  return (
+    <AppShell
+      organization={current.status === 'ready' ? current.organization : undefined}
+      loading={current.status === 'loading'}
+    >
+      {/* Panel açılıp kapanınca sayfa yeniden kurulmaz: süzgeç, arama ve sayfa korunur. */}
+      <RevenuePlanPage
+        role={current.status === 'ready' ? current.organization.role : undefined}
+        lineId={lineId}
+      />
+    </AppShell>
+  );
+}
+
 export function App() {
   const route = matchRoute(usePathname());
   // Bilinmeyen adres Karne'ye, `/teklif-hatti` Teklifler sekmesine gider (geçmişe yazılmaz).
@@ -83,6 +100,7 @@ export function App() {
       {route.name === 'scorecard' && <ScorecardRoute />}
       {route.name === 'quotes' && <QuotesRoute panel={route.panel} customerId={route.customerId} />}
       {route.name === 'customers' && <CustomersRoute panel={route.panel} />}
+      {route.name === 'revenue' && <RevenueRoute lineId={route.lineId} />}
     </SessionGuard>
   );
 }

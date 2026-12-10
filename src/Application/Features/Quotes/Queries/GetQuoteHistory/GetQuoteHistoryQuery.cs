@@ -33,11 +33,7 @@ public sealed class GetQuoteHistoryQueryHandler(
     {
         rules.EnsureSession();
         rules.EnsureFound(await quotes.GetViewAsync(request.Id, cancellationToken));
-        var events = await eventLog.ListForEntityAsync(
-            EventLogEntry.QuoteEntityType,
-            request.Id,
-            cancellationToken
-        );
+        var events = await eventLog.ListForQuoteAsync(request.Id, cancellationToken);
         return
         [
             .. events.Select(e => new QuoteEventResponse(

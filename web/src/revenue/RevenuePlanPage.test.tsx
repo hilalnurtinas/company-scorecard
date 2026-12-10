@@ -1,0 +1,352 @@
+// Spec 0012 — İş ve Gelir Planı ekranı (Req 1–4; AC-7, AC-8 arayüz kısmı; mockup 0012
+// #gelir-plani-*). Satır durumu, gün sayısı ve kart toplamları sahte sunucudan gelir; önyüz yalnız
+// biçimlendirir.
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { withOrganization } from '../test/customers';
+import { deferred, json, mockFetch, problem, type Handler } from '../test/fetch';
+import { freezeClock, renderAt, signIn } from '../test/render';
+import {
+  DETAIL_001,
+  LINE_001,
+  LINE_003,
+  LINE_004,
+  linePage,
+  SUMMARY,
+  SUMMARY_EMPTY,
+} from '../test/revenue';
+
+const PATH = '/is-ve-gelir-plani';
+
+interface Recorded {
+  path: string;
+  search: URLSearchParams;
+}
+
+/** Gelir planı API sahtesi: liste ve özet yanıtı değiştirilebilir; istekler kaydedilir. */
+function revenueApi(options: { list?: Handler; summary?: Handler } = {}) {
+  const requests: Recorded[] = [];
+  const handler: Handler = (request) => {
+    const url = new URL(request.url);
+    requests.push({ path: url.pathname, search: url.searchParams });
+    if (url.pathname === '/api/revenue-lines/summary') {
+      return options.summary !== undefined ? options.summary(request) : json(200, SUMMARY);
+    }
+    if (url.pathname === '/api/revenue-lines') {
+      return options.list !== undefined
+        ? options.list(request)
+        : json(200, linePage([LINE_001, LINE_004]));
+    }
+    if (url.pathname === `/api/revenue-lines/${LINE_001.id}`) return json(200, DETAIL_001);
+    return problem(404, 'Bulunamadı');
+  };
+  return { handler: withOrganization('finance', handler), requests };
+}
+
+function listQueries(requests: Recorded[]) {
+  return requests
+    .filter((r) => r.path === '/api/revenue-lines')
+    .map((r) => Object.fromEntries(r.search.entries()));
+}
+
+/** Tablo satırları (başlık hariç) hücre metinleriyle. */
+function rows(table: HTMLElement) {
+  return within(table)
+    .getAllByRole('row')
+    .slice(1)
+    .map((row) => [...row.querySelectorAll('th, td')].map((cell) => cell.textContent));
+}
+
+describe('RevenuePlanPage', () => {
+  beforeEach(() => {
+    freezeClock();
+    signIn();
+  });
+
+  it('yüklenirken iken başlık, kart ve tablo iskeleti "Gelir planı yükleniyor" olarak meşgul gösterilir', async () => {
+    const list = deferred();
+    mockFetch(revenueApi({ list: () => list.promise }).handler);
+    renderAt(PATH);
+
+    expect(screen.getByRole('heading', { level: 2, name: 'Gelir planı' })).toBeInTheDocument();
+    const busy = screen.getByLabelText('Gelir planı yükleniyor');
+    expect(busy).toHaveAttribute('aria-busy', 'true');
+    expect(screen.getAllByTestId('revenue-skeleton-row')).toHaveLength(6);
+    expect(screen.getByText('Tüm tutarlar KDV hariç')).toBeInTheDocument();
+
+    list.resolve(json(200, linePage([LINE_001])));
+    expect(await screen.findByRole('table', { name: 'Gelir planı satırları' })).toBeInTheDocument();
+    expect(screen.queryByLabelText('Gelir planı yükleniyor')).not.toBeInTheDocument();
+  });
+
+  it('liste yüklenemediğinde iken hata durumu gösterilir; "Yeniden dene" listeyi yeniden ister', async () => {
+    let fail = true;
+    const fake = revenueApi({
+      list: () => (fail ? problem(500, 'Hata') : json(200, linePage([LINE_001]))),
+    });
+    mockFetch(fake.handler);
+    renderAt(PATH);
+
+    const alert = await screen.findByRole('alert');
+    expect(within(alert).getByRole('heading', { name: 'Gelir planı yüklenemedi' })).toBeVisible();
+    expect(alert).toHaveTextContent('Sunucuya ulaşılamadı. Verileriniz güvende.');
+    expect(screen.queryByText('Bu ay tahsil edilen')).not.toBeInTheDocument();
+
+    fail = false;
+    await userEvent.setup().click(within(alert).getByRole('button', { name: 'Yeniden dene' }));
+
+    expect(await screen.findByRole('table', { name: 'Gelir planı satırları' })).toBeInTheDocument();
+    expect(listQueries(fake.requests)).toHaveLength(2);
+  });
+
+  it('özet yüklenemediğinde iken de hata durumu gösterilir', async () => {
+    mockFetch(revenueApi({ summary: () => problem(500, 'Hata') }).handler);
+    renderAt(PATH);
+
+    expect(await screen.findByRole('heading', { name: 'Gelir planı yüklenemedi' })).toBeVisible();
+  });
+
+  it("kurumda hiç satır yokken iken boş durum ve Teklif Hattı'na bağlantı gösterilir", async () => {
+    mockFetch(
+      revenueApi({
+        list: () => json(200, linePage([], { organizationTotal: 0 })),
+        summary: () => json(200, SUMMARY_EMPTY),
+      }).handler,
+    );
+    renderAt(PATH);
+
+    const empty = await screen.findByRole('status');
+    expect(within(empty).getByRole('heading', { name: 'Henüz gelir planı yok' })).toBeVisible();
+    expect(empty).toHaveTextContent('Kazanılan teklifler burada gelir planı satırlarıyla görünür.');
+    expect(screen.getByText('0 satır · Tüm tutarlar KDV hariç')).toBeInTheDocument();
+    expect(screen.queryByRole('table')).not.toBeInTheDocument();
+    // Kartlar sıfırla görünür; arama ve süzgeç yok (mockup #gelir-plani-bos).
+    expect(screen.getByText('Bu ay tahsil edilen').parentElement).toHaveTextContent(
+      'Bu ay tahsil edilen₺0Aralık 2026 gerçekleşme',
+    );
+    expect(screen.queryByRole('searchbox')).not.toBeInTheDocument();
+    expect(screen.queryByRole('group', { name: 'Durum süzgeci' })).not.toBeInTheDocument();
+
+    await userEvent.setup().click(within(empty).getByRole('link', { name: "Teklif Hattı'na git" }));
+    expect(window.location.pathname).toBe('/teklif-hatti/teklifler');
+  });
+
+  it('satırlar geldiğinde iken başlık kurumun tüm satırlarını sayar; tablo iş no, müşteri, dönem, kuruşsuz tutar, rozet ve tahsilat tarihini gösterir', async () => {
+    mockFetch(
+      revenueApi({ list: () => json(200, linePage([LINE_001, LINE_004, LINE_003])) }).handler,
+    );
+    renderAt(PATH);
+
+    const table = await screen.findByRole('table', { name: 'Gelir planı satırları' });
+    expect(screen.getByText('13 satır · Tüm tutarlar KDV hariç')).toBeInTheDocument();
+    expect(
+      within(table)
+        .getAllByRole('columnheader')
+        .map((th) => th.textContent),
+    ).toEqual(['İş', 'Dönem', 'Tutar', 'Durum', 'Tahsilat tarihi']);
+    expect(rows(table)).toEqual([
+      ['İŞ-001Dorukkaya İnşaat A.Ş.', 'Kasım 2026', '₺416.667', 'GECİKTİ · 6 g', '—'],
+      ['İŞ-004Kuzeyrüzgarı Enerji A.Ş.', 'Aralık 2026', '₺612.000', 'BEKLİYOR', '—'],
+      ['İŞ-003Mavitaş Gıda A.Ş.', 'Ekim 2026', '₺95.000', 'TAHSİL EDİLDİ', '02.12.2026'],
+    ]);
+    // Rozet renkleri Badge README eşleme tablosundan.
+    expect(within(table).getByText('GECİKTİ · 6 g')).toHaveClass('sk-badge-danger');
+    expect(within(table).getByText('BEKLİYOR')).toHaveClass('sk-badge-info');
+    expect(within(table).getByText('TAHSİL EDİLDİ')).toHaveClass('sk-badge-success');
+  });
+
+  it('satıra Tab ile gelinip Enter basıldığında iken satırın paneli açılır ve satır seçili görünür', async () => {
+    mockFetch(revenueApi().handler);
+    renderAt(PATH);
+    const table = await screen.findByRole('table', { name: 'Gelir planı satırları' });
+    const user = userEvent.setup();
+
+    // Süzgecin son düğmesinden Tab: odak tablonun ilk satırına gelir.
+    screen.getByRole('button', { name: 'Tümü' }).focus();
+    await user.tab();
+    const first = within(table).getAllByRole('row')[1] as HTMLElement;
+    expect(first).toHaveFocus();
+    await user.keyboard('{Enter}');
+
+    expect(window.location.pathname).toBe(`${PATH}/${LINE_001.id}`);
+    // Panel açılınca liste yan yana düzene geçer: tablo yeniden sorgulanır.
+    const split = screen.getByRole('table', { name: 'Gelir planı satırları' });
+    expect(within(split).getAllByRole('row')[1]).toHaveAttribute('aria-current', 'true');
+    expect(
+      await screen.findByRole('heading', { level: 3, name: 'İŞ-001 · Kasım 2026' }),
+    ).toHaveFocus();
+  });
+
+  it('özet geldiğinde iken üç kart sunucunun kuruşsuz tam tutarlarını ve sayılarını gösterir; Geciken kartı tehlike tonundadır', async () => {
+    mockFetch(revenueApi().handler);
+    renderAt(PATH);
+    await screen.findByRole('table', { name: 'Gelir planı satırları' });
+
+    const card = (label: string) => screen.getByText(label).parentElement as HTMLElement;
+    expect(card('Bu ay tahsil edilen')).toHaveTextContent(
+      'Bu ay tahsil edilen₺135.000Aralık 2026 gerçekleşme · 2 tahsilat',
+    );
+    expect(card('Geciken tahsilat')).toHaveTextContent('Geciken tahsilat₺591.6674 satır');
+    expect(card('Geciken tahsilat')).toHaveClass('sk-kpi-danger');
+    expect(card('Bekleyen')).toHaveTextContent('Bekleyen₺1.525.334bu ay ve ileri dönem · 5 satır');
+    expect(card('Bekleyen').parentElement).toHaveAttribute('aria-live', 'polite');
+  });
+
+  it('süzgeç ve arama değiştiğinde iken kartlar yeniden istenmez ve özet isteği süzgeç ya da arama taşımaz', async () => {
+    const fake = revenueApi();
+    mockFetch(fake.handler);
+    renderAt(PATH);
+    await screen.findByRole('table', { name: 'Gelir planı satırları' });
+    const user = userEvent.setup();
+
+    await user.click(screen.getByRole('button', { name: 'GECİKTİ' }));
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Satır ara' }), {
+      target: { value: 'doruk' },
+    });
+    await waitFor(() => {
+      expect(listQueries(fake.requests).at(-1)).toEqual({
+        page: '1',
+        status: 'overdue',
+        search: 'doruk',
+      });
+    });
+
+    const summaries = fake.requests.filter((r) => r.path === '/api/revenue-lines/summary');
+    expect(summaries).toHaveLength(1);
+    expect([...(summaries[0]?.search.keys() ?? [])]).toEqual([]);
+    expect(screen.getByText('Geciken tahsilat').parentElement).toHaveTextContent('₺591.667');
+  });
+
+  it('açıldığında iken süzgeç Açık seçilidir; GECİKTİ, TAHSİL EDİLDİ ve Tümü sunucuya overdue, collected ve all olarak gider', async () => {
+    const fake = revenueApi();
+    mockFetch(fake.handler);
+    renderAt(PATH);
+    await screen.findByRole('table', { name: 'Gelir planı satırları' });
+    const user = userEvent.setup();
+
+    const group = screen.getByRole('group', { name: 'Durum süzgeci' });
+    expect(
+      within(group)
+        .getAllByRole('button')
+        .map((button) => [button.textContent, button.getAttribute('aria-pressed')]),
+    ).toEqual([
+      ['Açık', 'true'],
+      ['GECİKTİ', 'false'],
+      ['TAHSİL EDİLDİ', 'false'],
+      ['Tümü', 'false'],
+    ]);
+    expect(listQueries(fake.requests)[0]).toEqual({ page: '1', status: 'open' });
+
+    for (const [label, value] of [
+      ['GECİKTİ', 'overdue'],
+      ['TAHSİL EDİLDİ', 'collected'],
+      ['Tümü', 'all'],
+      ['Açık', 'open'],
+    ] as const) {
+      await user.click(within(group).getByRole('button', { name: label }));
+      expect(within(group).getByRole('button', { name: label })).toHaveAttribute(
+        'aria-pressed',
+        'true',
+      );
+      await waitFor(() => {
+        expect(listQueries(fake.requests).at(-1)?.status).toBe(value);
+      });
+    }
+  });
+
+  it('arama yazıldığında iken son tuştan sonra sunucuda aranır ve ilk sayfaya dönülür', async () => {
+    const fake = revenueApi({
+      list: (request) => {
+        const search = new URL(request.url).searchParams;
+        return json(
+          200,
+          search.get('search') === 'iş-004'
+            ? linePage([LINE_004])
+            : linePage([LINE_001, LINE_004], { total: 120, page: Number(search.get('page')) }),
+        );
+      },
+    });
+    mockFetch(fake.handler);
+    renderAt(PATH);
+    await screen.findByRole('table', { name: 'Gelir planı satırları' });
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: 'Sonraki' }));
+    await waitFor(() => {
+      expect(listQueries(fake.requests).at(-1)?.page).toBe('2');
+    });
+
+    await user.type(screen.getByRole('searchbox', { name: 'Satır ara' }), 'iş-004');
+
+    await waitFor(() => {
+      expect(listQueries(fake.requests).at(-1)).toEqual({
+        page: '1',
+        status: 'open',
+        search: 'iş-004',
+      });
+    });
+    // Her tuşta ayrı istek gitmez.
+    expect(listQueries(fake.requests).filter((q) => q.search !== undefined)).toHaveLength(1);
+    const table = screen.getByRole('table', { name: 'Gelir planı satırları' });
+    await waitFor(() => {
+      expect(within(table).getAllByRole('row')).toHaveLength(2);
+    });
+    expect(screen.getByText('1 satır · sayfa 1/1')).toBeInTheDocument();
+  });
+
+  it('süzgeç ve aramayla eşleşen satır yokken iken "Bu durumda satır yok" gösterilir; "Süzgeci temizle" aramayı siler ve Tümü\'ne döner', async () => {
+    const fake = revenueApi({
+      list: (request) => {
+        const search = new URL(request.url).searchParams;
+        return json(
+          200,
+          search.get('status') === 'collected' ? linePage([]) : linePage([LINE_001, LINE_003]),
+        );
+      },
+    });
+    mockFetch(fake.handler);
+    renderAt(PATH);
+    await screen.findByRole('table', { name: 'Gelir planı satırları' });
+    const user = userEvent.setup();
+
+    await user.click(screen.getByRole('button', { name: 'TAHSİL EDİLDİ' }));
+
+    const none = await screen.findByRole('status');
+    expect(within(none).getByRole('heading', { name: 'Bu durumda satır yok' })).toBeVisible();
+    expect(none).toHaveTextContent('Seçili süzgeç ve aramayla eşleşen satır bulunamadı.');
+    // Başlık sayısı kurumun tüm satırlarıdır; süzgeçte sonuç yokken de.
+    expect(screen.getByText('13 satır · Tüm tutarlar KDV hariç')).toBeInTheDocument();
+
+    await user.click(within(none).getByRole('button', { name: 'Süzgeci temizle' }));
+
+    expect(await screen.findByRole('table', { name: 'Gelir planı satırları' })).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Tümü' })).toHaveAttribute('aria-pressed', 'true');
+    expect(listQueries(fake.requests).at(-1)).toEqual({ page: '1', status: 'all' });
+  });
+
+  it('eşleşen satır bir sayfadan fazlayken iken sayfalama eşleşen sayıyı gösterir; Sonraki ikinci sayfayı ister', async () => {
+    const fake = revenueApi({
+      list: (request) => {
+        const page = Number(new URL(request.url).searchParams.get('page'));
+        return json(
+          200,
+          linePage(page === 2 ? [LINE_004] : [LINE_001], { total: 51, page, pageSize: 50 }),
+        );
+      },
+    });
+    mockFetch(fake.handler);
+    renderAt(PATH);
+    await screen.findByRole('table', { name: 'Gelir planı satırları' });
+    const user = userEvent.setup();
+
+    expect(screen.getByText('51 satır · sayfa 1/2')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Önceki' })).toBeDisabled();
+
+    await user.click(screen.getByRole('button', { name: 'Sonraki' }));
+
+    expect(await screen.findByText('51 satır · sayfa 2/2')).toBeInTheDocument();
+    expect(screen.getByText('İŞ-004')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Sonraki' })).toBeDisabled();
+    expect(listQueries(fake.requests).at(-1)).toEqual({ page: '2', status: 'open' });
+  });
+});

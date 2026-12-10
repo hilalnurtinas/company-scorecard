@@ -1,0 +1,225 @@
+// Gelir planı ve tahsilat testleri için uydurma veri (spec 0012, mockup 0012). Tutarlar sunucu
+// sözleşmesindeki gibi dizedir: `amount` değişmez kültürde tam tutar, `amountWhole` sunucunun
+// kuruşsuz yuvarladığı tutar. Durum (GECİKTİ ve gün sayısı), kalan tutar ve kart toplamları
+// sunucunun hesabıdır; burada yalnız sabit yanıt olarak durur.
+
+export const DORUKKAYA_TITLE = 'Dorukkaya İnşaat A.Ş.';
+
+/** İŞ-001 · Kasım 2026 — GECİKTİ (bugün 06.12.2026). */
+export const LINE_001 = {
+  id: 'd0000001-0000-4000-8000-000000000001',
+  jobNumber: 'İŞ-001',
+  customerTitle: DORUKKAYA_TITLE,
+  period: '2026-11',
+  amount: '416666.83',
+  amountWhole: '416667',
+  status: 'overdue',
+  overdueDays: 6,
+} as const;
+
+/** İŞ-004 · Aralık 2026 — BEKLİYOR. */
+export const LINE_004 = {
+  id: 'd0000004-0000-4000-8000-000000000004',
+  jobNumber: 'İŞ-004',
+  customerTitle: 'Kuzeyrüzgarı Enerji A.Ş.',
+  period: '2026-12',
+  amount: '612000.00',
+  amountWhole: '612000',
+  status: 'pending',
+} as const;
+
+/** İŞ-003 · Ekim 2026 — TAHSİL EDİLDİ (02.12.2026). */
+export const LINE_003 = {
+  id: 'd0000003-0000-4000-8000-000000000003',
+  jobNumber: 'İŞ-003',
+  customerTitle: 'Mavitaş Gıda A.Ş.',
+  period: '2026-10',
+  amount: '95000.00',
+  amountWhole: '95000',
+  status: 'collected',
+  collectedDate: '2026-12-02',
+} as const;
+
+/** İŞ-001 · Kasım 2026 — kısmi tahsilattan kalan satır (bölünerek oluştu), GECİKTİ. */
+export const LINE_001_REMAINDER = {
+  id: 'd0000005-0000-4000-8000-000000000005',
+  jobNumber: 'İŞ-001',
+  customerTitle: DORUKKAYA_TITLE,
+  period: '2026-11',
+  amount: '166666.83',
+  amountWhole: '166667',
+  status: 'overdue',
+  overdueDays: 6,
+} as const;
+
+export function linePage(
+  items: readonly unknown[],
+  overrides: { total?: number; organizationTotal?: number; page?: number; pageSize?: number } = {},
+) {
+  return {
+    items,
+    total: overrides.total ?? items.length,
+    organizationTotal: overrides.organizationTotal ?? 13,
+    page: overrides.page ?? 1,
+    pageSize: overrides.pageSize ?? 50,
+  };
+}
+
+/** Özet kartlar (mockup #gelir-plani-dolu; ay sunucunun "bu ay"ı). */
+export const SUMMARY = {
+  month: '2026-12',
+  collectedWhole: '135000',
+  collectedCount: 2,
+  overdueWhole: '591667',
+  overdueCount: 4,
+  pendingWhole: '1525334',
+  pendingCount: 5,
+};
+
+/** Kurumda hiç satır yok (mockup #gelir-plani-bos). */
+export const SUMMARY_EMPTY = {
+  month: '2026-12',
+  collectedWhole: '0',
+  collectedCount: 0,
+  overdueWhole: '0',
+  overdueCount: 0,
+  pendingWhole: '0',
+  pendingCount: 0,
+};
+
+const QUOTE_041_ID = 'c0000041-0000-4000-8000-000000000041';
+
+/** LINE_001'in paneli: GECİKTİ, henüz olay yok. */
+export const DETAIL_001 = {
+  id: LINE_001.id,
+  jobNumber: LINE_001.jobNumber,
+  customerTitle: LINE_001.customerTitle,
+  quoteId: QUOTE_041_ID,
+  quoteNumber: 'TKF-2026-041',
+  wonDate: '2026-11-05',
+  period: LINE_001.period,
+  amount: LINE_001.amount,
+  status: 'overdue',
+  overdueDays: 6,
+  version: 7,
+  events: [],
+};
+
+/** LINE_004'ün paneli: BEKLİYOR. */
+export const DETAIL_004 = {
+  id: LINE_004.id,
+  jobNumber: LINE_004.jobNumber,
+  customerTitle: LINE_004.customerTitle,
+  quoteId: 'c0000044-0000-4000-8000-000000000044',
+  quoteNumber: 'TKF-2026-044',
+  wonDate: '2026-12-01',
+  period: LINE_004.period,
+  amount: LINE_004.amount,
+  status: 'pending',
+  version: 2,
+  events: [],
+};
+
+/** LINE_003'ün paneli: TAHSİL EDİLDİ (tam). */
+export const DETAIL_003 = {
+  id: LINE_003.id,
+  jobNumber: LINE_003.jobNumber,
+  customerTitle: LINE_003.customerTitle,
+  quoteId: 'c0000033-0000-4000-8000-000000000033',
+  quoteNumber: 'TKF-2026-033',
+  wonDate: '2026-09-15',
+  period: LINE_003.period,
+  amount: LINE_003.amount,
+  status: 'collected',
+  collectedDate: '2026-12-02',
+  note: 'Havale, 2 ay gecikmeli',
+  collectedBy: 'Derya Akın',
+  collectedAt: '2026-12-02T11:20:00Z',
+  version: 4,
+  events: [
+    {
+      type: 'collected',
+      occurredAt: '2026-12-02T11:20:00Z',
+      userName: 'Derya Akın',
+      amount: '95000.00',
+      date: '2026-12-02',
+      partial: false,
+      pastMonthCorrection: false,
+    },
+  ],
+};
+
+/** LINE_001 kısmi tahsilattan sonra (sunucunun POST yanıtı): ₺250.000,00 TAHSİL EDİLDİ. */
+export const DETAIL_001_PARTIAL = {
+  ...DETAIL_001,
+  amount: '250000.00',
+  status: 'collected',
+  overdueDays: undefined,
+  collectedDate: '2026-12-06',
+  note: 'Müşteri kalanı ay sonunda ödeyecek.',
+  collectedBy: 'Selim Boreas',
+  collectedAt: '2026-12-06T07:42:00Z',
+  version: 8,
+  events: [
+    {
+      type: 'collected',
+      occurredAt: '2026-12-06T07:42:00Z',
+      userName: 'Selim Boreas',
+      amount: '250000.00',
+      date: '2026-12-06',
+      partial: true,
+      pastMonthCorrection: false,
+    },
+    {
+      type: 'split',
+      occurredAt: '2026-12-06T07:42:00Z',
+      userName: 'Selim Boreas',
+      amount: '166666.83',
+      period: '2026-11',
+    },
+  ],
+};
+
+/** Kısmi tahsilattan kalan satırın paneli: Geçmiş'te "Bölünerek oluştu". */
+export const DETAIL_001_REMAINDER = {
+  ...DETAIL_001,
+  id: LINE_001_REMAINDER.id,
+  amount: LINE_001_REMAINDER.amount,
+  version: 1,
+  events: [
+    {
+      type: 'split_created',
+      occurredAt: '2026-12-06T07:42:00Z',
+      userName: 'Derya Akın',
+      amount: '166666.83',
+      period: '2026-11',
+    },
+  ],
+};
+
+/** Tam tahsilat önizlemesi (sunucu: kalan 0, bu ayın gerçekleşmesi). */
+export const PREVIEW_FULL = {
+  amount: '416666.83',
+  remaining: '0.00',
+  actualMonth: '2026-12',
+  pastMonth: false,
+  partial: false,
+};
+
+/** Kısmi tahsilat önizlemesi: kalan sunucudan. */
+export const PREVIEW_PARTIAL = {
+  amount: '250000.00',
+  remaining: '166666.83',
+  actualMonth: '2026-12',
+  pastMonth: false,
+  partial: true,
+};
+
+/** Kısmi ve geçmiş ay tarihli tahsilat önizlemesi. */
+export const PREVIEW_PARTIAL_PAST = {
+  amount: '250000.00',
+  remaining: '166666.83',
+  actualMonth: '2026-11',
+  pastMonth: true,
+  partial: true,
+};

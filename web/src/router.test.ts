@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { matchRoute, newQuotePath, quotePath, quotesPath } from './router';
+import { matchRoute, newQuotePath, quotePath, quotesPath, revenueLinePath } from './router';
 
 const CUSTOMER = '44444444-4444-4444-8444-444444444444';
 const QUOTE = 'c0000040-0000-4000-8000-000000000040';
@@ -61,4 +61,18 @@ describe('router', () => {
     expect(quotePath(QUOTE)).toBe(`${LIST}/${QUOTE}`);
     expect(quotePath(QUOTE, CUSTOMER)).toBe(`${LIST}/musteri/${CUSTOMER}/${QUOTE}`);
   });
+
+  it('gelir planı adresleri eşlendiğinde iken liste panelsiz, satır kimliğiyle panel açık eşlenir', () => {
+    const LINE = 'd0000001-0000-4000-8000-000000000001';
+    expect(matchRoute('/is-ve-gelir-plani')).toEqual({ name: 'revenue', lineId: undefined });
+    expect(matchRoute(`/is-ve-gelir-plani/${LINE}`)).toEqual({ name: 'revenue', lineId: LINE });
+    expect(revenueLinePath(LINE)).toBe(`/is-ve-gelir-plani/${LINE}`);
+  });
+
+  it.each(['/is-ve-gelir-plani/abc', '/is-ve-gelir-plani/', '/is-ve-gelir-plani/İŞ-001'])(
+    'geçersiz satır kimlikli %s eşlendiğinde iken bilinmeyen adrestir',
+    (path) => {
+      expect(matchRoute(path)).toEqual({ name: 'unknown' });
+    },
+  );
 });

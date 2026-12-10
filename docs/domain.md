@@ -50,7 +50,7 @@ Kodda İngilizce karşılık, arayüzde ve belgelerde Türkçe terim kullanılı
 | Gerçekleşme | `Actual` | Dönemde tahsil edilen tutar (nakit esası) | Elle girilmez |
 | Karne | `Scorecard` | Hesaplanan görünüm: hedef vs gerçekleşme, açık hat, gelir−gider, geciken tahsilat, projeksiyon | **Varlık değildir, tablo yoktur** |
 | Kazanma oranı | `WinRate` | Kazanılan / sonuçlanan teklifler | |
-| Olay kaydı | `EventLog` | Teklif oluşturma, durum geçişi, revizyon açma ve gönderme, kazanma (iş numarası, şablon, taksit sayısıyla), hedef değişikliği, geçmiş ay düzeltmesi | Salt ekleme |
+| Olay kaydı | `EventLog` | Teklif oluşturma, durum geçişi, revizyon açma ve gönderme, kazanma (iş numarası, şablon, taksit sayısıyla), tahsilat ve satır bölme (spec 0012), hedef değişikliği, geçmiş ay düzeltmesi | Salt ekleme |
 
 ## Business rules
 - **BR-1** Teklif durumları: TASLAK → GÖNDERİLDİ ⇄ REVİZYONDA → KAZANILDI | KAYBEDİLDİ | VAZGEÇİLDİ.
@@ -72,10 +72,16 @@ Kodda İngilizce karşılık, arayüzde ve belgelerde Türkçe terim kullanılı
   taksitte bölünemeyen kuruş farkı **son taksite** eklenir.
 - **BR-7** Satır durumları: BEKLİYOR → TAHSİL EDİLDİ. GECİKTİ ayrı durum değildir:
   BEKLİYOR ve dönemi kurumun saat dilimine göre geçmiş satır GECİKTİ **hesaplanır**, saklanmaz.
+  Gecikme gün sayısı dönemin son gününden bugüne geçen gündür ("GECİKTİ · 9 g": 2026-11 dönemli
+  satır 9 Aralık'ta); dönemi bu ay olan satır gecikmiş değildir (spec 0012).
 - **BR-8** **Kısmi tahsilat satırı böler:** tahsil edilen kısım TAHSİL EDİLDİ olur, kalan kısım
   aynı dönemde BEKLİYOR yeni bir satıra geçer; toplam değişmez (BR-6); bölme EventLog'a yazılır.
+  Tahsil edilen tutar 0,01 ile satır tutarı arasındadır (eşitse tam tahsilat, bölme yok); tahsilat
+  tarihi işin kazanma tarihi ile bugün arasındadır. Tahsilatı Sahip ve Finans girer (spec 0012).
 - **BR-9** Gerçekleşme **nakit esasıdır**: bir dönemin gerçekleşmesi o dönemde tahsil edilen
-  tutardır. Elle gerçekleşme girişi yoktur.
+  tutardır — satırın dönemine değil, **tahsilat tarihinin ayına** yazılır (geç ve erken ödeme;
+  spec 0012). Elle gerçekleşme girişi yoktur. Geçmiş bir aya tarihlenen tahsilat EventLog'da geçmiş
+  ay düzeltmesi olarak işaretlenir (BR-12).
 - **BR-10** Hedefler aylıktır. Çeyrek ve yıl hedefi ay hedeflerinin toplamıdır (roll-up). Elle
   çeyrek hedefi girilebilir; ay toplamından farkı uyarıyla gösterilir.
 - **BR-11** Her hedef değişikliği sürüm tarihçesine yazılır (kim, ne zaman, eski değer) — "hedefi

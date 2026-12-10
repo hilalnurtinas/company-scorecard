@@ -1,0 +1,152 @@
+using CompanyScorecard.Domain.Common;
+using CompanyScorecard.Domain.EventLog;
+using CompanyScorecard.Domain.Jobs;
+
+namespace CompanyScorecard.Application.Common.Persistence;
+
+/// <summary>
+/// Kiracı filtresine tabi gelir planı satırı erişimi (Collections modülü; spec 0012, plan R2). Liste ve
+/// özet veritabanında toplanır (plan R3, R8); GECİKTİ saklanmaz — süzgeç ve toplamlar "BEKLİYOR ve dönem
+/// &lt; bu ayın ilk günü" kuralıyla hesaplanır. Tahsilat: <see cref="GetForUpdateAsync"/> ile izlenen satır,
+/// kısmi tahsilatta <see cref="Add"/> ile kalan satır, <see cref="UpdateAsync"/> ile sürüm denetimli kayıt
+/// (aynı kayıtta kalan satır ve olaylar; açık bir zincir transaction'ı varsa ona katılır). Sürüm
+/// uyuşmazlığı <c>RevenueLineConcurrencyConflictException</c> olarak döner. İş, teklif ve müşteri yalnız
+/// okunur.
+/// </summary>
+public interface IRevenueLineRepository
+{
+    public const int PageSize = 50;
+
+    /// <summary>
+    /// Süzgeç ve aramayla eşleşen satırlar: dönem artan, eşitlikte iş sırası, aynı işte oluşma sırası;
+    /// sayfa başına <see cref="PageSize"/>. <paramref name="foldedSearch"/> <c>CustomerText.Fold</c> ile
+    /// katlanmış arama metnidir; iş numarasının ve müşterinin arama anahtarında aranır.
+    /// <paramref name="currentMonth"/> kurumun takvimindeki bu aydır (GECİKTİ süzgeci). Kurumun tüm satır
+    /// sayısı ayrıca döner.
+    /// </summary>
+    Task<RevenueLinePageResult> ListAsync(
+        RevenueLineFilter filter,
+        string? foldedSearch,
+        int page,
+        Period currentMonth,
+        CancellationToken cancellationToken
+    );
+
+    /// <summary>
+    /// Özet (tek sorgu, süzgeçten bağımsız): tahsilat tarihi <paramref name="currentMonth"/>'ta olan
+    /// tahsilatlar (BR-9), GECİKTİ (BEKLİYOR, dönem &lt; bu ay) ve bekleyen (BEKLİYOR, dönem ≥ bu ay)
+    /// satırların toplamı ve sayısı, kuruşuyla.
+    /// </summary>
+    Task<CollectionSummaryView> GetSummaryAsync(
+        Period currentMonth,
+        CancellationToken cancellationToken
+    );
+
+    /// <summary>Satırın ayrıntısı (iş, müşteri, teklif, kaydeden adı); yoksa ya da başka kurumunsa <c>null</c>.</summary>
+    Task<RevenueLineDetailView?> GetDetailAsync(Guid id, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Satırın olayları, eskiden yeniye, işlemi yapanın adıyla: satırın kendi olayları ve satırı ilgili
+    /// varlık olarak anan bölme olayı (bölünerek oluşan satır).
+    /// </summary>
+    Task<IReadOnlyList<RevenueLineEventView>> ListEventsAsync(
+        Guid id,
+        CancellationToken cancellationToken
+    );
+
+    /// <summary>
+    /// Tahsilat için satır (izlenir), işinin numarası ve kazanma tarihi; yoksa ya da başka kurumunsa
+    /// <c>null</c>.
+    /// </summary>
+    Task<CollectableLine?> GetForUpdateAsync(Guid id, CancellationToken cancellationToken);
+
+    /// <summary>Kısmi tahsilattan kalan satırı, tahsil edilen satırla birlikte yazılmak üzere ekler.</summary>
+    void Add(RevenueLine remainder);
+
+    /// <summary>
+    /// Satırı, kullanıcının açtığı <paramref name="expectedVersion"/> sürümüne karşı kaydeder (kalan satır ve
+    /// olaylar aynı kayıtta); arada başkası kaydetmişse hiçbir şey yazılmaz.
+    /// </summary>
+    Task UpdateAsync(RevenueLine line, uint expectedVersion, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Bekleyen eklemeleri (ör. bölme olayı) yazar; olaylar eklenme sırasıyla sıralansın diye tahsilat
+    /// kaydından sonra ayrı yazılır (aynı zincir transaction'ında).
+    /// </summary>
+    Task SaveAsync(CancellationToken cancellationToken);
+}
+
+/// <summary>Liste süzgeci (spec 0012 Req 3).</summary>
+public enum RevenueLineFilter
+{
+    /// <summary>BEKLİYOR ve GECİKTİ (varsayılan).</summary>
+    Open = 1,
+    Overdue,
+    Collected,
+    All,
+}
+
+/// <summary>Liste satırı (izlenmez); görünen durum Application'da hesaplanır.</summary>
+public sealed record RevenueLineListView(
+    Guid Id,
+    string JobNumber,
+    string CustomerTitle,
+    Period Period,
+    decimal Amount,
+    RevenueLineStatus Status,
+    DateOnly? CollectedDate
+);
+
+public sealed record RevenueLinePageResult(
+    IReadOnlyList<RevenueLineListView> Items,
+    int Total,
+    int OrganizationTotal
+);
+
+/// <summary>Özetin kuruşlu toplamları ve sayıları.</summary>
+public sealed record CollectionSummaryView(
+    decimal CollectedTotal,
+    int CollectedCount,
+    decimal OverdueTotal,
+    int OverdueCount,
+    decimal PendingTotal,
+    int PendingCount
+);
+
+/// <summary>Satır ayrıntısı (izlenmez).</summary>
+public sealed record RevenueLineDetailView(
+    Guid Id,
+    string JobNumber,
+    string CustomerTitle,
+    Guid QuoteId,
+    string QuoteNumber,
+    DateOnly WonDate,
+    Period Period,
+    decimal Amount,
+    RevenueLineStatus Status,
+    DateOnly? CollectedDate,
+    string? Note,
+    string? CollectedByName,
+    DateTimeOffset? CollectedAt,
+    uint Version
+);
+
+/// <summary>
+/// Satır olayı: tür, varlık ve ilgili varlık (bölmenin yönü için), tutarlar, dönem, tarih, geçmiş ay
+/// işareti, işlem zamanı ve kullanıcı adı.
+/// </summary>
+public sealed record RevenueLineEventView(
+    EventLogType Type,
+    Guid EntityId,
+    Guid? RelatedEntityId,
+    decimal? Amount,
+    decimal? RemainingAmount,
+    Period? Period,
+    DateOnly? Date,
+    bool? PastMonthCorrection,
+    DateTimeOffset OccurredAt,
+    string UserName
+);
+
+/// <summary>Tahsil edilecek satır (izlenir) ve işinin numarası ile kazanma tarihi (yalnız okunur).</summary>
+public sealed record CollectableLine(RevenueLine Line, string JobNumber, DateOnly WonDate);
