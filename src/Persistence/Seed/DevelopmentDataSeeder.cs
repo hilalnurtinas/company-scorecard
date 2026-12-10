@@ -6,6 +6,7 @@ using CompanyScorecard.Domain.EventLog;
 using CompanyScorecard.Domain.Jobs;
 using CompanyScorecard.Domain.Organizations;
 using CompanyScorecard.Domain.Quotes;
+using CompanyScorecard.Domain.Targets;
 using CompanyScorecard.Domain.Users;
 using CompanyScorecard.Persistence.Contexts;
 using CompanyScorecard.Persistence.Repositories;
@@ -29,7 +30,9 @@ namespace CompanyScorecard.Persistence.Seed;
 /// kazanılır ve kurumun ilk işi (İŞ-001, 3 eşit aylık taksit) gerçek numaralandırma yoluyla, kazanma
 /// olayıyla aynı transaction'da açılır — yalnız tohumun bu çalıştırmada eklediği teklife. Spec 0012: ikinci
 /// örnek iş (4 taksit) mockup'taki karışımı üretir — tahsil edilmiş, kısmi tahsilattan bölünmüş (kalan
-/// GECİKTİ), BEKLİYOR satırlar; tahsilatlar olaylarıyla, kazanmayla aynı transaction'da yazılır.
+/// GECİKTİ), BEKLİYOR satırlar; tahsilatlar olaylarıyla, kazanmayla aynı transaction'da yazılır. Spec 0015:
+/// ilk kurumda, kurumda hiç hedef yoksa, mockup'taki bu yılın Temmuz–Aralık hedefleri, 4. çeyreğin elle hedefi
+/// (₺1.300.000) ve Kasım'ın geçmiş ay düzeltmesi (₺450.000 → ₺400.000, Aralık'ta) tarihçe ve olaylarıyla yazılır.
 /// </summary>
 public sealed class DevelopmentDataSeeder(
     ScorecardDbContext dbContext,
@@ -426,6 +429,91 @@ public sealed class DevelopmentDataSeeder(
             "Geliştirme verisi: {Count} teklifin durumu değiştirildi.",
             transitioned
         );
+
+        var targets = await SeedTargetsAsync(
+            organizationIds[0],
+            userIds[0],
+            now,
+            cancellationToken
+        );
+        logger.LogInformation("Geliştirme verisi: {Count} hedef eklendi.", targets);
+    }
+
+    /// <summary>
+    /// Örnek hedefler (spec 0015, mockup <c>docs/design/mockups/0015</c>): bu yılın Temmuz–Aralık ay hedefleri ve
+    /// 4. çeyreğin elle hedefi 15 Haziran'da konur (İstanbul saati; bugünden ileri değil); Kasım hedefi 5 gün önce
+    /// ₺400.000'e düşürülür (o gün Aralık'sa geçmiş ay düzeltmesi). Her değişiklik domain yoluyla tarihçe satırı
+    /// ve "Hedef değişti" olayıyla, ayrı kayıtla (tarihçe sırası) yazılır. Kurumda hedef varsa hiçbir şey yazılmaz.
+    /// </summary>
+    private async Task<int> SeedTargetsAsync(
+        Guid organizationId,
+        Guid userId,
+        DateTimeOffset now,
+        CancellationToken cancellationToken
+    )
+    {
+        await using var tenantDb = new ScorecardDbContext(
+            dbContextOptions,
+            new SeedTenant(organizationId)
+        );
+        if (await tenantDb.Targets.AnyAsync(cancellationToken))
+        {
+            return 0;
+        }
+
+        var year = OrganizationClock.Year(now);
+        var istanbul = TimeSpan.FromHours(3);
+        var setAt = Earliest(new DateTimeOffset(year, 6, 15, 10, 20, 0, istanbul), now);
+        var manualAt = Earliest(new DateTimeOffset(year, 6, 15, 10, 25, 0, istanbul), now);
+        var fiveDaysAgo = OrganizationClock.Today(now).AddDays(-5);
+        var correctionAt = Earliest(
+            new DateTimeOffset(fiveDaysAgo.ToDateTime(new TimeOnly(17, 48)), istanbul),
+            now
+        );
+        if (correctionAt < setAt)
+        {
+            correctionAt = setAt;
+        }
+
+        (TargetScope Scope, int Index, decimal Amount, DateTimeOffset At)[] samples =
+        [
+            (TargetScope.Month, 7, 300_000m, setAt),
+            (TargetScope.Month, 8, 300_000m, setAt),
+            (TargetScope.Month, 9, 350_000m, setAt),
+            (TargetScope.Month, 10, 350_000m, setAt),
+            (TargetScope.Month, 11, 450_000m, setAt),
+            (TargetScope.Month, 12, 450_000m, setAt),
+            (TargetScope.Quarter, 4, 1_300_000m, manualAt),
+        ];
+        Target? november = null;
+        foreach (var sample in samples)
+        {
+            var target = Target.New(organizationId, year, sample.Scope, sample.Index, sample.At);
+            tenantDb.Targets.Add(target);
+            await AppendTargetChangeAsync(target, sample.Amount, sample.At);
+            if (sample is { Scope: TargetScope.Month, Index: 11 })
+            {
+                november = target;
+            }
+        }
+
+        await AppendTargetChangeAsync(november!, 400_000m, correctionAt);
+        return samples.Length;
+
+        async Task AppendTargetChangeAsync(Target target, decimal amount, DateTimeOffset at)
+        {
+            var change = target.Set(
+                new TargetAmount(amount),
+                userId,
+                OrganizationClock.Today(at),
+                at
+            )!;
+            tenantDb.TargetChanges.Add(change);
+            tenantDb.EventLog.Add(EventLogEntry.TargetChanged(target, change));
+            await tenantDb.SaveChangesAsync(cancellationToken);
+        }
+
+        static DateTimeOffset Earliest(DateTimeOffset a, DateTimeOffset b) => a < b ? a : b;
     }
 
     private async Task<IReadOnlyList<SeededQuote>> SeedQuotesAsync(

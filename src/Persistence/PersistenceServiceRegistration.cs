@@ -31,6 +31,7 @@ public static class PersistenceServiceRegistration
         services.AddScoped<IEventLog, EventLog>();
         services.AddScoped<IJobRepository, JobRepository>();
         services.AddScoped<IRevenueLineRepository, RevenueLineRepository>();
+        services.AddScoped<ITargetRepository, TargetRepository>();
         services.AddScoped<IChainTransaction, ChainTransaction>();
         services.AddScoped<IAssigneeLookup, AssigneeLookup>();
         services.AddScoped<DevelopmentDataSeeder>();

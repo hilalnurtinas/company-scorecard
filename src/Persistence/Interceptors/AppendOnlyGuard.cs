@@ -1,6 +1,7 @@
 using CompanyScorecard.Domain.EventLog;
 using CompanyScorecard.Domain.Jobs;
 using CompanyScorecard.Domain.Quotes;
+using CompanyScorecard.Domain.Targets;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 
@@ -12,7 +13,8 @@ namespace CompanyScorecard.Persistence.Interceptors;
 /// yazılmadan istisna atılır. Spec 0008 (plan R1): gönderim tarihi (orijinal değeri) dolu bir
 /// <see cref="QuoteRevision"/>'ın değişikliği ve her <see cref="QuoteRevision"/> silmesi de reddedilir;
 /// taslak sürümün düzenlenmesi ve gönderilmesi (gönderim tarihinin ilk kez dolması) geçer. Spec 0013 (plan
-/// R3): <see cref="CollectionReversal"/> (geri alma kaydı) değiştirilemez ve silinemez. Durumsuzdur;
+/// R3): <see cref="CollectionReversal"/> (geri alma kaydı) değiştirilemez ve silinemez. Spec 0015 (plan
+/// R3): <see cref="TargetChange"/> (hedef tarihçesi) değiştirilemez ve silinemez. Durumsuzdur;
 /// tek örnek tüm bağlamlarda paylaşılır.
 /// </summary>
 public sealed class AppendOnlyGuard : SaveChangesInterceptor
@@ -24,6 +26,9 @@ public sealed class AppendOnlyGuard : SaveChangesInterceptor
 
     public const string ReversalMessage =
         "Tahsilat geri alma kaydı salt eklemedir: güncellenemez ve silinemez.";
+
+    public const string TargetHistoryMessage =
+        "Hedef tarihçesi salt eklemedir: güncellenemez ve silinemez.";
 
     public static AppendOnlyGuard Instance { get; } = new();
 
@@ -85,6 +90,15 @@ public sealed class AppendOnlyGuard : SaveChangesInterceptor
         )
         {
             throw new InvalidOperationException(ReversalMessage);
+        }
+
+        if (
+            context
+                .ChangeTracker.Entries<TargetChange>()
+                .Any(e => e.State is EntityState.Modified or EntityState.Deleted)
+        )
+        {
+            throw new InvalidOperationException(TargetHistoryMessage);
         }
     }
 }

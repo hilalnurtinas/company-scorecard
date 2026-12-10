@@ -151,6 +151,16 @@ public sealed class ApiExceptionHandler(ILogger<ApiExceptionHandler> logger) : I
                     ProblemTitles.RevenueLineNotCollected
                 );
                 break;
+            // Yalnız hedef yolu (spec 0015): TargetRepository sürüm uyuşmazlığını ve aynı dönemin eşzamanlı
+            // ilk konmasını (23505) buna çevirir.
+            case TargetConcurrencyConflictException:
+                await ApiProblemWriter.WriteAsync(
+                    httpContext,
+                    StatusCodes.Status409Conflict,
+                    ErrorCodes.TargetConcurrencyConflict,
+                    ProblemTitles.TargetConcurrencyConflict
+                );
+                break;
             case BusinessException business:
                 await ApiProblemWriter.WriteAsync(
                     httpContext,

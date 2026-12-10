@@ -53,6 +53,11 @@ internal sealed class EventLogEntryConfiguration : IEntityTypeConfiguration<Even
             .HasConversion(PeriodConverter.Instance)
             .HasColumnType("date");
 
+        // Hedef olayının ek bilgisi (spec 0015 Req 10, plan R4): isteğe bağlı sütunlar, yalnız eklendi. Kapsam
+        // tam sayı olarak saklanır (olay kaydına metin sütunu eklenmez).
+        builder.Property(e => e.PreviousAmount).HasPrecision(18, 2);
+        builder.Property(e => e.TargetScope).HasConversion<int>();
+
         builder.HasIndex(e => new
         {
             e.OrganizationId,
