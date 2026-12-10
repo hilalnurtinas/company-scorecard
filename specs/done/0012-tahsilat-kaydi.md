@@ -1,6 +1,6 @@
 # Spec 0012 — Tahsilat kaydı
 
-- Status: In progress
+- Status: Shipped
 - Mode: lite
 - Plan: `specs/plans/0012-plan.md`
 - Self-critique: done
@@ -162,55 +162,55 @@ karşılaştırması, yeni dağıtım şablonları, teklifsiz iş, fatura.
   giriş düzeni.
 
 ## Acceptance criteria
-- [ ] AC-1 — Tam tahsilat: Sahip ve Finans BEKLİYOR ve GECİKTİ satırı tam tutarla tahsil eder;
+- [x] AC-1 — Tam tahsilat: Sahip ve Finans BEKLİYOR ve GECİKTİ satırı tam tutarla tahsil eder;
   satır TAHSİL EDİLDİ olur, tarih, tutar, not, kaydeden ve kayıt zamanı saklanır; işin satır
   toplamı değişmez.
-- [ ] AC-2 — Kısmi tahsilat: ₺416.666,83'lük satırda ₺250.000,00 → satır ₺250.000,00 TAHSİL
+- [x] AC-2 — Kısmi tahsilat: ₺416.666,83'lük satırda ₺250.000,00 → satır ₺250.000,00 TAHSİL
   EDİLDİ ve aynı dönemde ₺166.666,83 BEKLİYOR yeni satır; kalan satır yeniden kısmi tahsil
   edilebilir; ₺0,02'lik satırda ₺0,01 kabul; yeni satırın Geçmiş'i "Bölünerek oluştu" gösterir;
   tüm satırları tahsil edilen iş AKTİF kalır; her durumda işin satır toplamı sözleşme tutarına
   eşittir (sınır ve rastgele tutarlarla).
-- [ ] AC-3 — Tutar sınırları: 0,01 ve satır tutarı kabul; 0, negatif, satır tutarı + 0,01 ve 3
+- [x] AC-3 — Tutar sınırları: 0,01 ve satır tutarı kabul; 0, negatif, satır tutarı + 0,01 ve 3
   ondalıklı tutar alan yanındaki mesajla reddedilir; reddedilen istekte satır, iş ve olay kaydı
   değişmez.
-- [ ] AC-4 — Tarih sınırları: bugün, kazanma tarihi ve satırın döneminden önceki bir gün kabul;
+- [x] AC-4 — Tarih sınırları: bugün, kazanma tarihi ve satırın döneminden önceki bir gün kabul;
   yarın ve kazanma tarihinden bir gün önce reddedilir; 501 karakterli not reddedilir, 500 kabul.
-- [ ] AC-5 — GECİKTİ hesaplanır: bu ayın satırı BEKLİYOR; geçen ayın satırı ayın 1'inde
+- [x] AC-5 — GECİKTİ hesaplanır: bu ayın satırı BEKLİYOR; geçen ayın satırı ayın 1'inde
   "GECİKTİ · 1 g", 9'unda "GECİKTİ · 9 g"; ay sonu–ay başı geçişi kurumun saat dilimine göre
   (İstanbul'da 1 Aralık 00:30 = gecikmiş, UTC'de hâlâ 30 Kasım); GECİKTİ hiçbir yerde saklanmaz;
   kısmi tahsilattan kalan geçmiş dönem satırı hemen GECİKTİ görünür.
-- [ ] AC-6 — Gerçekleşme: Kasım dönemli satırın Aralık tarihli tahsilatı Aralık gerçekleşmesine,
+- [x] AC-6 — Gerçekleşme: Kasım dönemli satırın Aralık tarihli tahsilatı Aralık gerçekleşmesine,
   Ocak dönemli satırın Aralık tarihli erken tahsilatı Aralık'a yazılır; "Bu ay tahsil edilen"
   kartı bu ayın tahsilatlarının toplamıdır; elle gerçekleşme yazan bir yol yoktur.
-- [ ] AC-7 — Özet kartlar: Geciken tahsilat = GECİKTİ satır toplamı ve sayısı, Bekleyen = bu ay
+- [x] AC-7 — Özet kartlar: Geciken tahsilat = GECİKTİ satır toplamı ve sayısı, Bekleyen = bu ay
   ve ileri dönemli BEKLİYOR satır toplamı ve sayısı; süzgeç ve aramadan etkilenmez; tahsilattan
   sonra yenilenir.
-- [ ] AC-8 — Liste: Açık süzgeci varsayılan; GECİKTİ ve TAHSİL EDİLDİ süzgeçleri yalnız o
+- [x] AC-8 — Liste: Açık süzgeci varsayılan; GECİKTİ ve TAHSİL EDİLDİ süzgeçleri yalnız o
   satırları gösterir; sıra dönem → iş no → oluşma sırası; arama iş no ve müşteride Türkçe
   karaktere duyarsız; 51. satır ikinci sayfada; başlık sayısı tüm satırları, sayfalama sayısı
   eşleşenleri gösterir; 5.000 satırlı kurumda liste ve kartlar < 2 sn; boş, süzgeçte sonuç yok, yükleniyor ve hata
   durumları mockup'la aynı anlamda.
-- [ ] AC-9 — Hep-ya-hiç ve olay kaydı: satır güncellemesi, kalan satır ya da olaylardan biri
+- [x] AC-9 — Hep-ya-hiç ve olay kaydı: satır güncellemesi, kalan satır ya da olaylardan biri
   yazılamazsa hiçbiri yazılmaz; diyalog iptalinde hiçbir şey yazılmaz; "Tahsil edildi" ve (kısmide)
   "Satır bölündü" olayları ek bilgileriyle yazılır; geçmiş ay tarihli tahsilat geçmiş ay
   düzeltmesi olarak işaretlenir; olay kaydı güncellenemez ve silinemez.
-- [ ] AC-10 — Eşzamanlılık: aynı satıra eşzamanlı iki tahsilattan yalnız biri uygulanır, diğeri
+- [x] AC-10 — Eşzamanlılık: aynı satıra eşzamanlı iki tahsilattan yalnız biri uygulanır, diğeri
   çakışma alır; tahsil edilmiş satıra ikinci tahsilat reddedilir; satır toplamı değişmez.
-- [ ] AC-11 — Diyalog ve paneller mockup'la aynı anlamda: adım 1 (tam, kısmi, doğrulama hatası),
+- [x] AC-11 — Diyalog ve paneller mockup'la aynı anlamda: adım 1 (tam, kısmi, doğrulama hatası),
   adım 2 (tam onay, kısmi + geçmiş ay onayı, kaydediliyor, hata — girdiler korunur, çakışma),
   satır paneli beş durumu, teklif panelindeki İş bölümü üç rozeti ve bölünmüş satırları;
   klavyeyle baştan sona tamamlanır, odak tuzağı ve Esc çalışır.
-- [ ] AC-12 — Yetki ve izolasyon: Satış ve Görüntüleyici "Tahsil edildi" düğmesini görmez,
+- [x] AC-12 — Yetki ve izolasyon: Satış ve Görüntüleyici "Tahsil edildi" düğmesini görmez,
   sunucu isteklerini reddeder; tüm roller ekranı görür; başka kurumun satırında tahsilat
   "bulunamadı" ile reddedilir ve hiçbir şey yazılmaz; kartlar ve liste başka kurumun satırını
   içermez; oturumsuz istek reddedilir.
 
 ## Definition of Done
-- [ ] Every acceptance criterion mapped to proof (test or reproducible observation)
-- [ ] `scripts/check` green
-- [ ] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
-- [ ] Docs / ADRs updated if behavior or architecture changed
-- [ ] Spec moved to `specs/done/` (it becomes immutable there)
+- [x] Every acceptance criterion mapped to proof (test or reproducible observation)
+- [x] `scripts/check` green
+- [x] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
+- [x] Docs / ADRs updated if behavior or architecture changed
+- [x] Spec moved to `specs/done/` (it becomes immutable there)
 
 ## Scorecard (fill at ship — honest numbers make the process improvable)
 | Metric | Value |
