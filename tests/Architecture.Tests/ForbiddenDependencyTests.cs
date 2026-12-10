@@ -289,7 +289,9 @@ public sealed partial class ForbiddenDependencyTests
     /// Değişmez 1 (BR-9; spec 0012 Req 10, AC-6): gerçekleşme elle yazılamaz. Hiçbir istek tipinde (komut,
     /// sorgu, API istek gövdesi, controller parametresi) gerçekleşme alanı yoktur; satır yalnız
     /// <c>CollectRevenueLineCommand</c>'ın işleyicisinde tahsil edilir (ve geliştirme tohumunda); gelir
-    /// planı ucundaki tek yazma isteği tahsilattır.
+    /// planı ucunun yazma istekleri tahsilat ve tahsilatı geri almadır (spec 0014, Supersedes 0012/AC-6).
+    /// Geri alma gerçekleşmeyi yazmaz: satırın tahsilat bilgisini kaldırır; gerçekleşme yalnız geçerli
+    /// tahsilatlardan hesaplanır.
     /// </summary>
     [Fact]
     public void NoEndpointWritesActual()
@@ -352,7 +354,8 @@ public sealed partial class ForbiddenDependencyTests
             .ToList();
         collectors.ShouldBe(allowed);
 
-        // Gelir planı ucunun tek yazma isteği tahsilattır.
+        // Gelir planı ucunun yazma istekleri tahsilat ve tahsilatı geri almadır (spec 0014, Supersedes
+        // 0012/AC-6); geri alma gerçekleşmeyi yazmaz, satırın tahsilat bilgisini kaldırır.
         var writes = Layers
             .WebApi.GetTypes()
             .Where(t => t.Name == "RevenueLinesController")
@@ -373,7 +376,7 @@ public sealed partial class ForbiddenDependencyTests
             )
             .Select(m => m.Name)
             .ToList();
-        writes.ShouldBe(["Collect"]);
+        writes.ShouldBe(["Collect", "ReverseCollection"]);
     }
 
     private static bool IsActualIdentifier(string name)
