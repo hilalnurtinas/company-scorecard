@@ -1,9 +1,13 @@
+using System.Diagnostics;
 using System.Text.Json;
+using CompanyScorecard.Domain.Common;
 using CompanyScorecard.Domain.Targets;
+using CompanyScorecard.Domain.Users;
 using CompanyScorecard.WebAPI.IntegrationTests.Collections;
 using CompanyScorecard.WebAPI.IntegrationTests.Customers;
 using CompanyScorecard.WebAPI.IntegrationTests.Infrastructure;
 using CompanyScorecard.WebAPI.IntegrationTests.Quotes;
+using Microsoft.EntityFrameworkCore;
 
 namespace CompanyScorecard.WebAPI.IntegrationTests.Targets;
 
@@ -195,6 +199,65 @@ public sealed class TargetActualTests(ApiFactory factory)
         (await client.TargetDetailOkAsync(finance, 2026, TargetScope.Quarter, 4))
             .Text("actual")
             .ShouldBe("201");
+    }
+
+    /// <summary>
+    /// Review round 1 F-2 (spec Constraints, performans): 5.000 tahsil edilmiş satırlı kurumda yılın tablosu ve
+    /// bir dönemin paneli, ısınmadan sonra 2 sn'nin altında gelir (0012 `ListRevenueLines_5000Lines_Under2s`
+    /// deseni). Satırlar Haziran 2025 – Mayıs 2026 dönemli, her biri döneminin ilk günü tahsil edilmiş.
+    /// </summary>
+    [Fact]
+    public async Task GetTargetYear_5000Collected_Under2s()
+    {
+        using var client = factory.CreateClient();
+        var token = CustomerRequests.NewToken();
+        var tenant = await factory.AddTenantAsync($"Hedef Performans {token}", UserRole.Owner);
+        await factory.SeedJobsAsync(
+            tenant,
+            417,
+            12,
+            new Period(2025, 6),
+            i => $"Hedef Performans Müşterisi {i % 40:D2}",
+            12_000.12m
+        );
+        var now = factory.Clock.GetUtcNow();
+        var today = OrganizationClock.Today(now);
+        await factory.WithTenantDbAsync(tenant, async db =>
+        {
+            var lines = await db.RevenueLines.ToListAsync();
+            lines.Count.ShouldBe(5004);
+            foreach (var line in lines)
+            {
+                line.Collect(
+                    line.Amount,
+                    line.Period.FirstDay,
+                    null,
+                    tenant.UserId,
+                    now,
+                    today,
+                    new DateOnly(2025, 6, 1)
+                );
+            }
+
+            await db.SaveChangesAsync();
+        });
+        var owner = await client.TokenForAsync(factory, tenant);
+
+        // Isınma.
+        await client.TargetYearOkAsync(owner, 2026);
+        await client.TargetDetailOkAsync(owner, 2026, TargetScope.Month, 1);
+
+        var stopwatch = Stopwatch.StartNew();
+        var year = await client.TargetYearOkAsync(owner, 2026);
+        var detail = await client.TargetDetailOkAsync(owner, 2026, TargetScope.Month, 1);
+        stopwatch.Stop();
+
+        stopwatch.Elapsed.ShouldBeLessThan(TimeSpan.FromSeconds(2));
+        // 417 satır × ₺1.000,01 = ₺417.004,17 → ₺417.004 (Ocak 2026); Haziran 2025 önceki yılda.
+        year.Month(1).Text("actual").ShouldBe("417004");
+        year.Month(6).Text("previousYearActual").ShouldBe("417004");
+        year.Month(6).Text("actual").ShouldBe("0");
+        detail.Text("actual").ShouldBe("417004");
     }
 
     private static void AllPreviousYearZero(JsonElement year)
