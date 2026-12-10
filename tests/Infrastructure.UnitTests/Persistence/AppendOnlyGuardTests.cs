@@ -3,6 +3,7 @@ using CompanyScorecard.Domain.Common;
 using CompanyScorecard.Domain.EventLog;
 using CompanyScorecard.Domain.Jobs;
 using CompanyScorecard.Domain.Quotes;
+using CompanyScorecard.Domain.Targets;
 using CompanyScorecard.Persistence.Contexts;
 using CompanyScorecard.Persistence.Interceptors;
 using Microsoft.EntityFrameworkCore;
@@ -14,7 +15,7 @@ namespace CompanyScorecard.Infrastructure.UnitTests.Persistence;
 /// Spec 0007, AC-6 (plan R1, katman b): kayıt anında değiştirilmiş ya da silinecek olay satırı
 /// reddedilir; ekleme geçer. Veritabanına bağlanılmaz: koruyucudan sonra çalışan bir işaret
 /// interceptor'ı kaydın koruyucuyu geçtiğini gösterir ve bağlantıdan önce durdurur. Spec 0013: geri alma
-/// kaydı için aynı kural.
+/// kaydı için aynı kural. Spec 0015: hedef tarihçesi için aynı kural; hedefin kendisi değiştirilebilir.
 /// </summary>
 public sealed class AppendOnlyGuardTests
 {
@@ -210,6 +211,75 @@ public sealed class AppendOnlyGuardTests
 
         await Should.ThrowAsync<ReachedDatabaseException>(() => context.SaveChangesAsync());
         Should.Throw<ReachedDatabaseException>(() => context.SaveChanges());
+    }
+
+    /// <summary>
+    /// Spec 0015, AC-5 (plan R3, katman b): hedef tarihçesi satırı değiştirilemez ve silinemez; yeni satır ve
+    /// hedefin değişmesi geçer.
+    /// </summary>
+    [Theory]
+    [InlineData("state-modified")]
+    [InlineData("property-changed")]
+    [InlineData("removed")]
+    [InlineData("state-deleted")]
+    public async Task SaveChanges_ModifiedOrDeletedTargetChange_Rejected(string change)
+    {
+        await using var context = NewContext();
+        var (_, history) = NewTargetChange();
+        context.Attach(history);
+        switch (change)
+        {
+            case "state-modified":
+                context.Entry(history).State = EntityState.Modified;
+                break;
+            case "property-changed":
+                // Setter yok; EF'in değer erişimiyle değiştirme bile kayıtta yakalanır.
+                context.Entry(history).Property(c => c.Amount).CurrentValue = 1m;
+                break;
+            case "removed":
+                context.Remove(history);
+                break;
+            case "state-deleted":
+                context.Entry(history).State = EntityState.Deleted;
+                break;
+            default:
+                throw new ArgumentOutOfRangeException(nameof(change));
+        }
+
+        var asyncError = await Should.ThrowAsync<InvalidOperationException>(() =>
+            context.SaveChangesAsync()
+        );
+        asyncError.Message.ShouldBe(AppendOnlyGuard.TargetHistoryMessage);
+        var syncError = Should.Throw<InvalidOperationException>(() => context.SaveChanges());
+        syncError.Message.ShouldBe(AppendOnlyGuard.TargetHistoryMessage);
+    }
+
+    [Fact]
+    public async Task SaveChanges_AddedTargetChangeOrChangedTarget_PassesGuard()
+    {
+        await using var context = NewContext();
+        var (target, history) = NewTargetChange();
+        context.Attach(target);
+        context.Attach(history);
+        var next = target.Set(
+            TargetAmount.TryParse("400.000", out var amount, out _) ? amount : default,
+            Guid.CreateVersion7(),
+            new DateOnly(2026, 12, 6),
+            Now
+        )!;
+        context.TargetChanges.Add(next);
+        context.Entry(target).State.ShouldBe(EntityState.Modified);
+
+        await Should.ThrowAsync<ReachedDatabaseException>(() => context.SaveChangesAsync());
+        Should.Throw<ReachedDatabaseException>(() => context.SaveChanges());
+    }
+
+    private static (Target Target, TargetChange Change) NewTargetChange()
+    {
+        var target = Target.New(Guid.CreateVersion7(), 2026, TargetScope.Month, 11, Now);
+        TargetAmount.TryParse("450.000", out var amount, out _).ShouldBeTrue();
+        var change = target.Set(amount, Guid.CreateVersion7(), new DateOnly(2026, 11, 6), Now)!;
+        return (target, change);
     }
 
     private static CollectionReversal NewReversal()

@@ -158,6 +158,11 @@ namespace CompanyScorecard.Persistence.Migrations
                         .HasColumnType("date")
                         .HasColumnName("period");
 
+                    b.Property<decimal?>("PreviousAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("previous_amount");
+
                     b.Property<Guid?>("RelatedEntityId")
                         .HasColumnType("uuid")
                         .HasColumnName("related_entity_id");
@@ -177,6 +182,10 @@ namespace CompanyScorecard.Persistence.Migrations
                         .HasColumnName("sequence");
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityAlwaysColumn(b.Property<long>("Sequence"));
+
+                    b.Property<int?>("TargetScope")
+                        .HasColumnType("integer")
+                        .HasColumnName("target_scope");
 
                     b.Property<string>("ToStatus")
                         .HasMaxLength(32)
@@ -664,6 +673,121 @@ namespace CompanyScorecard.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("CompanyScorecard.Domain.Targets.Target", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<decimal?>("Amount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("amount");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<int>("Index")
+                        .HasColumnType("integer")
+                        .HasColumnName("index");
+
+                    b.Property<Guid>("OrganizationId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("organization_id");
+
+                    b.Property<string>("Scope")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("scope");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.Property<int>("Year")
+                        .HasColumnType("integer")
+                        .HasColumnName("year");
+
+                    b.HasKey("Id")
+                        .HasName("pk_targets");
+
+                    b.HasIndex("OrganizationId", "Year", "Scope", "Index")
+                        .IsUnique()
+                        .HasDatabaseName("ux_targets_organization_id_year_scope_index");
+
+                    b.ToTable("targets", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_targets_amount_whole_positive", "amount IS NULL OR (amount = trunc(amount) AND amount > 0)");
+
+                            t.HasCheckConstraint("ck_targets_index_range", "(scope = 'Month' AND \"index\" BETWEEN 1 AND 12) OR (scope = 'Quarter' AND \"index\" BETWEEN 1 AND 4)");
+                        });
+                });
+
+            modelBuilder.Entity("CompanyScorecard.Domain.Targets.TargetChange", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<decimal?>("Amount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("amount");
+
+                    b.Property<DateTimeOffset>("ChangedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("changed_at");
+
+                    b.Property<Guid>("ChangedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("changed_by");
+
+                    b.Property<Guid>("OrganizationId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("organization_id");
+
+                    b.Property<bool>("PastMonthCorrection")
+                        .HasColumnType("boolean")
+                        .HasColumnName("past_month_correction");
+
+                    b.Property<decimal?>("PreviousAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("previous_amount");
+
+                    b.Property<long>("Sequence")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("sequence");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityAlwaysColumn(b.Property<long>("Sequence"));
+
+                    b.Property<Guid>("TargetId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("target_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_target_changes");
+
+                    b.HasIndex("ChangedBy")
+                        .HasDatabaseName("ix_target_changes_changed_by");
+
+                    b.HasIndex("OrganizationId")
+                        .HasDatabaseName("ix_target_changes_organization_id");
+
+                    b.HasIndex("TargetId", "Sequence")
+                        .HasDatabaseName("ix_target_changes_target_id_sequence");
+
+                    b.ToTable("target_changes", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_target_changes_amounts", "(previous_amount IS NOT NULL OR amount IS NOT NULL) AND (previous_amount IS NULL OR (previous_amount = trunc(previous_amount) AND previous_amount > 0)) AND (amount IS NULL OR (amount = trunc(amount) AND amount > 0))");
+                        });
+                });
+
             modelBuilder.Entity("CompanyScorecard.Domain.Users.User", b =>
                 {
                     b.Property<Guid>("Id")
@@ -872,6 +996,40 @@ namespace CompanyScorecard.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_quote_revisions_quotes_quote_id");
+                });
+
+            modelBuilder.Entity("CompanyScorecard.Domain.Targets.Target", b =>
+                {
+                    b.HasOne("CompanyScorecard.Domain.Organizations.Organization", null)
+                        .WithMany()
+                        .HasForeignKey("OrganizationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_targets_organizations_organization_id");
+                });
+
+            modelBuilder.Entity("CompanyScorecard.Domain.Targets.TargetChange", b =>
+                {
+                    b.HasOne("CompanyScorecard.Domain.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("ChangedBy")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired()
+                        .HasConstraintName("fk_target_changes_users_changed_by");
+
+                    b.HasOne("CompanyScorecard.Domain.Organizations.Organization", null)
+                        .WithMany()
+                        .HasForeignKey("OrganizationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_target_changes_organizations_organization_id");
+
+                    b.HasOne("CompanyScorecard.Domain.Targets.Target", null)
+                        .WithMany()
+                        .HasForeignKey("TargetId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired()
+                        .HasConstraintName("fk_target_changes_targets_target_id");
                 });
 
             modelBuilder.Entity("CompanyScorecard.Domain.Users.User", b =>
