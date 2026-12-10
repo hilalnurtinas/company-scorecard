@@ -286,6 +286,82 @@ public sealed partial class ForbiddenDependencyTests
     }
 
     /// <summary>
+    /// Yasak 5 (spec 0015 plan R2): Targets özellikleri yalnız kendi varlıklarını (<c>Target</c>,
+    /// <c>TargetChange</c>) ve olay kaydını yazar — gelir planı satırı deposuna (Collections), başka
+    /// modüllerin depolarına, varlık tiplerine ve komutlarına bağımlı değildir; gerçekleşmeyi kendi deposunun
+    /// okuma görünümünden alır. Persistence tarafında hedef deposu yalnız hedef ve tarihçe kümelerine yazar,
+    /// gelir planı satırlarını izlemeden okur. Denetimin çalıştığı Collections'ta sınanır.
+    /// </summary>
+    [Fact]
+    public void TargetsFeatures_WriteOnlyOwnEntitiesAndDoNotDependOnCollections()
+    {
+        string[] foreign =
+        [
+            "CompanyScorecard.Application.Common.Persistence.IRevenueLineRepository",
+            "CompanyScorecard.Application.Common.Persistence.IJobRepository",
+            "CompanyScorecard.Application.Common.Persistence.IQuoteRepository",
+            "CompanyScorecard.Application.Common.Persistence.ICustomerRepository",
+            "CompanyScorecard.Domain.Jobs.Job",
+            "CompanyScorecard.Domain.Jobs.JobCounter",
+            "CompanyScorecard.Domain.Jobs.RevenueLine",
+            "CompanyScorecard.Domain.Jobs.CollectionReversal",
+            "CompanyScorecard.Domain.Quotes.Quote",
+            "CompanyScorecard.Domain.Customers.Customer",
+            "CompanyScorecard.Application.Features.Collections",
+            "CompanyScorecard.Application.Features.Jobs.Commands",
+            "CompanyScorecard.Application.Features.Quotes.Commands",
+            "CompanyScorecard.Application.Features.Customers.Commands",
+        ];
+        var targets = Types
+            .InAssembly(Layers.Application)
+            .That()
+            .ResideInNamespace("CompanyScorecard.Application.Features.Targets");
+        targets.GetTypes().ShouldNotBeEmpty();
+
+        var result = targets.ShouldNot().HaveDependencyOnAny(foreign).GetResult();
+
+        result.IsSuccessful.ShouldBeTrue(Describe(result));
+
+        // Denetimin kendisi: tahsilat işleyicisi gelir planı deposuna bağımlıdır ve yakalanır.
+        var control = Types
+            .InAssembly(Layers.Application)
+            .That()
+            .HaveName("CollectRevenueLineCommandHandler");
+        control.GetTypes().Count().ShouldBe(1);
+        control.Should().HaveDependencyOnAny(foreign).GetResult().IsSuccessful.ShouldBeTrue();
+
+        // Kaynak taraması: hedef deposunun yazdığı DbSet'ler yalnız Targets ve TargetChanges; gelir planı
+        // satırları yalnız izlenmeden (AsNoTracking) okunur.
+        var repository = File.ReadAllText(
+            Path.Combine(
+                TenantFilterBypassTests.RepositoryRoot(),
+                "src/Persistence/Repositories/TargetRepository.cs"
+            )
+        );
+        DbSetWrite()
+            .Matches(repository)
+            .Select(m => m.Groups["set"].Value)
+            .Distinct(StringComparer.Ordinal)
+            .Order(StringComparer.Ordinal)
+            .ShouldBe(["TargetChanges", "Targets"]);
+        var revenueLineUses = RevenueLinesUse().Matches(repository);
+        revenueLineUses.Count.ShouldBeGreaterThan(0);
+        revenueLineUses.Select(m => m.Groups["next"].Value).ShouldAllBe(n => n == "AsNoTracking");
+        foreach (var write in new[] { "Attach", "ExecuteUpdate", "ExecuteDelete", "FromSql" })
+        {
+            repository.ShouldNotContain(write, Case.Sensitive);
+        }
+    }
+
+    [GeneratedRegex(
+        @"dbContext\s*\.\s*(?<set>\w+)\s*\.\s*(Add|AddRange|Update|UpdateRange|Remove|RemoveRange)\s*\("
+    )]
+    private static partial Regex DbSetWrite();
+
+    [GeneratedRegex(@"\.\s*RevenueLines\s*\.\s*(?<next>\w+)")]
+    private static partial Regex RevenueLinesUse();
+
+    /// <summary>
     /// Değişmez 1 (BR-9; spec 0012 Req 10, AC-6): gerçekleşme elle yazılamaz. Hiçbir istek tipinde (komut,
     /// sorgu, API istek gövdesi, controller parametresi) gerçekleşme alanı yoktur; satır yalnız
     /// <c>CollectRevenueLineCommand</c>'ın işleyicisinde tahsil edilir (ve geliştirme tohumunda); gelir
