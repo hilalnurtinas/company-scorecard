@@ -24,16 +24,29 @@ public enum CollectionError
     NoteTooLong,
 }
 
+/// <summary>Geri alma gerekçesinin neden kabul edilmediği (alan mesajı seçimi için; değer içermez).</summary>
+public enum ReversalReasonError
+{
+    /// <summary>Gerekçe yok, boş ya da yalnız boşluk.</summary>
+    Missing = 1,
+
+    /// <summary>Gerekçe (kırpılmış) 500 karakterden uzun.</summary>
+    TooLong,
+}
+
 /// <summary>
 /// Gelir planı satırı (spec 0011 Req 7): işin bir döneme düşen planlı tutarı, kuruşuyla
 /// (<c>numeric(18,2)</c>). İşle birlikte BEKLİYOR olarak oluşur; spec 0012'de tahsil edilir
 /// (<see cref="Collect"/>): tam tahsilatta TAHSİL EDİLDİ olur, kısmi tahsilatta tutarı tahsil edilen tutara
 /// iner ve kalan aynı dönemde yeni bir BEKLİYOR satıra geçer (BR-8) — işin satır toplamı değişmez (BR-6,
-/// değişmez 2). GECİKTİ saklanmaz (BR-7, <see cref="RevenueLineState"/>).
+/// değişmez 2). GECİKTİ saklanmaz (BR-7, <see cref="RevenueLineState"/>). Spec 0013: tahsilat gerekçeyle
+/// geri alınır (<see cref="ReverseCollection"/>); satır BEKLİYOR'a döner, bölünmüş satır birleşmez.
 /// </summary>
 public sealed class RevenueLine : ITenantOwned
 {
     public const int NoteMaxLength = 500;
+
+    public const int ReasonMaxLength = 500;
 
     public const decimal MinimumAmount = 0.01m;
 
@@ -162,6 +175,58 @@ public sealed class RevenueLine : ITenantOwned
         CollectedBy = userId;
         CollectedAt = now;
         return remaining > 0 ? Pending(OrganizationId, JobId, Period, remaining, now) : null;
+    }
+
+    /// <summary>
+    /// Geri alma gerekçesinin kuralı (spec 0013 Req 2, AC-6): kırpıldıktan sonra boş olamaz (yalnız boşluk
+    /// boş sayılır) ve en çok 500 karakterdir. Uygunsa <c>null</c>.
+    /// </summary>
+    public static ReversalReasonError? CheckReason(string? reason) =>
+        NormalizeNote(reason) switch
+        {
+            null => ReversalReasonError.Missing,
+            { Length: > ReasonMaxLength } => ReversalReasonError.TooLong,
+            _ => null,
+        };
+
+    /// <summary>
+    /// Tahsilatı geri alır (spec 0013 Req 3, 4; BR-7): yalnız TAHSİL EDİLDİ satırda. Satır BEKLİYOR olur
+    /// (dönemi geçmişse GECİKTİ hesaplanır) ve tahsilat bilgileri (tarih, not, kaydeden, kayıt zamanı)
+    /// satırdan kalkar; tutar, dönem ve iş değişmez — bölünmüş satır birleşmez, işin satır toplamı değişmez
+    /// (BR-6, değişmez 2). Kırpılmış gerekçe, geri alınan tutar, tarih ve not salt ekleme geri alma kaydına
+    /// geçer ve döner. Tahsil edilmemiş satır, boş kullanıcı ya da kurala uymayan gerekçe istisnadır (asıl
+    /// kullanıcı doğrulaması Application'dadır; bu son savunmadır).
+    /// </summary>
+    public CollectionReversal ReverseCollection(string? reason, Guid userId, DateTimeOffset now)
+    {
+        if (Status != RevenueLineStatus.Collected || CollectedDate is not { } collectedDate)
+        {
+            throw new InvalidOperationException("Satır tahsil edilmemiş.");
+        }
+
+        if (userId == Guid.Empty)
+        {
+            throw new ArgumentException("Kullanıcı kimliği boş olamaz.", nameof(userId));
+        }
+
+        if (CheckReason(reason) is not null)
+        {
+            throw new ArgumentException("Geri alma gerekçesi kurala uymuyor.", nameof(reason));
+        }
+
+        var reversal = CollectionReversal.Of(
+            this,
+            collectedDate,
+            NormalizeNote(reason)!,
+            userId,
+            now
+        );
+        Status = RevenueLineStatus.Pending;
+        CollectedDate = null;
+        CollectedNote = null;
+        CollectedBy = null;
+        CollectedAt = null;
+        return reversal;
     }
 
     /// <summary>Not kırpılır; boş kalırsa "girilmemiş" (<c>null</c>).</summary>
