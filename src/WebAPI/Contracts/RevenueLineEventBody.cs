@@ -6,7 +6,9 @@ namespace CompanyScorecard.WebAPI.Contracts;
 /// <summary>
 /// <c>contracts/openapi.json</c> → <c>RevenueLineEvent</c> (spec 0012 Req 5, 12): tahsilatta tahsil edilen
 /// tutar, dönem, tarih, kısmi ve geçmiş ay işareti; bölmede (<c>split</c> bu satır bölündü,
-/// <c>split_created</c> bu satır bölünerek oluştu — aynı olay) kalan tutar ve dönem.
+/// <c>split_created</c> bu satır bölünerek oluştu — aynı olay) kalan tutar ve dönem; geri almada
+/// (<c>collection_reversed</c>, spec 0013) geri alınan tutar, dönem, tahsilat tarihi, geçmiş ay işareti ve
+/// gerekçe (geri alma kaydından).
 /// </summary>
 public sealed class RevenueLineEventBody
 {
@@ -27,6 +29,9 @@ public sealed class RevenueLineEventBody
 
     public bool? PastMonthCorrection { get; init; }
 
+    /// <summary>Yalnız collection_reversed: geri alma gerekçesi.</summary>
+    public string? Reason { get; init; }
+
     public static RevenueLineEventBody From(RevenueLineEventResponse view) =>
         new()
         {
@@ -35,6 +40,8 @@ public sealed class RevenueLineEventBody
                 RevenueLineEventKind.Collected => RevenueLineEventTypeName.Collected,
                 RevenueLineEventKind.Split => RevenueLineEventTypeName.Split,
                 RevenueLineEventKind.SplitCreated => RevenueLineEventTypeName.SplitCreated,
+                RevenueLineEventKind.CollectionReversed =>
+                    RevenueLineEventTypeName.CollectionReversed,
                 _ => throw new InvalidOperationException("Bilinmeyen satır olayı."),
             },
             OccurredAt = view.OccurredAt,
@@ -44,10 +51,14 @@ public sealed class RevenueLineEventBody
             Date = view.Date,
             Partial = view.Partial,
             PastMonthCorrection = view.PastMonthCorrection,
+            Reason = view.Reason,
         };
 }
 
-/// <summary>Satır olayının dış adı (<c>collected</c> · <c>split</c> · <c>split_created</c>).</summary>
+/// <summary>
+/// Satır olayının dış adı (<c>collected</c> · <c>split</c> · <c>split_created</c> ·
+/// <c>collection_reversed</c>).
+/// </summary>
 [JsonConverter(typeof(JsonStringEnumConverter<RevenueLineEventTypeName>))]
 public enum RevenueLineEventTypeName
 {
@@ -59,4 +70,7 @@ public enum RevenueLineEventTypeName
 
     [JsonStringEnumMemberName("split_created")]
     SplitCreated,
+
+    [JsonStringEnumMemberName("collection_reversed")]
+    CollectionReversed,
 }

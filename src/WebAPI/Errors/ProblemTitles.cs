@@ -20,4 +20,5 @@ public static class ProblemTitles
         RevenueLineConcurrencyConflictException.UserMessage;
     public const string RevenueLineAlreadyCollected =
         RevenueLineAlreadyCollectedException.UserMessage;
+    public const string RevenueLineNotCollected = RevenueLineNotCollectedException.UserMessage;
 }
