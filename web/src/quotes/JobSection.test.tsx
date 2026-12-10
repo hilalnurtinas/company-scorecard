@@ -243,6 +243,30 @@ describe('Kazanılmış teklif paneli ve İş bölümü', () => {
     expect(within(panel).queryByRole('button', { name: 'Tahsil edildi' })).not.toBeInTheDocument();
   });
 
+  it.each(['owner', 'finance'] as const)(
+    '%s rolünde TAHSİL EDİLDİ satırlı işte iken İş bölümü salt okunurdur; "Tahsilatı geri al" düğmesi yoktur (spec 0013 Req 1, AC-10)',
+    async (role) => {
+      const { panel } = await openWon(role, () =>
+        json(200, {
+          ...JOB_001,
+          lines: [
+            { id: 'line-1', period: '2026-11', amount: '416666.83', status: 'collected' },
+            { id: 'line-2', period: '2026-12', amount: '416666.83', status: 'pending' },
+            { id: 'line-3', period: '2027-01', amount: '416666.84', status: 'pending' },
+          ],
+        }),
+      );
+
+      const job = within(panel).getByRole('region', { name: 'İş' });
+      const table = await within(job).findByRole('table', { name: 'Gelir planı' });
+      expect(within(table).getByText('TAHSİL EDİLDİ')).toBeInTheDocument();
+      expect(
+        within(panel).queryByRole('button', { name: 'Tahsilatı geri al' }),
+      ).not.toBeInTheDocument();
+      expect(within(job).queryByRole('button')).not.toBeInTheDocument();
+    },
+  );
+
   it('iş yüklenirken iken İş bölümünde iskelet gösterir; panelin geri kalanı görünür', async () => {
     const response = deferred();
     const { panel } = await openWon('owner', () => response.promise);

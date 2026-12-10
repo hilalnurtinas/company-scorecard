@@ -8,7 +8,9 @@ namespace CompanyScorecard.Domain.UnitTests.EventLog;
 /// <summary>
 /// Spec 0012 — AC-9 (Req 12, plan R4): "Tahsil edildi" olayı iş no, dönem, tahsil edilen tutar, tahsilat
 /// tarihi, tam/kısmi ve geçmiş ay işaretiyle; kısmide tek "Satır bölündü" olayı (varlık eski satır, ilgili
-/// varlık yeni satır, kalan tutar). Satır olaylarında teklif durumu yoktur.
+/// varlık yeni satır, kalan tutar). Satır olaylarında teklif durumu yoktur. Spec 0013 — AC-5: "Tahsilat
+/// geri alındı" olayı geri alınan tutar, tahsilat tarihi ve dönemle; ilgili varlık geri alma kaydı; metin
+/// yok; geçmiş ay işareti tahsilat tarihinin ayına bakar.
 /// </summary>
 public sealed class RevenueLineEventLogEntryTests
 {
@@ -102,6 +104,102 @@ public sealed class RevenueLineEventLogEntryTests
         );
         Should.Throw<ArgumentException>(() =>
             EventLogEntry.LineCollected(line, "İŞ-001", remainder, Today, Guid.Empty, Now)
+        );
+    }
+
+    [Fact]
+    public void LineCollectionReversed_PastMonthByCollectionDate()
+    {
+        var job = RevenueLineCollectTests.NewJob(300m, 3);
+        var userId = Guid.CreateVersion7();
+
+        // Kasım dönemli (geçmiş dönem) satır: Aralık tarihli tahsilat → işaret yok (satırın dönemi
+        // geçmiş olsa da); Kasım tarihli tahsilat → işaret var. Bugün 2026-12-09.
+        var november = job.Lines[0];
+        november.Period.ShouldBe(new Period(2026, 11));
+        november.Collect(100m, new DateOnly(2026, 12, 1), "Gizli not", userId, Now, Today, WonDate);
+        var thisMonth = november.ReverseCollection("Gizli gerekçe", userId, Now);
+        var entry = EventLogEntry.LineCollectionReversed(
+            november,
+            thisMonth,
+            "İŞ-004",
+            Today,
+            userId,
+            Now
+        );
+
+        entry.Id.Version.ShouldBe(7);
+        entry.Type.ShouldBe(EventLogType.CollectionReversed);
+        entry.OrganizationId.ShouldBe(november.OrganizationId);
+        entry.EntityType.ShouldBe("revenue_line");
+        entry.EntityId.ShouldBe(november.Id);
+        entry.RelatedEntityId.ShouldBe(thisMonth.Id);
+        entry.JobNumber.ShouldBe("İŞ-004");
+        entry.Period.ShouldBe(new Period(2026, 11));
+        entry.Amount.ShouldBe(100m);
+        entry.RemainingAmount.ShouldBeNull();
+        entry.Date.ShouldBe(new DateOnly(2026, 12, 1));
+        entry.PastMonthCorrection.ShouldBe(false);
+        entry.FromStatus.ShouldBeNull();
+        entry.ToStatus.ShouldBeNull();
+        entry.UserId.ShouldBe(userId);
+        entry.OccurredAt.ShouldBe(Now);
+
+        november.Collect(100m, new DateOnly(2026, 11, 30), null, userId, Now, Today, WonDate);
+        var lastMonth = november.ReverseCollection("Geçen ay", userId, Now);
+        EventLogEntry
+            .LineCollectionReversed(november, lastMonth, "İŞ-004", Today, userId, Now)
+            .PastMonthCorrection.ShouldBe(true);
+
+        // Gelecek dönemli satırda geçmiş ay tahsilatı (erken ödeme) da işaretlenir; ay sınırı: bugünün ayının
+        // ilk günü geçmiş değildir.
+        var january = job.Lines[2];
+        january.Collect(100m, new DateOnly(2026, 11, 5), null, userId, Now, Today, WonDate);
+        var early = january.ReverseCollection("Erken", userId, Now);
+        EventLogEntry
+            .LineCollectionReversed(january, early, "İŞ-004", Today, userId, Now)
+            .PastMonthCorrection.ShouldBe(true);
+        EventLogEntry
+            .LineCollectionReversed(
+                january,
+                early,
+                "İŞ-004",
+                new DateOnly(2026, 11, 1),
+                userId,
+                Now
+            )
+            .PastMonthCorrection.ShouldBe(false);
+
+        // Gerekçe ve not olaya girmez: olay kaydında metin alanı yok.
+        typeof(EventLogEntry)
+            .GetProperties()
+            .Where(p => p.PropertyType == typeof(string))
+            .Select(p => p.Name)
+            .ShouldBe(["EntityType", "JobNumber"], ignoreOrder: true);
+        typeof(EventLogEntry)
+            .GetProperties()
+            .Where(p => p.PropertyType == typeof(string))
+            .Select(p => (string?)p.GetValue(entry))
+            .ShouldAllBe(v => v == null || !v.Contains("Gizli"));
+
+        // Satır hâlâ tahsil edilmişse ya da kayıt başka satırınsa olay yazılmaz.
+        var collected = job.Lines[1];
+        collected.Collect(100m, Today, null, userId, Now, Today, WonDate);
+        Should.Throw<InvalidOperationException>(() =>
+            EventLogEntry.LineCollectionReversed(collected, thisMonth, "İŞ-004", Today, userId, Now)
+        );
+        Should.Throw<InvalidOperationException>(() =>
+            EventLogEntry.LineCollectionReversed(january, thisMonth, "İŞ-004", Today, userId, Now)
+        );
+        Should.Throw<ArgumentException>(() =>
+            EventLogEntry.LineCollectionReversed(
+                november,
+                lastMonth,
+                "İŞ-004",
+                Today,
+                Guid.Empty,
+                Now
+            )
         );
     }
 }

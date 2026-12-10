@@ -47,7 +47,8 @@ public interface IRevenueLineRepository
 
     /// <summary>
     /// Satırın olayları, eskiden yeniye, işlemi yapanın adıyla: satırın kendi olayları ve satırı ilgili
-    /// varlık olarak anan bölme olayı (bölünerek oluşan satır).
+    /// varlık olarak anan bölme olayı (bölünerek oluşan satır); geri alma olayında geri alma kaydının
+    /// gerekçesiyle (spec 0013).
     /// </summary>
     Task<IReadOnlyList<RevenueLineEventView>> ListEventsAsync(
         Guid id,
@@ -62,6 +63,12 @@ public interface IRevenueLineRepository
 
     /// <summary>Kısmi tahsilattan kalan satırı, tahsil edilen satırla birlikte yazılmak üzere ekler.</summary>
     void Add(RevenueLine remainder);
+
+    /// <summary>
+    /// Tahsilatı geri alma kaydını (spec 0013), geri alınan satır ve olayla birlikte yazılmak üzere ekler. Salt
+    /// eklemedir: değiştiren ya da silen bir metot yoktur.
+    /// </summary>
+    void AddReversal(CollectionReversal reversal);
 
     /// <summary>
     /// Satırı, kullanıcının açtığı <paramref name="expectedVersion"/> sürümüne karşı kaydeder (kalan satır ve
@@ -133,7 +140,8 @@ public sealed record RevenueLineDetailView(
 
 /// <summary>
 /// Satır olayı: tür, varlık ve ilgili varlık (bölmenin yönü için), tutarlar, dönem, tarih, geçmiş ay
-/// işareti, işlem zamanı ve kullanıcı adı.
+/// işareti, işlem zamanı ve kullanıcı adı. Geri alma olayında gerekçe olay kaydından değil, ilgili varlık
+/// olan geri alma kaydından okunur (spec 0013 Req 7, 8).
 /// </summary>
 public sealed record RevenueLineEventView(
     EventLogType Type,
@@ -145,7 +153,10 @@ public sealed record RevenueLineEventView(
     DateOnly? Date,
     bool? PastMonthCorrection,
     DateTimeOffset OccurredAt,
-    string UserName
+    string UserName,
+    string? Reason,
+    // Bölme olayında yeni (kalan) satırın bugünkü tutarı (spec 0013 Req 2; review round 1 F-1).
+    decimal? RelatedLineAmount = null
 );
 
 /// <summary>Tahsil edilecek satır (izlenir) ve işinin numarası ile kazanma tarihi (yalnız okunur).</summary>

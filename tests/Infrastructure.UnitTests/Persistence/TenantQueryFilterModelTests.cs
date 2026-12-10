@@ -1,5 +1,6 @@
 using CompanyScorecard.Application.Common.Security;
 using CompanyScorecard.Domain.Common;
+using CompanyScorecard.Domain.Jobs;
 using CompanyScorecard.Domain.Organizations;
 using CompanyScorecard.Persistence.Contexts;
 using Microsoft.EntityFrameworkCore;
@@ -29,6 +30,9 @@ public sealed class TenantQueryFilterModelTests
             .ToList();
 
         guarded.Select(e => e.ClrType).ShouldContain(typeof(Organization));
+
+        // Spec 0013: geri alma kaydı kiracıya aittir (gerekçe başka kurumdan okunamaz).
+        guarded.Select(e => e.ClrType).ShouldContain(typeof(CollectionReversal));
         guarded.Count.ShouldBeGreaterThan(1, "en az bir ITenantOwned varlık beklenir");
         foreach (var entityType in guarded)
         {

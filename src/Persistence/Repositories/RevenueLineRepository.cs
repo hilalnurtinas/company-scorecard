@@ -12,7 +12,8 @@ namespace CompanyScorecard.Persistence.Repositories;
 /// Gelir planı satırları (Collections; spec 0012). Her sorgu — satır, iş, müşteri, teklif, kullanıcı ve
 /// olay birleşimleri dahil — kiracı filtresinden geçer; filtre atlanmaz, ham SQL yok. Liste ve özet
 /// veritabanında hesaplanır (plan R3, R8): GECİKTİ "BEKLİYOR ve dönem &lt; bu ayın ilk günü"dür, satır
-/// başına durum Application'da aynı kuralla (<see cref="RevenueLineState"/>) yazılır. Arama katlanmış
+/// başına durum Application'da aynı kuralla (<see cref="RevenueLineState"/>) yazılır. Spec 0013: geri alma
+/// kaydı yalnız eklenir; geri alma olayının gerekçesi olay listesine geri alma kaydından birleşir. Arama katlanmış
 /// <c>search_key</c>'lerde kaçışlı <c>LIKE</c>. Kayıt <c>xmin</c> sürüm denetimlidir; açık bir zincir
 /// transaction'ı varsa ona katılır.
 /// </summary>
@@ -143,6 +144,18 @@ internal sealed class RevenueLineRepository(ScorecardDbContext dbContext) : IRev
         await (
             from entry in dbContext.EventLog.AsNoTracking()
             join user in dbContext.Users.AsNoTracking() on entry.UserId equals user.Id
+            // Gerekçe olay kaydında değil geri alma kaydındadır (spec 0013 Req 7): ilgili varlıkla birleşir.
+            from reversal in dbContext
+                .CollectionReversals.AsNoTracking()
+                .Where(r =>
+                    entry.Type == EventLogType.CollectionReversed && r.Id == entry.RelatedEntityId
+                )
+                .DefaultIfEmpty()
+            // Bölmede kalan satırın bugünkü tutarı (kalan satır sonradan tahsil edilip bölünmüş olabilir).
+            from related in dbContext
+                .RevenueLines.AsNoTracking()
+                .Where(l => entry.Type == EventLogType.LineSplit && l.Id == entry.RelatedEntityId)
+                .DefaultIfEmpty()
             where
                 entry.EntityType == EventLogEntry.RevenueLineEntityType
                 && (entry.EntityId == id || entry.RelatedEntityId == id)
@@ -157,7 +170,9 @@ internal sealed class RevenueLineRepository(ScorecardDbContext dbContext) : IRev
                 entry.Date,
                 entry.PastMonthCorrection,
                 entry.OccurredAt,
-                user.FullName
+                user.FullName,
+                reversal == null ? null : reversal.Reason,
+                related == null ? null : related.Amount
             )
         ).ToListAsync(cancellationToken);
 
@@ -184,6 +199,9 @@ internal sealed class RevenueLineRepository(ScorecardDbContext dbContext) : IRev
     }
 
     public void Add(RevenueLine remainder) => dbContext.RevenueLines.Add(remainder);
+
+    public void AddReversal(CollectionReversal reversal) =>
+        dbContext.CollectionReversals.Add(reversal);
 
     public async Task UpdateAsync(
         RevenueLine line,

@@ -172,6 +172,8 @@ public sealed class CollectAtomicityTests(ApiFactory factory)
             inner.Add(remainder);
         }
 
+        public void AddReversal(CollectionReversal reversal) => inner.AddReversal(reversal);
+
         public async Task UpdateAsync(
             RevenueLine line,
             uint expectedVersion,

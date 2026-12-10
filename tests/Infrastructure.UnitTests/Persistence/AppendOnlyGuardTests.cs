@@ -1,5 +1,7 @@
 using CompanyScorecard.Application.Common.Security;
+using CompanyScorecard.Domain.Common;
 using CompanyScorecard.Domain.EventLog;
+using CompanyScorecard.Domain.Jobs;
 using CompanyScorecard.Domain.Quotes;
 using CompanyScorecard.Persistence.Contexts;
 using CompanyScorecard.Persistence.Interceptors;
@@ -11,7 +13,8 @@ namespace CompanyScorecard.Infrastructure.UnitTests.Persistence;
 /// <summary>
 /// Spec 0007, AC-6 (plan R1, katman b): kayıt anında değiştirilmiş ya da silinecek olay satırı
 /// reddedilir; ekleme geçer. Veritabanına bağlanılmaz: koruyucudan sonra çalışan bir işaret
-/// interceptor'ı kaydın koruyucuyu geçtiğini gösterir ve bağlantıdan önce durdurur.
+/// interceptor'ı kaydın koruyucuyu geçtiğini gösterir ve bağlantıdan önce durdurur. Spec 0013: geri alma
+/// kaydı için aynı kural.
 /// </summary>
 public sealed class AppendOnlyGuardTests
 {
@@ -156,6 +159,78 @@ public sealed class AppendOnlyGuardTests
         }
 
         await Should.ThrowAsync<ReachedDatabaseException>(() => context.SaveChangesAsync());
+    }
+
+    /// <summary>
+    /// Spec 0013, AC-5 (plan R3, katman b): geri alma kaydı değiştirilemez ve silinemez; yeni kayıt geçer.
+    /// </summary>
+    [Theory]
+    [InlineData("state-modified")]
+    [InlineData("property-changed")]
+    [InlineData("removed")]
+    [InlineData("state-deleted")]
+    public async Task SaveChanges_ModifiedOrDeletedReversal_Rejected(string change)
+    {
+        await using var context = NewContext();
+        var reversal = NewReversal();
+        context.Attach(reversal);
+        switch (change)
+        {
+            case "state-modified":
+                context.Entry(reversal).State = EntityState.Modified;
+                break;
+            case "property-changed":
+                // Setter yok; EF'in değer erişimiyle değiştirme bile kayıtta yakalanır.
+                context.Entry(reversal).Property(r => r.Reason).CurrentValue = "Değişti";
+                break;
+            case "removed":
+                context.Remove(reversal);
+                break;
+            case "state-deleted":
+                context.Entry(reversal).State = EntityState.Deleted;
+                break;
+            default:
+                throw new ArgumentOutOfRangeException(nameof(change));
+        }
+
+        var asyncError = await Should.ThrowAsync<InvalidOperationException>(() =>
+            context.SaveChangesAsync()
+        );
+        asyncError.Message.ShouldBe(AppendOnlyGuard.ReversalMessage);
+        var syncError = Should.Throw<InvalidOperationException>(() => context.SaveChanges());
+        syncError.Message.ShouldBe(AppendOnlyGuard.ReversalMessage);
+    }
+
+    [Fact]
+    public async Task SaveChanges_AddedReversal_PassesGuard()
+    {
+        await using var context = NewContext();
+        context.Attach(NewReversal());
+        context.CollectionReversals.Add(NewReversal());
+
+        await Should.ThrowAsync<ReachedDatabaseException>(() => context.SaveChangesAsync());
+        Should.Throw<ReachedDatabaseException>(() => context.SaveChanges());
+    }
+
+    private static CollectionReversal NewReversal()
+    {
+        var job = Job.OpenFromQuote(
+            Guid.CreateVersion7(),
+            new JobNumber(1),
+            Guid.CreateVersion7(),
+            Guid.CreateVersion7(),
+            300m,
+            new DateOnly(2026, 11, 5),
+            AllocationTemplate.OneTime,
+            null,
+            new Period(2026, 12),
+            Now
+        );
+        var line = job.Lines[0];
+        var userId = Guid.CreateVersion7();
+        var today = new DateOnly(2026, 12, 6);
+        line.Collect(line.Amount, today, null, userId, Now, today, new DateOnly(2026, 11, 5));
+        return line.ReverseCollection("Yanlış satır", userId, Now);
     }
 
     private static Quote NewQuote() =>

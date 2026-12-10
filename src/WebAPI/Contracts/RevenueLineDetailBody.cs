@@ -1,10 +1,12 @@
+using System.Text.Json.Serialization;
 using CompanyScorecard.Application.Features.Collections;
 
 namespace CompanyScorecard.WebAPI.Contracts;
 
 /// <summary>
 /// <c>contracts/openapi.json</c> → <c>RevenueLineDetail</c> (spec 0012 Req 5): satır paneli ve geçmişi.
-/// <see cref="Version"/> tahsilat isteğinde geri gönderilir (iyimser kilit).
+/// <see cref="Version"/> tahsilat ve geri alma isteğinde geri gönderilir (iyimser kilit). Spec 0013:
+/// <see cref="ReversalPreview"/> yalnız TAHSİL EDİLDİ satırda.
 /// </summary>
 public sealed class RevenueLineDetailBody
 {
@@ -45,6 +47,13 @@ public sealed class RevenueLineDetailBody
 
     public required IReadOnlyList<RevenueLineEventBody> Events { get; init; }
 
+    /// <summary>
+    /// Yalnız TAHSİL EDİLDİ satırda (spec 0013). Null olamaz bildirilir ki OpenAPI'de sözleşmedeki
+    /// <c>$ref</c> üretilsin; yoksa yazılmaz (Known traps).
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public ReversalPreviewBody ReversalPreview { get; init; } = null!;
+
     public static RevenueLineDetailBody From(RevenueLineDetailResponse line) =>
         new()
         {
@@ -64,5 +73,34 @@ public sealed class RevenueLineDetailBody
             CollectedAt = line.CollectedAt,
             Version = line.Version,
             Events = [.. line.Events.Select(RevenueLineEventBody.From)],
+            ReversalPreview = line.ReversalPreview is { } preview
+                ? ReversalPreviewBody.From(preview)
+                : null!,
+        };
+}
+
+/// <summary>
+/// <c>contracts/openapi.json</c> → <c>ReversalPreview</c> (spec 0013 Req 2): gerçekleşmesi düşecek ay
+/// (<c>YYYY-AA</c>), geçmiş ay işareti, geri almadan sonraki gecikme günü ve bölünmüş satırın kalan tutarı;
+/// sunucu hesaplar.
+/// </summary>
+public sealed class ReversalPreviewBody
+{
+    /// <summary>YYYY-AA</summary>
+    public required string ActualMonth { get; init; }
+
+    public required bool PastMonth { get; init; }
+
+    public int? OverdueDaysAfter { get; init; }
+
+    public string? SplitRemainderAmount { get; init; }
+
+    public static ReversalPreviewBody From(ReversalPreviewResponse preview) =>
+        new()
+        {
+            ActualMonth = preview.ActualMonth,
+            PastMonth = preview.PastMonth,
+            OverdueDaysAfter = preview.OverdueDaysAfter,
+            SplitRemainderAmount = preview.SplitRemainderAmount,
         };
 }

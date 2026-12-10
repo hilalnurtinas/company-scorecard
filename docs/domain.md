@@ -50,7 +50,7 @@ Kodda İngilizce karşılık, arayüzde ve belgelerde Türkçe terim kullanılı
 | Gerçekleşme | `Actual` | Dönemde tahsil edilen tutar (nakit esası) | Elle girilmez |
 | Karne | `Scorecard` | Hesaplanan görünüm: hedef vs gerçekleşme, açık hat, gelir−gider, geciken tahsilat, projeksiyon | **Varlık değildir, tablo yoktur** |
 | Kazanma oranı | `WinRate` | Kazanılan / sonuçlanan teklifler | |
-| Olay kaydı | `EventLog` | Teklif oluşturma, durum geçişi, revizyon açma ve gönderme, kazanma (iş numarası, şablon, taksit sayısıyla), tahsilat ve satır bölme (spec 0012), hedef değişikliği, geçmiş ay düzeltmesi | Salt ekleme |
+| Olay kaydı | `EventLog` | Teklif oluşturma, durum geçişi, revizyon açma ve gönderme, kazanma (iş numarası, şablon, taksit sayısıyla), tahsilat ve satır bölme (spec 0012), tahsilatı geri alma (spec 0013; gerekçe olayda değil geri alma kaydında), hedef değişikliği, geçmiş ay düzeltmesi | Salt ekleme |
 
 ## Business rules
 - **BR-1** Teklif durumları: TASLAK → GÖNDERİLDİ ⇄ REVİZYONDA → KAZANILDI | KAYBEDİLDİ | VAZGEÇİLDİ.
@@ -74,6 +74,9 @@ Kodda İngilizce karşılık, arayüzde ve belgelerde Türkçe terim kullanılı
   BEKLİYOR ve dönemi kurumun saat dilimine göre geçmiş satır GECİKTİ **hesaplanır**, saklanmaz.
   Gecikme gün sayısı dönemin son gününden bugüne geçen gündür ("GECİKTİ · 9 g": 2026-11 dönemli
   satır 9 Aralık'ta); dönemi bu ay olan satır gecikmiş değildir (spec 0012).
+  TAHSİL EDİLDİ → BEKLİYOR yalnız gerekçeli **tahsilatı geri alma** ile olur (Sahip, Finans; spec
+  0013): tutar ve dönem değişmez, tahsilat bilgileri satırdan kalkar; bölünmüş satırlar yeniden
+  birleşmez.
 - **BR-8** **Kısmi tahsilat satırı böler:** tahsil edilen kısım TAHSİL EDİLDİ olur, kalan kısım
   aynı dönemde BEKLİYOR yeni bir satıra geçer; toplam değişmez (BR-6); bölme EventLog'a yazılır.
   Tahsil edilen tutar 0,01 ile satır tutarı arasındadır (eşitse tam tahsilat, bölme yok); tahsilat
@@ -87,7 +90,8 @@ Kodda İngilizce karşılık, arayüzde ve belgelerde Türkçe terim kullanılı
 - **BR-11** Her hedef değişikliği sürüm tarihçesine yazılır (kim, ne zaman, eski değer) — "hedefi
   küçültüp tutturma" görünür olur. Hedef ekranında geçen yılın gerçekleşmesi yanında gösterilir.
 - **BR-12** Ay kapanışı v1'de **kilitlenmez**. Geçmiş döneme yapılan her düzeltme EventLog'a
-  yazılır ve karnede o dönem için "geçmiş ay değişti" işareti görünür.
+  yazılır ve karnede o dönem için "geçmiş ay değişti" işareti görünür. Tahsilat ve tahsilatı geri
+  almada "geçmiş ay" satırın dönemine değil **tahsilat tarihinin ayına** bakar (spec 0012, 0013).
 - **BR-13** Tekrarlı gider gelecek aylara projeksiyon üretir; ay içinde tekrarlı giderler otomatik
   önerilir, tek tıkla onaylanır.
 - **BR-14** Projeksiyon ufku en fazla **12 ay** ileridir ve sözleşme bitişini geçmez; süresiz aylık
@@ -104,6 +108,9 @@ Kodda İngilizce karşılık, arayüzde ve belgelerde Türkçe terim kullanılı
 1. Gerçekleşme yalnız tahsilattan oluşur; hiçbir ekran veya uç nokta onu elle yazamaz (BR-9).
 2. Bir işin satır toplamı = sözleşme tutarı, her an (BR-6, BR-8).
 3. Revizyon, EventLog ve hedef tarihçesi salt eklemedir: güncelleme ve silme yoktur.
+   Tahsilat geri alma kaydı (gerekçe, geri alınan not; spec 0013) da salt eklemedir; kurum
+   silmede temizlenebilsin diye veritabanında güncelleme ve TRUNCATE reddedilir, DELETE kurum
+   silme (FK CASCADE) için açıktır; uygulamada güncelleme ve silme reddedilir.
    EventLog için üç katmanda uygulanır: domain'de değiştirme metodu yok, kayıt anında koruyucu,
    veritabanında UPDATE/DELETE'i reddeden tetikleyici (spec 0007). Kurum silme (KVKK) bu kayıtlar
    için ayrı, ADR'li bir yol ister.
@@ -118,7 +125,8 @@ Kodda İngilizce karşılık, arayüzde ve belgelerde Türkçe terim kullanılı
    "başka kurumun verisine erişilemez" testi zorunludur. Bkz. `docs/security.md`.
 2. **Para hesapları** — `decimal`/`numeric(18,2)`, `float` yasak; dağıtım farkı son taksite (BR-6);
    yuvarlama `AwayFromZero` (`docs/conventions.md`).
-3. **Salt ekleme kayıtları** — QuoteRevision, EventLog, hedef tarihçesi (invariant 3).
+3. **Salt ekleme kayıtları** — QuoteRevision, EventLog, tahsilat geri alma kaydı (spec 0013), hedef
+   tarihçesi (invariant 3).
 4. **Yetki ve roller** — görüntüleyici hiçbir şey değiştiremez; rol kontrolü sunucuda.
 5. **Excel içe aktarım** — güvenilmeyen girdi; boyut/satır sınırı, doğrulama, formül enjeksiyonu
    önlemi; doğrulamadan geçmeyen veri yazılmaz, aktarım hep-ya-hiç.

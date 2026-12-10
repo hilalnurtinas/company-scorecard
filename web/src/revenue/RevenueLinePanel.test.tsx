@@ -1,6 +1,7 @@
 // Spec 0012 — gelir planı satırı paneli (Req 5, 6, 15; AC-2 "Bölünerek oluştu", AC-11 panel beş
 // durumu, AC-12 düğme görünürlüğü; mockup 0012 #satir-*). Durum, gün sayısı ve olaylar sahte
-// sunucudan gelir.
+// sunucudan gelir. Spec 0013 — "Tahsilatı geri al" (Req 1, 6, 8, 12; AC-4 yenileme, AC-5 Geçmiş,
+// AC-9 panelin üç durumu ve başarı, AC-10 rol; mockup 0013 #satir-*, #geri-alma-basari).
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
@@ -12,14 +13,18 @@ import {
   DETAIL_001_PARTIAL,
   DETAIL_001_REMAINDER,
   DETAIL_003,
+  DETAIL_003_REVERSED,
   DETAIL_004,
   LINE_001,
   LINE_001_REMAINDER,
   LINE_003,
   LINE_004,
   linePage,
+  REVERSAL_REASON,
   SUMMARY,
 } from '../test/revenue';
+import { REVERSE_CONFLICT_MESSAGE } from './ReverseCollectionDialog';
+import { REVERSED_MESSAGE } from './RevenueLinePanel';
 
 type Role = 'owner' | 'sales' | 'finance' | 'viewer';
 
@@ -226,5 +231,171 @@ describe('RevenueLinePanel', () => {
     await screen.findByRole('heading', { level: 3, name: 'İŞ-004 · Aralık 2026' });
     await user.keyboard('{Escape}');
     expect(window.location.pathname).toBe(PATH);
+  });
+
+  it.each(['owner', 'finance'] as const)(
+    '%s rolünde TAHSİL EDİLDİ satırda iken "Tahsilatı geri al" ikincil düğmesi gösterilir; "Tahsil edildi" yoktur',
+    async (role) => {
+      const panel = await openPanel(LINE_003.id, role);
+
+      const reverse = within(panel).getByRole('button', { name: 'Tahsilatı geri al' });
+      expect(reverse).toHaveClass('sk-btn');
+      expect(reverse).not.toHaveClass('sk-btn-primary');
+      expect(
+        within(panel).queryByRole('button', { name: 'Tahsil edildi' }),
+      ).not.toBeInTheDocument();
+    },
+  );
+
+  it.each(['sales', 'viewer'] as const)(
+    '%s rolünde TAHSİL EDİLDİ satırda iken ayrıntı ve Geçmiş görünür ama "Tahsilatı geri al" düğmesi yoktur',
+    async (role) => {
+      const panel = await openPanel(LINE_003.id, role);
+
+      expect(terms(panel)).toMatchObject({ Durum: 'TAHSİL EDİLDİ', Kaydeden: 'Derya Akın' });
+      expect(history(panel)).toEqual(['Tahsil edildi · ₺95.000,00Derya Akın · 02.12.2026 14:20']);
+      expect(within(panel).queryByRole('button')).toHaveAccessibleName('Paneli kapat');
+      expect(
+        within(panel).queryByRole('button', { name: 'Tahsilatı geri al' }),
+      ).not.toBeInTheDocument();
+    },
+  );
+
+  it.each([LINE_001.id, LINE_004.id])(
+    'BEKLİYOR ya da GECİKTİ satırda (%s) iken "Tahsilatı geri al" düğmesi yoktur',
+    async (id) => {
+      const panel = await openPanel(id, 'owner');
+      expect(within(panel).getByRole('button', { name: 'Tahsil edildi' })).toBeVisible();
+      expect(
+        within(panel).queryByRole('button', { name: 'Tahsilatı geri al' }),
+      ).not.toBeInTheDocument();
+    },
+  );
+
+  it('geri alınmış satırda iken Geçmiş "Tahsil edildi"nin altında geri almayı, gerekçeyi, işlemi yapanı ve zamanı gösterir; satırda "Tahsil edildi" düğmesi vardır', async () => {
+    const panel = await openPanel(LINE_003.id, 'finance', () => json(200, DETAIL_003_REVERSED));
+
+    expect(history(panel)).toEqual([
+      'Tahsil edildi · ₺95.000,00Derya Akın · 02.12.2026 14:20',
+      `Tahsilat geri alındı · ₺95.000,00 (02.12.2026)Gerekçe: ${REVERSAL_REASON}Derya Akın · 06.12.2026 11:05`,
+    ]);
+    expect(terms(panel)).toEqual({
+      Müşteri: 'Mavitaş Gıda A.Ş.',
+      Teklif: 'TKF-2026-033',
+      Dönem: 'Ekim 2026',
+      Tutar: '₺95.000,00',
+      Durum: 'GECİKTİ · 36 g',
+    });
+    expect(within(panel).getByRole('button', { name: 'Tahsil edildi' })).toBeVisible();
+    expect(
+      within(panel).queryByRole('button', { name: 'Tahsilatı geri al' }),
+    ).not.toBeInTheDocument();
+  });
+
+  describe('tahsilatı geri alma', () => {
+    /** TAHSİL EDİLDİ İŞ-003 için sahte API; geri alma yanıtı `reverse`, istekler kaydedilir. */
+    function reverseApi(reverse: Handler) {
+      const requests: string[] = [];
+      let detail: unknown = DETAIL_003;
+      const handler: Handler = async (request) => {
+        const path = new URL(request.url).pathname;
+        requests.push(`${request.method} ${path}`);
+        if (path === '/api/revenue-lines/summary') return json(200, SUMMARY);
+        if (path === '/api/revenue-lines') return json(200, linePage([LINE_003, LINE_004]));
+        if (request.method === 'POST' && path.endsWith('/reverse-collection')) {
+          const response = await reverse(request);
+          if (response.ok) detail = await response.clone().json();
+          return response;
+        }
+        if (path === `/api/revenue-lines/${LINE_003.id}`) return json(200, detail);
+        return problem(404, 'Bulunamadı');
+      };
+      return { handler: withOrganization('finance', handler), requests };
+    }
+
+    async function reverseWith(reverse: Handler) {
+      const fake = reverseApi(reverse);
+      mockFetch(fake.handler);
+      renderAt(`${PATH}/${LINE_003.id}`);
+      const heading = await screen.findByRole('heading', { level: 3, name: 'İŞ-003 · Ekim 2026' });
+      const panel = heading.closest('aside') as HTMLElement;
+      const user = userEvent.setup();
+      const trigger = within(panel).getByRole('button', { name: 'Tahsilatı geri al' });
+      await user.click(trigger);
+      const dialog = await screen.findByRole('dialog', { name: 'Tahsilatı geri al' });
+      await user.type(within(dialog).getByLabelText('Gerekçe (zorunlu)'), REVERSAL_REASON);
+      return { dialog, panel, trigger, user, requests: fake.requests };
+    }
+
+    function count(requests: string[], request: string) {
+      return requests.filter((r) => r === request).length;
+    }
+
+    it('başarıda iken diyalog kapanır; panel "Tahsilat geri alındı." duyurur, odak başlıkta, satır GECİKTİ ve "Tahsil edildi" düğmesiyle, Geçmiş\'te geri alma görünür; liste ve kartlar yenilenir', async () => {
+      const { dialog, panel, user, requests } = await reverseWith(() =>
+        json(200, DETAIL_003_REVERSED),
+      );
+      const listBefore = count(requests, 'GET /api/revenue-lines');
+      const summaryBefore = count(requests, 'GET /api/revenue-lines/summary');
+
+      await user.click(within(dialog).getByRole('button', { name: 'Tahsilatı geri al' }));
+
+      await waitFor(() => {
+        expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      });
+      const status = within(panel).getByRole('status');
+      expect(status).toHaveTextContent(REVERSED_MESSAGE);
+      expect(status).toHaveAttribute('aria-live', 'polite');
+      expect(status).toHaveClass('rv-ok');
+      expect(
+        within(panel).getByRole('heading', { level: 3, name: 'İŞ-003 · Ekim 2026' }),
+      ).toHaveFocus();
+      expect(within(panel).getByText('GECİKTİ · 36 g')).toHaveClass('sk-badge-danger');
+      expect(terms(panel)).not.toHaveProperty('Tahsilat tarihi');
+      expect(within(panel).getByRole('button', { name: 'Tahsil edildi' })).toBeVisible();
+      expect(
+        within(panel).queryByRole('button', { name: 'Tahsilatı geri al' }),
+      ).not.toBeInTheDocument();
+      expect(history(panel)).toHaveLength(2);
+      expect(history(panel)[1]).toContain(`Gerekçe: ${REVERSAL_REASON}`);
+      await waitFor(() => {
+        expect(count(requests, 'GET /api/revenue-lines')).toBe(listBefore + 1);
+      });
+      expect(count(requests, 'GET /api/revenue-lines/summary')).toBe(summaryBefore + 1);
+      expect(count(requests, `POST /api/revenue-lines/${LINE_003.id}/reverse-collection`)).toBe(1);
+    });
+
+    it('çakışmada iken "Satırı yeniden aç" diyaloğu kapatır ve satırı sunucudan yeniden yükler; başarı mesajı gösterilmez', async () => {
+      const { dialog, user, requests } = await reverseWith(() =>
+        json(409, { title: 'Çakışma', status: 409, code: 'revenue_line.concurrency_conflict' }),
+      );
+      const detailsBefore = count(requests, `GET /api/revenue-lines/${LINE_003.id}`);
+
+      await user.click(within(dialog).getByRole('button', { name: 'Tahsilatı geri al' }));
+      const alert = await within(dialog).findByRole('alert');
+      expect(alert).toHaveTextContent(REVERSE_CONFLICT_MESSAGE);
+      await user.click(within(alert).getByRole('button', { name: 'Satırı yeniden aç' }));
+
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      expect(
+        await screen.findByRole('heading', { level: 3, name: 'İŞ-003 · Ekim 2026' }),
+      ).toBeInTheDocument();
+      expect(count(requests, `GET /api/revenue-lines/${LINE_003.id}`)).toBe(detailsBefore + 1);
+      expect(screen.queryByText(REVERSED_MESSAGE)).not.toBeInTheDocument();
+    });
+
+    it('Esc tuşunda iken yalnız diyalog kapanır (panel açık kalır), hiçbir şey yazılmaz ve odak "Tahsilatı geri al" düğmesine döner', async () => {
+      const { panel, trigger, user, requests } = await reverseWith(() =>
+        json(200, DETAIL_003_REVERSED),
+      );
+
+      await user.keyboard('{Escape}');
+
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      expect(trigger).toHaveFocus();
+      expect(window.location.pathname).toBe(`${PATH}/${LINE_003.id}`);
+      expect(requests.filter((r) => r.startsWith('POST'))).toEqual([]);
+      expect(within(panel).getByText('TAHSİL EDİLDİ')).toBeInTheDocument();
+    });
   });
 });

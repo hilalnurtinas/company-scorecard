@@ -1,4 +1,5 @@
 using CompanyScorecard.Application.Features.Collections.Commands.CollectRevenueLine;
+using CompanyScorecard.Application.Features.Collections.Commands.ReverseCollection;
 using CompanyScorecard.Application.Features.Collections.Queries.GetCollectionSummary;
 using CompanyScorecard.Application.Features.Collections.Queries.GetCollectPreview;
 using CompanyScorecard.Application.Features.Collections.Queries.GetRevenueLine;
@@ -14,8 +15,9 @@ namespace CompanyScorecard.WebAPI.Controllers;
 
 /// <summary>
 /// Gelir planı satırları ve tahsilat (spec 0012). Kurum yalnız oturumdan belirlenir; başka kurumun satırı
-/// "bulunamadı" yanıtıyla aynıdır. Okuma dört role açık; tahsilat ve önizlemesi yalnız Sahip ve Finans
-/// (komutların rol listesi). Gerçekleşmeyi doğrudan yazan bir uç yoktur (BR-9).
+/// "bulunamadı" yanıtıyla aynıdır. Okuma dört role açık; tahsilat, önizlemesi ve tahsilatı geri alma (spec
+/// 0013) yalnız Sahip ve Finans (komutların rol listesi). Gerçekleşmeyi doğrudan yazan bir uç yoktur (BR-9):
+/// gerçekleşme yalnız tahsilattan oluşur, geri alma onu tahsilat tarihinin ayından düşürür.
 /// </summary>
 [ApiController]
 [Authorize]
@@ -126,6 +128,30 @@ public sealed class RevenueLinesController(ISender sender) : ControllerBase
                 request.Note,
                 request.Version
             ),
+            cancellationToken
+        );
+        return Ok(RevenueLineDetailBody.From(result));
+    }
+
+    [HttpPost("{id:guid}/reverse-collection")]
+    [EndpointName("reverseRevenueLineCollection")]
+    [EndpointSummary(
+        "Tahsilatı geri alma (Sahip, Finans; spec 0013): gerekçeli; satır, geri alma kaydı ve olay tek işlemde"
+    )]
+    [ProducesResponseType<RevenueLineDetailBody>(StatusCodes.Status200OK, "application/json")]
+    [ProducesResponseType<ApiProblem>(StatusCodes.Status400BadRequest, ApiProblem.ContentType)]
+    [ProducesResponseType<ApiProblem>(StatusCodes.Status401Unauthorized, ApiProblem.ContentType)]
+    [ProducesResponseType<ApiProblem>(StatusCodes.Status403Forbidden, ApiProblem.ContentType)]
+    [ProducesResponseType<ApiProblem>(StatusCodes.Status404NotFound, ApiProblem.ContentType)]
+    [ProducesResponseType<ApiProblem>(StatusCodes.Status409Conflict, ApiProblem.ContentType)]
+    public async Task<ActionResult<RevenueLineDetailBody>> ReverseCollection(
+        Guid id,
+        [FromBody] ReverseCollectionRequest request,
+        CancellationToken cancellationToken
+    )
+    {
+        var result = await sender.Send(
+            new ReverseCollectionCommand(id, request.Reason, request.Version),
             cancellationToken
         );
         return Ok(RevenueLineDetailBody.From(result));

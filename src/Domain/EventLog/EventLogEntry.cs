@@ -41,7 +41,10 @@ public sealed class EventLogEntry : ITenantOwned
     /// <summary>Yeni durum: teklif olaylarında her zaman dolu; satır olaylarında yok (spec 0012, plan R4).</summary>
     public QuoteStatus? ToStatus { get; private init; }
 
-    /// <summary>Seçilen tarih: gönderim ya da kapanış tarihi; tahsilat olayında tahsilat tarihi.</summary>
+    /// <summary>
+    /// Seçilen tarih: gönderim ya da kapanış tarihi; tahsilat olayında tahsilat tarihi; geri alma olayında
+    /// geri alınan tahsilatın tarihi (spec 0013).
+    /// </summary>
     public DateOnly? Date { get; private init; }
 
     /// <summary>Kayıp nedeni kodu (yalnız KAYBEDİLDİ).</summary>
@@ -61,7 +64,7 @@ public sealed class EventLogEntry : ITenantOwned
 
     /// <summary>
     /// Tutar (spec 0012): tahsilat olayında tahsil edilen tutar; bölme olayında satırda kalan (tahsil
-    /// edilen) kısım.
+    /// edilen) kısım; geri alma olayında geri alınan tutar (spec 0013).
     /// </summary>
     public decimal? Amount { get; private init; }
 
@@ -73,11 +76,14 @@ public sealed class EventLogEntry : ITenantOwned
 
     /// <summary>
     /// Geçmiş ay düzeltmesi (BR-12; spec 0012 Req 12): tahsilat tarihi bu aydan önceki bir ayda. Yalnız
-    /// tahsilat olayında.
+    /// tahsilat ve geri alma olayında (spec 0013 Req 7: geri almada da tahsilat tarihinin ayı).
     /// </summary>
     public bool? PastMonthCorrection { get; private init; }
 
-    /// <summary>İlgili varlık (spec 0012): bölme olayında bölünmeden doğan yeni satır.</summary>
+    /// <summary>
+    /// İlgili varlık (spec 0012): bölme olayında bölünmeden doğan yeni satır; geri alma olayında geri alma
+    /// kaydı (gerekçe ve not orada; spec 0013 Req 7).
+    /// </summary>
     public Guid? RelatedEntityId { get; private init; }
 
     /// <summary>İşlemi yapan kullanıcı.</summary>
@@ -252,6 +258,50 @@ public sealed class EventLogEntry : ITenantOwned
             userId,
             now,
             new LineDetails(original.Amount, remainder.Amount, null, null, remainder.Id)
+        );
+    }
+
+    /// <summary>
+    /// Satırın tahsilatı geri alındıktan sonra (spec 0013 Req 7): ek bilgi iş numarası, dönem, geri alınan
+    /// tutar ve geri alınan tahsilatın tarihi; ilgili varlık geri alma kaydıdır. Gerekçe ve not olaya girmez
+    /// (spec 0007 Req 7, KVKK) — geri alma kaydındadır. Tahsilat tarihinin ayı <paramref name="today"/>'in
+    /// ayından önceyse geçmiş ay düzeltmesidir; satırın dönemine bakılmaz (BR-12).
+    /// </summary>
+    public static EventLogEntry LineCollectionReversed(
+        RevenueLine line,
+        CollectionReversal reversal,
+        string jobNumber,
+        DateOnly today,
+        Guid userId,
+        DateTimeOffset now
+    )
+    {
+        ArgumentNullException.ThrowIfNull(line);
+        ArgumentNullException.ThrowIfNull(reversal);
+        if (
+            line.Status != RevenueLineStatus.Pending
+            || reversal.RevenueLineId != line.Id
+            || reversal.OrganizationId != line.OrganizationId
+        )
+        {
+            throw new InvalidOperationException(
+                "Olay, bu satırın tahsilatının geri alınmasına karşılık gelmiyor."
+            );
+        }
+
+        return NewLineEvent(
+            line,
+            EventLogType.CollectionReversed,
+            jobNumber,
+            userId,
+            now,
+            new LineDetails(
+                reversal.Amount,
+                null,
+                reversal.CollectedDate,
+                Common.Period.FromDate(reversal.CollectedDate) < Common.Period.FromDate(today),
+                reversal.Id
+            )
         );
     }
 

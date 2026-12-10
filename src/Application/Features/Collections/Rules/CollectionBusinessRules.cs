@@ -10,7 +10,8 @@ namespace CompanyScorecard.Application.Features.Collections.Rules;
 /// <summary>
 /// Collections modülünün kuralları (spec 0012): oturum, bulunamadı (başka kurumun satırı aynı yanıt),
 /// tahsil edilmiş satır, sürüm ve tahsilat alanları (Türkçe alan hataları; kural domain'dedir:
-/// <see cref="RevenueLine.CheckCollection"/>).
+/// <see cref="RevenueLine.CheckCollection"/>). Spec 0013: geri almada tahsil edilmemiş satır ve gerekçe
+/// mesajları (kural domain'dedir: <see cref="RevenueLine.CheckReason"/>).
 /// </summary>
 public sealed class CollectionBusinessRules(ITenantContext tenantContext) : BaseBusinessRules
 {
@@ -28,6 +29,13 @@ public sealed class CollectionBusinessRules(ITenantContext tenantContext) : Base
     public const string DateInFutureMessage = "Tahsilat tarihi bugünden ileri olamaz.";
 
     public const string NoteTooLongMessage = "Not en fazla 500 karakter olabilir.";
+
+    /// <summary>Geri alma gerekçesi alanı (istekteki <c>reason</c>; spec 0013 AC-6).</summary>
+    public const string ReasonField = "Reason";
+
+    public const string ReasonRequiredMessage = "Geri alma gerekçesini yazın.";
+
+    public const string ReasonTooLongMessage = "Gerekçe en fazla 500 karakter olabilir.";
 
     /// <summary>Kurum ve kullanıcı yalnız oturumdan gelir (yasak 6); oturum yoksa 401.</summary>
     public (Guid OrganizationId, Guid UserId) EnsureSession()
@@ -53,6 +61,18 @@ public sealed class CollectionBusinessRules(ITenantContext tenantContext) : Base
         if (line.Status == RevenueLineStatus.Collected)
         {
             throw new RevenueLineAlreadyCollectedException();
+        }
+    }
+
+    /// <summary>
+    /// Tahsil edilmemiş (BEKLİYOR ya da GECİKTİ) satırda geri alma 409 <c>revenue_line.not_collected</c>
+    /// (spec 0013 AC-7); sürüm denetiminden önce (0012 <see cref="EnsureNotCollected"/> sırası).
+    /// </summary>
+    public void EnsureCollected(RevenueLine line)
+    {
+        if (line.Status != RevenueLineStatus.Collected)
+        {
+            throw new RevenueLineNotCollectedException();
         }
     }
 

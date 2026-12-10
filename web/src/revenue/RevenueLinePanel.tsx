@@ -1,7 +1,9 @@
 // Gelir planı satırı paneli — spec 0012 Req 5, 6, 15, UX "Satır paneli" durumları (mockup 0012
 // #satir-*, #tahsilat-basari). Durum, gün sayısı, tutarlar ve olaylar sunucudan gelir; önyüz yalnız
 // biçimlendirir (docs/architecture.md, yasak 7). "Tahsil edildi" yalnız Sahip ve Finans için,
-// BEKLİYOR ve GECİKTİ satırda çizilir; yetkinin son sözü sunucuda.
+// BEKLİYOR ve GECİKTİ satırda çizilir; "Tahsilatı geri al" (spec 0013 Req 1, 8, mockup 0013
+// #satir-*, #geri-alma-basari) yalnız Sahip ve Finans için TAHSİL EDİLDİ satırda. Yetkinin son
+// sözü sunucuda.
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { RevenueLineDetail, RevenueLineEvent, Role } from '../api/client';
 import { formatAmountFull, formatDate, formatPeriod } from '../quotes/formatAmount';
@@ -9,10 +11,12 @@ import { lineBadge } from '../quotes/JobSection';
 import { formatTimestamp } from '../quotes/QuoteHistory';
 import { navigate, REVENUE_PATH } from '../router';
 import { CollectAction } from './CollectDialog';
-import { canCollect } from './permissions';
+import { canCollect, canReverse } from './permissions';
+import { ReverseAction } from './ReverseCollectionDialog';
 import { useRevenueLine } from './useRevenueLines';
 
 export const COLLECTED_MESSAGE = 'Tahsilat kaydedildi.';
+export const REVERSED_MESSAGE = 'Tahsilat geri alındı.';
 
 /** "Tahsil edildi · ₺250.000,00 (kısmi)", "Bölündü · kalan … yeni satıra (Kasım 2026)", "Bölünerek oluştu · … (Kasım 2026 satırından)". */
 export function revenueEventLabel(event: RevenueLineEvent): string {
@@ -25,6 +29,8 @@ export function revenueEventLabel(event: RevenueLineEvent): string {
       return `Bölündü · kalan ${amount} yeni satıra (${period})`;
     case 'split_created':
       return `Bölünerek oluştu · ${amount} (${period} satırından)`;
+    case 'collection_reversed':
+      return `Tahsilat geri alındı · ${amount}${event.date === undefined ? '' : ` (${formatDate(event.date)})`}`;
   }
 }
 
@@ -47,14 +53,18 @@ interface RevenueLinePanelProps {
   /** Kullanıcının rolü; kurum bilgisi yüklenirken yok (düğme çizilmez). */
   role: Role | undefined;
   onClose: () => void;
-  /** Tahsilat kaydedildi: liste ve özet kartlar yenilenir (UX "Sonuç"). */
+  /**
+   * Tahsilat kaydedildi ya da geri alındı: liste ve özet kartlar yenilenir (spec 0012 UX "Sonuç",
+   * spec 0013 Req 6).
+   */
   onCollected: (line: RevenueLineDetail) => void;
 }
 
 export function RevenueLinePanel({ id, role, onClose, onCollected }: RevenueLinePanelProps) {
   const { state, reload, replace } = useRevenueLine(id);
   const [dialogOpen, setDialogOpen] = useState(false);
-  const [saved, setSaved] = useState(false);
+  /** Son işlemin durum mesajı (kayıt ya da geri alma); yeniden yüklemede silinir. */
+  const [message, setMessage] = useState<string | null>(null);
   useEscapeToClose(!dialogOpen, onClose);
 
   useEffect(() => {
@@ -86,23 +96,34 @@ export function RevenueLinePanel({ id, role, onClose, onCollected }: RevenueLine
   return (
     <aside className="cs-panel" aria-label="Satır ayrıntısı">
       {/* Canlı bölge her zaman DOM'da: kayıttan sonra mesaj duyurulur (UX "Sonuç"). */}
-      <div className={saved ? 'cs-alert rv-ok' : 'cs-sr'} role="status" aria-live="polite">
-        {saved ? COLLECTED_MESSAGE : ''}
+      <div
+        className={message !== null ? 'cs-alert rv-ok' : 'cs-sr'}
+        role="status"
+        aria-live="polite"
+      >
+        {message ?? ''}
       </div>
       {/* Kayıt ya da yeniden yükleme sonrası sürüm değişir: ayrıntı yeniden kurulur, odak başlıkta. */}
       <LineDetails
         key={`${line.id}:${String(line.version)}`}
         line={line}
         canCollect={canCollect(role) && line.status !== 'collected'}
+        canReverse={canReverse(role) && line.status === 'collected'}
         onClose={onClose}
         onDialogChange={setDialogOpen}
         onCollected={(collected) => {
           replace(collected);
-          setSaved(true);
+          setMessage(COLLECTED_MESSAGE);
           onCollected(collected);
         }}
+        onReversed={(reversed) => {
+          // Sunucunun yanıtı: BEKLİYOR ya da GECİKTİ, "Tahsil edildi" düğmesi, Geçmiş'te geri alma.
+          replace(reversed);
+          setMessage(REVERSED_MESSAGE);
+          onCollected(reversed);
+        }}
         onReload={() => {
-          setSaved(false);
+          setMessage(null);
           reload();
         }}
       />
@@ -140,18 +161,23 @@ interface LineDetailsProps {
   line: RevenueLineDetail;
   /** "Tahsil edildi" düğmesi: Sahip/Finans ve BEKLİYOR ya da GECİKTİ satır (Req 6, 15). */
   canCollect: boolean;
+  /** "Tahsilatı geri al" düğmesi: Sahip/Finans ve TAHSİL EDİLDİ satır (spec 0013 Req 1). */
+  canReverse: boolean;
   onClose: () => void;
   onDialogChange: (open: boolean) => void;
   onCollected: (line: RevenueLineDetail) => void;
+  onReversed: (line: RevenueLineDetail) => void;
   onReload: () => void;
 }
 
 function LineDetails({
   line,
   canCollect: showCollect,
+  canReverse: showReverse,
   onClose,
   onDialogChange,
   onCollected,
+  onReversed,
   onReload,
 }: LineDetailsProps) {
   const headingRef = useRef<HTMLHeadingElement>(null);
@@ -212,6 +238,16 @@ function LineDetails({
           />
         </div>
       )}
+      {showReverse && (
+        <div className="cs-actions">
+          <ReverseAction
+            line={line}
+            onOpenChange={onDialogChange}
+            onReversed={onReversed}
+            onReload={onReload}
+          />
+        </div>
+      )}
       <h4 className="sk-kpi-eyebrow qt-hist-title">Geçmiş</h4>
       {line.events.length === 0 ? (
         <p className="cs-note">Bu satırda henüz tahsilat yok.</p>
@@ -220,6 +256,13 @@ function LineDetails({
           {line.events.map((event, index) => (
             <li key={`${event.type}:${event.occurredAt}:${String(index)}`}>
               {revenueEventLabel(event)}
+              {/* Gerekçe geri alma kaydından gelir (olay kaydında saklanmaz — spec 0013 Req 7, 8). */}
+              {event.type === 'collection_reversed' && event.reason !== undefined && (
+                <>
+                  <br />
+                  Gerekçe: {event.reason}
+                </>
+              )}
               <small>
                 {event.userName} · {formatTimestamp(event.occurredAt)}
               </small>

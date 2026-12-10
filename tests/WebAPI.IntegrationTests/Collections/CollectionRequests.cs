@@ -21,7 +21,8 @@ namespace CompanyScorecard.WebAPI.IntegrationTests.Collections;
 /// <summary>
 /// Spec 0012 uçları için istek yardımcıları: liste, özet, satır, önizleme ve tahsilat; kazanılmış iş
 /// kurma; satırların ve olayların veritabanından (kiracı bağlamıyla) okunması; Σ satır = sözleşme tutarı
-/// denetimi; başka bir "bugün"le çalışan uygulama.
+/// denetimi; başka bir "bugün"le çalışan uygulama. Spec 0013: tahsilatı geri alma isteği ve geri alma
+/// kayıtlarının veritabanından okunması.
 /// </summary>
 internal static class CollectionRequests
 {
@@ -161,6 +162,51 @@ internal static class CollectionRequests
         );
         response.StatusCode.ShouldBe(HttpStatusCode.OK, await response.Content.ReadAsStringAsync());
         return await response.ReadElementAsync();
+    }
+
+    public static Task<HttpResponseMessage> ReverseAsync(
+        this HttpClient client,
+        string? token,
+        Guid id,
+        object body
+    ) => client.SendAsync(HttpMethod.Post, $"{BasePath}/{id}/reverse-collection", token, body);
+
+    public static Dictionary<string, object?> ReverseBody(string? reason, uint version) =>
+        new(StringComparer.Ordinal) { ["reason"] = reason, ["version"] = version };
+
+    /// <summary>Satırın güncel sürümüyle tahsilatı geri alır, 200 bekler ve satır ayrıntısını döndürür.</summary>
+    public static async Task<JsonElement> ReverseOkAsync(
+        this HttpClient client,
+        string token,
+        Guid lineId,
+        string reason
+    )
+    {
+        var line = await client.LineOkAsync(token, lineId);
+        using var response = await client.ReverseAsync(
+            token,
+            lineId,
+            ReverseBody(reason, line.Version())
+        );
+        response.StatusCode.ShouldBe(HttpStatusCode.OK, await response.Content.ReadAsStringAsync());
+        return await response.ReadElementAsync();
+    }
+
+    /// <summary>Kurumun geri alma kayıtları (veritabanından; zaman ve kimlik sırasıyla).</summary>
+    public static async Task<List<CollectionReversal>> ReversalsAsync(
+        this ApiFactory factory,
+        TestTenant tenant
+    )
+    {
+        List<CollectionReversal> reversals = [];
+        await factory.WithTenantDbAsync(tenant, async db =>
+            reversals = await db
+                .CollectionReversals.AsNoTracking()
+                .OrderBy(r => r.ReversedAt)
+                .ThenBy(r => r.Id)
+                .ToListAsync()
+        );
+        return reversals;
     }
 
     /// <summary>
