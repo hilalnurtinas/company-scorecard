@@ -94,7 +94,7 @@ satırları yeniden birleştirme, toplu geri alma, karnedeki "geçmiş ay deği�
   - Başarı: "Tahsilat geri alındı." (`aria-live="polite"`).
   - Tahsilat diyaloğu adım 2: 0012 onay metni güncellenmiş hâli (Req 11).
 - Design reference: Mockup: yayımlanmadı (insan kararı) · kaynak:
-  docs/design/mockups/0013/index.html @af0c5cf. Sekmeler:
+  docs/design/mockups/0013/index.html @134749e (ilk onay @af0c5cf; R-08 aşağıda). Sekmeler:
   `#satir-tahsil-edildi`, `#satir-salt-okunur-rol`, `#geri-alma-bu-ay`,
   `#geri-alma-gecmis-ay-bolunmus`, `#geri-alma-dogrulama-hatasi`, `#geri-alma-kaydediliyor`,
   `#geri-alma-hatasi`, `#geri-alma-cakisma`, `#geri-alma-basari`, `#tahsilat-onay-guncel`.
@@ -117,6 +117,9 @@ satırları yeniden birleştirme, toplu geri alma, karnedeki "geçmiş ay deği�
 - Spec değişikliği (R-08, 2026-12-10, onaydan sonra, plan öncesi): Req 7 ve AC-5 — gerekçe ve not
   olay kaydı yerine geri alma kaydında (PLAN'da bulunan 0007 kuralıyla çelişki; hilalnurtinas
   kararı: seçenek A).
+- Spec değişikliği (R-08, 2026-12-10, BUILD sırasında): mockup @134749e — gerekçe ipucu "En çok 500
+  karakter · Geçmiş'te görünür" (gerekçe olay kaydına girmez, Req 7) ve bölünmüş satır sekmesinde
+  Req 2'nin durum maddesi de görünür (mockup spec'e uyduruldu; hilalnurtinas kararı).
 - Bu spec `docs/domain.md`'yi günceller: BR-7'ye "TAHSİL EDİLDİ → BEKLİYOR yalnız gerekçeli geri
   almayla; bölünmüş satırlar birleşmez"; BR-12'ye geri almanın geçmiş ay işaretinin tahsilat
   tarihinin ayına baktığı; sözlükte Olay kaydı satırına "tahsilat geri alma".
