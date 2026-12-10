@@ -8,6 +8,9 @@ namespace CompanyScorecard.WebAPI.Contracts;
 /// </summary>
 public sealed class CollectPreviewBody
 {
+    /// <summary>Sunucunun okuduğu tahsil edilen tutar, iki ondalık; onay adımı bunu gösterir.</summary>
+    public required string Amount { get; init; }
+
     /// <summary>Satır tutarı − tahsil edilen; tam tahsilatta 0.00.</summary>
     public required string Remaining { get; init; }
 
@@ -21,6 +24,7 @@ public sealed class CollectPreviewBody
     public static CollectPreviewBody From(CollectPreviewResponse preview) =>
         new()
         {
+            Amount = preview.Amount,
             Remaining = preview.Remaining,
             ActualMonth = preview.ActualMonth,
             PastMonth = preview.PastMonth,

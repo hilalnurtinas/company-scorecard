@@ -752,6 +752,8 @@ export interface components {
             version: number;
         };
         CollectPreview: {
+            /** @description Sunucunun okuduğu tahsil edilen tutar, değişmez kültür, iki ondalık (250000.00); onay adımı bunu gösterir, kullanıcı metnini değil */
+            amount: string;
             /** @description Satır tutarı − tahsil edilen, değişmez kültür; tam tahsilatta 0.00 */
             remaining: string;
             /** @description Gerçekleşmenin yazılacağı ay (tahsilat tarihinin ayı), YYYY-AA */

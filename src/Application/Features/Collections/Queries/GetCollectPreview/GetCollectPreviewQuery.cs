@@ -22,8 +22,12 @@ public sealed record GetCollectPreviewQuery(Guid Id, string Amount, DateOnly Dat
     public string[] Roles => [UserRoleNames.Owner, UserRoleNames.Finance];
 }
 
-/// <summary>Kalan tutar değişmez kültürde tam tutar (tam tahsilatta <c>0.00</c>); ay <c>YYYY-AA</c>.</summary>
+/// <summary>
+/// Okunan tutar ve kalan tutar değişmez kültürde tam tutar (tam tahsilatta kalan <c>0.00</c>); ay
+/// <c>YYYY-AA</c>. Onay adımı okunan tutarı gösterir, kullanıcı metnini değil (review round 2 M-1).
+/// </summary>
 public sealed record CollectPreviewResponse(
+    string Amount,
     string Remaining,
     string ActualMonth,
     bool PastMonth,
@@ -63,6 +67,7 @@ public sealed class GetCollectPreviewQueryHandler(
 
         var month = Period.FromDate(request.Date);
         return new CollectPreviewResponse(
+            CollectionCodes.Amount(amount),
             CollectionCodes.Amount(line.Amount - amount),
             month.ToString(),
             month < Period.FromDate(today),

@@ -442,8 +442,9 @@ export function CollectDialog({ line, onCancel, onDone, onReload }: CollectDialo
         {shown !== null ? (
           <ul className="rv-confirm">
             <li className="strong">
-              {/* Kullanıcının yazdığı tr-TR tutar, olduğu gibi (çevrim ve hesap yok; F-1). */}
-              Gerçekleşmeye ₺{params.amount.trim()} yazılacak ({formatPeriod(shown.actualMonth)}).
+              {/* Sunucunun okuduğu tutar; kullanıcı metni yansıtılmaz (review round 2 M-1, A-7). */}
+              Gerçekleşmeye {formatAmountFull(shown.amount)} yazılacak (
+              {formatPeriod(shown.actualMonth)}).
             </li>
             {shown.partial && (
               <li>

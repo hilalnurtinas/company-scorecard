@@ -401,6 +401,25 @@ describe('Tahsilat kaydet diyaloğu', () => {
     expect(previews(opened.requests).at(-1)).toEqual({ amount: '250.000,00', date: '2026-11-28' });
   });
 
+  it.each([
+    ['250000', '250000.00', '₺250.000,00'],
+    ['0.010', '10.00', '₺10,00'],
+  ])(
+    'ayraçsız ya da kısa yazılmış tutar (%s) iken onay sunucunun okuduğu tutarı biçimli gösterir, kullanıcı metnini değil (review round 2 M-1)',
+    async (typed, read, shownAmount) => {
+      const opened = await openDialog({
+        preview: () => json(200, { ...PREVIEW_PARTIAL, amount: read }),
+      });
+      await toStepTwo(opened, typed);
+
+      expect(confirmItems(opened.dialog)[0]).toBe(
+        `Gerçekleşmeye ${shownAmount} yazılacak (Aralık 2026).`,
+      );
+      expect(opened.dialog).not.toHaveTextContent(`₺${typed}`);
+      expect(previews(opened.requests).at(-1)).toEqual({ amount: typed, date: '2026-12-06' });
+    },
+  );
+
   it("Geri iken adım 1'e dönülür; tutar, tarih ve not korunur", async () => {
     const opened = await openDialog();
     const { dialog, user } = opened;

@@ -199,6 +199,7 @@ export const DETAIL_001_REMAINDER = {
 
 /** Tam tahsilat önizlemesi (sunucu: kalan 0, bu ayın gerçekleşmesi). */
 export const PREVIEW_FULL = {
+  amount: '416666.83',
   remaining: '0.00',
   actualMonth: '2026-12',
   pastMonth: false,
@@ -207,6 +208,7 @@ export const PREVIEW_FULL = {
 
 /** Kısmi tahsilat önizlemesi: kalan sunucudan. */
 export const PREVIEW_PARTIAL = {
+  amount: '250000.00',
   remaining: '166666.83',
   actualMonth: '2026-12',
   pastMonth: false,
@@ -215,6 +217,7 @@ export const PREVIEW_PARTIAL = {
 
 /** Kısmi ve geçmiş ay tarihli tahsilat önizlemesi. */
 export const PREVIEW_PARTIAL_PAST = {
+  amount: '250000.00',
   remaining: '166666.83',
   actualMonth: '2026-11',
   pastMonth: true,

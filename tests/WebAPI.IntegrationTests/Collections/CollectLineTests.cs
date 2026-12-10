@@ -330,20 +330,21 @@ public sealed class CollectLineTests(ApiFactory factory)
         var line = job.JobLines()[0];
         var today = factory.Today();
 
-        (string Amount, string Remaining)[] cases =
+        // Review round 2 M-1 (plan A-7): yanıt sunucunun okuduğu tutarı da döner; onay adımı onu gösterir.
+        (string Amount, string Read, string Remaining)[] cases =
         [
-            ("1.500", "415166.83"),
-            ("0.010", "416656.83"),
-            ("250.000,00", "166666.83"),
-            ("416.666,83", "0.00"),
-            ("250000", "166666.83"),
-            (" 1.250,5 ", "415416.33"),
+            ("1.500", "1500.00", "415166.83"),
+            ("0.010", "10.00", "416656.83"),
+            ("250.000,00", "250000.00", "166666.83"),
+            ("416.666,83", "416666.83", "0.00"),
+            ("250000", "250000.00", "166666.83"),
+            (" 1.250,5 ", "1250.50", "415416.33"),
         ];
-        foreach (var (amount, remaining) in cases)
+        foreach (var (amount, read, remaining) in cases)
         {
-            (await client.PreviewCollectOkAsync(finance, line.Id(), amount, today))
-                .Text("remaining")
-                .ShouldBe(remaining, amount);
+            var preview = await client.PreviewCollectOkAsync(finance, line.Id(), amount, today);
+            preview.Text("amount").ShouldBe(read, amount);
+            preview.Text("remaining").ShouldBe(remaining, amount);
         }
 
         var collected = await client.CollectOkAsync(finance, line.Id(), "1.500", today);

@@ -2777,12 +2777,17 @@
       "CollectPreview": {
         "type": "object",
         "required": [
+          "amount",
           "remaining",
           "actualMonth",
           "pastMonth",
           "partial"
         ],
         "properties": {
+          "amount": {
+            "type": "string",
+            "description": "Sunucunun okuduğu tahsil edilen tutar, değişmez kültür, iki ondalık (250000.00); onay adımı bunu gösterir, kullanıcı metnini değil"
+          },
           "remaining": {
             "type": "string",
             "description": "Satır tutarı − tahsil edilen, değişmez kültür; tam tahsilatta 0.00"
