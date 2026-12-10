@@ -1,6 +1,13 @@
 import type { ReactNode } from 'react';
 import type { CurrentOrganization, Role } from '../api/client';
-import { navigate, PIPELINE_PATH, QUOTES_PATH, REVENUE_PATH, usePathname } from '../router';
+import {
+  navigate,
+  PIPELINE_PATH,
+  QUOTES_PATH,
+  REVENUE_PATH,
+  TARGETS_PATH,
+  usePathname,
+} from '../router';
 
 export const ROLE_LABELS: Record<Role, string> = {
   owner: 'Sahip',
@@ -9,9 +16,8 @@ export const ROLE_LABELS: Record<Role, string> = {
   viewer: 'Görüntüleyici',
 };
 
-// Karne, Teklif Hattı (teklifler spec 0006, müşteriler spec 0005) ve İş ve Gelir Planı (spec 0012)
-// çalışır; diğer öğeler görünür ama pasif (çalışmayan bağlantı yok).
-const UPCOMING_ITEMS = ['Giderler', 'Hedefler', 'Ayarlar'];
+// Karne, Teklif Hattı (teklifler spec 0006, müşteriler spec 0005), İş ve Gelir Planı (spec 0012) ve
+// Hedefler (spec 0015) çalışır; Giderler ve Ayarlar görünür ama pasif (çalışmayan bağlantı yok).
 
 /** Ad soyaddan baş harfler (gösterim metni — Türkçe büyük harf). */
 export function initials(name: string): string {
@@ -35,6 +41,7 @@ export function AppShell({ organization, loading, children }: AppShellProps) {
   const pathname = usePathname();
   const pipelineActive = pathname === PIPELINE_PATH || pathname.startsWith(`${PIPELINE_PATH}/`);
   const revenueActive = pathname === REVENUE_PATH || pathname.startsWith(`${REVENUE_PATH}/`);
+  const targetsActive = pathname === TARGETS_PATH || pathname.startsWith(`${TARGETS_PATH}/`);
   return (
     <div className="sk-shell">
       <nav className="sk-nav" aria-label="Ana menü">
@@ -72,11 +79,19 @@ export function AppShell({ organization, loading, children }: AppShellProps) {
         >
           İş ve Gelir Planı
         </a>
-        {UPCOMING_ITEMS.map((item) => (
-          <a key={item} aria-disabled="true">
-            {item}
-          </a>
-        ))}
+        <a aria-disabled="true">Giderler</a>
+        {/* Spec 0015 Req 1: "Hedefler" artık "yakında" değildir; tüm rollere açıktır. */}
+        <a
+          href={TARGETS_PATH}
+          aria-current={targetsActive ? 'page' : undefined}
+          onClick={(event) => {
+            event.preventDefault();
+            navigate(TARGETS_PATH);
+          }}
+        >
+          Hedefler
+        </a>
+        <a aria-disabled="true">Ayarlar</a>
       </nav>
       <div className="app-main">
         <header className="sk-topbar" aria-busy={loading}>
