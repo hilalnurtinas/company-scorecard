@@ -279,19 +279,20 @@ function TargetDetails({
   return (
     <>
       <PanelHead title={title} onClose={onClose} headingRef={headingRef} />
+      {/* Sıra mockup @28144ed: gerçekleşmeler, mevcut (elle) hedef, çeyrekte ay toplamı (VERIFY F-2). */}
       <dl className="cs-dl">
-        {quarter && (
-          <>
-            <dt>Ay hedefleri toplamı</dt>
-            <dd>{amount(detail.monthsTotal)}</dd>
-          </>
-        )}
         <dt>Gerçekleşme {detail.year}</dt>
         <dd>{amount(detail.actual)}</dd>
         <dt>Gerçekleşme {detail.year - 1}</dt>
         <dd>{amount(detail.previousYearActual)}</dd>
         <dt>{quarter ? 'Elle çeyrek hedefi' : 'Mevcut hedef'}</dt>
         <dd>{amount(detail.target)}</dd>
+        {quarter && (
+          <>
+            <dt>Ay hedefleri toplamı</dt>
+            <dd>{amount(detail.monthsTotal)}</dd>
+          </>
+        )}
       </dl>
       {quarter && detail.difference !== undefined && detail.differenceDirection !== undefined && (
         <div className="cs-alert cs-alert-warning" role="note" aria-live="polite">

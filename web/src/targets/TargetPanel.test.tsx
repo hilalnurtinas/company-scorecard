@@ -144,6 +144,13 @@ describe('TargetPanel', () => {
       'Gerçekleşme 2025': '₺0',
       'Elle çeyrek hedefi': '₺1.300.000',
     });
+    // VERIFY F-2: sıra mockup'taki gibi.
+    expect(Object.keys(terms(panel))).toEqual([
+      'Gerçekleşme 2026',
+      'Gerçekleşme 2025',
+      'Elle çeyrek hedefi',
+      'Ay hedefleri toplamı',
+    ]);
     const warning = within(panel).getByRole('note');
     expect(warning).toHaveTextContent(
       'Ay hedefleri toplamı ₺1.200.000; elle girilen çeyrek hedefinden ₺100.000 düşük.',
