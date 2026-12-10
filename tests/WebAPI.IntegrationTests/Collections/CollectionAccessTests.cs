@@ -38,7 +38,7 @@ public sealed class CollectionAccessTests(ApiFactory factory)
             using var response = await client.CollectAsync(
                 session,
                 line.Id(),
-                CollectionRequests.CollectBody("100.00", factory.Today(), line.Version())
+                CollectionRequests.CollectBody("100,00", factory.Today(), line.Version())
             );
             await response.ShouldBeProblemAsync(HttpStatusCode.Forbidden, "auth.forbidden");
 
@@ -75,13 +75,13 @@ public sealed class CollectionAccessTests(ApiFactory factory)
             using var response = await client.PreviewCollectAsync(
                 session,
                 line.Id(),
-                "100.00",
+                "100,00",
                 factory.Today()
             );
             await response.ShouldBeProblemAsync(HttpStatusCode.Forbidden, "auth.forbidden");
         }
 
-        (await client.PreviewCollectOkAsync(finance, line.Id(), "40.00", factory.Today()))
+        (await client.PreviewCollectOkAsync(finance, line.Id(), "40,00", factory.Today()))
             .GetProperty("partial")
             .GetBoolean()
             .ShouldBeTrue();
@@ -117,13 +117,13 @@ public sealed class CollectionAccessTests(ApiFactory factory)
                     await client.CollectAsync(
                         session,
                         line.Id(),
-                        CollectionRequests.CollectBody("100.00", today, line.Version())
+                        CollectionRequests.CollectBody("100,00", today, line.Version())
                     )
                 ).NotFoundBodyAsync()
             ).ShouldBe(missing);
             (
                 await (
-                    await client.PreviewCollectAsync(session, line.Id(), "100.00", today)
+                    await client.PreviewCollectAsync(session, line.Id(), "100,00", today)
                 ).NotFoundBodyAsync()
             ).ShouldBe(missing);
         }
@@ -138,7 +138,7 @@ public sealed class CollectionAccessTests(ApiFactory factory)
     {
         using var client = factory.CreateClient();
         var (_, owner, finance, _, line, _) = await SetupAsync(client, "Kiracı Liste A");
-        await client.CollectOkAsync(finance, line.Id(), "100.00", factory.Today());
+        await client.CollectOkAsync(finance, line.Id(), "100,00", factory.Today());
         var (_, otherOwner, _, _, _, _) = await SetupAsync(client, "Kiracı Liste B");
 
         foreach (var session in new[] { owner, otherOwner })
@@ -177,12 +177,12 @@ public sealed class CollectionAccessTests(ApiFactory factory)
                 () => client.ListLinesAsync(session),
                 () => client.CollectionSummaryAsync(session),
                 () => client.GetLineAsync(session, line.Id()),
-                () => client.PreviewCollectAsync(session, line.Id(), "100.00", today),
+                () => client.PreviewCollectAsync(session, line.Id(), "100,00", today),
                 () =>
                     client.CollectAsync(
                         session,
                         line.Id(),
-                        CollectionRequests.CollectBody("100.00", today, line.Version())
+                        CollectionRequests.CollectBody("100,00", today, line.Version())
                     ),
             };
             foreach (var request in requests)

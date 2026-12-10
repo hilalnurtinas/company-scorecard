@@ -24,11 +24,12 @@ import {
   COLLECT_ERROR_MESSAGE,
   IRREVERSIBLE_MESSAGE,
   PREVIEW_ERROR_MESSAGE,
-  toInvariantAmount,
 } from './CollectDialog';
 import { COLLECTED_MESSAGE } from './RevenueLinePanel';
 
 const PATH = '/is-ve-gelir-plani';
+/** Diyaloğun varsayılan tutarı: satır tutarı, tr-TR biçiminde (sözleşmeye de böyle gider). */
+const LINE_001_INPUT = '416.666,83';
 
 interface Recorded {
   method: string;
@@ -59,7 +60,7 @@ function collectApi(options: { preview?: Handler; collect?: Handler } = {}) {
       if (options.preview !== undefined) return options.preview(request);
       return json(
         200,
-        url.searchParams.get('amount') === LINE_001.amount ? PREVIEW_FULL : PREVIEW_PARTIAL,
+        url.searchParams.get('amount') === LINE_001_INPUT ? PREVIEW_FULL : PREVIEW_PARTIAL,
       );
     }
     if (path === '/api/revenue-lines/summary') return json(200, SUMMARY);
@@ -115,7 +116,7 @@ async function toStepTwo(
   if (amount !== undefined) {
     fireEvent.change(amountInput(dialog), { target: { value: amount } });
     await waitFor(() => {
-      expect(previews(requests).at(-1)?.amount).toBe(toInvariantAmount(amount));
+      expect(previews(requests).at(-1)?.amount).toBe(amount);
     });
   }
   await user.click(within(dialog).getByRole('button', { name: 'Devam' }));
@@ -127,22 +128,6 @@ function confirmItems(dialog: HTMLElement) {
     .getAllByRole('listitem')
     .map((item) => item.textContent);
 }
-
-describe('toInvariantAmount', () => {
-  it.each([
-    ['416.666,83', '416666.83'],
-    ['250.000,00', '250000.00'],
-    ['1.250.000,5', '1250000.5'],
-    ['250000', '250000'],
-    ['0,01', '0.01'],
-    [' 12,345 ', '12.345'],
-    ['250000.50', '250000.50'],
-    ['abc', 'abc'],
-    ['', ''],
-  ])('girdi "%s" iken sözleşmeye "%s" olarak yazılır (sayıya çevrilmez)', (input, expected) => {
-    expect(toInvariantAmount(input)).toBe(expected);
-  });
-});
 
 describe('Tahsilat kaydet diyaloğu', () => {
   beforeEach(() => {
@@ -176,7 +161,7 @@ describe('Tahsilat kaydet diyaloğu', () => {
 
     // Tam tutarın önizlemesi sunucudan istenir; kalan bilgisi yoktur.
     await waitFor(() => {
-      expect(previews(requests)).toEqual([{ amount: '416666.83', date: '2026-12-06' }]);
+      expect(previews(requests)).toEqual([{ amount: '416.666,83', date: '2026-12-06' }]);
     });
     expect(liveHint(dialog)).toBeEmptyDOMElement();
     expect(writes(requests)).toEqual([]);
@@ -192,9 +177,50 @@ describe('Tahsilat kaydet diyaloğu', () => {
         'Kalan ₺166.666,83 aynı dönemde (Kasım 2026) yeni satıra geçer.',
       );
     });
-    expect(previews(requests).at(-1)).toEqual({ amount: '250000.00', date: '2026-12-06' });
+    expect(previews(requests).at(-1)).toEqual({ amount: '250.000,00', date: '2026-12-06' });
     expect(liveHint(dialog)).toHaveAttribute('aria-live', 'polite');
   });
+
+  // Review round 1 F-1 (plan A-5): tutar yazıldığı gibi (tr-TR) gider; nokta yalnız binlik ayraçtır,
+  // kabul/ret sunucunun (teklif tutarıyla aynı) kuralıdır. Önyüz çevirmez.
+  it.each([
+    ['1.5', false],
+    ['1.50', false],
+    ['1.500', true],
+    ['0.010', true],
+    ['250.000,00', true],
+    ['416.666,83', true],
+  ])(
+    'tutar "%s" yazıldığında iken önizlemeye olduğu gibi gider; sunucu kabul: %s',
+    async (input, accepted) => {
+      const formatMessage = 'Tutarı 1.250.000,50 biçiminde girin.';
+      const { dialog, requests } = await openDialog({
+        preview: (request) => {
+          const amount = new URL(request.url).searchParams.get('amount');
+          return amount === '1.5' || amount === '1.50'
+            ? json(400, { title: 'Geçersiz', status: 400, errors: { Amount: [formatMessage] } })
+            : json(200, PREVIEW_PARTIAL);
+        },
+      });
+      if (input !== LINE_001_INPUT) {
+        fireEvent.change(amountInput(dialog), { target: { value: input } });
+      }
+
+      await waitFor(() => {
+        expect(previews(requests).at(-1)).toEqual({ amount: input, date: '2026-12-06' });
+      });
+      if (accepted) {
+        await waitFor(() => {
+          expect(liveHint(dialog)).toHaveTextContent('Kalan ₺166.666,83');
+        });
+        expect(dialog).not.toHaveTextContent(formatMessage);
+      } else {
+        expect(await within(dialog).findByText(formatMessage)).toBeInTheDocument();
+        expect(amountInput(dialog)).toHaveAttribute('aria-invalid', 'true');
+      }
+      expect(writes(requests)).toEqual([]);
+    },
+  );
 
   it('tutar art arda değiştiğinde iken son isteğin yanıtı kazanır; geç gelen eski yanıt atılır', async () => {
     const first = deferred();
@@ -202,8 +228,8 @@ describe('Tahsilat kaydet diyaloğu', () => {
     const { dialog, requests } = await openDialog({
       preview: (request) => {
         const amount = new URL(request.url).searchParams.get('amount');
-        if (amount === '100000.00') return first.promise;
-        if (amount === '250000.00') return second.promise;
+        if (amount === '100.000,00') return first.promise;
+        if (amount === '250.000,00') return second.promise;
         return json(200, PREVIEW_FULL);
       },
     });
@@ -213,11 +239,11 @@ describe('Tahsilat kaydet diyaloğu', () => {
 
     fireEvent.change(amountInput(dialog), { target: { value: '100.000,00' } });
     await waitFor(() => {
-      expect(previews(requests).at(-1)?.amount).toBe('100000.00');
+      expect(previews(requests).at(-1)?.amount).toBe('100.000,00');
     });
     fireEvent.change(amountInput(dialog), { target: { value: '250.000,00' } });
     await waitFor(() => {
-      expect(previews(requests).at(-1)?.amount).toBe('250000.00');
+      expect(previews(requests).at(-1)?.amount).toBe('250.000,00');
     });
     second.resolve(json(200, PREVIEW_PARTIAL));
     await waitFor(() => {
@@ -235,7 +261,7 @@ describe('Tahsilat kaydet diyaloğu', () => {
     const dateMessage = 'Tahsilat tarihi bugünden ileri olamaz.';
     const { dialog, user, requests } = await openDialog({
       preview: (request) =>
-        new URL(request.url).searchParams.get('amount') === LINE_001.amount
+        new URL(request.url).searchParams.get('amount') === LINE_001_INPUT
           ? json(200, PREVIEW_FULL)
           : json(400, {
               title: 'Geçersiz',
@@ -264,7 +290,7 @@ describe('Tahsilat kaydet diyaloğu', () => {
       expect(amountInput(dialog)).toHaveFocus();
     });
     expect(within(dialog).getByRole('heading', { name: 'Tahsilat kaydet' })).toBeVisible();
-    expect(previews(requests).at(-1)).toEqual({ amount: '500000.00', date: '2026-12-07' });
+    expect(previews(requests).at(-1)).toEqual({ amount: '500.000,00', date: '2026-12-07' });
     expect(writes(requests)).toEqual([]);
   });
 
@@ -321,7 +347,7 @@ describe('Tahsilat kaydet diyaloğu', () => {
       'Tahsilat geçmiş bir aya (Kasım 2026) yazılıyor; o ayın gerçekleşmesi değişir.',
       IRREVERSIBLE_MESSAGE,
     ]);
-    expect(previews(opened.requests).at(-1)).toEqual({ amount: '250000.00', date: '2026-11-28' });
+    expect(previews(opened.requests).at(-1)).toEqual({ amount: '250.000,00', date: '2026-11-28' });
   });
 
   it("Geri iken adım 1'e dönülür; tutar, tarih ve not korunur", async () => {
@@ -364,7 +390,7 @@ describe('Tahsilat kaydet diyaloğu', () => {
         path: `/api/revenue-lines/${LINE_001.id}/collect`,
         search: expect.any(URLSearchParams) as unknown,
         body: {
-          amount: '250000.00',
+          amount: '250.000,00',
           date: '2026-12-06',
           note: 'Müşteri kalanı ay sonunda ödeyecek.',
           version: 7,

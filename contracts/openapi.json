@@ -1473,6 +1473,7 @@
             "name": "amount",
             "in": "query",
             "required": true,
+            "description": "tr-TR biçimi: 250.000,00",
             "schema": {
               "type": "string"
             }
@@ -2757,7 +2758,7 @@
         "properties": {
           "amount": {
             "type": "string",
-            "description": "Değişmez kültür; 0.01 ≤ tutar ≤ satır tutarı, en çok 2 ondalık"
+            "description": "tr-TR biçimi: 250.000,00; 0,01 ≤ tutar ≤ satır tutarı, en çok 2 ondalık"
           },
           "date": {
             "type": "string",

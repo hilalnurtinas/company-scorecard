@@ -1,12 +1,13 @@
 using System.Globalization;
 using CompanyScorecard.Application.Common.Persistence;
+using CompanyScorecard.Domain.Quotes;
 
 namespace CompanyScorecard.Application.Features.Collections;
 
 /// <summary>
-/// İstekteki değişmeyen İngilizce süzgeç kodları (sözleşme: <c>contracts/openapi.json</c>), tutarın
-/// değişmez kültürde okunması ve yazımı, mesajlardaki Türkçe tutar ve tarih biçimi. Kod karşılaştırması
-/// sıralıdır (<see cref="StringComparison.Ordinal"/>).
+/// İstekteki değişmeyen İngilizce süzgeç kodları (sözleşme: <c>contracts/openapi.json</c>), istekteki
+/// tr-TR tutarın okunması, yanıttaki tutarın değişmez kültürde yazımı, mesajlardaki Türkçe tutar ve
+/// tarih biçimi. Kod karşılaştırması sıralıdır (<see cref="StringComparison.Ordinal"/>).
 /// </summary>
 public static class CollectionCodes
 {
@@ -14,9 +15,6 @@ public static class CollectionCodes
     public const string FilterOverdue = "overdue";
     public const string FilterCollected = "collected";
     public const string FilterAll = "all";
-
-    /// <summary>Tutar metninin üst sınırı (ayrıştırma maliyetini sınırlar).</summary>
-    public const int AmountMaxLength = 40;
 
     private static readonly CultureInfo Invariant = CultureInfo.InvariantCulture;
 
@@ -45,21 +43,45 @@ public static class CollectionCodes
     }
 
     /// <summary>
-    /// Değişmez kültürde tutar (<c>250000.00</c>, <c>-5</c>, <c>0.005</c>): isteğe bağlı işaret, rakamlar,
-    /// isteğe bağlı nokta ve ondalıklar; binlik ayraç yok. Ondalık basamak sayısı korunur (kural
-    /// denetimi için).
+    /// İstekteki tr-TR tutar (<c>250.000,00</c>; review round 1 F-1): biçim teklif tutarıyla aynı kuralla
+    /// okunur (<see cref="QuoteAmount.TryParse"/>: nokta yalnız üçlü binlik ayraç, ondalık virgül). Biçim
+    /// doğruysa sayısal kural dışı değer de (0, eksi, ikiden fazla ondalık, üst sınır) okunur; sınır
+    /// mesajlarını satıra göre <see cref="Rules.CollectionBusinessRules.EnsureCollection"/> verir. Ondalık
+    /// basamak sayısı korunur (<c>100,000</c> → ölçek 3). Boş ya da biçim dışı → <c>false</c>.
     /// </summary>
     public static bool TryParseAmount(string? text, out decimal amount)
     {
+        if (QuoteAmount.TryParse(text, out var parsed, out var error))
+        {
+            amount = parsed.Value;
+            return true;
+        }
+
         amount = 0;
-        var trimmed = text?.Trim() ?? string.Empty;
-        return trimmed.Length is > 0 and <= AmountMaxLength
-            && decimal.TryParse(
-                trimmed,
+        if (error is null or QuoteAmountError.Empty or QuoteAmountError.Format)
+        {
+            return false;
+        }
+
+        // Biçim doğrulandı: binlik noktalar atılır, ondalık virgül noktaya çevrilir (yalnız biçim dönüşümü).
+        var invariant = text!
+            .Trim()
+            .Replace(".", string.Empty, StringComparison.Ordinal)
+            .Replace(',', '.');
+        if (
+            !decimal.TryParse(
+                invariant,
                 NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint,
                 Invariant,
                 out amount
-            );
+            )
+        )
+        {
+            // decimal'e sığmayan tutar: her satır tutarının üstünde (ya da eksi işaretliyse altında).
+            amount = invariant.StartsWith('-') ? decimal.MinValue : decimal.MaxValue;
+        }
+
+        return true;
     }
 
     /// <summary>Kuruşlu tam tutar, değişmez kültür, her zaman iki ondalık: <c>416666.83</c>.</summary>

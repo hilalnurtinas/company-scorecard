@@ -87,7 +87,7 @@ public sealed class CollectAtomicityTests(ApiFactory factory)
         using var response = await failingClient.CollectAsync(
             finance,
             line.Id(),
-            CollectionRequests.CollectBody("250000.00", today, line.Version(), "Atomik not")
+            CollectionRequests.CollectBody("250.000,00", today, line.Version(), "Atomik not")
         );
 
         await response.ShouldBeProblemAsync(HttpStatusCode.InternalServerError, "server.error");
@@ -99,7 +99,7 @@ public sealed class CollectAtomicityTests(ApiFactory factory)
         using var ok = await client.CollectAsync(
             finance,
             line.Id(),
-            CollectionRequests.CollectBody("250000.00", today, line.Version(), "Atomik not")
+            CollectionRequests.CollectBody("250.000,00", today, line.Version(), "Atomik not")
         );
         ok.StatusCode.ShouldBe(HttpStatusCode.OK, await ok.Content.ReadAsStringAsync());
         (await factory.LinesOfJobAsync(tenant, job.JobId()))

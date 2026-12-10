@@ -114,7 +114,7 @@ public sealed class RevenueLineListTests(ApiFactory factory)
         var (_, job) = await client.WonJobAsync(owner, customer, "Saklanmaz", WonDate, "300", 3);
         var november = job.JobLines()[0];
         november.Text("status").ShouldBe("overdue");
-        await client.CollectOkAsync(finance, job.JobLines()[1].Id(), "40.00", factory.Today());
+        await client.CollectOkAsync(finance, job.JobLines()[1].Id(), "40,00", factory.Today());
 
         // Veritabanında yalnız BEKLİYOR ve TAHSİL EDİLDİ saklanır; GECİKTİ sütunu yok.
         List<string> stored = [];
@@ -149,7 +149,7 @@ public sealed class RevenueLineListTests(ApiFactory factory)
         var collected = await client.CollectOkAsync(
             finance,
             november.Id(),
-            "10.00",
+            "10,00",
             factory.Today()
         );
         collected.Text("status").ShouldBe("collected");
@@ -174,11 +174,11 @@ public sealed class RevenueLineListTests(ApiFactory factory)
         (await client.CollectionSummaryOkAsync(owner)).Text("collectedWhole").ShouldBe("0");
 
         // Kasım satırı Aralık'ta (geç, kısmi) ve Ocak satırı Aralık'ta (erken): ikisi de Aralık'a.
-        await client.CollectOkAsync(finance, lines[0].Id(), "500.50", new DateOnly(2026, 12, 3));
-        await client.CollectOkAsync(finance, lines[2].Id(), "1000.00", new DateOnly(2026, 12, 4));
+        await client.CollectOkAsync(finance, lines[0].Id(), "500,50", new DateOnly(2026, 12, 3));
+        await client.CollectOkAsync(finance, lines[2].Id(), "1.000,00", new DateOnly(2026, 12, 4));
 
         // Aralık satırı Kasım tarihli tahsilat: Kasım'a yazılır, Aralık'a değil.
-        await client.CollectOkAsync(finance, lines[1].Id(), "1000.00", new DateOnly(2026, 11, 20));
+        await client.CollectOkAsync(finance, lines[1].Id(), "1.000,00", new DateOnly(2026, 11, 20));
 
         var december = await client.CollectionSummaryOkAsync(owner);
         december.Text("month").ShouldBe("2026-12");
@@ -252,7 +252,7 @@ public sealed class RevenueLineListTests(ApiFactory factory)
         var (october, _) = await SummaryJobsAsync(client, owner, customer);
         var today = factory.Today();
 
-        await client.CollectOkAsync(finance, october.JobLines()[0].Id(), "500.00", today);
+        await client.CollectOkAsync(finance, october.JobLines()[0].Id(), "500,00", today);
         var afterPartial = await client.CollectionSummaryOkAsync(owner);
         afterPartial.Text("collectedWhole").ShouldBe("500");
         afterPartial.GetProperty("collectedCount").GetInt32().ShouldBe(1);
@@ -260,7 +260,7 @@ public sealed class RevenueLineListTests(ApiFactory factory)
         afterPartial.GetProperty("overdueCount").GetInt32().ShouldBe(3);
         afterPartial.Text("pendingWhole").ShouldBe("2667");
 
-        await client.CollectOkAsync(finance, october.JobLines()[2].Id(), "1000.01", today);
+        await client.CollectOkAsync(finance, october.JobLines()[2].Id(), "1.000,01", today);
         var afterFull = await client.CollectionSummaryOkAsync(owner);
         afterFull.Text("collectedWhole").ShouldBe("1500");
         afterFull.GetProperty("collectedCount").GetInt32().ShouldBe(2);
@@ -316,8 +316,8 @@ public sealed class RevenueLineListTests(ApiFactory factory)
         var job2November = first.Items()[1];
         var job3December = first.Items()[28];
         job3December.Text("jobNumber").ShouldBe("İŞ-003");
-        await client.CollectOkAsync(owner, job2November.Id(), "100.00", factory.Today());
-        await client.CollectOkAsync(owner, job3December.Id(), "600.00", factory.Today());
+        await client.CollectOkAsync(owner, job2November.Id(), "100,00", factory.Today());
+        await client.CollectOkAsync(owner, job3December.Id(), "600,00", factory.Today());
 
         var all = await client.ListLinesOkAsync(owner, "all");
         all.Total().ShouldBe(53);

@@ -42,22 +42,6 @@ export const PREVIEW_DEBOUNCE_MS = 250;
 const DATE_REQUIRED_MESSAGE = 'Tahsilat tarihi zorunludur.';
 const FIELD_ORDER: readonly CollectField[] = ['amount', 'date', 'note'];
 
-const TR_GROUPED = /^-?\d{1,3}(\.\d{3})+(,\d+)?$/;
-const TR_PLAIN = /^-?\d+(,\d+)?$/;
-
-/**
- * Formdaki tr-TR tutarı (`250.000,00`, spec 0006 Req 3 biçimi) sözleşmenin değişmez kültürüne
- * (`250000.00`) yazar. Yalnız biçim dönüşümüdür: sayıya çevrilmez, yuvarlanmaz. Biçime uymayan
- * girdi olduğu gibi gider; kural mesajını sunucu verir.
- */
-export function toInvariantAmount(input: string): string {
-  const value = input.replace(/\s/g, '');
-  if (TR_GROUPED.test(value) || TR_PLAIN.test(value)) {
-    return value.replace(/\./g, '').replace(',', '.');
-  }
-  return value;
-}
-
 /** `key`: önizlemenin istendiği girdiler; kayıt yalnız ekrandaki (güncel) önizlemeyle yapılır. */
 type PreviewState =
   | { status: 'none' }
@@ -105,7 +89,9 @@ export function CollectDialog({ line, onCancel, onDone, onReload }: CollectDialo
   /** Son istenen önizlemenin girdileri; aynı girdiler yeniden istenmez. */
   const requestedKey = useRef<string | null>(null);
 
-  const params: CollectParams = { amount: toInvariantAmount(amount), date };
+  // Tutar kullanıcının yazdığı tr-TR metindir (`250.000,00`); sunucu teklif tutarıyla aynı kuralla
+  // okur (review round 1 F-1, plan A-5). Önyüz çevirmez, hesaplamaz.
+  const params: CollectParams = { amount, date };
   const paramsKey = JSON.stringify(params);
   const saving = busy === 'saving';
   const conflict = alert.kind === 'conflict';
@@ -456,8 +442,8 @@ export function CollectDialog({ line, onCancel, onDone, onReload }: CollectDialo
         {shown !== null ? (
           <ul className="rv-confirm">
             <li className="strong">
-              Gerçekleşmeye {formatAmountFull(params.amount)} yazılacak (
-              {formatPeriod(shown.actualMonth)}).
+              {/* Kullanıcının yazdığı tr-TR tutar, olduğu gibi (çevrim ve hesap yok; F-1). */}
+              Gerçekleşmeye ₺{params.amount.trim()} yazılacak ({formatPeriod(shown.actualMonth)}).
             </li>
             {shown.partial && (
               <li>

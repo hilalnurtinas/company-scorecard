@@ -7,7 +7,7 @@ namespace CompanyScorecard.Application.Features.Collections;
 /// <summary>Tahsilat ve önizlemenin ortak alanları (spec 0012 Req 6).</summary>
 public interface ICollectFields
 {
-    /// <summary>Tahsil edilen tutar, değişmez kültür (<c>250000.00</c>).</summary>
+    /// <summary>Tahsil edilen tutar, tr-TR biçimi (<c>250.000,00</c>; spec 0006 Req 3).</summary>
     string Amount { get; }
 
     /// <summary>Tahsilat tarihi (kurum takvimi).</summary>
@@ -15,14 +15,15 @@ public interface ICollectFields
 }
 
 /// <summary>
-/// Biçim kuralı: tutar girilmiş ve sayı. Tutar sınırları ve tarih aralığı satıra, işin kazanma tarihine ve
+/// Biçim kuralı: tutar girilmiş ve tr-TR biçiminde. Tutar sınırları ve tarih aralığı satıra, işin kazanma tarihine ve
 /// bugüne bağlıdır: <see cref="CollectionBusinessRules.EnsureCollection"/>. Mesajlar girilen değeri içermez.
 /// </summary>
 internal sealed class CollectFieldsValidator : AbstractValidator<ICollectFields>
 {
     public const string AmountRequiredMessage = "Tahsil edilen tutarı girin.";
 
-    public const string AmountFormatMessage = "Tutarı geçerli bir sayı olarak girin.";
+    /// <summary>Teklif formuyla aynı biçim mesajı (<c>QuoteFieldsValidator</c>).</summary>
+    public const string AmountFormatMessage = "Tutarı 1.250.000,50 biçiminde girin.";
 
     public CollectFieldsValidator()
     {

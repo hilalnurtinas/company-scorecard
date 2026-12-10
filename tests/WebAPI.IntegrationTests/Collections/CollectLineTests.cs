@@ -48,7 +48,7 @@ public sealed class CollectLineTests(ApiFactory factory)
             var collected = await client.CollectOkAsync(
                 session,
                 line.Id(),
-                line.Text("amount"),
+                "416.666,83",
                 date,
                 note
             );
@@ -116,7 +116,7 @@ public sealed class CollectLineTests(ApiFactory factory)
         var preview = await client.PreviewCollectOkAsync(
             finance,
             november.Id(),
-            "250000.00",
+            "250.000,00",
             today
         );
         preview.Text("remaining").ShouldBe("166666.83");
@@ -124,7 +124,7 @@ public sealed class CollectLineTests(ApiFactory factory)
         preview.Text("actualMonth").ShouldBe("2026-12");
         preview.GetProperty("pastMonth").GetBoolean().ShouldBeFalse();
 
-        var collected = await client.CollectOkAsync(finance, november.Id(), "250000.00", today);
+        var collected = await client.CollectOkAsync(finance, november.Id(), "250.000,00", today);
 
         collected.Text("status").ShouldBe("collected");
         collected.Text("amount").ShouldBe("250000.00");
@@ -173,7 +173,7 @@ public sealed class CollectLineTests(ApiFactory factory)
 
         // ₺0,02'lik satırda ₺0,01 kabul; kalan ₺0,01.
         var (_, small) = await client.WonJobAsync(owner, customer, "Küçük", WonDate, "0,06", 3);
-        await client.CollectOkAsync(owner, small.JobLines()[2].Id(), "0.01", today);
+        await client.CollectOkAsync(owner, small.JobLines()[2].Id(), "0,01", today);
         (await factory.LinesOfJobAsync(tenant, small.JobId()))
             .Select(l => (l.Period.ToString(), l.Amount, l.Status))
             .ShouldBe([
@@ -204,18 +204,18 @@ public sealed class CollectLineTests(ApiFactory factory)
         var today = factory.Today();
         var first = job.JobLines()[0];
 
-        await client.CollectOkAsync(finance, first.Id(), "100.00", today);
+        await client.CollectOkAsync(finance, first.Id(), "100,00", today);
         var second = (await factory.LinesOfJobAsync(tenant, job.JobId()))[1];
         second.Amount.ShouldBe(400m);
-        await client.CollectOkAsync(owner, second.Id, "150.50", today);
+        await client.CollectOkAsync(owner, second.Id, "150,50", today);
         var third = (await factory.LinesOfJobAsync(tenant, job.JobId()))[2];
         third.Amount.ShouldBe(249.50m);
         third.Status.ShouldBe(RevenueLineStatus.Pending);
         await factory.ShouldKeepContractSumAsync(tenant, job.JobId());
 
         // Bölünerek oluşan satır da tam tahsil edilir; işin tüm satırları tahsil edilse de iş AKTİF kalır.
-        await client.CollectOkAsync(finance, third.Id, "249.50", today);
-        await client.CollectOkAsync(finance, job.JobLines()[1].Id(), "500.00", today);
+        await client.CollectOkAsync(finance, third.Id, "249,50", today);
+        await client.CollectOkAsync(finance, job.JobLines()[1].Id(), "500,00", today);
 
         var stored = await factory.LinesOfJobAsync(tenant, job.JobId());
         stored
@@ -243,9 +243,15 @@ public sealed class CollectLineTests(ApiFactory factory)
     [Theory]
     [InlineData("0", "Tutar 0'dan büyük olmalı.")]
     [InlineData("-5", "Tutar 0'dan büyük olmalı.")]
-    [InlineData("416666.84", "Tahsil edilen tutar satır tutarını (₺416.666,83) aşamaz.")]
-    [InlineData("100.005", "Tutar en fazla iki ondalık basamak olabilir.")]
-    [InlineData("100.000", "Tutar en fazla iki ondalık basamak olabilir.")]
+    [InlineData("416.666,84", "Tahsil edilen tutar satır tutarını (₺416.666,83) aşamaz.")]
+    [InlineData("1.000.000,00", "Tahsil edilen tutar satır tutarını (₺416.666,83) aşamaz.")]
+    [InlineData("100,005", "Tutar en fazla iki ondalık basamak olabilir.")]
+    [InlineData("100,000", "Tutar en fazla iki ondalık basamak olabilir.")]
+    [InlineData("0,001", "Tutar en fazla iki ondalık basamak olabilir.")]
+    [InlineData("1.5", "Tutarı 1.250.000,50 biçiminde girin.")]
+    [InlineData("1.50", "Tutarı 1.250.000,50 biçiminde girin.")]
+    [InlineData("250000.00", "Tutarı 1.250.000,50 biçiminde girin.")]
+    [InlineData("12a", "Tutarı 1.250.000,50 biçiminde girin.")]
     public async Task CollectLine_InvalidAmount_FieldErrorNothingWritten(
         string amount,
         string message
@@ -291,12 +297,55 @@ public sealed class CollectLineTests(ApiFactory factory)
         await factory.ShouldKeepContractSumAsync(tenant, job.JobId());
 
         // Sınırlar kabul: satır tutarının tamamı ve 0,01.
-        (await client.PreviewCollectOkAsync(finance, line.Id(), "416666.83", today))
+        (await client.PreviewCollectOkAsync(finance, line.Id(), "416.666,83", today))
             .Text("remaining")
             .ShouldBe("0.00");
-        (await client.PreviewCollectOkAsync(finance, line.Id(), "0.01", today))
+        (await client.PreviewCollectOkAsync(finance, line.Id(), "0,01", today))
             .Text("remaining")
             .ShouldBe("416666.82");
+    }
+
+    /// <summary>
+    /// Review round 1 F-1 (plan A-5): tutar tr-TR biçimindedir ve teklif tutarıyla aynı kuralla okunur
+    /// (<c>QuoteAmount.TryParse</c>): nokta yalnız üçlü binlik ayraç, ondalık virgül.
+    /// </summary>
+    [Fact]
+    public async Task CollectPreview_TurkishAmount_ReadLikeQuoteAmount()
+    {
+        using var client = factory.CreateClient();
+        var (_, owner, finance, customer) = await client.CollectionTenantAsync(
+            factory,
+            "Tutar Biçimi"
+        );
+        var (_, job) = await client.WonJobAsync(
+            owner,
+            customer,
+            "Biçim",
+            WonDate,
+            "1.250.000,50",
+            3
+        );
+        var line = job.JobLines()[0];
+        var today = factory.Today();
+
+        (string Amount, string Remaining)[] cases =
+        [
+            ("1.500", "415166.83"),
+            ("0.010", "416656.83"),
+            ("250.000,00", "166666.83"),
+            ("416.666,83", "0.00"),
+            ("250000", "166666.83"),
+            (" 1.250,5 ", "415416.33"),
+        ];
+        foreach (var (amount, remaining) in cases)
+        {
+            (await client.PreviewCollectOkAsync(finance, line.Id(), amount, today))
+                .Text("remaining")
+                .ShouldBe(remaining, amount);
+        }
+
+        var collected = await client.CollectOkAsync(finance, line.Id(), "1.500", today);
+        collected.Text("amount").ShouldBe("1500.00");
     }
 
     [Fact]
@@ -331,7 +380,7 @@ public sealed class CollectLineTests(ApiFactory factory)
             using var response = await client.CollectAsync(
                 finance,
                 february.Id(),
-                CollectionRequests.CollectBody("1000.00", date, february.Version(), note)
+                CollectionRequests.CollectBody("1.000,00", date, february.Version(), note)
             );
             (
                 await response.ShouldBeProblemAsync(
@@ -346,18 +395,18 @@ public sealed class CollectLineTests(ApiFactory factory)
         (await factory.CollectionStateAsync(tenant)).ShouldBe(before);
 
         // Kabul: bugün, kazanma tarihi, satırın döneminden önceki gün (erken ödeme), 500 karakterli not.
-        await client.CollectOkAsync(finance, lines[0].Id(), "1000.00", today);
-        await client.CollectOkAsync(finance, lines[1].Id(), "1000.00", WonDate);
+        await client.CollectOkAsync(finance, lines[0].Id(), "1.000,00", today);
+        await client.CollectOkAsync(finance, lines[1].Id(), "1.000,00", WonDate);
         var early = await client.CollectOkAsync(
             finance,
             lines[2].Id(),
-            "1000.00",
+            "1.000,00",
             new DateOnly(2026, 12, 1)
         );
         early.Text("period").ShouldBe("2027-01");
         early.Text("collectedDate").ShouldBe("2026-12-01");
         var longNote = new string('n', 500);
-        (await client.CollectOkAsync(finance, lines[3].Id(), "1000.00", today, longNote))
+        (await client.CollectOkAsync(finance, lines[3].Id(), "1.000,00", today, longNote))
             .Text("note")
             .ShouldBe(longNote);
 
@@ -389,7 +438,7 @@ public sealed class CollectLineTests(ApiFactory factory)
         var at = factory.Clock.GetUtcNow();
         var eventsBefore = await factory.EventCountAsync(tenant);
 
-        await client.CollectOkAsync(finance, line.Id(), "250000.00", today, "Gizli not metni");
+        await client.CollectOkAsync(finance, line.Id(), "250.000,00", today, "Gizli not metni");
 
         var stored = await factory.LinesOfJobAsync(tenant, job.JobId());
         var remainder = stored.Single(l =>
@@ -472,7 +521,7 @@ public sealed class CollectLineTests(ApiFactory factory)
         var preview = await client.PreviewCollectOkAsync(
             finance,
             lines[0].Id(),
-            "100.00",
+            "100,00",
             november
         );
         preview.Text("actualMonth").ShouldBe("2026-11");
@@ -480,12 +529,12 @@ public sealed class CollectLineTests(ApiFactory factory)
         preview.GetProperty("partial").GetBoolean().ShouldBeFalse();
         preview.Text("remaining").ShouldBe("0.00");
 
-        var past = await client.CollectOkAsync(finance, lines[0].Id(), "100.00", november);
+        var past = await client.CollectOkAsync(finance, lines[0].Id(), "100,00", november);
         past.GetProperty("events")[0]
             .GetProperty("pastMonthCorrection")
             .GetBoolean()
             .ShouldBeTrue();
-        await client.CollectOkAsync(finance, lines[1].Id(), "100.00", new DateOnly(2026, 12, 2));
+        await client.CollectOkAsync(finance, lines[1].Id(), "100,00", new DateOnly(2026, 12, 2));
 
         (await factory.LineEventsAsync(tenant, lines[0].Id()))
             .Single()
@@ -507,7 +556,7 @@ public sealed class CollectLineTests(ApiFactory factory)
         var (_, job) = await client.WonJobAsync(owner, customer, "Tekrar", WonDate, "300", 3);
         var line = await client.LineOkAsync(finance, job.JobLines()[0].Id());
         var today = factory.Today();
-        await client.CollectOkAsync(finance, line.Id(), "100.00", today);
+        await client.CollectOkAsync(finance, line.Id(), "100,00", today);
         var collected = await client.LineOkAsync(finance, line.Id());
         var before = await factory.CollectionStateAsync(tenant);
 
@@ -516,7 +565,7 @@ public sealed class CollectLineTests(ApiFactory factory)
             using var again = await client.CollectAsync(
                 session,
                 line.Id(),
-                CollectionRequests.CollectBody("100.00", today, collected.Version())
+                CollectionRequests.CollectBody("100,00", today, collected.Version())
             );
             await again.ShouldBeProblemAsync(
                 HttpStatusCode.Conflict,
@@ -525,13 +574,13 @@ public sealed class CollectLineTests(ApiFactory factory)
             using var stale = await client.CollectAsync(
                 session,
                 line.Id(),
-                CollectionRequests.CollectBody("50.00", today, line.Version())
+                CollectionRequests.CollectBody("50,00", today, line.Version())
             );
             await stale.ShouldBeProblemAsync(
                 HttpStatusCode.Conflict,
                 "revenue_line.already_collected"
             );
-            using var preview = await client.PreviewCollectAsync(session, line.Id(), "1.00", today);
+            using var preview = await client.PreviewCollectAsync(session, line.Id(), "1,00", today);
             await preview.ShouldBeProblemAsync(
                 HttpStatusCode.Conflict,
                 "revenue_line.already_collected"
@@ -543,7 +592,7 @@ public sealed class CollectLineTests(ApiFactory factory)
         using var conflict = await client.CollectAsync(
             finance,
             open.Id(),
-            CollectionRequests.CollectBody("100.00", today, open.Version() + 1)
+            CollectionRequests.CollectBody("100,00", today, open.Version() + 1)
         );
         var problem = await conflict.ShouldBeProblemAsync(
             HttpStatusCode.Conflict,
@@ -579,7 +628,7 @@ public sealed class CollectLineTests(ApiFactory factory)
                             i % 2 == 0 ? owner : finance,
                             current.Id(),
                             CollectionRequests.CollectBody(
-                                $"{100 + i}.00",
+                                $"{100 + i},00",
                                 today,
                                 current.Version()
                             )

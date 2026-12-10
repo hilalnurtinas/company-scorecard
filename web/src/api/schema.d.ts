@@ -740,7 +740,7 @@ export interface components {
             events: components["schemas"]["RevenueLineEvent"][];
         };
         CollectRequest: {
-            /** @description Değişmez kültür; 0.01 ≤ tutar ≤ satır tutarı, en çok 2 ondalık */
+            /** @description tr-TR biçimi: 250.000,00; 0,01 ≤ tutar ≤ satır tutarı, en çok 2 ondalık */
             amount: string;
             /**
              * Format: date
@@ -1814,6 +1814,7 @@ export interface operations {
     previewCollection: {
         parameters: {
             query: {
+                /** @description tr-TR biçimi: 250.000,00 */
                 amount: string;
                 date: string;
             };
