@@ -183,6 +183,76 @@ public sealed class TargetAtomicityTests(ApiFactory factory)
         }
     }
 
+    /// <summary>
+    /// Review round 1 F-3: uygulama katmanındaki sürüm denetimi sıralı (zamanlamaya bağlı olmayan) isteklerle
+    /// sabitlenir. (b) Boş paneli açan kullanıcı sürümsüz kaydederken arada hedef konmuşsa ezmez; (a) eski
+    /// sürümle değiştirme ve kaldırma reddedilir. Her durumda hedef, tarihçe ve olay değişmez.
+    /// </summary>
+    [Fact]
+    public async Task SetTarget_StaleOrMissingVersion_Conflict_NothingWritten()
+    {
+        using var client = factory.CreateClient();
+        var (tenant, owner) = await client.TargetTenantAsync(factory, "Hedef Eski Sürüm");
+
+        // (b) A boş paneli açar (sürüm yok); B hedefi koyar; A sürümsüz kaydeder → 409.
+        (await client.TargetDetailOkAsync(owner, Year, TargetScope.Month, 12))
+            .OptionalVersion()
+            .ShouldBeNull();
+        await client.SetTargetOkAsync(owner, Year, TargetScope.Month, 12, "450.000");
+        var afterB = await factory.TargetStateAsync(tenant);
+        using (
+            var missing = await client.SetTargetAsync(
+                owner,
+                Year,
+                TargetScope.Month,
+                12,
+                "500.000",
+                null
+            )
+        )
+        {
+            await missing.ShouldBeProblemAsync(
+                HttpStatusCode.Conflict,
+                "target.concurrency_conflict"
+            );
+        }
+
+        (await factory.TargetStateAsync(tenant)).ShouldBe(afterB);
+
+        // (a) Sürüm V ile açılır, hedef V'ye değişir; V ile değiştirme ve kaldırma → 409.
+        var stale = (
+            await client.TargetDetailOkAsync(owner, Year, TargetScope.Month, 12)
+        ).Version();
+        await client.SetTargetOkAsync(owner, Year, TargetScope.Month, 12, "600.000");
+        var afterChange = await factory.TargetStateAsync(tenant);
+        using (
+            var put = await client.SetTargetAsync(
+                owner,
+                Year,
+                TargetScope.Month,
+                12,
+                "700.000",
+                stale
+            )
+        )
+        {
+            await put.ShouldBeProblemAsync(HttpStatusCode.Conflict, "target.concurrency_conflict");
+        }
+
+        using (
+            var delete = await client.RemoveTargetAsync(owner, Year, TargetScope.Month, 12, stale)
+        )
+        {
+            await delete.ShouldBeProblemAsync(
+                HttpStatusCode.Conflict,
+                "target.concurrency_conflict"
+            );
+        }
+
+        (await factory.TargetStateAsync(tenant)).ShouldBe(afterChange);
+        (await client.TargetYearOkAsync(owner, Year)).Month(12).Text("target").ShouldBe("600000");
+    }
+
     private static async Task ShouldHaveOneWinnerAsync(HttpResponseMessage[] responses)
     {
         try
