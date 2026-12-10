@@ -1,6 +1,6 @@
 # Spec 0013 — Tahsilatı geri alma
 
-- Status: Draft
+- Status: Approved
 - Mode: lite
 - Plan: `specs/plans/0013-plan.md`
 - Self-critique: done
