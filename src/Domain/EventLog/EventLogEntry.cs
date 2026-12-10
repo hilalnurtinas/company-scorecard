@@ -1,6 +1,7 @@
 using CompanyScorecard.Domain.Common;
 using CompanyScorecard.Domain.Jobs;
 using CompanyScorecard.Domain.Quotes;
+using CompanyScorecard.Domain.Targets;
 
 namespace CompanyScorecard.Domain.EventLog;
 
@@ -17,6 +18,9 @@ public sealed class EventLogEntry : ITenantOwned
 
     /// <summary>Gelir planı satırı olaylarının varlık türü (spec 0012).</summary>
     public const string RevenueLineEntityType = "revenue_line";
+
+    /// <summary>Hedef olaylarının varlık türü (spec 0015).</summary>
+    public const string TargetEntityType = "target";
 
     public const int EntityTypeMaxLength = 32;
 
@@ -67,6 +71,12 @@ public sealed class EventLogEntry : ITenantOwned
     /// edilen) kısım; geri alma olayında geri alınan tutar (spec 0013).
     /// </summary>
     public decimal? Amount { get; private init; }
+
+    /// <summary>Eski değer (spec 0015 Req 10): hedef olayında eski hedef; hedef ilk kez konulduysa yok.</summary>
+    public decimal? PreviousAmount { get; private init; }
+
+    /// <summary>Hedefin kapsamı (spec 0015 Req 10): ay ya da elle çeyrek; yalnız hedef olayında.</summary>
+    public TargetScope? TargetScope { get; private init; }
 
     /// <summary>Kalan tutar (spec 0012): kısmi tahsilatta yeni BEKLİYOR satıra geçen tutar.</summary>
     public decimal? RemainingAmount { get; private init; }
@@ -303,6 +313,44 @@ public sealed class EventLogEntry : ITenantOwned
                 reversal.Id
             )
         );
+    }
+
+    /// <summary>
+    /// Hedef değiştikten sonra (spec 0015 Req 10): varlık hedef, ilgili varlık tarihçe satırı; ek bilgi dönem
+    /// (çeyrekte son ayın dönemi), yeni değer (kaldırmada yok), eski değer (ilk koymada yok), kapsam ve geçmiş
+    /// ay işareti — tarihçe satırıyla aynı. Kullanıcı ve zaman tarihçe satırındandır. Metin yoktur.
+    /// </summary>
+    public static EventLogEntry TargetChanged(Target target, TargetChange change)
+    {
+        ArgumentNullException.ThrowIfNull(target);
+        ArgumentNullException.ThrowIfNull(change);
+        if (
+            change.TargetId != target.Id
+            || change.OrganizationId != target.OrganizationId
+            || change.Amount != target.Amount
+        )
+        {
+            throw new InvalidOperationException(
+                "Olay, bu hedefin son değişikliğine karşılık gelmiyor."
+            );
+        }
+
+        return new EventLogEntry
+        {
+            Id = Guid.CreateVersion7(change.ChangedAt),
+            OrganizationId = target.OrganizationId,
+            EntityType = TargetEntityType,
+            EntityId = target.Id,
+            Type = EventLogType.TargetChanged,
+            Amount = change.Amount,
+            PreviousAmount = change.PreviousAmount,
+            Period = target.LastPeriod,
+            TargetScope = target.Scope,
+            PastMonthCorrection = change.PastMonthCorrection,
+            RelatedEntityId = change.Id,
+            UserId = change.ChangedBy,
+            OccurredAt = change.ChangedAt,
+        };
     }
 
     private static bool IsRemainderOf(RevenueLine line, RevenueLine remainder) =>
