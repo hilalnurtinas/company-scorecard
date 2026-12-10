@@ -118,7 +118,7 @@ describe('Tahsilatı geri al diyaloğu', () => {
     ]);
   });
 
-  it('geçmiş ay tahsilatı ve bölünmüş satırda iken satırın tutarıyla yeniden tahsil beklediği, kalan satırın ayrı kaldığı ve geçmiş ayın değiştiği yazılır', async () => {
+  it('geçmiş ay tahsilatı ve bölünmüş satırda iken satırın GECİKTİ olacağı, tutarıyla yeniden tahsil beklediği, kalan satırın ayrı kaldığı ve geçmiş ayın değiştiği yazılır', async () => {
     const { dialog } = await openDialog(DETAIL_001_PARTIAL_PAST);
 
     expect(dialog).toHaveTextContent(
@@ -126,6 +126,8 @@ describe('Tahsilatı geri al diyaloğu', () => {
     );
     expect(confirmItems(dialog)).toEqual([
       'Gerçekleşmeden ₺250.000,00 düşülecek (Kasım 2026).',
+      // Spec 0013 Req 2 (A-2): bölünmüş satırda da durum maddesi, ardından kalan satır maddesi.
+      'Satır yeniden tahsil bekler; dönemi geçtiği için GECİKTİ · 6 g görünür.',
       "Satır ₺250.000,00 tutarıyla yeniden tahsil bekler; aynı dönemdeki ₺166.666,83'lük satır ayrı kalır.",
       'Tahsilat geçmiş bir aya (Kasım 2026) ait; o ayın gerçekleşmesi değişir.',
       RECORD_KEPT_MESSAGE,

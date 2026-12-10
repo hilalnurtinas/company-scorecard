@@ -218,19 +218,21 @@ export function ReverseCollectionDialog({
             <li className="strong">
               Gerçekleşmeden {amount} düşülecek ({formatPeriod(preview.actualMonth)}).
             </li>
-            {preview.splitRemainderAmount !== undefined ? (
-              <li>
-                Satır {amount} tutarıyla yeniden tahsil bekler; aynı dönemdeki{' '}
-                {formatAmountFull(preview.splitRemainderAmount)}&apos;
-                {amountSuffix(preview.splitRemainderAmount)} satır ayrı kalır.
-              </li>
-            ) : preview.overdueDaysAfter !== undefined ? (
+            {/* Spec 0013 Req 2 (A-2): durum maddesi her zaman; bölünmüş satırda ayrıca kalan satır maddesi. */}
+            {preview.overdueDaysAfter !== undefined ? (
               <li>
                 Satır yeniden tahsil bekler; dönemi geçtiği için GECİKTİ ·{' '}
                 {preview.overdueDaysAfter} g görünür.
               </li>
             ) : (
               <li>Satır yeniden tahsil bekler.</li>
+            )}
+            {preview.splitRemainderAmount !== undefined && (
+              <li>
+                Satır {amount} tutarıyla yeniden tahsil bekler; aynı dönemdeki{' '}
+                {formatAmountFull(preview.splitRemainderAmount)}&apos;
+                {amountSuffix(preview.splitRemainderAmount)} satır ayrı kalır.
+              </li>
             )}
             {preview.pastMonth && (
               <li className="warn">
