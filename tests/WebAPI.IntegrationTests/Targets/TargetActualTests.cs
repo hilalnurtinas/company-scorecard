@@ -169,6 +169,34 @@ public sealed class TargetActualTests(ApiFactory factory)
             .ShouldBe("0");
     }
 
+    /// <summary>
+    /// Review round 1 F-1 (`docs/domain.md` BR-15): çeyrek ve yıl gerçekleşmesi, gösterilen (yuvarlanmış) ay
+    /// tutarlarının toplamı değil, kuruşlu toplamın yuvarlamasıdır (<see cref="MidpointRounding.AwayFromZero"/>;
+    /// Collections özetiyle aynı kural). Kasım ₺100,50 + Aralık ₺100,50: aylar ₺101 + ₺101, çeyrek ₺201.
+    /// </summary>
+    [Fact]
+    public async Task GetTargetYear_QuarterActual_RoundsCentSum()
+    {
+        using var client = factory.CreateClient();
+        var (_, owner, finance, customer) = await client.CollectionTenantAsync(
+            factory,
+            "Hedef Kuruş Toplamı"
+        );
+        var (_, job) = await client.WonJobAsync(owner, customer, "Kuruş", WonDate, "3.000", 3);
+        var lines = job.JobLines();
+        await client.CollectOkAsync(finance, lines[0].Id(), "100,50", new DateOnly(2026, 11, 20));
+        await client.CollectOkAsync(finance, lines[1].Id(), "100,50", new DateOnly(2026, 12, 3));
+
+        var year = await client.TargetYearOkAsync(finance, 2026);
+        year.Month(11).Text("actual").ShouldBe("101");
+        year.Month(12).Text("actual").ShouldBe("101");
+        year.Quarter(4).Text("actual").ShouldBe("201");
+        year.YearTotal().Text("actual").ShouldBe("201");
+        (await client.TargetDetailOkAsync(finance, 2026, TargetScope.Quarter, 4))
+            .Text("actual")
+            .ShouldBe("201");
+    }
+
     private static void AllPreviousYearZero(JsonElement year)
     {
         foreach (var month in year.GetProperty("months").EnumerateArray())

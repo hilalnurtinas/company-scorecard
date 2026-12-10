@@ -104,6 +104,9 @@ Kodda İngilizce karşılık, arayüzde ve belgelerde Türkçe terim kullanılı
   sözleşmelerde 12 ay. Karne ekranı ileri 3 ayı gösterir.
 - **BR-15** Tutarlar tek para birimindedir (kurum ayarı) ve **KDV hariç** yönetim rakamlarıdır;
   varsayılan gösterim kuruşsuz, bin ayraçlıdır. Resmi kayıtla mutabakat muhasebe programındadır.
+  Kuruşlu tutarların kuruşsuz gösterildiği toplamlarda (gerçekleşme ayı, çeyreği, yılı) toplam,
+  kuruşlu tutarların toplamının yuvarlamasıdır (`AwayFromZero`); gösterilen ay tutarlarının toplamıyla
+  ±₺1 fark olabilir (spec 0015).
 - **BR-16** Kimlikler: teklif `TKF-YYYY-NNN`, iş `İŞ-NNN`; kurum başına sayaçla üretilir, kurum
   içinde benzersizdir.
 - **BR-17** Karne açılış ekranıdır. Dört kahraman sayı: hedef→gerçekleşme (ilerleme çubuklu), açık
