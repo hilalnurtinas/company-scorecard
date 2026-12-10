@@ -147,6 +147,9 @@ export const DETAIL_003 = {
       pastMonthCorrection: false,
     },
   ],
+  // Geri almanın etkisi sunucudan (spec 0013 Req 2, plan R8): Aralık gerçekleşmesi düşer, dönemi
+  // (Ekim) geçmiş satır GECİKTİ · 36 g olur.
+  reversalPreview: { actualMonth: '2026-12', pastMonth: false, overdueDaysAfter: 36 },
 };
 
 /** LINE_001 kısmi tahsilattan sonra (sunucunun POST yanıtı): ₺250.000,00 TAHSİL EDİLDİ. */
@@ -178,6 +181,12 @@ export const DETAIL_001_PARTIAL = {
       period: '2026-11',
     },
   ],
+  reversalPreview: {
+    actualMonth: '2026-12',
+    pastMonth: false,
+    overdueDaysAfter: 6,
+    splitRemainderAmount: '166666.83',
+  },
 };
 
 /** Kısmi tahsilattan kalan satırın paneli: Geçmiş'te "Bölünerek oluştu". */
@@ -222,4 +231,97 @@ export const PREVIEW_PARTIAL_PAST = {
   actualMonth: '2026-11',
   pastMonth: true,
   partial: true,
+};
+
+// Spec 0013 — tahsilatı geri alma (mockup 0013). Geri almanın etkisi (`reversalPreview`: ay, geçmiş
+// ay, sonraki gecikme günü, bölünmüş satırın kalanı) sunucunun hesabıdır; burada sabit yanıttır.
+
+export const REVERSAL_REASON = "Yanlış satıra işlendi; ödeme İŞ-005'e aitti.";
+
+/** DETAIL_003'ün geri alınmış hali (sunucunun POST yanıtı): GECİKTİ · 36 g, Geçmiş'te iki olay. */
+export const DETAIL_003_REVERSED = {
+  id: LINE_003.id,
+  jobNumber: LINE_003.jobNumber,
+  customerTitle: LINE_003.customerTitle,
+  quoteId: DETAIL_003.quoteId,
+  quoteNumber: DETAIL_003.quoteNumber,
+  wonDate: DETAIL_003.wonDate,
+  period: LINE_003.period,
+  amount: LINE_003.amount,
+  status: 'overdue',
+  overdueDays: 36,
+  version: 5,
+  events: [
+    ...DETAIL_003.events,
+    {
+      type: 'collection_reversed',
+      occurredAt: '2026-12-06T08:05:00Z',
+      userName: 'Derya Akın',
+      amount: '95000.00',
+      date: '2026-12-02',
+      pastMonthCorrection: false,
+      reason: REVERSAL_REASON,
+    },
+  ],
+};
+
+/** LINE_004 bu ay tahsil edilmiş: dönemi bu ay, geri alınınca BEKLİYOR (gecikme günü yok). */
+export const DETAIL_004_COLLECTED = {
+  ...DETAIL_004,
+  status: 'collected',
+  collectedDate: '2026-12-05',
+  collectedBy: 'Selim Boreas',
+  collectedAt: '2026-12-05T08:00:00Z',
+  version: 3,
+  events: [
+    {
+      type: 'collected',
+      occurredAt: '2026-12-05T08:00:00Z',
+      userName: 'Selim Boreas',
+      amount: '612000.00',
+      date: '2026-12-05',
+      partial: false,
+      pastMonthCorrection: false,
+    },
+  ],
+  reversalPreview: { actualMonth: '2026-12', pastMonth: false },
+};
+
+/**
+ * LINE_001 geçmiş ayda (28.11.2026) kısmi tahsil edilmiş ve bölünmüş (mockup 0013
+ * #geri-alma-gecmis-ay-bolunmus): Kasım gerçekleşmesi düşer, kalan satır ayrı kalır.
+ */
+export const DETAIL_001_PARTIAL_PAST = {
+  ...DETAIL_001,
+  amount: '250000.00',
+  status: 'collected',
+  overdueDays: undefined,
+  collectedDate: '2026-11-28',
+  collectedBy: 'Derya Akın',
+  collectedAt: '2026-11-28T13:05:00Z',
+  version: 8,
+  events: [
+    {
+      type: 'collected',
+      occurredAt: '2026-11-28T13:05:00Z',
+      userName: 'Derya Akın',
+      amount: '250000.00',
+      date: '2026-11-28',
+      partial: true,
+      pastMonthCorrection: false,
+    },
+    {
+      type: 'split',
+      occurredAt: '2026-11-28T13:05:00Z',
+      userName: 'Derya Akın',
+      amount: '166666.83',
+      period: '2026-11',
+    },
+  ],
+  reversalPreview: {
+    actualMonth: '2026-11',
+    pastMonth: true,
+    overdueDaysAfter: 6,
+    splitRemainderAmount: '166666.83',
+  },
 };

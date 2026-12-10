@@ -22,7 +22,7 @@ import {
 import {
   COLLECT_CONFLICT_MESSAGE,
   COLLECT_ERROR_MESSAGE,
-  IRREVERSIBLE_MESSAGE,
+  REVERSIBLE_MESSAGE,
   PREVIEW_ERROR_MESSAGE,
 } from './CollectDialog';
 import { COLLECTED_MESSAGE } from './RevenueLinePanel';
@@ -354,7 +354,8 @@ describe('Tahsilat kaydet diyaloğu', () => {
     expect(within(dialog).getByRole('heading', { name: 'Tahsilat kaydet' })).toBeVisible();
   });
 
-  it('tam tutarla "Devam" iken adım 2 başlığı odakta; gerçekleşmeye yazılacak tutar ve ay ile geri alınamaz uyarısı gösterilir', async () => {
+  // Supersedes 0012 Req 7 (spec 0013 Req 11): "geri alınamaz" yerine gerekçeyle geri alınabileceği.
+  it('tam tutarla "Devam" iken adım 2 başlığı odakta; gerçekleşmeye yazılacak tutar ve ay ile panelden gerekçeyle geri alınabileceği gösterilir', async () => {
     const opened = await openDialog();
     const heading = await toStepTwo(opened);
 
@@ -365,8 +366,13 @@ describe('Tahsilat kaydet diyaloğu', () => {
     );
     expect(confirmItems(opened.dialog)).toEqual([
       'Gerçekleşmeye ₺416.666,83 yazılacak (Aralık 2026).',
-      IRREVERSIBLE_MESSAGE,
+      'Yanlış girilirse tahsilat satır panelinden gerekçeyle geri alınabilir.',
     ]);
+    expect(REVERSIBLE_MESSAGE).toBe(
+      'Yanlış girilirse tahsilat satır panelinden gerekçeyle geri alınabilir.',
+    );
+    expect(opened.dialog).not.toHaveTextContent('geri alınamaz');
+    expect(within(opened.dialog).getByText(REVERSIBLE_MESSAGE)).not.toHaveClass('warn');
     expect(
       within(opened.dialog)
         .getAllByRole('button')
@@ -396,7 +402,7 @@ describe('Tahsilat kaydet diyaloğu', () => {
       'Gerçekleşmeye ₺250.000,00 yazılacak (Kasım 2026).',
       'Kalan ₺166.666,83, Kasım 2026 döneminde yeni bir BEKLİYOR satıra geçer.',
       'Tahsilat geçmiş bir aya (Kasım 2026) yazılıyor; o ayın gerçekleşmesi değişir.',
-      IRREVERSIBLE_MESSAGE,
+      REVERSIBLE_MESSAGE,
     ]);
     expect(previews(opened.requests).at(-1)).toEqual({ amount: '250.000,00', date: '2026-11-28' });
   });
