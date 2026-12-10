@@ -52,9 +52,12 @@ satırları yeniden birleştirme, toplu geri alma, karnedeki "geçmiş ay deği�
    düşer; özet kartlar (Bu ay tahsil edilen, Geciken tahsilat, Bekleyen) yenilenir. Gerçekleşme
    yine yalnız geçerli (geri alınmamış) tahsilatlardan hesaplanır; elle yazılmaz.
 7. **Olay kaydı** (salt ekleme): her geri almada **"Tahsilat geri alındı"** olayı yazılır:
-   işlemi yapan, işlem zamanı ve ek bilgi (iş no, dönem, geri alınan tutar, tahsilat tarihi,
-   geri alınan tahsilatın notu, gerekçe). Önceki "Tahsil edildi" ve "Satır bölündü" olayları
-   değişmez ve silinmez. Tahsilat tarihi bu aydan önceki bir aydaysa olay **geçmiş ay
+   işlemi yapan, işlem zamanı ve ek bilgi (iş no, dönem, geri alınan tutar, tahsilat tarihi).
+   **Gerekçe ve geri alınan tahsilatın notu olay kaydına girmez** (açıklama metinleri olay
+   kaydına yazılmaz — spec 0007 Req 7, KVKK): satıra bağlı, salt ekleme bir **geri alma
+   kaydında** saklanır ve olay bu kayda bağlanır; kurum silmede bu kayıt temizlenebilir. Gerekçe
+   ve not uygulama loglarına ve hata yanıtlarına yazılmaz. Önceki "Tahsil edildi" ve "Satır
+   bölündü" olayları değişmez ve silinmez. Tahsilat tarihi bu aydan önceki bir aydaysa olay **geçmiş ay
    düzeltmesi** olarak işaretlenir (BR-12); işaret satırın dönemine değil tahsilat tarihinin
    ayına bakar.
 8. **Satır paneli Geçmiş'i** olayları oluş sırasıyla gösterir; geri alınan satırda "Tahsil
@@ -109,7 +112,11 @@ satırları yeniden birleştirme, toplu geri alma, karnedeki "geçmiş ay deği�
 - GECİKTİ, gecikme günü, gerçekleşme ve özet kartlar hesaplanır, saklanmaz (değişmez 4). "Bugün"
   ve "bu ay" kurumun saat dilimine göredir (v1: Europe/Istanbul).
 - Olay kaydı salt eklemedir (değişmez 3): geri alma yeni olaydır; önceki olaylar güncellenmez,
-  silinmez.
+  silinmez. Açıklama metinleri (gerekçe, not) olay kaydına girmez (spec 0007 Req 7); geri alma
+  kaydı da salt eklemedir, yalnız kurum silme yolu (B-19) onu temizleyebilir.
+- Spec değişikliği (R-08, 2026-12-10, onaydan sonra, plan öncesi): Req 7 ve AC-5 — gerekçe ve not
+  olay kaydı yerine geri alma kaydında (PLAN'da bulunan 0007 kuralıyla çelişki; hilalnurtinas
+  kararı: seçenek A).
 - Bu spec `docs/domain.md`'yi günceller: BR-7'ye "TAHSİL EDİLDİ → BEKLİYOR yalnız gerekçeli geri
   almayla; bölünmüş satırlar birleşmez"; BR-12'ye geri almanın geçmiş ay işaretinin tahsilat
   tarihinin ayına baktığı; sözlükte Olay kaydı satırına "tahsilat geri alma".
@@ -138,7 +145,8 @@ satırları yeniden birleştirme, toplu geri alma, karnedeki "geçmiş ay deği�
   gerçekleşmesini ₺95.000,00 düşürür; Kasım tarihli tahsilatın geri alınması Kasım'ı düşürür,
   Aralık'ı değiştirmez; özet kartlar geri almadan sonra yenilenir.
 - [ ] AC-5 — Olay kaydı ve geçmiş ay: her geri almada "Tahsilat geri alındı" olayı ek bilgileriyle
-  (gerekçe ve geri alınan tahsilatın notu dahil) yazılır; önceki olaylar değişmez; tahsilat tarihi
+  yazılır; gerekçe ve geri alınan tahsilatın notu olayda değil olaya bağlı geri alma kaydında
+  saklanır, değiştirilemez ve Geçmiş'te gerekçe görünür; önceki olaylar değişmez; tahsilat tarihi
   geçmiş aydaysa olay geçmiş ay düzeltmesi olarak işaretlenir, tahsilat tarihi bu aydaysa (satırın
   dönemi geçmiş olsa da) işaretlenmez; Geçmiş "Tahsil edildi"nin altında geri almayı gösterir.
 - [ ] AC-6 — Gerekçe sınırları: boş ve yalnız boşluk gerekçe "Geri alma gerekçesini yazın." ile,
