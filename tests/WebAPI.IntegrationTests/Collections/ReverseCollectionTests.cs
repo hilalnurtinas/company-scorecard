@@ -172,6 +172,59 @@ public sealed class ReverseCollectionTests(ApiFactory factory)
         await factory.ShouldKeepContractSumAsync(tenant, job.JobId());
     }
 
+    /// <summary>
+    /// Review round 1 F-2 (plan R5): "bugün" kurumun saat dilimiyle hesaplanır. 1 Aralık 00:30 İstanbul
+    /// (UTC'de hâlâ 30 Kasım): Kasım tarihli tahsilatın geri alınması geçmiş ay düzeltmesidir, 1 Aralık
+    /// tarihli tahsilatınki değildir — önizleme ve olay aynı sonucu verir.
+    /// </summary>
+    [Fact]
+    public async Task ReverseCollection_MonthBoundary_IstanbulNotUtc()
+    {
+        using var setup = factory.CreateClient();
+        var (tenant, owner, finance, customer) = await setup.CollectionTenantAsync(
+            factory,
+            "Geri Alma Ay Sınırı"
+        );
+        var (_, job) = await setup.WonJobAsync(
+            owner,
+            customer,
+            "Ay sınırı",
+            WonDate,
+            "3.000,00",
+            3
+        );
+        var november = job.JobLines()[0].Id();
+        var december = job.JobLines()[1].Id();
+        await setup.CollectOkAsync(finance, november, "1.000,00", new DateOnly(2026, 11, 20));
+        await setup.CollectOkAsync(finance, december, "1.000,00", new DateOnly(2026, 12, 1));
+
+        var instant = new DateTimeOffset(2026, 11, 30, 21, 30, 0, TimeSpan.Zero);
+        await using var app = factory.AtInstant(instant);
+        using var client = app.CreateClient();
+        var session = await client.TokenForAsync(factory, tenant);
+
+        var novemberPreview = (await client.LineOkAsync(session, november)).GetProperty(
+            "reversalPreview"
+        );
+        novemberPreview.Text("actualMonth").ShouldBe("2026-11");
+        novemberPreview.GetProperty("pastMonth").GetBoolean().ShouldBeTrue();
+        var decemberPreview = (await client.LineOkAsync(session, december)).GetProperty(
+            "reversalPreview"
+        );
+        decemberPreview.Text("actualMonth").ShouldBe("2026-12");
+        decemberPreview.GetProperty("pastMonth").GetBoolean().ShouldBeFalse();
+
+        await client.ReverseOkAsync(session, november, "Ay sınırı Kasım");
+        await client.ReverseOkAsync(session, december, "Ay sınırı Aralık");
+        (await factory.LineEventsAsync(tenant, november))
+            .Single(e => e.Type == EventLogType.CollectionReversed)
+            .PastMonthCorrection.ShouldBe(true);
+        (await factory.LineEventsAsync(tenant, december))
+            .Single(e => e.Type == EventLogType.CollectionReversed)
+            .PastMonthCorrection.ShouldBe(false);
+        await factory.ShouldKeepContractSumAsync(tenant, job.JobId());
+    }
+
     [Fact]
     public async Task ReverseCollection_SplitLine_RemainderUntouched()
     {
