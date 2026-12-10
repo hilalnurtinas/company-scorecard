@@ -149,6 +149,15 @@ describe('TargetPanel', () => {
       'Ay hedefleri toplamı ₺1.200.000; elle girilen çeyrek hedefinden ₺100.000 düşük.',
     );
     expect(warning).toHaveAttribute('aria-live', 'polite');
+    // VERIFY F-1: uyarı tek satır içi öğedir; metin boşluk normalleştirmesi olmadan da tam cümledir.
+    expect(warning.children).toHaveLength(1);
+    // Doğrudan metin düğümü yok: sütun düzenli uyarıda her düğüm ayrı satıra düşerdi.
+    expect(Array.from(warning.childNodes).map((node) => node.nodeType)).toEqual([
+      Node.ELEMENT_NODE,
+    ]);
+    expect(warning.textContent).toBe(
+      'Ay hedefleri toplamı ₺1.200.000; elle girilen çeyrek hedefinden ₺100.000 düşük.',
+    );
     const input = within(panel).getByRole('textbox', { name: 'Elle çeyrek hedefi (₺, kuruşsuz)' });
     expect(input).toHaveFocus();
     expect(input).toHaveValue('1.300.000');

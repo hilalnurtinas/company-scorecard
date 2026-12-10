@@ -295,9 +295,10 @@ function TargetDetails({
       </dl>
       {quarter && detail.difference !== undefined && detail.differenceDirection !== undefined && (
         <div className="cs-alert cs-alert-warning" role="note" aria-live="polite">
-          Ay hedefleri toplamı {amount(detail.monthsTotal)}; elle girilen çeyrek hedefinden{' '}
-          {formatTargetAmount(detail.difference)}{' '}
-          {detail.differenceDirection === 'lower' ? 'düşük' : 'yüksek'}.
+          {/* Tek satır içi öğe: .cs-alert sütun düzeninde parçalar ayrı satırlara bölünmesin (VERIFY F-1). */}
+          <span>
+            {`Ay hedefleri toplamı ${formatTargetAmount(detail.monthsTotal ?? '0')}; elle girilen çeyrek hedefinden ${formatTargetAmount(detail.difference)} ${detail.differenceDirection === 'lower' ? 'düşük' : 'yüksek'}.`}
+          </span>
         </div>
       )}
       {alert.kind === 'conflict' ? (
