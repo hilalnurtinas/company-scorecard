@@ -754,6 +754,13 @@ body {
 .qt-job-head b {
   font-size: 15px;
 }
+/* İş bölümünün gelir planı tablosu kendi içinde kaydırılmaz: bölünmüş satırlarla birlikte tüm
+   satırlar ve Toplam görünür, panel kaydırır (mockup 0012 #teklif-is-bolumu; 0012 VERIFY F-3).
+   Sihirbaz önizlemesinin 220 px sınırı aynen kalır. */
+.qt-job .qt-prev-wrap {
+  max-height: none;
+  overflow: visible;
+}
 
 /* İş ve Gelir Planı — mockup 0012 (docs/design/mockups/0012/index.html): tutar sütunu sağa,
    boş durumdaki bağlantı düğmesi. */
