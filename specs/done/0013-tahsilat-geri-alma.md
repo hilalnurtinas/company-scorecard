@@ -1,6 +1,6 @@
 # Spec 0013 — Tahsilatı geri alma
 
-- Status: In progress
+- Status: Shipped
 - Mode: lite
 - Plan: `specs/plans/0013-plan.md`
 - Self-critique: done
@@ -135,45 +135,45 @@ satırları yeniden birleştirme, toplu geri alma, karnedeki "geçmiş ay deği�
   düzeni.
 
 ## Acceptance criteria
-- [ ] AC-1 — Geri alma (bu ay): Sahip ve Finans, bu ay tarihli tahsilatı gerekçeyle geri alır;
+- [x] AC-1 — Geri alma (bu ay): Sahip ve Finans, bu ay tarihli tahsilatı gerekçeyle geri alır;
   dönemi bu ay ya da ileride olan satır BEKLİYOR, dönemi geçmiş satır "GECİKTİ · N g" olur;
   satırın tahsilat bilgileri kalkar; satır tutarı ve işin satır toplamı değişmez.
-- [ ] AC-2 — Bölünmüş satır: ₺416.666,83'lük satırda ₺250.000,00 kısmi tahsilatın geri alınması
+- [x] AC-2 — Bölünmüş satır: ₺416.666,83'lük satırda ₺250.000,00 kısmi tahsilatın geri alınması
   satırı ₺250.000,00 ile yeniden tahsil bekler hâle getirir; ₺166.666,83'lük kalan satır
   (BEKLİYOR ya da TAHSİL EDİLDİ) değişmez; kalan satırın tahsilatı da tek başına geri alınabilir;
   her durumda işin satır toplamı sözleşme tutarına eşittir (rastgele tahsil/geri al dizileriyle).
-- [ ] AC-3 — Yeniden tahsil: geri alınan satır tam ve kısmi olarak yeniden tahsil edilir; aynı
+- [x] AC-3 — Yeniden tahsil: geri alınan satır tam ve kısmi olarak yeniden tahsil edilir; aynı
   satırda geri al → tahsil et → geri al zinciri çalışır.
-- [ ] AC-4 — Gerçekleşme: Aralık tarihli ₺95.000,00 tahsilatın geri alınması Aralık
+- [x] AC-4 — Gerçekleşme: Aralık tarihli ₺95.000,00 tahsilatın geri alınması Aralık
   gerçekleşmesini ₺95.000,00 düşürür; Kasım tarihli tahsilatın geri alınması Kasım'ı düşürür,
   Aralık'ı değiştirmez; özet kartlar geri almadan sonra yenilenir.
-- [ ] AC-5 — Olay kaydı ve geçmiş ay: her geri almada "Tahsilat geri alındı" olayı ek bilgileriyle
+- [x] AC-5 — Olay kaydı ve geçmiş ay: her geri almada "Tahsilat geri alındı" olayı ek bilgileriyle
   yazılır; gerekçe ve geri alınan tahsilatın notu olayda değil olaya bağlı geri alma kaydında
   saklanır, değiştirilemez ve Geçmiş'te gerekçe görünür; önceki olaylar değişmez; tahsilat tarihi
   geçmiş aydaysa olay geçmiş ay düzeltmesi olarak işaretlenir, tahsilat tarihi bu aydaysa (satırın
   dönemi geçmiş olsa da) işaretlenmez; Geçmiş "Tahsil edildi"nin altında geri almayı gösterir.
-- [ ] AC-6 — Gerekçe sınırları: boş ve yalnız boşluk gerekçe "Geri alma gerekçesini yazın." ile,
+- [x] AC-6 — Gerekçe sınırları: boş ve yalnız boşluk gerekçe "Geri alma gerekçesini yazın." ile,
   501 karakter "Gerekçe en fazla 500 karakter olabilir." ile reddedilir, 500 karakter kabul;
   reddedilen istekte satır ve olay kaydı değişmez.
-- [ ] AC-7 — Hep-ya-hiç ve geçersiz durum: olay yazılamazsa satır değişmez; diyalog iptalinde,
+- [x] AC-7 — Hep-ya-hiç ve geçersiz durum: olay yazılamazsa satır değişmez; diyalog iptalinde,
   Esc'te ya da kapatmada hiçbir şey yazılmaz; BEKLİYOR ya da GECİKTİ satırda geri alma
   reddedilir ve hiçbir şey yazılmaz.
-- [ ] AC-8 — Eşzamanlılık: aynı satırda eşzamanlı iki geri almadan yalnız biri uygulanır, diğeri
+- [x] AC-8 — Eşzamanlılık: aynı satırda eşzamanlı iki geri almadan yalnız biri uygulanır, diğeri
   çakışma mesajını alır; yalnız bir "Tahsilat geri alındı" olayı yazılır.
-- [ ] AC-9 — Ekran ve diyalog mockup'la aynı anlamda: panelin üç durumu, diyaloğun altı durumu
+- [x] AC-9 — Ekran ve diyalog mockup'la aynı anlamda: panelin üç durumu, diyaloğun altı durumu
   (bu ay, geçmiş ay + bölünmüş, doğrulama hatası, geri alınıyor, hata — gerekçe korunur,
   çakışma), başarı mesajı ve güncellenen 0012 onay metni (Req 11); klavyeyle baştan sona
   tamamlanır, odak tuzağı ve Esc çalışır, odak kurallara göre döner.
-- [ ] AC-10 — Yetki ve izolasyon: Satış ve Görüntüleyici düğmeyi görmez ve istekleri reddedilir;
+- [x] AC-10 — Yetki ve izolasyon: Satış ve Görüntüleyici düğmeyi görmez ve istekleri reddedilir;
   başka kurumun satırı bulunamaz olarak yanıtlanır ve değişmez; oturumsuz istek reddedilir;
   teklif panelinin İş bölümünde geri alma düğmesi yoktur.
 
 ## Definition of Done
-- [ ] Every acceptance criterion mapped to proof (test or reproducible observation)
-- [ ] `scripts/check` green
-- [ ] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
-- [ ] Docs / ADRs updated if behavior or architecture changed
-- [ ] Spec moved to `specs/done/` (it becomes immutable there)
+- [x] Every acceptance criterion mapped to proof (test or reproducible observation)
+- [x] `scripts/check` green
+- [x] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
+- [x] Docs / ADRs updated if behavior or architecture changed
+- [x] Spec moved to `specs/done/` (it becomes immutable there)
 
 ## Scorecard (fill at ship — honest numbers make the process improvable)
 | Metric | Value |
