@@ -14,15 +14,14 @@ internal sealed class EventLog(ScorecardDbContext dbContext) : IEventLog
 {
     public void Append(EventLogEntry entry) => dbContext.EventLog.Add(entry);
 
-    public async Task<IReadOnlyList<EventLogView>> ListForEntityAsync(
-        string entityType,
-        Guid entityId,
+    public async Task<IReadOnlyList<EventLogView>> ListForQuoteAsync(
+        Guid quoteId,
         CancellationToken cancellationToken
     ) =>
         await (
             from entry in dbContext.EventLog.AsNoTracking()
             join user in dbContext.Users.AsNoTracking() on entry.UserId equals user.Id
-            where entry.EntityType == entityType && entry.EntityId == entityId
+            where entry.EntityType == EventLogEntry.QuoteEntityType && entry.EntityId == quoteId
             orderby entry.OccurredAt, entry.Sequence
             select new EventLogView(
                 entry.Type,
