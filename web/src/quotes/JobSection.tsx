@@ -110,6 +110,14 @@ function JobDetails({ job }: { job: Job }) {
               );
             })}
           </tbody>
+          {/* Toplam sunucunun sözleşme tutarıdır; önyüz satırları toplamaz (yasak 7, mockup 0012). */}
+          <tfoot>
+            <tr>
+              <td>Toplam</td>
+              <td className="num">{formatAmountFull(job.contractAmount)}</td>
+              <td />
+            </tr>
+          </tfoot>
         </table>
       </div>
     </>
