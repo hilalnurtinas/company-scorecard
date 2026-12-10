@@ -148,9 +148,9 @@ describe('Kazanılmış teklif paneli ve İş bölümü', () => {
         ['Durum', 'col'],
       ]);
       expect(rows(table)).toEqual([
-        ['Aralık 2026 2026-12', '₺416.666,83', 'BEKLİYOR'],
-        ['Ocak 2027 2027-01', '₺416.666,83', 'BEKLİYOR'],
-        ['Şubat 2027 2027-02', '₺416.666,84', 'BEKLİYOR'],
+        ['Aralık 2026', '₺416.666,83', 'BEKLİYOR'],
+        ['Ocak 2027', '₺416.666,83', 'BEKLİYOR'],
+        ['Şubat 2027', '₺416.666,84', 'BEKLİYOR'],
       ]);
       for (const badge of within(table).getAllByText('BEKLİYOR')) {
         expect(badge).toHaveAttribute('class', 'sk-badge sk-badge-info');
@@ -196,7 +196,7 @@ describe('Kazanılmış teklif paneli ve İş bölümü', () => {
     const job = within(panel).getByRole('region', { name: 'İş' });
     const table = await within(job).findByRole('table', { name: 'Gelir planı' });
     expect(terms(job.querySelector('dl') as Element).Dağıtım).toBe('Tek seferlik');
-    expect(rows(table)).toEqual([['Aralık 2026 2026-12', '₺1.250.000,50', 'BEKLİYOR']]);
+    expect(rows(table)).toEqual([['Aralık 2026', '₺1.250.000,50', 'BEKLİYOR']]);
   });
 
   it('tahsilattan sonra iken satırlar üç durumu (TAHSİL EDİLDİ, GECİKTİ · N g, BEKLİYOR) ve bölünmüş satırları ayrı gösterir; tahsilat düğmesi yok (spec 0012 Req 14)', async () => {
@@ -221,10 +221,10 @@ describe('Kazanılmış teklif paneli ve İş bölümü', () => {
     const job = within(panel).getByRole('region', { name: 'İş' });
     const table = await within(job).findByRole('table', { name: 'Gelir planı' });
     expect(rows(table)).toEqual([
-      ['Kasım 2026 2026-11', '₺250.000,00', 'TAHSİL EDİLDİ'],
-      ['Kasım 2026 2026-11', '₺166.666,83', 'GECİKTİ · 9 g'],
-      ['Aralık 2026 2026-12', '₺416.666,83', 'BEKLİYOR'],
-      ['Ocak 2027 2027-01', '₺416.666,84', 'BEKLİYOR'],
+      ['Kasım 2026', '₺250.000,00', 'TAHSİL EDİLDİ'],
+      ['Kasım 2026', '₺166.666,83', 'GECİKTİ · 9 g'],
+      ['Aralık 2026', '₺416.666,83', 'BEKLİYOR'],
+      ['Ocak 2027', '₺416.666,84', 'BEKLİYOR'],
     ]);
     expect(within(table).getByText('TAHSİL EDİLDİ')).toHaveAttribute(
       'class',

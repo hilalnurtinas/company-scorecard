@@ -101,9 +101,7 @@ function JobDetails({ job }: { job: Job }) {
               const badge = lineBadge(line);
               return (
                 <tr key={line.id}>
-                  <td>
-                    {formatPeriod(line.period)} <span className="qt-sub">{line.period}</span>
-                  </td>
+                  <td>{formatPeriod(line.period)}</td>
                   <td className="num">{formatAmountFull(line.amount)}</td>
                   <td>
                     <span className={badge.className}>{badge.label}</span>
