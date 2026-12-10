@@ -168,6 +168,109 @@ public sealed class AddCollectionsMigrationTests : IAsyncLifetime
     }
 
     /// <summary>
+    /// Review round 1 F-4: tahsilat ya da satır olayı varken <c>Down</c> açık mesajla düşer ve hiçbir şeyi
+    /// değiştirmez (migration hâlâ uygulanmış, satır ve olaylar yerinde).
+    /// </summary>
+    [Theory]
+    [InlineData("collected-line")]
+    [InlineData("line-event")]
+    public async Task AddCollections_Down_WithCollection_FailsWithMessage(string data)
+    {
+        var organizationId = Guid.NewGuid();
+        var userId = Guid.NewGuid();
+        var job = (Id: Guid.NewGuid(), Sequence: 1);
+        var lineId = Guid.NewGuid();
+        await using (var db = CreateContext())
+        {
+            var migrator = db.GetService<IMigrator>();
+            await migrator.MigrateAsync(PreviousMigration);
+            await InsertLegacyRowsAsync(
+                db,
+                organizationId,
+                userId,
+                [job],
+                [(lineId, job.Id, new DateOnly(2026, 11, 1))]
+            );
+            await migrator.MigrateAsync(CollectionsMigration);
+        }
+
+        await using var connection = new NpgsqlConnection(_database.GetConnectionString());
+        await connection.OpenAsync();
+        if (data == "collected-line")
+        {
+            await using var collect = new NpgsqlCommand(
+                """
+                UPDATE revenue_lines SET status = 'Collected', collected_date = DATE '2026-11-20',
+                    collected_by = @user, collected_at = now()
+                WHERE id = @id
+                """,
+                connection
+            );
+            collect.Parameters.AddWithValue("user", userId);
+            collect.Parameters.AddWithValue("id", lineId);
+            (await collect.ExecuteNonQueryAsync()).ShouldBe(1);
+        }
+        else
+        {
+            await using var lineEvent = InsertEvent(
+                connection,
+                organizationId,
+                userId,
+                "revenue_line",
+                null
+            );
+            (await lineEvent.ExecuteNonQueryAsync()).ShouldBe(1);
+        }
+
+        var eventsBefore = await ReadEventsAsync(connection);
+
+        await using (var db = CreateContext())
+        {
+            var error = await Should.ThrowAsync<PostgresException>(() =>
+                db.GetService<IMigrator>().MigrateAsync(PreviousMigration)
+            );
+            error.SqlState.ShouldBe("P0001");
+            error.MessageText.ShouldBe(AddCollections.DownGuardMessage);
+            (await db.Database.GetAppliedMigrationsAsync()).Last().ShouldBe(CollectionsMigration);
+        }
+
+        (await ReadEventsAsync(connection)).ShouldBe(eventsBefore);
+        (await ReadSequencesAsync(connection)).Keys.ShouldBe([lineId]);
+    }
+
+    /// <summary>Review round 1 F-4: tahsilatsız veritabanında <c>Down</c> çalışır.</summary>
+    [Fact]
+    public async Task AddCollections_Down_WithoutCollection_Works()
+    {
+        var job = (Id: Guid.NewGuid(), Sequence: 1);
+        await using var db = CreateContext();
+        var migrator = db.GetService<IMigrator>();
+        await migrator.MigrateAsync(PreviousMigration);
+        await InsertLegacyRowsAsync(
+            db,
+            Guid.NewGuid(),
+            Guid.NewGuid(),
+            [job],
+            [(Guid.NewGuid(), job.Id, new DateOnly(2026, 11, 1))]
+        );
+        await migrator.MigrateAsync(CollectionsMigration);
+
+        await migrator.MigrateAsync(PreviousMigration);
+
+        (await db.Database.GetAppliedMigrationsAsync()).Last().ShouldBe(PreviousMigration);
+        (
+            await db
+                .Database.SqlQueryRaw<int>(
+                    """
+                    SELECT count(*)::int AS "Value" FROM information_schema.columns
+                    WHERE table_name = 'revenue_lines' AND column_name = 'collected_date'
+                    """
+                )
+                .SingleAsync()
+        ).ShouldBe(0);
+    }
+
+    /// <summary>
     /// Plan R6: migration doldurmasının SQL katlaması, iş numarası alfabesinin (İ, Ş, -, rakam) her
     /// karakterinde <see cref="CustomerText.Fold"/> ile aynıdır.
     /// </summary>

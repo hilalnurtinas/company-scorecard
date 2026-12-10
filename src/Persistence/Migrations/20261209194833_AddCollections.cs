@@ -14,6 +14,14 @@ namespace CompanyScorecard.Persistence.Migrations
         /// </summary>
         public const string JobSearchKeySql = "lower(translate(number, 'İŞ', 'is'))";
 
+        /// <summary>
+        /// Geri alma koşulu (review round 1 F-4): tahsilat ya da satır olayı varken geri alma anlamsızdır —
+        /// tahsil edilmiş satırın alanları silinir, olay kaydı salt eklemedir (satır olayları silinemez,
+        /// <c>to_status</c> doldurulamaz). Down açık mesajla, hiçbir şeyi değiştirmeden düşer.
+        /// </summary>
+        public const string DownGuardMessage =
+            "AddCollections geri alınamaz: tahsil edilmiş gelir planı satırı ya da satır olayı var (olay kaydı salt eklemedir).";
+
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
@@ -161,6 +169,18 @@ namespace CompanyScorecard.Persistence.Migrations
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
+            migrationBuilder.Sql(
+                $"""
+                DO $$
+                BEGIN
+                    IF EXISTS (SELECT 1 FROM revenue_lines WHERE status = 'Collected')
+                        OR EXISTS (SELECT 1 FROM event_log WHERE entity_type = 'revenue_line') THEN
+                        RAISE EXCEPTION '{DownGuardMessage}';
+                    END IF;
+                END $$;
+                """
+            );
+
             migrationBuilder.DropForeignKey(
                 name: "fk_revenue_lines_users_collected_by",
                 table: "revenue_lines"
