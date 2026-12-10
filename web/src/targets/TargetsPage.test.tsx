@@ -95,6 +95,8 @@ describe('TargetsPage', () => {
     );
     expect(screen.getAllByTestId('targets-skeleton-row').length).toBeGreaterThan(0);
     expect(screen.queryByRole('table')).not.toBeInTheDocument();
+    // VERIFY F-3: yüklenirken de kurumun bu yılı seçili (mockup #hedefler-yukleniyor).
+    expect(screen.getByRole('combobox', { name: 'Yıl' })).toHaveValue('2026');
 
     pending.resolve(json(200, YEAR_2026));
     expect(await screen.findByRole('table', { name: '2026 hedefleri' })).toBeVisible();
@@ -113,6 +115,8 @@ describe('TargetsPage', () => {
     const alert = await screen.findByRole('alert');
     expect(alert).toHaveTextContent('Hedefler yüklenemedi.');
     expect(screen.queryByRole('table')).not.toBeInTheDocument();
+    // VERIFY F-3: hata durumunda da bu yıl seçili (mockup #hedefler-hata).
+    expect(screen.getByRole('combobox', { name: 'Yıl' })).toHaveValue('2026');
 
     fail = false;
     await userEvent.setup().click(within(alert).getByRole('button', { name: 'Yeniden dene' }));

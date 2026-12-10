@@ -69,7 +69,11 @@ export function TargetsPage({ role, year, panel }: TargetsPageProps) {
   }, []);
 
   const years = state.status === 'ready' ? state.data.selectableYears : fallbackYears();
-  const selectValue = year ?? (state.status === 'ready' ? state.data.year : undefined);
+  // Sunucu yanıtı gelene kadar istenen yıl ya da kurumun bu yılı seçili görünür (VERIFY F-3); yanıt gelince
+  // sunucunun yılı ve `selectableYears` geçerlidir.
+  const selectValue =
+    year ??
+    (state.status === 'ready' ? state.data.year : Number(todayInOrganization().slice(0, 4)));
 
   let body;
   if (state.status === 'error') {
@@ -128,12 +132,11 @@ export function TargetsPage({ role, year, panel }: TargetsPageProps) {
               <label htmlFor="targets-year">Yıl</label>
               <select
                 id="targets-year"
-                value={selectValue === undefined ? '' : String(selectValue)}
+                value={String(selectValue)}
                 onChange={(event) => {
                   navigate(targetsYearPath(Number(event.target.value)));
                 }}
               >
-                {selectValue === undefined && <option value="" disabled />}
                 {years.map((option) => (
                   <option key={option} value={String(option)}>
                     {option}
