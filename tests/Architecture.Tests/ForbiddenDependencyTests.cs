@@ -310,6 +310,9 @@ public sealed partial class ForbiddenDependencyTests
             .ToList();
         requestTypes.ShouldContain(t => t.Name == "CollectRevenueLineCommand");
         requestTypes.ShouldContain(t => t.Name == "CollectRequest");
+        // Spec 0014 PB-1: geri alma istekleri de taramaya girer (review round 1 F-4).
+        requestTypes.ShouldContain(t => t.Name == "ReverseCollectionCommand");
+        requestTypes.ShouldContain(t => t.Name == "ReverseCollectionRequest");
         var controllerParameters = Layers
             .WebApi.GetTypes()
             .Where(t => typeof(ControllerBase).IsAssignableFrom(t))
