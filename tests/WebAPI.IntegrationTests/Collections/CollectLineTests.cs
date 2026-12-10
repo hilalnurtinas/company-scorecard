@@ -252,6 +252,8 @@ public sealed class CollectLineTests(ApiFactory factory)
     [InlineData("1.50", "Tutarı 1.250.000,50 biçiminde girin.")]
     [InlineData("250000.00", "Tutarı 1.250.000,50 biçiminde girin.")]
     [InlineData("12a", "Tutarı 1.250.000,50 biçiminde girin.")]
+    [InlineData("", "Tahsil edilen tutarı girin.")]
+    [InlineData("   ", "Tahsil edilen tutarı girin.")]
     public async Task CollectLine_InvalidAmount_FieldErrorNothingWritten(
         string amount,
         string message

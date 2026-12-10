@@ -294,6 +294,27 @@ describe('Tahsilat kaydet diyaloğu', () => {
     expect(writes(requests)).toEqual([]);
   });
 
+  it('tarih boşken "Devam" iken istek gönderilmez; alanın altında "Tahsilat tarihi zorunludur." gösterilir ve odak tarihe gider', async () => {
+    const { dialog, user, requests } = await openDialog();
+    await waitFor(() => {
+      expect(previews(requests)).toHaveLength(1);
+    });
+    const date = within(dialog).getByLabelText('Tahsilat tarihi (zorunlu)');
+    fireEvent.change(date, { target: { value: '' } });
+
+    await user.click(within(dialog).getByRole('button', { name: 'Devam' }));
+
+    expect(await within(dialog).findByText('Tahsilat tarihi zorunludur.')).toBeInTheDocument();
+    expect(date).toHaveAttribute('aria-invalid', 'true');
+    expect(date).toHaveAccessibleDescription('Tahsilat tarihi zorunludur.');
+    await waitFor(() => {
+      expect(date).toHaveFocus();
+    });
+    expect(within(dialog).getByRole('heading', { name: 'Tahsilat kaydet' })).toBeVisible();
+    expect(previews(requests)).toHaveLength(1);
+    expect(writes(requests)).toEqual([]);
+  });
+
   it('önizleme alınamadığında iken "Devam" adım 1\'de kalır ve "Önizleme alınamadı." uyarısını gösterir', async () => {
     const { dialog, user } = await openDialog({ preview: () => problem(500, 'Hata') });
 

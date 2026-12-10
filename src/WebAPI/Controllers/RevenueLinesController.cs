@@ -88,13 +88,14 @@ public sealed class RevenueLinesController(ISender sender) : ControllerBase
     [ProducesResponseType<ApiProblem>(StatusCodes.Status409Conflict, ApiProblem.ContentType)]
     public async Task<ActionResult<CollectPreviewBody>> CollectPreview(
         Guid id,
-        [FromQuery, BindRequired] string amount,
+        // string?: boş tutar örtük [Required]'a takılmadan doğrulayıcıya ulaşır (F-2; Known traps).
+        [FromQuery, BindRequired] string? amount,
         [FromQuery, BindRequired] DateOnly date,
         CancellationToken cancellationToken
     )
     {
         var result = await sender.Send(
-            new GetCollectPreviewQuery(id, amount, date),
+            new GetCollectPreviewQuery(id, amount ?? string.Empty, date),
             cancellationToken
         );
         return Ok(CollectPreviewBody.From(result));
