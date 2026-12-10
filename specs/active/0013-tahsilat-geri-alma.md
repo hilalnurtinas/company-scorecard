@@ -3,7 +3,7 @@
 - Status: Draft
 - Mode: lite
 - Plan: `specs/plans/0013-plan.md`
-- Self-critique: pending (öz-eleştiri önerileri spec onayında karara bağlanır)
+- Self-critique: done
 
 ## Intent
 Finans sorumlusu ve şirket sahibi, yanlış girilmiş bir tahsilatı (yanlış satır, tutar ya da
@@ -91,7 +91,7 @@ satırları yeniden birleştirme, toplu geri alma, karnedeki "geçmiş ay deği�
   - Başarı: "Tahsilat geri alındı." (`aria-live="polite"`).
   - Tahsilat diyaloğu adım 2: 0012 onay metni güncellenmiş hâli (Req 11).
 - Design reference: Mockup: yayımlanmadı (insan kararı) · kaynak:
-  docs/design/mockups/0013/index.html (sabit sürüm: bu spec taslağının commit'i). Sekmeler:
+  docs/design/mockups/0013/index.html @af0c5cf. Sekmeler:
   `#satir-tahsil-edildi`, `#satir-salt-okunur-rol`, `#geri-alma-bu-ay`,
   `#geri-alma-gecmis-ay-bolunmus`, `#geri-alma-dogrulama-hatasi`, `#geri-alma-kaydediliyor`,
   `#geri-alma-hatasi`, `#geri-alma-cakisma`, `#geri-alma-basari`, `#tahsilat-onay-guncel`.
