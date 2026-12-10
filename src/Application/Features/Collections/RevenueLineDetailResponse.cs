@@ -65,7 +65,7 @@ public sealed record RevenueLineDetailResponse(
 /// gerçekleşmesi düşecek ay tahsilat tarihinin ayıdır (BR-9), geçmiş ay işareti bu ayın tahsilat tarihinin
 /// ayından sonra olmasıdır (BR-12); geri alındıktan sonra satır GECİKTİ olacaksa gecikme günü
 /// (<see cref="RevenueLineState"/>, satırın dönemine göre); satır kısmi tahsilatla bölündüyse son bölmede
-/// ayrı satıra geçen kalan tutar ("Satır bölündü" olayından).
+/// ayrılan satırın **bugünkü** tutarı (o satır sonradan tahsil edilip bölünmüş olabilir; review round 1 F-1).
 /// </summary>
 public sealed record ReversalPreviewResponse(
     string ActualMonth,
@@ -93,7 +93,9 @@ public sealed record ReversalPreviewResponse(
             actualMonth.ToString(),
             actualMonth < Period.FromDate(today),
             RevenueLineState.Of(RevenueLineStatus.Pending, view.Period, today).OverdueDays,
-            split?.RemainingAmount is { } remaining ? CollectionCodes.Amount(remaining) : null
+            (split?.RelatedLineAmount ?? split?.RemainingAmount) is { } remaining
+                ? CollectionCodes.Amount(remaining)
+                : null
         );
     }
 }

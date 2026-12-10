@@ -154,7 +154,9 @@ public sealed record RevenueLineEventView(
     bool? PastMonthCorrection,
     DateTimeOffset OccurredAt,
     string UserName,
-    string? Reason
+    string? Reason,
+    // Bölme olayında yeni (kalan) satırın bugünkü tutarı (spec 0013 Req 2; review round 1 F-1).
+    decimal? RelatedLineAmount = null
 );
 
 /// <summary>Tahsil edilecek satır (izlenir) ve işinin numarası ile kazanma tarihi (yalnız okunur).</summary>

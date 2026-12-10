@@ -151,6 +151,11 @@ internal sealed class RevenueLineRepository(ScorecardDbContext dbContext) : IRev
                     entry.Type == EventLogType.CollectionReversed && r.Id == entry.RelatedEntityId
                 )
                 .DefaultIfEmpty()
+            // Bölmede kalan satırın bugünkü tutarı (kalan satır sonradan tahsil edilip bölünmüş olabilir).
+            from related in dbContext
+                .RevenueLines.AsNoTracking()
+                .Where(l => entry.Type == EventLogType.LineSplit && l.Id == entry.RelatedEntityId)
+                .DefaultIfEmpty()
             where
                 entry.EntityType == EventLogEntry.RevenueLineEntityType
                 && (entry.EntityId == id || entry.RelatedEntityId == id)
@@ -166,7 +171,8 @@ internal sealed class RevenueLineRepository(ScorecardDbContext dbContext) : IRev
                 entry.PastMonthCorrection,
                 entry.OccurredAt,
                 user.FullName,
-                reversal == null ? null : reversal.Reason
+                reversal == null ? null : reversal.Reason,
+                related == null ? null : related.Amount
             )
         ).ToListAsync(cancellationToken);
 

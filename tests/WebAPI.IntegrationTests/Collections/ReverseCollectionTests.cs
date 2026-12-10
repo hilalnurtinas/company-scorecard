@@ -127,6 +127,51 @@ public sealed class ReverseCollectionTests(ApiFactory factory)
         await factory.ShouldKeepContractSumAsync(tenant, job.JobId());
     }
 
+    /// <summary>
+    /// Review round 1 F-1: önizlemedeki kalan satır tutarı bölme anındaki değil, kalan satırın bugünkü
+    /// tutarıdır — kalan satır sonradan kısmi tahsil edilip yeniden bölündüyse diyalog var olan bir satırı
+    /// adlandırır (spec 0013 Req 2).
+    /// </summary>
+    [Fact]
+    public async Task ReverseCollection_SplitPreview_UsesRemainderCurrentAmount()
+    {
+        using var client = factory.CreateClient();
+        var (tenant, owner, finance, customer) = await client.CollectionTenantAsync(
+            factory,
+            "Geri Alma Güncel Kalan"
+        );
+        var (_, job) = await client.WonJobAsync(
+            owner,
+            customer,
+            "Güncel kalan",
+            WonDate,
+            "1.250.000,50",
+            3
+        );
+        var line = job.JobLines()[0];
+        var today = factory.Today();
+
+        await client.CollectOkAsync(finance, line.Id(), "250.000,00", today);
+        var remainder = (await factory.LinesOfJobAsync(tenant, job.JobId()))[1];
+        (await client.LineOkAsync(owner, line.Id()))
+            .GetProperty("reversalPreview")
+            .Text("splitRemainderAmount")
+            .ShouldBe("166666.83");
+
+        // Kalan satır 100.000,00 kısmi tahsil edilir: 100.000,00 TAHSİL EDİLDİ + 66.666,83 yeni BEKLİYOR.
+        await client.CollectOkAsync(finance, remainder.Id, "100.000,00", today);
+        (await factory.LinesOfJobAsync(tenant, job.JobId()))
+            .Where(l => l.Period.ToString() == "2026-11")
+            .Select(l => l.Amount)
+            .ShouldBe([250_000m, 100_000m, 66_666.83m]);
+
+        (await client.LineOkAsync(owner, line.Id()))
+            .GetProperty("reversalPreview")
+            .Text("splitRemainderAmount")
+            .ShouldBe("100000.00");
+        await factory.ShouldKeepContractSumAsync(tenant, job.JobId());
+    }
+
     [Fact]
     public async Task ReverseCollection_SplitLine_RemainderUntouched()
     {
