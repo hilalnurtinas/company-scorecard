@@ -170,6 +170,8 @@ export function useRevenueLine(id: string) {
 export type CollectField = 'amount' | 'date' | 'note';
 export type CollectFieldErrors = Partial<Record<CollectField, string[]>>;
 const COLLECT_FIELDS: readonly CollectField[] = ['amount', 'date', 'note'];
+/** 403: rol tahsilata yetkili değil (Satış, Görüntüleyici; Req 16) — bağlantı hatası değildir. */
+export const FORBIDDEN_MESSAGE = 'Bu işlem için yetkiniz yok.';
 
 export type CollectOutcome<T> =
   | { kind: 'ok'; data: T }
@@ -201,6 +203,9 @@ async function collectOutcome<T>(
       }
       return { kind: 'invalid', fields, other };
     }
+    if (response.status === 403) {
+      return { kind: 'invalid', fields: {}, other: [FORBIDDEN_MESSAGE] };
+    }
     // Satır bu arada değişti, tahsil edildi ya da yok (404): güncel hali yeniden açılarak görülür
     // (Req 13, 0007 deseni).
     if (
@@ -227,7 +232,7 @@ function isPreview(data: CollectPreview): boolean {
   );
 }
 
-/** Önizlemenin girdileri: tutar değişmez kültürde (`250000.00`), tarih ISO gün. */
+/** Önizlemenin girdileri: tutar kullanıcının yazdığı tr-TR metin (`250.000,00`), tarih ISO gün. */
 export interface CollectParams {
   amount: string;
   date: string;

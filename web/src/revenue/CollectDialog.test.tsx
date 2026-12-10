@@ -26,6 +26,7 @@ import {
   PREVIEW_ERROR_MESSAGE,
 } from './CollectDialog';
 import { COLLECTED_MESSAGE } from './RevenueLinePanel';
+import { FORBIDDEN_MESSAGE } from './useRevenueLines';
 
 const PATH = '/is-ve-gelir-plani';
 /** Diyaloğun varsayılan tutarı: satır tutarı, tr-TR biçiminde (sözleşmeye de böyle gider). */
@@ -313,6 +314,35 @@ describe('Tahsilat kaydet diyaloğu', () => {
     expect(within(dialog).getByRole('heading', { name: 'Tahsilat kaydet' })).toBeVisible();
     expect(previews(requests)).toHaveLength(1);
     expect(writes(requests)).toEqual([]);
+  });
+
+  // Review round 1 F-9: 403 bağlantı hatası değildir; yetki mesajı gösterilir.
+  it('önizleme 403 döndüğünde iken "Bu işlem için yetkiniz yok." gösterilir; bağlantı hatası metni görünmez ve adım 1\'de kalınır', async () => {
+    const { dialog, user, requests } = await openDialog({
+      preview: () => problem(403, 'Yetkisiz'),
+    });
+
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent(FORBIDDEN_MESSAGE);
+    await user.click(within(dialog).getByRole('button', { name: 'Devam' }));
+
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent(FORBIDDEN_MESSAGE);
+    expect(dialog).not.toHaveTextContent(PREVIEW_ERROR_MESSAGE);
+    expect(dialog).not.toHaveTextContent(COLLECT_ERROR_MESSAGE);
+    expect(within(dialog).getByRole('heading', { name: 'Tahsilat kaydet' })).toBeVisible();
+    expect(writes(requests)).toEqual([]);
+  });
+
+  it('tahsilat 403 döndüğünde iken "Bu işlem için yetkiniz yok." gösterilir; bağlantı hatası metni görünmez', async () => {
+    const opened = await openDialog({ collect: () => problem(403, 'Yetkisiz') });
+    const { dialog, user, requests } = opened;
+    await toStepTwo(opened, '250.000,00');
+
+    await user.click(within(dialog).getByRole('button', { name: 'Tahsilatı kaydet' }));
+
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent(FORBIDDEN_MESSAGE);
+    expect(dialog).not.toHaveTextContent(COLLECT_ERROR_MESSAGE);
+    expect(writes(requests)).toHaveLength(1);
+    expect(screen.getByRole('dialog', { name: 'Tahsilat kaydet' })).toBeInTheDocument();
   });
 
   it('önizleme alınamadığında iken "Devam" adım 1\'de kalır ve "Önizleme alınamadı." uyarısını gösterir', async () => {
