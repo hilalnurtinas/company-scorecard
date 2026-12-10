@@ -25,6 +25,8 @@ export function revenueEventLabel(event: RevenueLineEvent): string {
       return `Bölündü · kalan ${amount} yeni satıra (${period})`;
     case 'split_created':
       return `Bölünerek oluştu · ${amount} (${period} satırından)`;
+    case 'collection_reversed':
+      return `Tahsilat geri alındı · ${amount}${event.date === undefined ? '' : ` (${formatDate(event.date)})`}`;
   }
 }
 

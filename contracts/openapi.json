@@ -3,7 +3,7 @@
   "info": {
     "title": "Şirket Karnesi API",
     "version": "0.1.0",
-    "description": "Spec 0004 walking skeleton + spec 0005 müşteri kartı + spec 0006 teklif + spec 0007 durum geçişleri + spec 0008 revizyon zinciri + spec 0011 teklif kazanma + spec 0012 tahsilat sözleşmesi. Önyüz istemcisi bu dosyadan üretilir; backend'in ürettiği OpenAPI bu sözleşmeyi kapsamalıdır (sözleşme testi)."
+    "description": "Spec 0004 walking skeleton + spec 0005 müşteri kartı + spec 0006 teklif + spec 0007 durum geçişleri + spec 0008 revizyon zinciri + spec 0011 teklif kazanma + spec 0012 tahsilat sözleşmesi. Önyüz istemcisi bu dosyadan üretilir; backend'in ürettiği OpenAPI bu sözleşmeyi kapsamalıdır (sözleşme testi). + spec 0013 tahsilatı geri alma"
   },
   "paths": {
     "/api/auth/login": {
@@ -1645,6 +1645,100 @@
           }
         }
       }
+    },
+    "/api/revenue-lines/{id}/reverse-collection": {
+      "post": {
+        "operationId": "reverseRevenueLineCollection",
+        "summary": "Tahsilatı geri alma (Sahip, Finans; spec 0013): gerekçeli; satır, geri alma kaydı ve olay tek işlemde",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReverseCollectionRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Tahsilatı geri alınmış satır",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RevenueLineDetail"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Gerekçe kurala uymuyor (errors: reason → mesajlar)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Oturum yok ya da süresi dolmuş",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Rol tahsilatı geri alamaz (Satış, Görüntüleyici)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Satır yok ya da başka kurumun (aynı yanıt)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Satır bu arada değişti (revenue_line.concurrency_conflict) ya da tahsil edilmemiş (revenue_line.not_collected)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -2629,9 +2723,10 @@
             "enum": [
               "collected",
               "split",
-              "split_created"
+              "split_created",
+              "collection_reversed"
             ],
-            "description": "split: bu satır bölündü; split_created: bu satır bölünerek oluştu (aynı olay)"
+            "description": "split: bu satır bölündü; split_created: bu satır bölünerek oluştu (aynı olay); collection_reversed: tahsilat gerekçeyle geri alındı (spec 0013)"
           },
           "occurredAt": {
             "type": "string",
@@ -2642,7 +2737,7 @@
           },
           "amount": {
             "type": "string",
-            "description": "collected: tahsil edilen; split ve split_created: kalan tutar"
+            "description": "collected: tahsil edilen; split ve split_created: kalan tutar; collection_reversed: geri alınan tutar"
           },
           "period": {
             "type": "string",
@@ -2651,7 +2746,7 @@
           "date": {
             "type": "string",
             "format": "date",
-            "description": "collected: tahsilat tarihi"
+            "description": "collected: tahsilat tarihi; collection_reversed: geri alınan tahsilatın tarihi"
           },
           "partial": {
             "type": "boolean",
@@ -2659,7 +2754,11 @@
           },
           "pastMonthCorrection": {
             "type": "boolean",
-            "description": "collected: tahsilat tarihi geçmiş bir ayda (BR-12)"
+            "description": "collected ve collection_reversed: tahsilat tarihi geçmiş bir ayda (BR-12)"
+          },
+          "reason": {
+            "type": "string",
+            "description": "collection_reversed: geri alma gerekçesi (geri alma kaydından; olay kaydında saklanmaz — spec 0013 Req 7)"
           }
         }
       },
@@ -2745,6 +2844,9 @@
             "items": {
               "$ref": "#/components/schemas/RevenueLineEvent"
             }
+          },
+          "reversalPreview": {
+            "$ref": "#/components/schemas/ReversalPreview"
           }
         }
       },
@@ -2801,6 +2903,48 @@
           },
           "partial": {
             "type": "boolean"
+          }
+        }
+      },
+      "ReversalPreview": {
+        "type": "object",
+        "description": "Yalnız TAHSİL EDİLDİ satırda: geri almanın etkisi, sunucu hesaplar (spec 0013 Req 2; yasak 7)",
+        "required": [
+          "actualMonth",
+          "pastMonth"
+        ],
+        "properties": {
+          "actualMonth": {
+            "type": "string",
+            "description": "YYYY-AA: gerçekleşmesi düşecek ay (tahsilat tarihinin ayı)"
+          },
+          "pastMonth": {
+            "type": "boolean",
+            "description": "Tahsilat tarihinin ayı bu aydan önce (BR-12)"
+          },
+          "overdueDaysAfter": {
+            "type": "integer",
+            "description": "Geri alındıktan sonra satır GECİKTİ olacaksa gecikme günü; değilse yok"
+          },
+          "splitRemainderAmount": {
+            "type": "string",
+            "description": "Satır kısmi tahsilatla bölündüyse kalan satırın tutarı (değişmez kültür); değilse yok"
+          }
+        }
+      },
+      "ReverseCollectionRequest": {
+        "type": "object",
+        "required": [
+          "reason",
+          "version"
+        ],
+        "properties": {
+          "reason": {
+            "type": "string",
+            "description": "Zorunlu; en çok 500 karakter, yalnız boşluk boş sayılır"
+          },
+          "version": {
+            "type": "integer"
           }
         }
       }

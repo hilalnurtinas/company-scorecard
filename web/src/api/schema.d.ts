@@ -348,6 +348,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/revenue-lines/{id}/reverse-collection": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Tahsilatı geri alma (Sahip, Finans; spec 0013): gerekçeli; satır, geri alma kaydı ve olay tek işlemde */
+        post: operations["reverseRevenueLineCollection"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -686,26 +703,28 @@ export interface components {
         };
         RevenueLineEvent: {
             /**
-             * @description split: bu satır bölündü; split_created: bu satır bölünerek oluştu (aynı olay)
+             * @description split: bu satır bölündü; split_created: bu satır bölünerek oluştu (aynı olay); collection_reversed: tahsilat gerekçeyle geri alındı (spec 0013)
              * @enum {string}
              */
-            type: "collected" | "split" | "split_created";
+            type: "collected" | "split" | "split_created" | "collection_reversed";
             /** Format: date-time */
             occurredAt: string;
             userName: string;
-            /** @description collected: tahsil edilen; split ve split_created: kalan tutar */
+            /** @description collected: tahsil edilen; split ve split_created: kalan tutar; collection_reversed: geri alınan tutar */
             amount?: string;
             /** @description YYYY-AA; split_created: kaynak satırın dönemi */
             period?: string;
             /**
              * Format: date
-             * @description collected: tahsilat tarihi
+             * @description collected: tahsilat tarihi; collection_reversed: geri alınan tahsilatın tarihi
              */
             date?: string;
             /** @description collected: kısmi tahsilat */
             partial?: boolean;
-            /** @description collected: tahsilat tarihi geçmiş bir ayda (BR-12) */
+            /** @description collected ve collection_reversed: tahsilat tarihi geçmiş bir ayda (BR-12) */
             pastMonthCorrection?: boolean;
+            /** @description collection_reversed: geri alma gerekçesi (geri alma kaydından; olay kaydında saklanmaz — spec 0013 Req 7) */
+            reason?: string;
         };
         RevenueLineDetail: {
             /** Format: uuid */
@@ -738,6 +757,7 @@ export interface components {
             collectedAt?: string;
             version: number;
             events: components["schemas"]["RevenueLineEvent"][];
+            reversalPreview?: components["schemas"]["ReversalPreview"];
         };
         CollectRequest: {
             /** @description tr-TR biçimi: 250.000,00; 0,01 ≤ tutar ≤ satır tutarı, en çok 2 ondalık */
@@ -760,6 +780,22 @@ export interface components {
             actualMonth: string;
             pastMonth: boolean;
             partial: boolean;
+        };
+        /** @description Yalnız TAHSİL EDİLDİ satırda: geri almanın etkisi, sunucu hesaplar (spec 0013 Req 2; yasak 7) */
+        ReversalPreview: {
+            /** @description YYYY-AA: gerçekleşmesi düşecek ay (tahsilat tarihinin ayı) */
+            actualMonth: string;
+            /** @description Tahsilat tarihinin ayı bu aydan önce (BR-12) */
+            pastMonth: boolean;
+            /** @description Geri alındıktan sonra satır GECİKTİ olacaksa gecikme günü; değilse yok */
+            overdueDaysAfter?: number;
+            /** @description Satır kısmi tahsilatla bölündüyse kalan satırın tutarı (değişmez kültür); değilse yok */
+            splitRemainderAmount?: string;
+        };
+        ReverseCollectionRequest: {
+            /** @description Zorunlu; en çok 500 karakter, yalnız boşluk boş sayılır */
+            reason: string;
+            version: number;
         };
     };
     responses: never;
@@ -1945,6 +1981,77 @@ export interface operations {
                 };
             };
             /** @description Satır bu arada değişti (revenue_line.concurrency_conflict) ya da tahsil edilmiş (revenue_line.already_collected) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    reverseRevenueLineCollection: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReverseCollectionRequest"];
+            };
+        };
+        responses: {
+            /** @description Tahsilatı geri alınmış satır */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RevenueLineDetail"];
+                };
+            };
+            /** @description Gerekçe kurala uymuyor (errors: reason → mesajlar) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Oturum yok ya da süresi dolmuş */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rol tahsilatı geri alamaz (Satış, Görüntüleyici) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Satır yok ya da başka kurumun (aynı yanıt) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Satır bu arada değişti (revenue_line.concurrency_conflict) ya da tahsil edilmemiş (revenue_line.not_collected) */
             409: {
                 headers: {
                     [name: string]: unknown;
