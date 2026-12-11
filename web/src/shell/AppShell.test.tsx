@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { json, mockFetch, ORGANIZATION } from '../test/fetch';
 import { freezeClock, renderAt, signIn } from '../test/render';
 import { SUMMARY_EMPTY } from '../test/revenue';
+import { SCORECARD_FILLED, scorecardApi } from '../test/scorecard';
 import { YEAR_2026 } from '../test/targets';
 import { initials } from './AppShell';
 
@@ -14,7 +15,7 @@ describe('AppShell', () => {
   });
 
   it('kurum bilgisi geldiğinde iken üst çubukta kurum adını, kullanıcıyı, rolü ve baş harfleri gösterir', async () => {
-    mockFetch(() => json(200, ORGANIZATION));
+    mockFetch(scorecardApi());
     renderAt('/');
 
     const banner = screen.getByRole('banner');
@@ -30,7 +31,7 @@ describe('AppShell', () => {
     ['finance', 'Finans'],
     ['viewer', 'Görüntüleyici'],
   ])('rol %s iken "%s" etiketini gösterir', async (role, label) => {
-    mockFetch(() => json(200, { ...ORGANIZATION, role }));
+    mockFetch(scorecardApi(SCORECARD_FILLED, { ...ORGANIZATION, role }));
     renderAt('/');
 
     const banner = screen.getByRole('banner');
@@ -39,7 +40,7 @@ describe('AppShell', () => {
   });
 
   it('yan menüde iken Karne, Teklif Hattı, İş ve Gelir Planı ve Hedefler etkin, Giderler ve Ayarlar pasif ve bağlantısızdır', async () => {
-    mockFetch(() => json(200, ORGANIZATION));
+    mockFetch(scorecardApi());
     renderAt('/');
 
     const nav = screen.getByRole('navigation', { name: 'Ana menü' });
@@ -69,7 +70,7 @@ describe('AppShell', () => {
     mockFetch((request) =>
       new URL(request.url).pathname === '/api/customers'
         ? json(200, { items: [], total: 0, page: 1, pageSize: 50 })
-        : json(200, ORGANIZATION),
+        : scorecardApi()(request),
     );
     renderAt('/');
 
@@ -99,7 +100,7 @@ describe('AppShell', () => {
         return json(200, { items: [], total: 0, organizationTotal: 0, page: 1, pageSize: 50 });
       }
       if (path === '/api/revenue-lines/summary') return json(200, SUMMARY_EMPTY);
-      return json(200, ORGANIZATION);
+      return scorecardApi()(request);
     });
     renderAt('/');
 
@@ -129,7 +130,7 @@ describe('AppShell', () => {
       mockFetch((request) => {
         const path = new URL(request.url).pathname;
         if (path === '/api/targets') return json(200, YEAR_2026);
-        return json(200, { ...ORGANIZATION, role });
+        return scorecardApi(SCORECARD_FILLED, { ...ORGANIZATION, role })(request);
       });
       renderAt('/');
 
