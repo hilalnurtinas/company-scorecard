@@ -3,7 +3,7 @@
 - Status: Draft
 - Mode: lite
 - Plan: `specs/plans/0019-plan.md`
-- Self-critique: pending (taslak onayda)
+- Self-critique: done
 
 ## Intent
 Finans sorumlusu ve şirket sahibi, ay içindeki giderleri (kira, maaş, taşeron, pazarlama…)
@@ -39,8 +39,10 @@ ekleme, KDV ayrımı (BR-15), ay kilidi (BR-12), gider onay akışı, bütçe.
    da olabilir — kaydedince liste giderin ayını açar), **Kategori** (zorunlu, kurumun
    kategorilerinden), **Tutar** (zorunlu; pozitif, en çok 2 ondalık, en çok
    ₺999.999.999.999,99; tr-TR yazılır, bin ayracı isteğe bağlı: `12.500,50` ya da `12500,5`),
-   **Açıklama** (isteğe bağlı, en çok 200 karakter). Hatalı alan yanındaki mesajla reddedilir:
-   "Tarih seçin.", "Kategori seçin.", "Tutar 0'dan büyük, en çok iki ondalıklı bir tutar olmalı.",
+   **Açıklama** (isteğe bağlı, en çok 200 karakter). Tarih ay seçicinin aralığındadır (geçen yılın
+   başı – gelecek yılın sonu); gelecek tarihli gider girilebilir ve o ayın toplamına girer. Hatalı
+   alan yanındaki mesajla reddedilir: "Tarih seçin.", "Tarih geçen yılın başından gelecek yılın
+   sonuna kadar olabilir.", "Kategori seçin.", "Tutar 0'dan büyük, en çok iki ondalıklı bir tutar olmalı.",
    "Tutar en fazla ₺999.999.999.999,99 olabilir.", "Açıklama en fazla 200 karakter olabilir."
    Panelde **Sil** onay ister ("Bu gider silinsin mi? Silinen gider geri getirilemez.").
 5. **Kategoriler** (BR: kurum tanımlı): her kurum dört varsayılan kategoriyle başlar — "Personel",
@@ -48,10 +50,12 @@ ekleme, KDV ayrımı (BR-15), ay kilidi (BR-12), gider onay akışı, bütçe.
    panelinden kategori ekler ve adını değiştirir; hiç gideri ve tekrarlı kuralı olmayan kategori
    silinir, olanı silinemez ("Bu kategoride gider var; silinemez."). Kategori adı 1–60 karakterdir,
    baştaki ve sondaki boşluk atılır, kurum içinde benzersizdir (büyük/küçük harf ve tr-TR
-   harfleri duyarsız): "Bu adla bir kategori zaten var."
+   harfleri duyarsız): "Bu adla bir kategori zaten var." Giderler ve kurallar kategoriye bağlıdır:
+   yeniden adlandırılan kategori geçmiş giderlerde de yeni adıyla görünür. Varsayılan kategoriler
+   bu değişiklikle var olan kurumlara da eklenir.
 6. **Tekrarlı gider** (BR-13): yeni gider eklenirken "Her ay tekrarla" seçilebilir; isteğe bağlı
-   **Bitiş ayı** (giderin ayından önce olamaz: "Bitiş ayı başlangıçtan önce olamaz."). Kaydedilen
-   gider kuralın ilk ayının gideridir. Kural sonraki her ay için aynı kategori, tutar ve
+   **Bitiş ayı** (giderin ayından önce olamaz: "Bitiş ayı başlangıçtan önce olamaz."; en geç
+   gelecek yılın Aralık ayı). Kaydedilen gider kuralın ilk ayının, kuraldan gelen gideridir. Kural sonraki her ay için aynı kategori, tutar ve
    açıklamayla, ayın aynı gününde (ay daha kısaysa ayın son gününde) bir **öneri** üretir; bitiş
    ayından sonra öneri üretmez.
 7. **Önerilen tekrarlı giderler:** seçili ay bu ay ya da daha önceki bir ay ise, o ay için henüz
@@ -64,8 +68,8 @@ ekleme, KDV ayrımı (BR-15), ay kilidi (BR-12), gider onay akışı, bütçe.
 8. **Tekrarı yönetme:** tekrarlı bir giderin panelinde kural özeti ("Her ay · Ocak 2026'dan ·
    bitiş yok") ile **Tekrarı düzenle** (tutar, kategori, açıklama, bitiş ayı) ve **Tekrarı bitir**
    (bitiş ayı = seçili ay) vardır. Kural değişikliği yalnız henüz onaylanmamış önerilere
-   uygulanır; onaylanmış giderler değişmez. Kuraldan gelen bir gider silinirse o ayın önerisi
-   yeniden görünür (silmek atlamak değildir).
+   uygulanır; onaylanmış giderler değişmez. Kuraldan gelen bir gider (ilk ayınki dahil) silinirse
+   o ayın önerisi yeniden görünür (silmek atlamak değildir). Kural silinmez; yalnız bitirilir.
 9. **Geçmiş ay düzeltmesi** (BR-12): tarihi bu aydan önce olan bir gideri eklemek, değiştirmek
    (eski ya da yeni tarihi bu aydan önceyse), silmek ya da geçmiş bir ayın önerisini onaylamak
    geçmiş ay düzeltmesidir: panel kaydetmeden önce uyarır ("Geçmiş bir ayın giderini
@@ -124,6 +128,14 @@ ekleme, KDV ayrımı (BR-15), ay kilidi (BR-12), gider onay akışı, bütçe.
   olay kaydı satırına gider olayları.
 - Mockup Artifacts'a yayımlanmaz; onaylı sürüm repodaki kaynağın commit'idir, ship galerisi yerel
   dosyadır (`docs/process.md` adım 2'den sapma; 0007'den beri insan kararı).
+- Öz-eleştiri kararları (hilalnurtinas, önceden onay, 2026-12-12): tarih aralığı ay seçiciyle
+  aynı, gelecek tarihli gider serbest (G1, G2); kategori referansla bağlı, yeniden adlandırma
+  geçmişe yansır (G5); varsayılan kategoriler var olan kurumlara da (G6); kuralın ilk ayı da
+  kuraldan gelen giderdir (G10); bitiş ayı en geç gelecek yılın Aralık'ı (G12); tüm roller giderleri
+  görür — alan dokümanı Görüntüleyici'nin tutarları gördüğünü söyler, "Personel" kategorisindeki
+  açıklama kişisel veri içerebilir: açıklama olay kaydına ve loglara girmez (G14).
+- Split: Giderler ekranı (bu spec) ve karnedeki gider tarafı (spec 0020) ayrıldı — tek yetenek
+  "gider tutmak"; karne tarafı bu ekranın verisini okur — hilalnurtinas, önceden onay, 2026-12-12.
 - Kapsam dışı: karne gider tarafı (spec 0020); Excel içe aktarım; belge/fatura; KDV; ay kilidi;
   onay akışı; bütçe; haftalık tekrar ya da aylık dışı aralık; kategori birleştirme; mobil giriş
   düzeni.
