@@ -513,7 +513,9 @@ public sealed class DevelopmentDataSeeder(
             await tenantDb.SaveChangesAsync(cancellationToken);
         }
 
-        static DateTimeOffset Earliest(DateTimeOffset a, DateTimeOffset b) => a < b ? a : b;
+        // timestamptz'e yalnız UTC yazılır (Known trap 1); örnek zamanlar İstanbul ofsetiyle kurulur (B-21).
+        static DateTimeOffset Earliest(DateTimeOffset a, DateTimeOffset b) =>
+            (a < b ? a : b).ToUniversalTime();
     }
 
     private async Task<IReadOnlyList<SeededQuote>> SeedQuotesAsync(
