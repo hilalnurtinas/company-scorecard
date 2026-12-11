@@ -1,6 +1,6 @@
 # Spec 0018 — Kurum silme kapısı: salt ekleme tetikleyicileri ve silme fonksiyonu (mini)
 
-- Status: Draft
+- Status: Approved
 - Mode: lite
 - Plan: `specs/plans/0018-plan.md`
 - Self-critique: done
