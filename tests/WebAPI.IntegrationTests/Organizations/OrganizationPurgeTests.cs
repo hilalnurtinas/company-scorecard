@@ -196,6 +196,12 @@ public sealed class OrganizationPurgeTests : IAsyncLifetime
         (await PurgeRecordsAsync(connection, purged)).ShouldBeEmpty();
     }
 
+    /// <summary>
+    /// CB-4 ve plan R3: kapı yalnız silme yolunun kendi çalışması süresince açıktır. Açık kalan kapı davranışta
+    /// zor görünür (silinen kurumun satırı kalmaz, rollback ayarı geri alır), bu yüzden kapının değeri de
+    /// doğrudan doğrulanır: silme yolundan sonra aynı işlemde, commit'ten sonra ve rollback'ten sonra boştur
+    /// (VERIFY round 1 L-1).
+    /// </summary>
     [Fact]
     public async Task Delete_AfterPurgeTransaction_RejectedAgain()
     {
@@ -207,6 +213,7 @@ public sealed class OrganizationPurgeTests : IAsyncLifetime
 
         // Tamamlanan işlemden sonra aynı oturumda kapı kapalıdır.
         await PurgeAsync(connection, committed, "KVKK-2026-003");
+        (await GateValueAsync(connection)).ShouldBe("", "commit'ten sonra");
         await ShouldRejectDeleteAsync(connection, witness);
 
         // Geri alınan işlemden sonra da kapalıdır; kurum yerindedir.
@@ -216,13 +223,15 @@ public sealed class OrganizationPurgeTests : IAsyncLifetime
             await transaction.RollbackAsync();
         }
 
+        (await GateValueAsync(connection)).ShouldBe("", "rollback'ten sonra");
         (await CountRowsAsync(connection, rolledBack)).ShouldBe(rolledBackBefore);
         await ShouldRejectDeleteAsync(connection, rolledBack);
 
-        // Kapı silme yolu bitince kapanır: aynı işlemde ardından gelen silme de reddedilir (plan R3).
+        // Kapı silme yolu bitince kapanır: aynı işlemde, silme yolundan hemen sonra da kapalıdır (plan R3).
         await using (var transaction = await connection.BeginTransactionAsync())
         {
             await PurgeAsync(connection, rolledBack, "KVKK-2026-005");
+            (await GateValueAsync(connection)).ShouldBe("", "aynı işlemde silme yolundan sonra");
             await ShouldRejectDeleteAsync(connection, witness);
             await transaction.RollbackAsync();
         }
@@ -702,6 +711,13 @@ public sealed class OrganizationPurgeTests : IAsyncLifetime
 
         return await command.ExecuteNonQueryAsync();
     }
+
+    /// <summary>Kapının o anki değeri; hiç ayarlanmamışsa boş.</summary>
+    private static Task<string> GateValueAsync(NpgsqlConnection connection) =>
+        ScalarAsync<string>(
+            connection,
+            "SELECT coalesce(current_setting('scorecard.purge_org', true), '')"
+        );
 
     private static async Task<T> ScalarAsync<T>(
         NpgsqlConnection connection,
