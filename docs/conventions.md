@@ -24,7 +24,7 @@
 | İskelet | nArchitecture uyarlaması — [ADR-0001](decisions/0001-narchitecture-uyarlamasi.md) |
 | NArchitecture.Core | **2.0.x** (`net10.0`, kendi Mediator'ı; MediatR ve AutoMapper yok — ADR-0005) |
 | PostgreSQL | 17 (geliştirme ve test Docker'da) |
-| Node / paket yöneticisi | Node 22 LTS (≥ 22; 24'e geçiş B-15) / pnpm 10 |
+| Node / paket yöneticisi | Node 24 LTS (≥ 24) / pnpm 10 |
 | Önyüz | React 19, TypeScript (strict), Vite |
 | Test | xUnit, Shouldly, NSubstitute, Testcontainers, NetArchTest; Vitest + React Testing Library |
 

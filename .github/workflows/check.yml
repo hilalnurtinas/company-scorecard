@@ -21,7 +21,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      # Toolchain for the commands in scripts/check.conf (requires lines): .NET 10, Node 22, pnpm.
+      # Toolchain for the commands in scripts/check.conf (requires lines): .NET 10, Node 24, pnpm.
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 10.0.x
@@ -30,7 +30,7 @@ jobs:
           version: 10.14.0
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 24
           cache: pnpm
           cache-dependency-path: web/pnpm-lock.yaml
       # --fast is for the inner loop only; CI always runs the full contract (docs/testing.md).
