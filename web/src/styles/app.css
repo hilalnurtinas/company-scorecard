@@ -1076,3 +1076,40 @@ body {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* Karne — iskelet ve mobil (390×844, spec 0016 Req 13): kartlar 2×2 (bundle.css), grafik ve
+   projeksiyon alt alta (900 px altı), sayfa yatay kaydırmasız; projeksiyon dar sütunlara sığar. */
+.kc-skeleton-chart {
+  height: 180px;
+}
+@media (max-width: 560px) {
+  .sk-kpi {
+    padding: var(--space-3);
+  }
+  .sk-kpi-value {
+    font-size: 22px;
+    line-height: 28px;
+  }
+  .kc-box {
+    padding: var(--space-3);
+  }
+  .kc-chart,
+  .kc-skeleton-chart {
+    height: 140px;
+  }
+  .kc-xs {
+    font-size: 11px;
+  }
+  .kc-flag {
+    white-space: normal;
+  }
+  .kc-projection td,
+  .kc-projection th {
+    padding: var(--space-2);
+  }
+  .kc-short,
+  .kc-over,
+  .kc-equal {
+    white-space: normal;
+  }
+}

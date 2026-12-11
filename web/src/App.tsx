@@ -14,17 +14,33 @@ import {
 } from './router';
 import { ScorecardPage } from './scorecard/ScorecardPage';
 import { useCurrentOrganization } from './scorecard/useCurrentOrganization';
+import { useScorecard, type ScorecardState } from './scorecard/useScorecard';
 import { AppShell } from './shell/AppShell';
 import { TargetsPage } from './targets/TargetsPage';
 
 function ScorecardRoute() {
+  // Üst çubuk kurum bilgisinden, karne içeriği karne yanıtından; karne kısmi gösterilmez
+  // (spec 0016 Req 12): biri yüklenirken iskelet, biri yüklenemezse hata.
   const current = useCurrentOrganization();
+  const scorecard = useScorecard();
+  const state: ScorecardState =
+    current.status === 'error' || scorecard.status === 'error'
+      ? { status: 'error' }
+      : current.status === 'loading' || scorecard.status === 'loading'
+        ? { status: 'loading' }
+        : scorecard;
+  const { retry: retryOrganization } = current;
+  const { retry: retryScorecard } = scorecard;
+  const retry = () => {
+    if (current.status === 'error') retryOrganization();
+    if (scorecard.status === 'error') retryScorecard();
+  };
   return (
     <AppShell
       organization={current.status === 'ready' ? current.organization : undefined}
       loading={current.status === 'loading'}
     >
-      <ScorecardPage status={current.status} onRetry={current.retry} />
+      <ScorecardPage state={state} onRetry={retry} />
     </AppShell>
   );
 }

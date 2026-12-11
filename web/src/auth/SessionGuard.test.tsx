@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { session } from '../session/session';
 import { json, mockFetch, ORGANIZATION, problem } from '../test/fetch';
 import { FIFTEEN_MINUTES, freezeClock, NOW, renderAt, signIn } from '../test/render';
+import { scorecardApi } from '../test/scorecard';
 
 /** Koşul sağlanana dek (en çok 20 tur) gerçek makro görev sırasını boşaltır. */
 async function settle(done: () => boolean): Promise<void> {
@@ -54,7 +55,7 @@ describe('SessionGuard', () => {
     vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'] });
     vi.setSystemTime(NOW);
     signIn(FIFTEEN_MINUTES);
-    mockFetch(() => json(200, ORGANIZATION));
+    mockFetch(scorecardApi());
     renderAt('/');
 
     // findBy* RTL'de sahte setTimeout'u bekler; yanıtı gerçek makro görevlerle akıt.
@@ -77,7 +78,7 @@ describe('SessionGuard', () => {
 
   it('geçerli oturumla giriş adresine gelindiğinde iken karneye yönlendirir', async () => {
     signIn();
-    mockFetch(() => json(200, ORGANIZATION));
+    mockFetch(scorecardApi());
     renderAt('/login');
 
     expect(await screen.findByText(ORGANIZATION.organizationName)).toBeInTheDocument();

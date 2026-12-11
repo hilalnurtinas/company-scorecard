@@ -21,9 +21,10 @@ export function ScorecardProjection({
   projection: readonly ScorecardProjectionMonth[];
 }) {
   return (
-    <section className="kc-box" aria-labelledby="kc-projection-title">
+    // Adsız `section`: karnedeki adlı bölgeler (region) yalnız dört kahraman karttır (spec 0016 UX).
+    <section className="kc-box">
       <div className="kc-box-head">
-        <h3 id="kc-projection-title">İleri 3 ay · projeksiyon</h3>
+        <h3>İleri 3 ay · projeksiyon</h3>
       </div>
       <div className="sk-table-wrap">
         <table className="sk-table kc-projection">
