@@ -123,12 +123,14 @@ Kodda İngilizce karşılık, arayüzde ve belgelerde Türkçe terim kullanılı
 2. Bir işin satır toplamı = sözleşme tutarı, her an (BR-6, BR-8).
 3. Revizyon, EventLog ve hedef tarihçesi salt eklemedir: güncelleme ve silme yoktur.
    Tahsilat geri alma kaydı (gerekçe, geri alınan not; spec 0013) ve hedef tarihçesi (spec 0015) de
-   aynı kuralla salt eklemedir; kurum
-   silmede temizlenebilsin diye veritabanında güncelleme ve TRUNCATE reddedilir, DELETE kurum
-   silme (FK CASCADE) için açıktır; uygulamada güncelleme ve silme reddedilir.
-   EventLog için üç katmanda uygulanır: domain'de değiştirme metodu yok, kayıt anında koruyucu,
-   veritabanında UPDATE/DELETE'i reddeden tetikleyici (spec 0007). Kurum silme (KVKK) bu kayıtlar
-   için ayrı, ADR'li bir yol ister.
+   aynı kuralla salt eklemedir. Dört kayıt da üç katmanda korunur: domain'de değiştirme metodu yok,
+   kayıt anında koruyucu, veritabanında UPDATE, DELETE ve TRUNCATE'i reddeden tetikleyici
+   (spec 0007, 0018). Tek istisna kurum silme yoludur (KVKK; ADR-0007, spec 0018):
+   `purge_organization` yalnız silinen kurumun satırlarına, yalnız kendi işlemi süresince DELETE
+   izni açar; UPDATE ve TRUNCATE orada da reddedilir. Her kurum silme kurumun dışında kalan
+   silme kaydına (kurum kimliği, zaman, istek anahtarı; kişisel veri yok) yazılır; silme kaydı da
+   aynı kuralla salt eklemedir. Bu kapı bir niyet işaretidir, güvenlik sınırı değildir (ADR-0007).
+   Yeni bir salt ekleme kaydı aynı kapıyı almalıdır.
    Revizyonda salt ekleme **gönderilmiş** sürümler içindir: TASLAK teklifin sürümü (R0) gönderilene
    kadar düzenlenebilir, GÖNDERİLDİ anında donar (spec 0006; 0005 netleştirme kararı).
 4. Karne, GECİKTİ ve roll-up'lar hesaplanır; saklanmaz, ayrı tabloda tutulmaz (önbellek ADR ister).
@@ -141,7 +143,8 @@ Kodda İngilizce karşılık, arayüzde ve belgelerde Türkçe terim kullanılı
 2. **Para hesapları** — `decimal`/`numeric(18,2)`, `float` yasak; dağıtım farkı son taksite (BR-6);
    yuvarlama `AwayFromZero` (`docs/conventions.md`).
 3. **Salt ekleme kayıtları** — QuoteRevision, EventLog, tahsilat geri alma kaydı (spec 0013), hedef
-   tarihçesi (invariant 3).
+   tarihçesi ve kurum silme kaydı (spec 0018); tek silme istisnası ADR-0007'deki kurum silme yolu
+   (invariant 3).
 4. **Yetki ve roller** — görüntüleyici hiçbir şey değiştiremez; rol kontrolü sunucuda.
 5. **Excel içe aktarım** — güvenilmeyen girdi; boyut/satır sınırı, doğrulama, formül enjeksiyonu
    önlemi; doğrulamadan geçmeyen veri yazılmaz, aktarım hep-ya-hiç.
