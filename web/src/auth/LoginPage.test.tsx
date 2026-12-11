@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { session } from '../session/session';
 import { deferred, json, mockFetch, ORGANIZATION, problem } from '../test/fetch';
 import { freezeClock, NOW, renderAt } from '../test/render';
+import { SCORECARD_FILLED } from '../test/scorecard';
 import { INVALID_CREDENTIALS_MESSAGE, UNAVAILABLE_MESSAGE } from './LoginPage';
 
 const LOGIN_OK = { accessToken: 'jwt-abc', expiresAt: '2026-12-06T06:15:00Z' };
@@ -94,6 +95,7 @@ describe('LoginPage', () => {
       const path = new URL(request.url).pathname;
       if (path === '/api/auth/login') return json(200, LOGIN_OK);
       if (path === '/api/organizations/current') return json(200, ORGANIZATION);
+      if (path === '/api/scorecard') return json(200, SCORECARD_FILLED);
       return problem(404, 'yok');
     });
     renderAt('/login');
@@ -115,9 +117,11 @@ describe('LoginPage', () => {
       email: 'selim@boreas.example',
       password: 'dogru-parola',
     });
+    // Karne iki istek atar: kurum bilgisi (üst çubuk) ve karne (spec 0016); ikisi de oturumla.
     await waitFor(() => {
-      expect(fetchSpy).toHaveBeenCalledTimes(2);
+      expect(fetchSpy).toHaveBeenCalledTimes(3);
     });
     expect(fetchSpy.mock.calls[1]?.[0].headers.get('Authorization')).toBe('Bearer jwt-abc');
+    expect(fetchSpy.mock.calls[2]?.[0].headers.get('Authorization')).toBe('Bearer jwt-abc');
   });
 });

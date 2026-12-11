@@ -353,6 +353,147 @@ public sealed partial class ForbiddenDependencyTests
         }
     }
 
+    /// <summary>
+    /// Yasak 4 (spec 0016 plan R5): Scorecard özellikleri yalnız <c>IScorecardReadModel</c>'den okur — hiçbir
+    /// depoya (<c>I*Repository</c>), <c>IChainTransaction</c>'a, <c>IEventLog</c>'a ya da başka bir
+    /// Persistence arayüzüne ve hiçbir modülün komutlarına bağımlı değildir. Denetimin çalıştığı Targets'ta
+    /// sınanır.
+    /// </summary>
+    [Fact]
+    public void ScorecardFeatures_DependOnlyOnReadModel()
+    {
+        const string persistence = "CompanyScorecard.Application.Common.Persistence";
+        const string readModel = persistence + ".IScorecardReadModel";
+        string[] forbidden =
+        [
+            .. Layers
+                .Application.GetTypes()
+                .Where(t => t.IsInterface && t.Namespace == persistence)
+                .Select(t => t.FullName!)
+                .Where(n => n != readModel),
+            .. Layers
+                .Application.GetTypes()
+                .Select(t => t.Namespace)
+                .OfType<string>()
+                .Where(n =>
+                    n.StartsWith("CompanyScorecard.Application.Features.", StringComparison.Ordinal)
+                    && n.Contains(".Commands", StringComparison.Ordinal)
+                )
+                .Distinct(StringComparer.Ordinal),
+        ];
+        forbidden.ShouldContain(persistence + ".IChainTransaction");
+        forbidden.ShouldContain(persistence + ".IEventLog");
+        forbidden.ShouldContain(persistence + ".ITargetRepository");
+        forbidden.ShouldContain(persistence + ".IRevenueLineRepository");
+        forbidden.ShouldContain(persistence + ".IQuoteRepository");
+        forbidden.ShouldNotContain(readModel);
+
+        var scorecard = Types
+            .InAssembly(Layers.Application)
+            .That()
+            .ResideInNamespace("CompanyScorecard.Application.Features.Scorecard");
+        scorecard.GetTypes().ShouldNotBeEmpty();
+
+        var result = scorecard.ShouldNot().HaveDependencyOnAny(forbidden).GetResult();
+
+        result.IsSuccessful.ShouldBeTrue(Describe(result));
+
+        // Karne işleyicisi okuma modeline bağımlıdır.
+        var handler = Types
+            .InAssembly(Layers.Application)
+            .That()
+            .HaveName("GetScorecardQueryHandler");
+        handler.GetTypes().Count().ShouldBe(1);
+        handler.Should().HaveDependencyOn(readModel).GetResult().IsSuccessful.ShouldBeTrue();
+
+        // Denetimin kendisi: hedef yılı okuyan Targets işleyicisi hedef deposuna bağımlıdır ve yakalanır.
+        var control = Types
+            .InAssembly(Layers.Application)
+            .That()
+            .HaveName("GetTargetYearQueryHandler");
+        control.GetTypes().Count().ShouldBe(1);
+        control.Should().HaveDependencyOnAny(forbidden).GetResult().IsSuccessful.ShouldBeTrue();
+    }
+
+    /// <summary>
+    /// Yasak 4, değişmez 4 (spec 0016 plan R5): <c>IScorecardReadModel</c> yalnız okuma metotları taşır
+    /// (<c>Get…Async</c>, varlık sorusu <c>Has…Async</c>; özellik, olay, ekleyen/değiştiren/silen/kaydeden
+    /// metot yok). Persistence uygulaması hiçbir <c>DbSet</c>'e yazmaz, <c>SaveChanges</c> çağırmaz, ham SQL
+    /// ve filtre atlama kullanmaz, her kümeyi izlenmeden (<c>AsNoTracking</c>) okur ve devrettiği depolarda
+    /// yalnız sahibi modülün okumalarını çağırır.
+    /// </summary>
+    [Fact]
+    public void ScorecardReadModel_HasOnlyReadMembers()
+    {
+        var contract = Layers.Application.GetType(
+            "CompanyScorecard.Application.Common.Persistence.IScorecardReadModel",
+            throwOnError: true
+        )!;
+        contract.GetProperties().ShouldBeEmpty();
+        contract.GetEvents().ShouldBeEmpty();
+        var methods = contract.GetMethods();
+        methods.ShouldNotBeEmpty();
+        foreach (var method in methods)
+        {
+            ReadMethodName().IsMatch(method.Name).ShouldBeTrue($"{method.Name} bir okuma değil");
+            (
+                method.ReturnType.IsGenericType
+                && method.ReturnType.GetGenericTypeDefinition() == typeof(Task<>)
+            ).ShouldBeTrue($"{method.Name} bir değer okumalı");
+        }
+
+        var implementation = Layers.Persistence.GetType(
+            "CompanyScorecard.Persistence.Repositories.ScorecardReadModel",
+            throwOnError: true
+        )!;
+        contract.IsAssignableFrom(implementation).ShouldBeTrue();
+
+        var source = File.ReadAllText(
+            Path.Combine(
+                TenantFilterBypassTests.RepositoryRoot(),
+                "src/Persistence/Repositories/ScorecardReadModel.cs"
+            )
+        );
+        DbSetWrite().IsMatch(source).ShouldBeFalse("karne hiçbir kümeye yazmaz");
+        foreach (
+            var write in new[]
+            {
+                "SaveChanges",
+                "Attach",
+                "ExecuteUpdate",
+                "ExecuteDelete",
+                "FromSql",
+                "SqlQuery",
+                "IgnoreQueryFilters",
+                "BeginTransaction",
+            }
+        )
+        {
+            source.ShouldNotContain(write, Case.Sensitive);
+        }
+
+        var setUses = DbSetUse().Matches(source);
+        setUses.Count.ShouldBeGreaterThan(0);
+        setUses.Select(m => m.Groups["next"].Value).ShouldAllBe(n => n == "AsNoTracking");
+
+        // Devredilen depolarda yalnız sahibi modülün okumaları çağrılır.
+        DelegatedCall()
+            .Matches(source)
+            .Select(m => m.Groups["method"].Value)
+            .Distinct(StringComparer.Ordinal)
+            .Order(StringComparer.Ordinal)
+            .ShouldBe(["GetSummaryAsync", "GetYearAsync", "ListOpenAsync"]);
+    }
+
+    [GeneratedRegex(@"^(Get|Has)[A-Z]\w*Async$")]
+    private static partial Regex ReadMethodName();
+
+    [GeneratedRegex(@"dbContext\s*\.\s*(?<set>\w+)\s*\.\s*(?<next>\w+)")]
+    private static partial Regex DbSetUse();
+
+    [GeneratedRegex(@"\b(quotes|lines|targets)\s*\.\s*(?<method>\w+)\s*\(")]
+    private static partial Regex DelegatedCall();
+
     [GeneratedRegex(
         @"dbContext\s*\.\s*(?<set>\w+)\s*\.\s*(Add|AddRange|Update|UpdateRange|Remove|RemoveRange)\s*\("
     )]

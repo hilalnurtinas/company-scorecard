@@ -420,6 +420,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/scorecard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Karne (dört rol, salt okunur; spec 0016): dört kahraman kart, son 6 ay, ileri 3 ay; tüm hesap sunucuda */
+        get: operations["getScorecard"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -946,6 +963,75 @@ export interface components {
             amount: string;
             /** @description Var olan hedefin sürümü; ilk kez konan hedefte yok */
             version?: number;
+        };
+        ScorecardTargetCard: {
+            /** @description Bu ayın gerçekleşmesi (tahsilat tarihi bu ayda olan geçerli tahsilatlar, BR-9); kuruşsuz tam tutar (değişmez kültür; kuruşlu toplamın AwayFromZero yuvarlaması) */
+            actualWhole: string;
+            /** @description Bu ayın ay hedefi; yoksa alan yok */
+            targetWhole?: string;
+            /** @description Gerçekleşme ÷ hedef × 100, aşağı yuvarlanmış; hedef yoksa alan yok */
+            percent?: number;
+            /** @description Hedef − gerçekleşme (hedef tutmadıysa); yoksa alan yok */
+            remainingWhole?: string;
+            /** @description Gerçekleşme − hedef (hedef aşıldıysa); yoksa alan yok */
+            exceededWhole?: string;
+        };
+        ScorecardPipelineCard: {
+            /** @description GÖNDERİLDİ ve REVİZYONDA tekliflerin geçerli tutar toplamı (spec 0007 Req 9); kuruşsuz tam tutar (değişmez kültür; kuruşlu toplamın AwayFromZero yuvarlaması) */
+            openTotalWhole: string;
+            /** @description Açık teklif sayısı */
+            openCount: number;
+            /** @description Gönderimden bugüne ortalama gün; açık teklif yoksa alan yok */
+            averageAgeDays?: number;
+        };
+        ScorecardIncomeCard: {
+            /** @description Bu ayın geliri = bu ayın gerçekleşmesi (nakit esası); gider bu sürümde yok */
+            incomeWhole: string;
+        };
+        ScorecardOverdueCard: {
+            /** @description GECİKTİ satırların toplamı (BR-7; spec 0012 Req 4); kuruşsuz tam tutar (değişmez kültür; kuruşlu toplamın AwayFromZero yuvarlaması) */
+            overdueWhole: string;
+            /** @description GECİKTİ satır sayısı */
+            overdueCount: number;
+        };
+        ScorecardMonth: {
+            /** @description YYYY-AA */
+            period: string;
+            /** @description Ay hedefi; yoksa alan yok */
+            targetWhole?: string;
+            /** @description Ayın gerçekleşmesi; kuruşsuz tam tutar (değişmez kültür; kuruşlu toplamın AwayFromZero yuvarlaması) */
+            actualWhole: string;
+            /** @description Aya geçmiş ay düzeltmesi yazıldı (tahsilat, geri alma, ay hedefi; BR-12) */
+            pastMonthChanged: boolean;
+        };
+        ScorecardProjectionMonth: {
+            /** @description YYYY-AA */
+            period: string;
+            /** @description Ay hedefi; yoksa alan yok */
+            targetWhole?: string;
+            /** @description Dönemi bu ay olan BEKLİYOR gelir planı satırlarının toplamı; kuruşsuz tam tutar (değişmez kültür; kuruşlu toplamın AwayFromZero yuvarlaması) */
+            plannedWhole: string;
+            /** @description |planlı gelir − hedef|; hedef yoksa alan yok (eşitse 0) */
+            differenceWhole?: string;
+            /**
+             * @description Planlı gelir hedefin altında (short), üstünde (over) ya da eşit; hedef yoksa alan yok
+             * @enum {string}
+             */
+            differenceDirection?: "short" | "over" | "equal";
+        };
+        Scorecard: {
+            /** @description Bu ay, YYYY-AA (kurumun saat dilimi) */
+            month: string;
+            /** @description Kurumda teklif, iş ve konmuş hedef yok (spec 0016 Req 11) */
+            isEmpty: boolean;
+            target: components["schemas"]["ScorecardTargetCard"];
+            pipeline: components["schemas"]["ScorecardPipelineCard"];
+            income: components["schemas"]["ScorecardIncomeCard"];
+            overdue: components["schemas"]["ScorecardOverdueCard"];
+            /** @description Bu ay dahil son 6 ay, eskiden yeniye */
+            months: components["schemas"]["ScorecardMonth"][];
+            /** @description Bu aydan sonraki 3 ay */
+            projection: components["schemas"]["ScorecardProjectionMonth"][];
         };
     };
     responses: never;
@@ -2598,6 +2684,35 @@ export interface operations {
             };
             /** @description Hedef bu arada değişti (target.concurrency_conflict) */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    getScorecard: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Karne */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Scorecard"];
+                };
+            };
+            /** @description Oturum yok ya da süresi dolmuş */
+            401: {
                 headers: {
                     [name: string]: unknown;
                 };

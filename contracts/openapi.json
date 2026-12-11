@@ -2293,6 +2293,39 @@
           }
         }
       }
+    },
+    "/api/scorecard": {
+      "get": {
+        "operationId": "getScorecard",
+        "summary": "Karne (dört rol, salt okunur; spec 0016): dört kahraman kart, son 6 ay, ileri 3 ay; tüm hesap sunucuda",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Karne",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Scorecard"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Oturum yok ya da süresi dolmuş",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -3763,6 +3796,193 @@
           "version": {
             "type": "integer",
             "description": "Var olan hedefin sürümü; ilk kez konan hedefte yok"
+          }
+        }
+      },
+      "ScorecardTargetCard": {
+        "type": "object",
+        "required": [
+          "actualWhole"
+        ],
+        "properties": {
+          "actualWhole": {
+            "type": "string",
+            "description": "Bu ayın gerçekleşmesi (tahsilat tarihi bu ayda olan geçerli tahsilatlar, BR-9); kuruşsuz tam tutar (değişmez kültür; kuruşlu toplamın AwayFromZero yuvarlaması)"
+          },
+          "targetWhole": {
+            "type": "string",
+            "description": "Bu ayın ay hedefi; yoksa alan yok"
+          },
+          "percent": {
+            "type": "integer",
+            "description": "Gerçekleşme ÷ hedef × 100, aşağı yuvarlanmış; hedef yoksa alan yok"
+          },
+          "remainingWhole": {
+            "type": "string",
+            "description": "Hedef − gerçekleşme (hedef tutmadıysa); yoksa alan yok"
+          },
+          "exceededWhole": {
+            "type": "string",
+            "description": "Gerçekleşme − hedef (hedef aşıldıysa); yoksa alan yok"
+          }
+        }
+      },
+      "ScorecardPipelineCard": {
+        "type": "object",
+        "required": [
+          "openTotalWhole",
+          "openCount"
+        ],
+        "properties": {
+          "openTotalWhole": {
+            "type": "string",
+            "description": "GÖNDERİLDİ ve REVİZYONDA tekliflerin geçerli tutar toplamı (spec 0007 Req 9); kuruşsuz tam tutar (değişmez kültür; kuruşlu toplamın AwayFromZero yuvarlaması)"
+          },
+          "openCount": {
+            "type": "integer",
+            "description": "Açık teklif sayısı"
+          },
+          "averageAgeDays": {
+            "type": "integer",
+            "description": "Gönderimden bugüne ortalama gün; açık teklif yoksa alan yok"
+          }
+        }
+      },
+      "ScorecardIncomeCard": {
+        "type": "object",
+        "required": [
+          "incomeWhole"
+        ],
+        "properties": {
+          "incomeWhole": {
+            "type": "string",
+            "description": "Bu ayın geliri = bu ayın gerçekleşmesi (nakit esası); gider bu sürümde yok"
+          }
+        }
+      },
+      "ScorecardOverdueCard": {
+        "type": "object",
+        "required": [
+          "overdueWhole",
+          "overdueCount"
+        ],
+        "properties": {
+          "overdueWhole": {
+            "type": "string",
+            "description": "GECİKTİ satırların toplamı (BR-7; spec 0012 Req 4); kuruşsuz tam tutar (değişmez kültür; kuruşlu toplamın AwayFromZero yuvarlaması)"
+          },
+          "overdueCount": {
+            "type": "integer",
+            "description": "GECİKTİ satır sayısı"
+          }
+        }
+      },
+      "ScorecardMonth": {
+        "type": "object",
+        "required": [
+          "period",
+          "actualWhole",
+          "pastMonthChanged"
+        ],
+        "properties": {
+          "period": {
+            "type": "string",
+            "description": "YYYY-AA"
+          },
+          "targetWhole": {
+            "type": "string",
+            "description": "Ay hedefi; yoksa alan yok"
+          },
+          "actualWhole": {
+            "type": "string",
+            "description": "Ayın gerçekleşmesi; kuruşsuz tam tutar (değişmez kültür; kuruşlu toplamın AwayFromZero yuvarlaması)"
+          },
+          "pastMonthChanged": {
+            "type": "boolean",
+            "description": "Aya geçmiş ay düzeltmesi yazıldı (tahsilat, geri alma, ay hedefi; BR-12)"
+          }
+        }
+      },
+      "ScorecardProjectionMonth": {
+        "type": "object",
+        "required": [
+          "period",
+          "plannedWhole"
+        ],
+        "properties": {
+          "period": {
+            "type": "string",
+            "description": "YYYY-AA"
+          },
+          "targetWhole": {
+            "type": "string",
+            "description": "Ay hedefi; yoksa alan yok"
+          },
+          "plannedWhole": {
+            "type": "string",
+            "description": "Dönemi bu ay olan BEKLİYOR gelir planı satırlarının toplamı; kuruşsuz tam tutar (değişmez kültür; kuruşlu toplamın AwayFromZero yuvarlaması)"
+          },
+          "differenceWhole": {
+            "type": "string",
+            "description": "|planlı gelir − hedef|; hedef yoksa alan yok (eşitse 0)"
+          },
+          "differenceDirection": {
+            "type": "string",
+            "enum": [
+              "short",
+              "over",
+              "equal"
+            ],
+            "description": "Planlı gelir hedefin altında (short), üstünde (over) ya da eşit; hedef yoksa alan yok"
+          }
+        }
+      },
+      "Scorecard": {
+        "type": "object",
+        "required": [
+          "month",
+          "isEmpty",
+          "target",
+          "pipeline",
+          "income",
+          "overdue",
+          "months",
+          "projection"
+        ],
+        "properties": {
+          "month": {
+            "type": "string",
+            "description": "Bu ay, YYYY-AA (kurumun saat dilimi)"
+          },
+          "isEmpty": {
+            "type": "boolean",
+            "description": "Kurumda teklif, iş ve konmuş hedef yok (spec 0016 Req 11)"
+          },
+          "target": {
+            "$ref": "#/components/schemas/ScorecardTargetCard"
+          },
+          "pipeline": {
+            "$ref": "#/components/schemas/ScorecardPipelineCard"
+          },
+          "income": {
+            "$ref": "#/components/schemas/ScorecardIncomeCard"
+          },
+          "overdue": {
+            "$ref": "#/components/schemas/ScorecardOverdueCard"
+          },
+          "months": {
+            "type": "array",
+            "description": "Bu ay dahil son 6 ay, eskiden yeniye",
+            "items": {
+              "$ref": "#/components/schemas/ScorecardMonth"
+            }
+          },
+          "projection": {
+            "type": "array",
+            "description": "Bu aydan sonraki 3 ay",
+            "items": {
+              "$ref": "#/components/schemas/ScorecardProjectionMonth"
+            }
           }
         }
       }

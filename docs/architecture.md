@@ -33,7 +33,7 @@ ve doğrulayıcılarla durur.
 | Collections | Tahsilat işaretleme, kısmi tahsilatta satırı bölme; gelir planı listesi, özet ve gerçekleşme okumaları | RevenueLine tahsilat alanları ve bölmeden doğan kalan satır (`IRevenueLineRepository`; spec 0012); tahsilatı geri alma ve `CollectionReversal` geri alma kaydı (spec 0013) |
 | Expenses | Gider ve tekrar kuralı, tekrarlı gider önerisi | Expense |
 | Targets | Aylık hedef, roll-up, hedef tarihçesi; hedef ekranı için gerçekleşmeyi Collections verisinden **okur** (spec 0015) | `Target` (ay ve elle çeyrek hedefi), `TargetChange` (hedef tarihçesi) |
-| Scorecard | **Salt okunur** karne ve projeksiyon sorguları | Hiçbir şey (görünüm) |
+| Scorecard | **Salt okunur** karne ve projeksiyon sorguları; yalnız `IScorecardReadModel` üzerinden okur, kart tanımları sahibi modülün okumasına devredilir (spec 0016) | Hiçbir şey (görünüm) |
 | Import | Excel'den müşteri, açık teklif, gider aktarımı | Aktarım işi durumu (geçici) |
 | Notifications | Haftalık karne e-posta özeti | Gönderim kaydı |
 | (çapraz) EventLog | Salt ekleme olay kaydı | EventLog |
