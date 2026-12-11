@@ -170,8 +170,8 @@ karnede herhangi bir değişiklik.
 ## Scorecard (fill at ship — honest numbers make the process improvable)
 | Metric | Value |
 |---|---|
-| Spec revisions | |
-| Fix rounds | |
-| Review findings: real / noise / deferred | |
-| Regressions introduced | |
-| Bugs escaped to production | |
+| Spec revisions | 0 (taslak @441e93c onaylandı; R-08 yok) |
+| Fix rounds | 1 (review round 1 M-1) |
+| Review findings: real / noise / deferred | 1 / 3 / 1 (review: M-1 real, I-1 noise; VERIFY: F-2, F-3 noise, F-1 → B-21) |
+| Regressions introduced | 0 |
+| Bugs escaped to production | — (henüz canlıda değil) |
