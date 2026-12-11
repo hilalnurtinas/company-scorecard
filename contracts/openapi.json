@@ -3,7 +3,7 @@
   "info": {
     "title": "Şirket Karnesi API",
     "version": "0.1.0",
-    "description": "Spec 0004 walking skeleton + spec 0005 müşteri kartı + spec 0006 teklif + spec 0007 durum geçişleri + spec 0008 revizyon zinciri + spec 0011 teklif kazanma + spec 0012 tahsilat sözleşmesi. Önyüz istemcisi bu dosyadan üretilir; backend'in ürettiği OpenAPI bu sözleşmeyi kapsamalıdır (sözleşme testi). + spec 0013 tahsilatı geri alma + spec 0015 aylık hedefler"
+    "description": "Spec 0004 walking skeleton + spec 0005 müşteri kartı + spec 0006 teklif + spec 0007 durum geçişleri + spec 0008 revizyon zinciri + spec 0011 teklif kazanma + spec 0012 tahsilat sözleşmesi. Önyüz istemcisi bu dosyadan üretilir; backend'in ürettiği OpenAPI bu sözleşmeyi kapsamalıdır (sözleşme testi). + spec 0013 tahsilatı geri alma + spec 0015 aylık hedefler + spec 0019 giderler"
   },
   "paths": {
     "/api/auth/login": {
@@ -2326,6 +2326,960 @@
           }
         }
       }
+    },
+    "/api/expenses": {
+      "get": {
+        "operationId": "getExpenseMonth",
+        "summary": "Ayın giderleri, önerileri ve kategori özeti (dört rol; spec 0019)",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "period",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "YYYY-AA; yoksa bu ay"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Gider ayı",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExpenseMonth"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Oturum yok ya da süresi dolmuş",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Ay seçilebilir aralığın dışında",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "createExpense",
+        "summary": "Gider ekle (Sahip, Finans; spec 0019): isteğe bağlı aylık tekrar; gider, kural ve olay tek işlemde",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateExpenseRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Eklenen gider",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Expense"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Alan kurala uymuyor (errors: alan → mesajlar)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Oturum yok ya da süresi dolmuş",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Rol gider değiştiremez (Satış, Görüntüleyici)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Kategori yok ya da başka kurumun",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/expenses/{id}": {
+      "put": {
+        "operationId": "updateExpense",
+        "summary": "Gideri değiştir (Sahip, Finans; spec 0019)",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateExpenseRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Güncel gider",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Expense"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Alan kurala uymuyor (errors: alan → mesajlar)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Oturum yok ya da süresi dolmuş",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Rol gider değiştiremez (Satış, Görüntüleyici)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Gider ya da kategori yok",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Gider bu arada değişti (expense.concurrency_conflict)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteExpense",
+        "summary": "Gideri sil (Sahip, Finans; spec 0019)",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "version",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Silindi"
+          },
+          "401": {
+            "description": "Oturum yok ya da süresi dolmuş",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Rol gider değiştiremez (Satış, Görüntüleyici)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Gider yok",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Gider bu arada değişti (expense.concurrency_conflict)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/expense-recurrences/{id}": {
+      "get": {
+        "operationId": "getExpenseRecurrence",
+        "summary": "Tekrarlı gider kuralı (dört rol; spec 0019)",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Kural",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExpenseRecurrence"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Oturum yok ya da süresi dolmuş",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Kural yok",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "operationId": "updateExpenseRecurrence",
+        "summary": "Tekrarı düzenle (Sahip, Finans; spec 0019): yalnız onaylanmamış önerilere uygulanır",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateExpenseRecurrenceRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Güncel kural",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExpenseRecurrence"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Alan kurala uymuyor (errors: alan → mesajlar)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Oturum yok ya da süresi dolmuş",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Rol gider değiştiremez (Satış, Görüntüleyici)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Kural ya da kategori yok",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Kural bu arada değişti (expense.concurrency_conflict)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/expense-recurrences/{id}/end": {
+      "post": {
+        "operationId": "endExpenseRecurrence",
+        "summary": "Tekrarı bitir (Sahip, Finans; spec 0019): verilen ay son aydır",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EndExpenseRecurrenceRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Güncel kural",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExpenseRecurrence"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Ay kurala uymuyor (errors: alan → mesajlar)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Oturum yok ya da süresi dolmuş",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Rol gider değiştiremez (Satış, Görüntüleyici)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Kural yok",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Kural bu arada değişti (expense.concurrency_conflict)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/expense-recurrences/{id}/periods/{period}/confirm": {
+      "post": {
+        "operationId": "confirmExpenseSuggestion",
+        "summary": "Öneriyi onayla (Sahip, Finans; spec 0019): o ayın gideri önerideki değerlerle eklenir",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "period",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "YYYY-AA"
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Eklenen gider",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Expense"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Oturum yok ya da süresi dolmuş",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Rol gider değiştiremez (Satış, Görüntüleyici)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Öneri yok (kural yok, ay dışında, atlanmış ya da gelecek ay)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Öneri zaten onaylandı (expense.suggestion_already_confirmed)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/expense-recurrences/{id}/periods/{period}/skip": {
+      "post": {
+        "operationId": "skipExpenseSuggestion",
+        "summary": "Öneriyi bu ay atla (Sahip, Finans; spec 0019)",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "period",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "YYYY-AA"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Atlandı"
+          },
+          "401": {
+            "description": "Oturum yok ya da süresi dolmuş",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Rol gider değiştiremez (Satış, Görüntüleyici)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Öneri yok",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Öneri zaten onaylandı (expense.suggestion_already_confirmed)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/expense-categories": {
+      "get": {
+        "operationId": "getExpenseCategories",
+        "summary": "Kurumun gider kategorileri ve kullanım sayıları (dört rol; spec 0019)",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Kategoriler",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExpenseCategoryList"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Oturum yok ya da süresi dolmuş",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "createExpenseCategory",
+        "summary": "Kategori ekle (Sahip, Finans; spec 0019)",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveExpenseCategoryRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Eklenen kategori",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExpenseCategory"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Ad kurala uymuyor (errors: name → mesajlar)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Oturum yok ya da süresi dolmuş",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Rol gider değiştiremez (Satış, Görüntüleyici)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Aynı adla kategori var (expense_category.duplicate_name)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/expense-categories/{id}": {
+      "put": {
+        "operationId": "renameExpenseCategory",
+        "summary": "Kategoriyi yeniden adlandır (Sahip, Finans; spec 0019)",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveExpenseCategoryRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Güncel kategori",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExpenseCategory"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Ad kurala uymuyor (errors: name → mesajlar)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Oturum yok ya da süresi dolmuş",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Rol gider değiştiremez (Satış, Görüntüleyici)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Kategori yok",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Aynı adla kategori var (expense_category.duplicate_name)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteExpenseCategory",
+        "summary": "Kullanılmayan kategoriyi sil (Sahip, Finans; spec 0019)",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Silindi"
+          },
+          "401": {
+            "description": "Oturum yok ya da süresi dolmuş",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Rol gider değiştiremez (Satış, Görüntüleyici)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Kategori yok",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Kategoride gider ya da kural var (expense_category.in_use)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -3983,6 +4937,426 @@
             "items": {
               "$ref": "#/components/schemas/ScorecardProjectionMonth"
             }
+          }
+        }
+      },
+      "Expense": {
+        "type": "object",
+        "required": [
+          "id",
+          "date",
+          "period",
+          "categoryId",
+          "categoryName",
+          "amount",
+          "amountWhole",
+          "pastPeriod",
+          "version"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "period": {
+            "type": "string",
+            "description": "YYYY-AA"
+          },
+          "categoryId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "categoryName": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "string",
+            "description": "Tam tutar, değişmez kültür"
+          },
+          "amountWhole": {
+            "type": "string",
+            "description": "Kuruşsuz, AwayFromZero"
+          },
+          "description": {
+            "type": "string",
+            "description": "En çok 200 karakter; yoksa alan yok"
+          },
+          "recurrenceId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Tekrarlı kuraldan geldiyse kural"
+          },
+          "pastPeriod": {
+            "type": "boolean",
+            "description": "Giderin ayı bu aydan önce (BR-12)"
+          },
+          "version": {
+            "type": "integer"
+          }
+        }
+      },
+      "ExpenseSuggestion": {
+        "type": "object",
+        "required": [
+          "recurrenceId",
+          "period",
+          "date",
+          "categoryId",
+          "categoryName",
+          "amount",
+          "amountWhole",
+          "pastPeriod"
+        ],
+        "properties": {
+          "recurrenceId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "period": {
+            "type": "string",
+            "description": "YYYY-AA"
+          },
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "categoryId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "categoryName": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "string",
+            "description": "Tam tutar, değişmez kültür"
+          },
+          "amountWhole": {
+            "type": "string",
+            "description": "Kuruşsuz, AwayFromZero"
+          },
+          "description": {
+            "type": "string"
+          },
+          "pastPeriod": {
+            "type": "boolean"
+          }
+        }
+      },
+      "ExpenseCategoryShare": {
+        "type": "object",
+        "required": [
+          "categoryId",
+          "categoryName",
+          "amount",
+          "amountWhole",
+          "sharePercent"
+        ],
+        "properties": {
+          "categoryId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "categoryName": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "string",
+            "description": "Kuruşlu toplam, değişmez kültür"
+          },
+          "amountWhole": {
+            "type": "string",
+            "description": "Kuruşsuz, AwayFromZero"
+          },
+          "sharePercent": {
+            "type": "integer",
+            "description": "Ay toplamındaki pay, aşağı yuvarlanır"
+          }
+        }
+      },
+      "ExpenseCategoryOption": {
+        "type": "object",
+        "required": [
+          "id",
+          "name"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          }
+        }
+      },
+      "ExpenseMonth": {
+        "type": "object",
+        "required": [
+          "period",
+          "currentPeriod",
+          "selectableFrom",
+          "selectableTo",
+          "canEdit",
+          "expenses",
+          "suggestions",
+          "total",
+          "totalWhole",
+          "byCategory",
+          "categories"
+        ],
+        "properties": {
+          "period": {
+            "type": "string",
+            "description": "YYYY-AA"
+          },
+          "currentPeriod": {
+            "type": "string",
+            "description": "Bu ay, kurumun saat dilimiyle"
+          },
+          "selectableFrom": {
+            "type": "string",
+            "description": "Geçen yılın Ocak ayı"
+          },
+          "selectableTo": {
+            "type": "string",
+            "description": "Gelecek yılın Aralık ayı"
+          },
+          "canEdit": {
+            "type": "boolean",
+            "description": "Sahip ve Finans"
+          },
+          "expenses": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Expense"
+            }
+          },
+          "suggestions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExpenseSuggestion"
+            }
+          },
+          "total": {
+            "type": "string",
+            "description": "Ay toplamı, kuruşlu"
+          },
+          "totalWhole": {
+            "type": "string",
+            "description": "Ay toplamı, kuruşsuz"
+          },
+          "byCategory": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExpenseCategoryShare"
+            }
+          },
+          "categories": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExpenseCategoryOption"
+            }
+          }
+        }
+      },
+      "CreateExpenseRequest": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "categoryId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "amount": {
+            "type": "string",
+            "description": "tr-TR: 12.500,50; 0,01 ≤ tutar ≤ 999.999.999.999,99, en çok 2 ondalık"
+          },
+          "description": {
+            "type": "string",
+            "description": "En çok 200 karakter"
+          },
+          "repeatMonthly": {
+            "type": "boolean"
+          },
+          "endPeriod": {
+            "type": "string",
+            "description": "YYYY-AA; isteğe bağlı bitiş ayı"
+          }
+        }
+      },
+      "UpdateExpenseRequest": {
+        "type": "object",
+        "required": [
+          "version"
+        ],
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "categoryId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "amount": {
+            "type": "string",
+            "description": "tr-TR"
+          },
+          "description": {
+            "type": "string",
+            "description": "En çok 200 karakter"
+          },
+          "version": {
+            "type": "integer"
+          }
+        }
+      },
+      "ExpenseRecurrence": {
+        "type": "object",
+        "required": [
+          "id",
+          "startPeriod",
+          "dayOfMonth",
+          "categoryId",
+          "categoryName",
+          "amount",
+          "amountWhole",
+          "version"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "startPeriod": {
+            "type": "string",
+            "description": "YYYY-AA"
+          },
+          "endPeriod": {
+            "type": "string",
+            "description": "YYYY-AA; yoksa bitiş yok"
+          },
+          "dayOfMonth": {
+            "type": "integer"
+          },
+          "categoryId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "categoryName": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "string",
+            "description": "Tam tutar, değişmez kültür"
+          },
+          "amountWhole": {
+            "type": "string",
+            "description": "Kuruşsuz"
+          },
+          "description": {
+            "type": "string"
+          },
+          "version": {
+            "type": "integer"
+          }
+        }
+      },
+      "UpdateExpenseRecurrenceRequest": {
+        "type": "object",
+        "required": [
+          "version"
+        ],
+        "properties": {
+          "categoryId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "amount": {
+            "type": "string",
+            "description": "tr-TR"
+          },
+          "description": {
+            "type": "string",
+            "description": "En çok 200 karakter"
+          },
+          "endPeriod": {
+            "type": "string",
+            "description": "YYYY-AA; boş = bitiş yok"
+          },
+          "version": {
+            "type": "integer"
+          }
+        }
+      },
+      "EndExpenseRecurrenceRequest": {
+        "type": "object",
+        "required": [
+          "period",
+          "version"
+        ],
+        "properties": {
+          "period": {
+            "type": "string",
+            "description": "YYYY-AA: bu ay son ay olur"
+          },
+          "version": {
+            "type": "integer"
+          }
+        }
+      },
+      "ExpenseCategory": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "expenseCount",
+          "recurrenceCount"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "expenseCount": {
+            "type": "integer"
+          },
+          "recurrenceCount": {
+            "type": "integer"
+          }
+        }
+      },
+      "ExpenseCategoryList": {
+        "type": "object",
+        "required": [
+          "categories"
+        ],
+        "properties": {
+          "categories": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExpenseCategory"
+            }
+          }
+        }
+      },
+      "SaveExpenseCategoryRequest": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "1–60 karakter, kurum içinde benzersiz"
           }
         }
       }

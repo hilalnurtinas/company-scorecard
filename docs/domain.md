@@ -44,13 +44,14 @@ Kodda İngilizce karşılık, arayüzde ve belgelerde Türkçe terim kullanılı
 | Gelir Planı Satırı | `RevenueLine` | İşin bir döneme düşen planlı tutarı | |
 | Tahsilat | `Collection` | Satırın TAHSİL EDİLDİ işaretlenmesi (tarih + not) | Fatura değildir |
 | Geciken tahsilat | `Overdue` | BEKLİYOR + dönemi geçmiş satır | **Saklanan bir durum değildir** |
-| Gider | `Expense` | Tarih, kategori, tutar, tekrar kuralı | Kategoriler kurum tanımlı |
+| Gider | `Expense` | Tarih, kategori, tutar (kuruşlu), isteğe bağlı açıklama; ayı tarihten gelir; tekrarlı bir kuraldan gelebilir (spec 0019) | Kategoriler kurum tanımlı (`ExpenseCategory`; dört varsayılan); salt ekleme değildir, izi olay kaydındadır |
+| Tekrar kuralı | `ExpenseRecurrence` | Aylık tekrar: kategori, tutar, açıklama, ayın günü, başlangıç ve isteğe bağlı bitiş ayı | Sonraki aylar için **öneri** üretir; öneri saklanmaz |
 | Dönem | `Period` | Takvim ayı, `YYYY-AA` | Gün değil, ay |
 | Hedef | `Target` | Dönem (ay) × metrik; v1 metriği: tahsil edilen gelir | |
 | Gerçekleşme | `Actual` | Dönemde tahsil edilen tutar (nakit esası) | Elle girilmez |
 | Karne | `Scorecard` | Hesaplanan görünüm: hedef vs gerçekleşme, açık hat, gelir−gider, geciken tahsilat, projeksiyon | **Varlık değildir, tablo yoktur** |
 | Kazanma oranı | `WinRate` | Kazanılan / sonuçlanan teklifler | |
-| Olay kaydı | `EventLog` | Teklif oluşturma, durum geçişi, revizyon açma ve gönderme, kazanma (iş numarası, şablon, taksit sayısıyla), tahsilat ve satır bölme (spec 0012), tahsilatı geri alma (spec 0013; gerekçe olayda değil geri alma kaydında), hedef değişikliği, geçmiş ay düzeltmesi | Salt ekleme |
+| Olay kaydı | `EventLog` | Teklif oluşturma, durum geçişi, revizyon açma ve gönderme, kazanma (iş numarası, şablon, taksit sayısıyla), tahsilat ve satır bölme (spec 0012), tahsilatı geri alma (spec 0013; gerekçe olayda değil geri alma kaydında), hedef değişikliği, gider ekleme/değiştirme/silme ve tekrar kuralı ekleme/değiştirme/bitirme (spec 0019; açıklama olayda yok), geçmiş ay düzeltmesi | Salt ekleme |
 
 ## Business rules
 - **BR-1** Teklif durumları: TASLAK → GÖNDERİLDİ ⇄ REVİZYONDA → KAZANILDI | KAYBEDİLDİ | VAZGEÇİLDİ.
@@ -97,9 +98,14 @@ Kodda İngilizce karşılık, arayüzde ve belgelerde Türkçe terim kullanılı
   yazılır ve karnede o dönem için "geçmiş ay değişti" işareti görünür. Tahsilat ve tahsilatı geri
   almada "geçmiş ay" satırın dönemine değil **tahsilat tarihinin ayına** bakar (spec 0012, 0013).
   Hedef değişikliğinde geçmiş ay: ay hedefinde dönem, elle çeyrek hedefinde çeyreğin son ayı bu aydan
-  önce (spec 0015).
+  önce (spec 0015). Giderde geçmiş ay: giderin eski ya da yeni tarihinin ayı bu aydan önce (ekleme,
+  değiştirme, silme, geçmiş ayın önerisini onaylama; spec 0019).
 - **BR-13** Tekrarlı gider gelecek aylara projeksiyon üretir; ay içinde tekrarlı giderler otomatik
-  önerilir, tek tıkla onaylanır.
+  önerilir, tek tıkla onaylanır. Öneri: bu ay ya da geçmiş bir ay için, o ayda kuraldan gideri olmayan ve
+  atlanmamış her aktif kural; gün kuralın günü (ay kısaysa ayın son günü); gelecek ayda öneri yoktur;
+  onaylanana kadar toplama girmez. "Bu ay atla" o ayı bir daha önermez; kuraldan gelen gider silinirse
+  o ayın önerisi geri gelir. Kural değişikliği yalnız onaylanmamış önerilere uygulanır; kural silinmez,
+  bitirilir (spec 0019).
 - **BR-14** Projeksiyon ufku en fazla **12 ay** ileridir ve sözleşme bitişini geçmez; süresiz aylık
   sözleşmelerde 12 ay. Karne ekranı ileri 3 ayı gösterir.
 - **BR-15** Tutarlar tek para birimindedir (kurum ayarı) ve **KDV hariç** yönetim rakamlarıdır;
