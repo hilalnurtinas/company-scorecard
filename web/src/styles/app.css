@@ -1118,3 +1118,100 @@ body {
     white-space: normal;
   }
 }
+
+/* Giderler (spec 0019, mockup 0019) */
+.gd-month {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.gd-month b {
+  min-width: 120px;
+  text-align: center;
+}
+.gd-caption {
+  text-align: left;
+  padding: var(--space-3) var(--space-4);
+  font-weight: 600;
+}
+.sk-table tr.gd-sug td {
+  background: var(--warning-soft);
+}
+.gd-tag {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 1px 6px;
+  border-radius: var(--radius-pill);
+  background: var(--info-soft);
+  color: var(--info);
+  margin-left: 6px;
+}
+.gd-row-actions {
+  display: inline-flex;
+  gap: var(--space-1);
+  justify-content: flex-end;
+  flex-wrap: nowrap;
+}
+.gd-btn-sm {
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  height: 26px;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line);
+  background: var(--surface-raised);
+  color: var(--ink);
+  cursor: pointer;
+}
+.gd-btn-sm:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+.gd-btn-danger {
+  color: var(--danger);
+}
+.gd-check {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  font-size: 13px;
+}
+.gd-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.gd-rule {
+  background: var(--info-soft);
+  color: var(--info);
+  border-radius: var(--radius-md);
+  padding: var(--space-2) var(--space-3);
+  font-size: 13px;
+}
+.gd-cats {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+.gd-cats li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  padding: var(--space-2) var(--space-3);
+}
+.gd-cats li.gd-cat-edit {
+  display: block;
+}
+.gd-cat-name {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}

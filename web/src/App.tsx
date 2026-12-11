@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { LoginPage } from './auth/LoginPage';
 import { SessionGuard } from './auth/SessionGuard';
 import { CustomersPage } from './customers/CustomersPage';
+import { ExpensesPage } from './expenses/ExpensesPage';
 import { QuotesPage } from './quotes/QuotesPage';
 import { RevenuePlanPage } from './revenue/RevenuePlanPage';
 import {
@@ -9,6 +10,7 @@ import {
   navigate,
   usePathname,
   type CustomerPanelRoute,
+  type ExpensePanelRoute,
   type QuotePanelRoute,
   type TargetPanelRoute,
 } from './router';
@@ -118,6 +120,29 @@ function TargetsRoute({ year, panel }: { year: number | undefined; panel: Target
   );
 }
 
+function ExpensesRoute({
+  period,
+  panel,
+}: {
+  period: string | undefined;
+  panel: ExpensePanelRoute;
+}) {
+  const current = useCurrentOrganization();
+  return (
+    <AppShell
+      organization={current.status === 'ready' ? current.organization : undefined}
+      loading={current.status === 'loading'}
+    >
+      {/* Ay ya da panel değişince sayfa yeniden kurulmaz: liste ve satır odağı korunur. */}
+      <ExpensesPage
+        role={current.status === 'ready' ? current.organization.role : undefined}
+        period={period}
+        panel={panel}
+      />
+    </AppShell>
+  );
+}
+
 export function App() {
   const route = matchRoute(usePathname());
   // Bilinmeyen adres Karne'ye, `/teklif-hatti` Teklifler sekmesine gider (geçmişe yazılmaz).
@@ -137,6 +162,7 @@ export function App() {
       {route.name === 'customers' && <CustomersRoute panel={route.panel} />}
       {route.name === 'revenue' && <RevenueRoute lineId={route.lineId} />}
       {route.name === 'targets' && <TargetsRoute year={route.year} panel={route.panel} />}
+      {route.name === 'expenses' && <ExpensesRoute period={route.period} panel={route.panel} />}
     </SessionGuard>
   );
 }
