@@ -1,6 +1,6 @@
 # Spec 0016 — Karne ekranı
 
-- Status: In progress
+- Status: Shipped
 - Mode: lite
 - Plan: `specs/plans/0016-plan.md`
 - Self-critique: done
@@ -127,45 +127,45 @@ karnede herhangi bir değişiklik.
   gelir dışı metrikler (B-1); senaryo simülasyonu.
 
 ## Acceptance criteria
-- [ ] AC-1 — Hedef kartı: Aralık hedefi ₺450.000, Aralık'ta tahsil edilen ₺135.000 iken kart `₺135 B`,
+- [x] AC-1 — Hedef kartı: Aralık hedefi ₺450.000, Aralık'ta tahsil edilen ₺135.000 iken kart `₺135 B`,
   "/ ₺450 B hedef", %30 çubuk ve "%30 · kalan ₺315 B" gösterir; Kasım'a ait satırın Aralık'ta tahsili
   Aralık'a, geri alınmış tahsilat hiçbir aya sayılmaz; ₺448.200 → %99 (aşağı), ₺450.000 → %100,
   ₺504.000 → "%112 · hedef ₺54 B aşıldı" ve çubuk %100.
-- [ ] AC-2 — Hedef yok: Aralık hedefi yokken kart gerçekleşmeyi, "Bu ay için hedef yok" ve "Hedeflere
+- [x] AC-2 — Hedef yok: Aralık hedefi yokken kart gerçekleşmeyi, "Bu ay için hedef yok" ve "Hedeflere
   git" bağlantısını gösterir, çubuk ve oran yoktur; elle 4. çeyrek hedefi kartı değiştirmez.
-- [ ] AC-3 — Açık hat ve geciken tahsilat: kartlar Teklif Hattı ve İş ve Gelir Planı özetleriyle aynı
+- [x] AC-3 — Açık hat ve geciken tahsilat: kartlar Teklif Hattı ve İş ve Gelir Planı özetleriyle aynı
   toplam, adet ve ortalama yaşı gösterir; TASLAK, KAZANILDI, KAYBEDİLDİ, VAZGEÇİLDİ hatta girmez;
   dönemi bu ay olan BEKLİYOR satır gecikmiş sayılmaz; sıfır durumunda "Açık teklif yok" / "Geciken
   tahsilat yok", bağlantı ve tehlike rengi yok.
-- [ ] AC-4 — Gelir − gider: kart değer olarak "—", "Gelir <bu ayın gerçekleşmesi>" ve gider notunu
+- [x] AC-4 — Gelir − gider: kart değer olarak "—", "Gelir <bu ayın gerçekleşmesi>" ve gider notunu
   gösterir; hiçbir durumda gelir − 0 bir sonuç olarak gösterilmez.
-- [ ] AC-5 — Grafik: Aralık 2026'da Temmuz–Aralık 2026 ayları eskiden yeniye, hedef ve gerçekleşme
+- [x] AC-5 — Grafik: Aralık 2026'da Temmuz–Aralık 2026 ayları eskiden yeniye, hedef ve gerçekleşme
   değerleriyle (Hedefler ekranıyla aynı) çizilir; hedefsiz ay hedef çubuğu taşımaz; metin tablosu aynı
   değerleri tam tutarla verir; 1 Ocak 2027 00:30 İstanbul'da pencere Ağustos 2026–Ocak 2027'dir.
-- [ ] AC-6 — Geçmiş ay işareti: Aralık'ta Kasım tarihli bir tahsilat, bir tahsilatı geri alma ya da
+- [x] AC-6 — Geçmiş ay işareti: Aralık'ta Kasım tarihli bir tahsilat, bir tahsilatı geri alma ya da
   Kasım ay hedefi değişikliği Kasım'a etiketi ve notu koyar; Aralık'ın kendi tahsilatı ve elle 4.
   çeyrek hedefi değişikliği koymaz; işaretsiz aylarda etiket yoktur.
-- [ ] AC-7 — Projeksiyon: Aralık 2026'da Ocak–Mart 2027; planlı gelir yalnız o dönemin BEKLİYOR
+- [x] AC-7 — Projeksiyon: Aralık 2026'da Ocak–Mart 2027; planlı gelir yalnız o dönemin BEKLİYOR
   satırlarıdır (tahsil edilmiş ve gecikmiş satırlar girmez); fark "eksik", "fazla", "Hedefe eşit" ve
   hedefsiz ayda "—" doğru yazılır; kuruşlu satır toplamı kuruşsuz `AwayFromZero` gösterilir.
-- [ ] AC-8 — Boş, yükleniyor, hata: yeni kurumda boş durum metni ve sıfır kartlar; yüklenirken
+- [x] AC-8 — Boş, yükleniyor, hata: yeni kurumda boş durum metni ve sıfır kartlar; yüklenirken
   iskelet ve `aria-busy`; sunucu hatası ve ağ hatasında teknik ayrıntısız hata durumu, "Yeniden dene"
   yükler ve dolu karneye geçer; karne kısmi gösterilmez.
-- [ ] AC-9 — Ekran mockup'la aynı anlamda (masaüstü 1440×900, yedi sekme; `docs/process.md`
+- [x] AC-9 — Ekran mockup'la aynı anlamda (masaüstü 1440×900, yedi sekme; `docs/process.md`
   yapısal kontrol listesi); kahraman kartlarda kısaltma (`₺4,5 Mn`), tabloda tam tutar.
-- [ ] AC-10 — Mobil 390×844: üst şerit menü, kartlar 2×2, grafik ve projeksiyon alt alta, dört
+- [x] AC-10 — Mobil 390×844: üst şerit menü, kartlar 2×2, grafik ve projeksiyon alt alta, dört
   kahraman sayı ve sayfa yatay kaydırmasız okunur.
-- [ ] AC-11 — Yetki, izolasyon, salt okunurluk ve hız: dört rol karneyi aynı değerlerle görür ve
+- [x] AC-11 — Yetki, izolasyon, salt okunurluk ve hız: dört rol karneyi aynı değerlerle görür ve
   hiçbirinde değiştiren bir öğe yoktur; başka kurumun teklif, satır, tahsilat, hedef ve olayları hiçbir
   karne değerine girmez; oturumsuz istek reddedilir; karne hiçbir kayıt yazmaz; Constraints'teki
   hacimde yanıt < 2 sn.
 
 ## Definition of Done
-- [ ] Every acceptance criterion mapped to proof (test or reproducible observation)
-- [ ] `scripts/check` green
-- [ ] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
-- [ ] Docs / ADRs updated if behavior or architecture changed
-- [ ] Spec moved to `specs/done/` (it becomes immutable there)
+- [x] Every acceptance criterion mapped to proof (test or reproducible observation)
+- [x] `scripts/check` green
+- [x] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
+- [x] Docs / ADRs updated if behavior or architecture changed
+- [x] Spec moved to `specs/done/` (it becomes immutable there)
 
 ## Scorecard (fill at ship — honest numbers make the process improvable)
 | Metric | Value |
