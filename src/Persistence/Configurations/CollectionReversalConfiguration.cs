@@ -10,8 +10,8 @@ namespace CompanyScorecard.Persistence.Configurations;
 /// Tahsilatı geri alma kayıtları (spec 0013 Req 7): gerekçe ve geri alınan not (en çok 500), geri alınan
 /// tutar <c>numeric(18,2)</c>, tahsilat tarihi, geri alan ve zaman. Salt eklemedir: UPDATE ve TRUNCATE'i
 /// veritabanı tetikleyicisi reddeder (migration <c>AddCollectionReversals</c>), EF tarafında
-/// <c>AppendOnlyGuard</c> güncelleme ve silmeyi reddeder. DELETE veritabanında reddedilmez: kurum silmede
-/// <c>organization_id</c> CASCADE çalışabilsin (plan R3; Known traps, B-19).
+/// <c>AppendOnlyGuard</c> güncelleme ve silmeyi reddeder. Spec 0018 ile DELETE de veritabanında reddedilir;
+/// tek istisna kurum silme yolu <c>purge_organization</c> (ADR-0007, migration <c>AddOrganizationPurge</c>).
 /// </summary>
 internal sealed class CollectionReversalConfiguration : IEntityTypeConfiguration<CollectionReversal>
 {

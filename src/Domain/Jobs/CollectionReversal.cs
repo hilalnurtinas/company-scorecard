@@ -8,7 +8,7 @@ namespace CompanyScorecard.Domain.Jobs;
 /// Gerekçe ve geri alınan tahsilatın notu (kişisel bilgi olabilir) olay kaydına girmez, burada saklanır;
 /// "Tahsilat geri alındı" olayı bu kayda <c>RelatedEntityId</c> ile bağlanır. Geri alınan tutar ve tahsilat
 /// tarihi geri almadan önceki hâlidir. Kayıt anında koruyucu ve veritabanı tetikleyicisi güncellemeyi
-/// reddeder; kurum silme yolu (B-19) için veritabanında silme reddedilmez (plan R3).
+/// reddeder; veritabanı silmeyi de reddeder, tek istisna kurum silme yolu (ADR-0007, spec 0018).
 /// </summary>
 public sealed class CollectionReversal : ITenantOwned
 {

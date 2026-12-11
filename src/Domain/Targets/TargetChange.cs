@@ -15,8 +15,8 @@ public enum TargetChangeKind
 /// kaldırması; eski ve yeni değer, geçmiş ay düzeltmesi işareti (BR-12), kim ve ne zaman. Salt eklemedir
 /// (değişmez 3): yalnız <see cref="Target.Set"/> ve <see cref="Target.Remove"/> ile oluşur; değiştiren
 /// metot ve dışarıya açık setter yoktur. Gerekçe ya da serbest metin tutmaz. Kayıt anında koruyucu ve
-/// veritabanı tetikleyicisi güncellemeyi reddeder; kurum silme için veritabanında silme reddedilmez (plan
-/// R3).
+/// veritabanı tetikleyicisi güncellemeyi ve silmeyi reddeder; tek istisna kurum silme yolu (ADR-0007,
+/// spec 0018).
 /// </summary>
 public sealed class TargetChange : ITenantOwned
 {

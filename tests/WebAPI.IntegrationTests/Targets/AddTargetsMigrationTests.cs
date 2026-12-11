@@ -16,7 +16,8 @@ namespace CompanyScorecard.WebAPI.IntegrationTests.Targets;
 
 /// <summary>
 /// Spec 0015 — AC-5 (plan R3, R1, R4): hedef tarihçesi salt eklemedir — veritabanı UPDATE ve TRUNCATE'i
-/// reddeder; DELETE reddedilmez, böylece kurum silmede FK CASCADE çalışır (Known traps, B-19). Hedef tutarı
+/// reddeder; spec 0018 (ADR-0007) ile DELETE de reddedilir, tek istisna kurum silme yolu
+/// (<c>OrganizationPurgeTests</c>); kurum FK'si CASCADE kalır. Hedef tutarı
 /// kuruşsuz ve pozitif (CHECK); dönem benzersiz. Olay kaydına metin sütunu eklenmez. Down, tarihçe varken
 /// açık mesajla düşer. Kendi PostgreSQL 17 konteyneri; kayıtlar domain fabrikalarıyla yazılır.
 /// </summary>
@@ -125,7 +126,8 @@ public sealed class AddTargetsMigrationTests : IAsyncLifetime
             names.ShouldBe(["previous_amount:numeric", "target_scope:integer"]);
         }
 
-        // DELETE reddedilmez ve kurum FK'si CASCADE'dir: kurum silme yolu (B-19) bu tabloda tıkanmaz.
+        // Kurum FK'si CASCADE'dir; DELETE ise spec 0018 (ADR-0007) ile silme yolu dışında reddedilir ve tarihçe
+        // değişmez. Silme yolu OrganizationPurgeTests'te.
         foreach (
             var name in new[]
             {
@@ -150,10 +152,15 @@ public sealed class AddTargetsMigrationTests : IAsyncLifetime
         )
         {
             delete.Parameters.AddWithValue("id", organizationId);
-            (await delete.ExecuteNonQueryAsync()).ShouldBe(2);
+            var error = await Should.ThrowAsync<PostgresException>(() =>
+                delete.ExecuteNonQueryAsync()
+            );
+            error.SqlState.ShouldBe("P0001");
         }
 
-        (await ReadHistoryAsync(connection)).Keys.Order().ShouldBe(otherChangeIds.Order());
+        (await ReadHistoryAsync(connection))
+            .Keys.Order()
+            .ShouldBe(changeIds.Concat(otherChangeIds).Order());
     }
 
     /// <summary>0012 review round 1 F-4 deseni: tarihçe varken <c>Down</c> açık mesajla düşer, hiçbir şeyi değiştirmez.</summary>
