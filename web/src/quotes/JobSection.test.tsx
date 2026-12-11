@@ -203,6 +203,17 @@ describe('Kazanılmış teklif paneli ve İş bölümü', () => {
     ]);
   });
 
+  it("sözleşme tutarı satır toplamından farklı iken Toplam sunucunun sözleşme tutarını gösterir, satırları toplamaz (yapay veri: Toplam'ın kaynağını sabitler, BR-8 senaryosu değil; yasak 7)", async () => {
+    // Satırlar ₺1.250.000,50 eder; sunucu bilerek bir kuruş farklı tutar döndürür (B-20).
+    const { panel } = await openWon('viewer', () =>
+      json(200, { ...JOB_001, contractAmount: '1250000.51' }),
+    );
+
+    const job = within(panel).getByRole('region', { name: 'İş' });
+    const table = await within(job).findByRole('table', { name: 'Gelir planı' });
+    expect(rows(table).at(-1)).toEqual(['Toplam', '₺1.250.000,51', '']);
+  });
+
   it('tahsilattan sonra iken satırlar üç durumu (TAHSİL EDİLDİ, GECİKTİ · N g, BEKLİYOR) ve bölünmüş satırları ayrı gösterir; tahsilat düğmesi yok (spec 0012 Req 14)', async () => {
     const { panel } = await openWon('owner', () =>
       json(200, {
