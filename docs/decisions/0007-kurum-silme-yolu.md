@@ -2,6 +2,7 @@
 
 - Status: Accepted
 - Date: 2026-12-11
+- Revised: 2026-12-11 — silme kaydının içeriği ve fonksiyon imzası uygulamayla eşitlendi ("işlemi yapan" yerine istek anahtarı; spec 0018 öz-eleştiri G1, review round 1 L-3); karar değişmedi
 
 ## Context
 Bir kurum silindiğinde (KVKK silme talebi ya da SaaS sözleşmesinin bitmesi) o kurumun bütün
@@ -30,13 +31,13 @@ Ek kısıtlar:
 - Çok kiracılı tek veritabanı: bir kurumun silinmesi diğer kurumların yazmasını durdurmamalıdır.
 
 ## Decision
-Kurum silme veritabanında **tek bir yoldan** yapılır: `purge_organization(org_id)` fonksiyonu
+Kurum silme veritabanında **tek bir yoldan** yapılır: `purge_organization(org_id, istek_anahtarı)` fonksiyonu
 aynı transaction içinde `SET LOCAL scorecard.purge_org = '<org_id>'` ayarlar ve kurumu siler
 (FK CASCADE). Dört salt ekleme tablosunun (`event_log`, `quote_revisions`,
 `collection_reversals`, `target_changes`) tetikleyicileri DELETE'e **yalnız** bu ayar silinen
 satırın `organization_id`'sine eşitken izin verir; UPDATE ve TRUNCATE her durumda reddedilmeye
 devam eder. Her kurum silme, silinen kurumun dışında kalan bir **silme kaydına** (kurum kimliği,
-zaman, işlemi yapan; kişisel veri yok) yazılır, çünkü kurumun kendi olay kaydı onunla birlikte
+zaman, istek anahtarı — talep ya da bilet numarası; kişisel veri yok) yazılır, çünkü kurumun kendi olay kaydı onunla birlikte
 silinir.
 
 Bu ADR yalnız veritabanı mekanizmasını belirler. "Kurumu sil" özelliği (kimin başlattığı, onay,
@@ -52,8 +53,8 @@ Kazançlar:
   silme bugünkü gibi reddedilir.
 - Kapı dardır: tek fonksiyon, tek transaction (`SET LOCAL` transaction bitince düşer), tek kurumun
   satırları. Başka bir kurumun satırı aynı transaction'da da silinemez.
-- Silme izlenebilir: ne zaman, kim tarafından, hangi kurumun silindiği kurumun kendisi gittikten
-  sonra da bilinir.
+- Silme izlenebilir: ne zaman, hangi istekle (talep ya da bilet numarası; kimin istediği bu numaradan
+  izlenir) ve hangi kurumun silindiği kurumun kendisi gittikten sonra da bilinir.
 
 Maliyetler:
 - **Güvenlik sınırı değil, niyet işaretidir.** Uygulama tek rolle bağlandığı için veritabanına bu

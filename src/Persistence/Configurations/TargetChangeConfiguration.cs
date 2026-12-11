@@ -11,8 +11,8 @@ namespace CompanyScorecard.Persistence.Configurations;
 /// büyük; ikisi birden boş olamaz), geçmiş ay işareti, değiştiren ve zaman; ekleme sırası
 /// (<c>sequence</c>) tarihçeyi oluş sırasıyla dizer. Serbest metin yok. Salt eklemedir: UPDATE ve
 /// TRUNCATE'i veritabanı tetikleyicisi reddeder (migration <c>AddTargets</c>), EF tarafında
-/// <c>AppendOnlyGuard</c> güncelleme ve silmeyi reddeder. DELETE veritabanında reddedilmez: kurum silmede
-/// <c>organization_id</c> CASCADE çalışabilsin (plan R3; Known traps, B-19).
+/// <c>AppendOnlyGuard</c> güncelleme ve silmeyi reddeder. Spec 0018 ile DELETE de veritabanında reddedilir;
+/// tek istisna kurum silme yolu <c>purge_organization</c> (ADR-0007, migration <c>AddOrganizationPurge</c>).
 /// </summary>
 internal sealed class TargetChangeConfiguration : IEntityTypeConfiguration<TargetChange>
 {
