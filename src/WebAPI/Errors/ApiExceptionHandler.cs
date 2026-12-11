@@ -161,6 +161,15 @@ public sealed class ApiExceptionHandler(ILogger<ApiExceptionHandler> logger) : I
                     ProblemTitles.TargetConcurrencyConflict
                 );
                 break;
+            // Giderler (spec 0019): sürüm uyuşmazlığı, öneri zaten onaylandı, kategori adı ve kullanımdaki kategori.
+            case ExpenseConflictException conflict:
+                await ApiProblemWriter.WriteAsync(
+                    httpContext,
+                    StatusCodes.Status409Conflict,
+                    conflict.Code,
+                    conflict.Message
+                );
+                break;
             case BusinessException business:
                 await ApiProblemWriter.WriteAsync(
                     httpContext,
