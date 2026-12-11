@@ -70,6 +70,7 @@ kaydının hiçbiri silinemez, her silme kurumun dışında izlenebilir kalır. 
 - Yedeklerden silme ve yedek saklama süresi.
 - Büyük kurumda silme süresi kabul kriteri değildir (tek transaction; ADR-0007 Revisit triggers);
   plan örnek bir hacimle ölçer ve risk olarak not eder (öz-eleştiri G6).
+- Split: önerilmedi; 12 kriter tek yetenek (silme kapısı) — kapısız silme kaydı ya da kayıtsız kapı yarım ara durum olurdu; kept as one — hilalnurtinas, 2026-12-11.
 - Sensitive area: Salt ekleme kayıtları, Kişisel veri (KVKK), Kiracı izolasyonu (`docs/domain.md`,
   hassas alan 3, 6 ve 1).
 
