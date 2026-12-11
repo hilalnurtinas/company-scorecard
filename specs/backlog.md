@@ -22,7 +22,5 @@ step 7). Nothing lands here without that decision; noise is rejected in the tria
   — Recommendation: v1 KDV hariç (BR-15); pilot talebi gelirse kurum ayarı olarak spec'lensin — Deferred by: hilalnurtinas, 2026-12-06, muhasebe ayrımını zayıflatma riski
 - **B-14** — Giriş yanıt süresi farkıyla kayıtlı e-posta tespiti (kullanıcı numaralandırma) — Source: spec 0004 self-critique (G6) — Severity: Low
   — Recommendation: giriş hız sınırı ve OTP ile birlikte güvenlik spec'inde sabit süreli doğrulama — Deferred by: hilalnurtinas, 2026-12-06, walking skeleton kapsam dışı
-- **B-15** — Node 22 → Node 24 LTS geçişi (Node 22 desteği Nisan 2027'de biter) — Source: spec 0004 plan R2 — Severity: Low
-  — Recommendation: `brew install node@24`, `check.conf` requires ≥ 24, `docs/conventions.md` sürüm satırı — Deferred by: hilalnurtinas, 2026-12-06, iskelet mevcut Node 22 ile
 - **B-19** — Kurum silme (KVKK) event_log ve (spec 0008 ile) teklif sürümleri append-only tetikleyicilerine takılır (FK ON DELETE CASCADE satır tetikleyicisini çalıştırır) — Source: spec 0007, review round 1 (src/Persistence/Migrations/20261208094302_AddQuoteTransitionsAndEventLog.cs:133) — Severity: Medium
   — Recommendation: kurum silme yolu ADR ile tasarlansın (ör. tetikleyici yalnız ayrıcalıklı bir purge fonksiyonunun SET LOCAL ile açtığı oturum ayarında DELETE'e izin verir) — Deferred by: auto (ADR-0002), 2026-12-08, kurum silme özelliği yok; kayıt M-3 düzeltmesi
