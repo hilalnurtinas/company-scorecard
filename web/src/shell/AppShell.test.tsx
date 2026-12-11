@@ -39,7 +39,7 @@ describe('AppShell', () => {
     expect(banner).toHaveTextContent(`Selim Boreas (${label})`);
   });
 
-  it('yan menüde iken Karne, Teklif Hattı, İş ve Gelir Planı ve Hedefler etkin, Giderler ve Ayarlar pasif ve bağlantısızdır', async () => {
+  it('yan menüde iken Karne, Teklif Hattı, İş ve Gelir Planı, Giderler ve Hedefler etkin, Ayarlar pasif ve bağlantısızdır', async () => {
     mockFetch(scorecardApi());
     renderAt('/');
 
@@ -58,11 +58,14 @@ describe('AppShell', () => {
       'href',
       '/hedefler',
     );
-    for (const item of ['Giderler', 'Ayarlar']) {
-      const element = within(nav).getByText(item);
-      expect(element).toHaveAttribute('aria-disabled', 'true');
-      expect(element).not.toHaveAttribute('href');
-    }
+    // Spec 0019 "Supersedes" 0004/0005 menü beklentisi: "Giderler" artık pasif değildir (Req 1).
+    expect(within(nav).getByRole('link', { name: 'Giderler' })).toHaveAttribute(
+      'href',
+      '/giderler',
+    );
+    const settings = within(nav).getByText('Ayarlar');
+    expect(settings).toHaveAttribute('aria-disabled', 'true');
+    expect(settings).not.toHaveAttribute('href');
     expect(await screen.findByText(ORGANIZATION.organizationName)).toBeInTheDocument();
   });
 

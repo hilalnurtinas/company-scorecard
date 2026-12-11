@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import type { CurrentOrganization, Role } from '../api/client';
 import {
+  EXPENSES_PATH,
   navigate,
   PIPELINE_PATH,
   QUOTES_PATH,
@@ -17,7 +18,7 @@ export const ROLE_LABELS: Record<Role, string> = {
 };
 
 // Karne, Teklif Hattı (teklifler spec 0006, müşteriler spec 0005), İş ve Gelir Planı (spec 0012) ve
-// Hedefler (spec 0015) çalışır; Giderler ve Ayarlar görünür ama pasif (çalışmayan bağlantı yok).
+// Hedefler (spec 0015) ve Giderler (spec 0019) çalışır; Ayarlar görünür ama pasif (çalışmayan bağlantı yok).
 
 /** Ad soyaddan baş harfler (gösterim metni — Türkçe büyük harf). */
 export function initials(name: string): string {
@@ -42,6 +43,7 @@ export function AppShell({ organization, loading, children }: AppShellProps) {
   const pipelineActive = pathname === PIPELINE_PATH || pathname.startsWith(`${PIPELINE_PATH}/`);
   const revenueActive = pathname === REVENUE_PATH || pathname.startsWith(`${REVENUE_PATH}/`);
   const targetsActive = pathname === TARGETS_PATH || pathname.startsWith(`${TARGETS_PATH}/`);
+  const expensesActive = pathname === EXPENSES_PATH || pathname.startsWith(`${EXPENSES_PATH}/`);
   return (
     <div className="sk-shell">
       <nav className="sk-nav" aria-label="Ana menü">
@@ -79,7 +81,17 @@ export function AppShell({ organization, loading, children }: AppShellProps) {
         >
           İş ve Gelir Planı
         </a>
-        <a aria-disabled="true">Giderler</a>
+        {/* Spec 0019 Req 1: "Giderler" artık pasif değildir; tüm rollere açıktır. */}
+        <a
+          href={EXPENSES_PATH}
+          aria-current={expensesActive ? 'page' : undefined}
+          onClick={(event) => {
+            event.preventDefault();
+            navigate(EXPENSES_PATH);
+          }}
+        >
+          Giderler
+        </a>
         {/* Spec 0015 Req 1: "Hedefler" artık "yakında" değildir; tüm rollere açıktır. */}
         <a
           href={TARGETS_PATH}

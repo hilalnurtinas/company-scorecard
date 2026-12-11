@@ -48,6 +48,11 @@ export type SetTargetRequest = components['schemas']['SetTargetRequest'];
 /** Hedefin kapsamı: ay ya da elle çeyrek hedefi (spec 0015). */
 export type TargetScope = TargetDetail['scope'];
 export type Assignee = components['schemas']['Assignee'];
+export type ExpenseMonth = components['schemas']['ExpenseMonth'];
+export type Expense = components['schemas']['Expense'];
+export type ExpenseSuggestion = components['schemas']['ExpenseSuggestion'];
+export type ExpenseRecurrence = components['schemas']['ExpenseRecurrence'];
+export type ExpenseCategory = components['schemas']['ExpenseCategory'];
 export type ProblemDetails = components['schemas']['ProblemDetails'];
 
 const LOGIN_PATH = '/api/auth/login';
