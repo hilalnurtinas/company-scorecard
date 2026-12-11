@@ -18,7 +18,8 @@ namespace CompanyScorecard.WebAPI.IntegrationTests.Collections;
 
 /// <summary>
 /// Spec 0013 — AC-5 (plan R3): geri alma kaydı salt eklemedir — veritabanı UPDATE ve TRUNCATE'i reddeder;
-/// DELETE reddedilmez, böylece kurum silmede FK CASCADE çalışır (Known traps, B-19). Olay kaydında metin
+/// spec 0018 (ADR-0007) ile DELETE de reddedilir, tek istisna kurum silme yolu (<c>OrganizationPurgeTests</c>);
+/// kurum FK'si CASCADE kalır. Olay kaydında metin
 /// sütunu eklenmez. Kendi PostgreSQL 17 konteyneri: tüm migration'lar uygulanır, kayıtlar domain
 /// fabrikalarıyla yazılır.
 /// </summary>
@@ -108,8 +109,8 @@ public sealed class AddCollectionReversalsMigrationTests : IAsyncLifetime
             ]);
         }
 
-        // DELETE reddedilmez ve kurum FK'si CASCADE'dir: kurum silme yolu (B-19) bu tabloda tıkanmaz
-        // (teklif sürümü ve olay kaydı tetikleyicileri bugün kurum silmeyi zaten engeller — B-19).
+        // Kurum FK'si CASCADE'dir; DELETE ise spec 0018 (ADR-0007) ile silme yolu dışında reddedilir ve kayıt
+        // değişmez. Silme yolu OrganizationPurgeTests'te.
         await using (
             var rule = new NpgsqlCommand(
                 """
@@ -131,10 +132,15 @@ public sealed class AddCollectionReversalsMigrationTests : IAsyncLifetime
         )
         {
             delete.Parameters.AddWithValue("id", organizationId);
-            (await delete.ExecuteNonQueryAsync()).ShouldBe(1);
+            var error = await Should.ThrowAsync<PostgresException>(() =>
+                delete.ExecuteNonQueryAsync()
+            );
+            error.SqlState.ShouldBe("P0001");
         }
 
-        (await ReadReversalsAsync(connection)).Keys.ShouldBe([otherReversalId]);
+        (await ReadReversalsAsync(connection))
+            .Keys.Order()
+            .ShouldBe(new[] { reversalId, otherReversalId }.Order());
     }
 
     /// <summary>
