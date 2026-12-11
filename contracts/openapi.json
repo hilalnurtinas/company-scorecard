@@ -3,7 +3,7 @@
   "info": {
     "title": "Şirket Karnesi API",
     "version": "0.1.0",
-    "description": "Spec 0004 walking skeleton + spec 0005 müşteri kartı + spec 0006 teklif + spec 0007 durum geçişleri + spec 0008 revizyon zinciri + spec 0011 teklif kazanma + spec 0012 tahsilat sözleşmesi. Önyüz istemcisi bu dosyadan üretilir; backend'in ürettiği OpenAPI bu sözleşmeyi kapsamalıdır (sözleşme testi). + spec 0013 tahsilatı geri alma"
+    "description": "Spec 0004 walking skeleton + spec 0005 müşteri kartı + spec 0006 teklif + spec 0007 durum geçişleri + spec 0008 revizyon zinciri + spec 0011 teklif kazanma + spec 0012 tahsilat sözleşmesi. Önyüz istemcisi bu dosyadan üretilir; backend'in ürettiği OpenAPI bu sözleşmeyi kapsamalıdır (sözleşme testi). + spec 0013 tahsilatı geri alma + spec 0015 aylık hedefler"
   },
   "paths": {
     "/api/auth/login": {
@@ -1739,6 +1739,560 @@
           }
         }
       }
+    },
+    "/api/targets": {
+      "get": {
+        "operationId": "getTargetYear",
+        "summary": "Yılın hedef tablosu (dört rol; spec 0015): 12 ay, 4 çeyrek, yıl; roll-up ve gerçekleşme sunucuda",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "year",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "Yok = bu yıl (kurumun saat dilimi); yalnız geçen, bu ve gelecek yıl"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Yılın hedefleri",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TargetYear"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Oturum yok ya da süresi dolmuş",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Yıl seçilebilir aralığın dışında",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/targets/{year}/months/{month}": {
+      "get": {
+        "operationId": "getMonthTarget",
+        "summary": "Ay (1–12) hedefinin ayrıntısı ve tarihçesi (dört rol; spec 0015)",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "year",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "month",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "Ay (1–12)"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Hedef ayrıntısı",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TargetDetail"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Oturum yok ya da süresi dolmuş",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Yıl ya da dönem aralık dışında",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "operationId": "setMonthTarget",
+        "summary": "Ay (1–12) hedefini koy ya da değiştir (yalnız Sahip; spec 0015): hedef, tarihçe ve olay tek işlemde; aynı değer değişiklik sayılmaz",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "year",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "month",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "Ay (1–12)"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetTargetRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Güncel hedef ayrıntısı",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TargetDetail"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Tutar kurala uymuyor (errors: amount → mesajlar)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Oturum yok ya da süresi dolmuş",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Rol hedef değiştiremez (Finans, Satış, Görüntüleyici)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Yıl ya da dönem aralık dışında",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Hedef bu arada değişti (target.concurrency_conflict)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "removeMonthTarget",
+        "summary": "Ay (1–12) hedefini kaldır (yalnız Sahip; spec 0015): tarihçe ve olay tek işlemde",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "year",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "month",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "Ay (1–12)"
+          },
+          {
+            "name": "version",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Güncel hedef ayrıntısı",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TargetDetail"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Oturum yok ya da süresi dolmuş",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Rol hedef değiştiremez (Finans, Satış, Görüntüleyici)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Yıl ya da dönem aralık dışında ya da hedef yok",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Hedef bu arada değişti (target.concurrency_conflict)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/targets/{year}/quarters/{quarter}": {
+      "get": {
+        "operationId": "getQuarterTarget",
+        "summary": "Çeyrek (1–4) hedefinin ayrıntısı ve tarihçesi (dört rol; spec 0015)",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "year",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "quarter",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "Çeyrek (1–4)"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Hedef ayrıntısı",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TargetDetail"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Oturum yok ya da süresi dolmuş",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Yıl ya da dönem aralık dışında",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "operationId": "setQuarterTarget",
+        "summary": "Çeyrek (1–4) hedefini koy ya da değiştir (yalnız Sahip; spec 0015): hedef, tarihçe ve olay tek işlemde; aynı değer değişiklik sayılmaz",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "year",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "quarter",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "Çeyrek (1–4)"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetTargetRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Güncel hedef ayrıntısı",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TargetDetail"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Tutar kurala uymuyor (errors: amount → mesajlar)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Oturum yok ya da süresi dolmuş",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Rol hedef değiştiremez (Finans, Satış, Görüntüleyici)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Yıl ya da dönem aralık dışında",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Hedef bu arada değişti (target.concurrency_conflict)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "removeQuarterTarget",
+        "summary": "Çeyrek (1–4) hedefini kaldır (yalnız Sahip; spec 0015): tarihçe ve olay tek işlemde",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "year",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "quarter",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "Çeyrek (1–4)"
+          },
+          {
+            "name": "version",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Güncel hedef ayrıntısı",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TargetDetail"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Oturum yok ya da süresi dolmuş",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Rol hedef değiştiremez (Finans, Satış, Görüntüleyici)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Yıl ya da dönem aralık dışında ya da hedef yok",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Hedef bu arada değişti (target.concurrency_conflict)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -2945,6 +3499,270 @@
           },
           "version": {
             "type": "integer"
+          }
+        }
+      },
+      "TargetMonth": {
+        "type": "object",
+        "required": [
+          "month",
+          "period",
+          "previousYearActual"
+        ],
+        "properties": {
+          "month": {
+            "type": "integer"
+          },
+          "period": {
+            "type": "string",
+            "description": "YYYY-AA"
+          },
+          "target": {
+            "type": "string",
+            "description": "Ay hedefi, kuruşsuz tam tutar (değişmez kültür); yoksa alan yok"
+          },
+          "actual": {
+            "type": "string",
+            "description": "Seçili yılın gerçekleşmesi (tahsilat tarihinin ayı, BR-9); bu aydan sonraki aylarda yok"
+          },
+          "previousYearActual": {
+            "type": "string",
+            "description": "Bir önceki yılın aynı ayının gerçekleşmesi"
+          },
+          "version": {
+            "type": "integer",
+            "description": "Hedef kaydı varsa iyimser kilit sürümü"
+          }
+        }
+      },
+      "TargetQuarter": {
+        "type": "object",
+        "required": [
+          "quarter",
+          "previousYearActual"
+        ],
+        "properties": {
+          "quarter": {
+            "type": "integer"
+          },
+          "target": {
+            "type": "string",
+            "description": "Çeyrek hedefi: elle hedef varsa o, yoksa ay toplamı; hiç yoksa alan yok"
+          },
+          "monthsTotal": {
+            "type": "string",
+            "description": "Ay hedefleri toplamı; hiç ay hedefi yoksa alan yok"
+          },
+          "manualTarget": {
+            "type": "string",
+            "description": "Elle çeyrek hedefi; yoksa alan yok"
+          },
+          "difference": {
+            "type": "string",
+            "description": "Elle hedef ile ay toplamı farkının mutlak değeri; elle hedef yoksa ya da eşitse alan yok"
+          },
+          "differenceDirection": {
+            "type": "string",
+            "enum": [
+              "lower",
+              "higher"
+            ],
+            "description": "Ay toplamı elle hedeften düşük (lower) ya da yüksek (higher)"
+          },
+          "actual": {
+            "type": "string",
+            "description": "Gösterilen ayların gerçekleşme toplamı; hiçbiri gösterilmiyorsa alan yok"
+          },
+          "previousYearActual": {
+            "type": "string",
+            "description": "Bir önceki yılın aynı çeyreği"
+          },
+          "version": {
+            "type": "integer",
+            "description": "Elle çeyrek hedefi kaydı varsa sürüm"
+          }
+        }
+      },
+      "TargetTotal": {
+        "type": "object",
+        "required": [
+          "previousYearActual"
+        ],
+        "properties": {
+          "target": {
+            "type": "string",
+            "description": "Yıl hedefi: 12 ay hedefinin toplamı; hiç yoksa alan yok"
+          },
+          "actual": {
+            "type": "string",
+            "description": "Seçili yılın gösterilen aylarının toplamı; yoksa alan yok"
+          },
+          "previousYearActual": {
+            "type": "string",
+            "description": "Bir önceki yılın toplamı"
+          }
+        }
+      },
+      "TargetYear": {
+        "type": "object",
+        "required": [
+          "year",
+          "selectableYears",
+          "hasAnyTarget",
+          "months",
+          "quarters",
+          "total"
+        ],
+        "properties": {
+          "year": {
+            "type": "integer"
+          },
+          "selectableYears": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            },
+            "description": "Geçen, bu ve gelecek yıl"
+          },
+          "hasAnyTarget": {
+            "type": "boolean"
+          },
+          "months": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TargetMonth"
+            }
+          },
+          "quarters": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TargetQuarter"
+            }
+          },
+          "total": {
+            "$ref": "#/components/schemas/TargetTotal"
+          }
+        }
+      },
+      "TargetHistoryEntry": {
+        "type": "object",
+        "required": [
+          "kind",
+          "pastMonthCorrection",
+          "userName",
+          "occurredAt"
+        ],
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "set",
+              "changed",
+              "removed"
+            ]
+          },
+          "previous": {
+            "type": "string",
+            "description": "Eski değer; set'te yok"
+          },
+          "value": {
+            "type": "string",
+            "description": "Yeni değer; removed'da yok"
+          },
+          "pastMonthCorrection": {
+            "type": "boolean",
+            "description": "Geçmiş ay düzeltmesi (BR-12)"
+          },
+          "userName": {
+            "type": "string"
+          },
+          "occurredAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "TargetDetail": {
+        "type": "object",
+        "required": [
+          "year",
+          "scope",
+          "index",
+          "pastPeriod",
+          "previousYearActual",
+          "history"
+        ],
+        "properties": {
+          "year": {
+            "type": "integer"
+          },
+          "scope": {
+            "type": "string",
+            "enum": [
+              "month",
+              "quarter"
+            ]
+          },
+          "index": {
+            "type": "integer",
+            "description": "Ay 1–12 ya da çeyrek 1–4"
+          },
+          "pastPeriod": {
+            "type": "boolean",
+            "description": "Dönem (çeyrekte son ayı) bu aydan önce: değişiklik geçmiş ay düzeltmesi olur"
+          },
+          "target": {
+            "type": "string",
+            "description": "Ayda ay hedefi, çeyrekte elle çeyrek hedefi; yoksa alan yok"
+          },
+          "monthsTotal": {
+            "type": "string",
+            "description": "Yalnız çeyrek: ay hedefleri toplamı"
+          },
+          "difference": {
+            "type": "string",
+            "description": "Yalnız çeyrek: elle hedef ile ay toplamı farkı (mutlak)"
+          },
+          "differenceDirection": {
+            "type": "string",
+            "enum": [
+              "lower",
+              "higher"
+            ]
+          },
+          "actual": {
+            "type": "string",
+            "description": "Seçili yılın gerçekleşmesi; gösterilmiyorsa yok"
+          },
+          "previousYearActual": {
+            "type": "string",
+            "description": "Bir önceki yılın gerçekleşmesi"
+          },
+          "version": {
+            "type": "integer",
+            "description": "Hedef kaydı varsa sürüm"
+          },
+          "history": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TargetHistoryEntry"
+            }
+          }
+        }
+      },
+      "SetTargetRequest": {
+        "type": "object",
+        "required": [
+          "amount"
+        ],
+        "properties": {
+          "amount": {
+            "type": "string",
+            "description": "tr-TR kuruşsuz: 450.000 ya da 450000; 1 ≤ tutar ≤ 999.999.999.999"
+          },
+          "version": {
+            "type": "integer",
+            "description": "Var olan hedefin sürümü; ilk kez konan hedefte yok"
           }
         }
       }

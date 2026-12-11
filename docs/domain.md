@@ -86,18 +86,27 @@ Kodda İngilizce karşılık, arayüzde ve belgelerde Türkçe terim kullanılı
   spec 0012). Elle gerçekleşme girişi yoktur. Geçmiş bir aya tarihlenen tahsilat EventLog'da geçmiş
   ay düzeltmesi olarak işaretlenir (BR-12).
 - **BR-10** Hedefler aylıktır. Çeyrek ve yıl hedefi ay hedeflerinin toplamıdır (roll-up). Elle
-  çeyrek hedefi girilebilir; ay toplamından farkı uyarıyla gösterilir.
+  çeyrek hedefi girilebilir; ay toplamından farkı uyarıyla gösterilir. Yıl hedefi her zaman 12 ay
+  hedefinin toplamıdır; elle çeyrek hedefi yılı etkilemez; hedefi olmayan ay toplama girmez. Hedef
+  pozitif, kuruşsuz bir tutardır; hedefi yalnız Sahip koyar (spec 0015).
 - **BR-11** Her hedef değişikliği sürüm tarihçesine yazılır (kim, ne zaman, eski değer) — "hedefi
   küçültüp tutturma" görünür olur. Hedef ekranında geçen yılın gerçekleşmesi yanında gösterilir.
+  Tarihçe ay hedefi ve elle çeyrek hedefi için ayrı tutulur (konuldu · değişti · kaldırıldı); gerekçe
+  ya da serbest metin tutmaz (spec 0015).
 - **BR-12** Ay kapanışı v1'de **kilitlenmez**. Geçmiş döneme yapılan her düzeltme EventLog'a
   yazılır ve karnede o dönem için "geçmiş ay değişti" işareti görünür. Tahsilat ve tahsilatı geri
   almada "geçmiş ay" satırın dönemine değil **tahsilat tarihinin ayına** bakar (spec 0012, 0013).
+  Hedef değişikliğinde geçmiş ay: ay hedefinde dönem, elle çeyrek hedefinde çeyreğin son ayı bu aydan
+  önce (spec 0015).
 - **BR-13** Tekrarlı gider gelecek aylara projeksiyon üretir; ay içinde tekrarlı giderler otomatik
   önerilir, tek tıkla onaylanır.
 - **BR-14** Projeksiyon ufku en fazla **12 ay** ileridir ve sözleşme bitişini geçmez; süresiz aylık
   sözleşmelerde 12 ay. Karne ekranı ileri 3 ayı gösterir.
 - **BR-15** Tutarlar tek para birimindedir (kurum ayarı) ve **KDV hariç** yönetim rakamlarıdır;
   varsayılan gösterim kuruşsuz, bin ayraçlıdır. Resmi kayıtla mutabakat muhasebe programındadır.
+  Kuruşlu tutarların kuruşsuz gösterildiği toplamlarda (gerçekleşme ayı, çeyreği, yılı) toplam,
+  kuruşlu tutarların toplamının yuvarlamasıdır (`AwayFromZero`); gösterilen ay tutarlarının toplamıyla
+  ±₺1 fark olabilir (spec 0015).
 - **BR-16** Kimlikler: teklif `TKF-YYYY-NNN`, iş `İŞ-NNN`; kurum başına sayaçla üretilir, kurum
   içinde benzersizdir.
 - **BR-17** Karne açılış ekranıdır. Dört kahraman sayı: hedef→gerçekleşme (ilerleme çubuklu), açık
@@ -108,7 +117,8 @@ Kodda İngilizce karşılık, arayüzde ve belgelerde Türkçe terim kullanılı
 1. Gerçekleşme yalnız tahsilattan oluşur; hiçbir ekran veya uç nokta onu elle yazamaz (BR-9).
 2. Bir işin satır toplamı = sözleşme tutarı, her an (BR-6, BR-8).
 3. Revizyon, EventLog ve hedef tarihçesi salt eklemedir: güncelleme ve silme yoktur.
-   Tahsilat geri alma kaydı (gerekçe, geri alınan not; spec 0013) da salt eklemedir; kurum
+   Tahsilat geri alma kaydı (gerekçe, geri alınan not; spec 0013) ve hedef tarihçesi (spec 0015) de
+   aynı kuralla salt eklemedir; kurum
    silmede temizlenebilsin diye veritabanında güncelleme ve TRUNCATE reddedilir, DELETE kurum
    silme (FK CASCADE) için açıktır; uygulamada güncelleme ve silme reddedilir.
    EventLog için üç katmanda uygulanır: domain'de değiştirme metodu yok, kayıt anında koruyucu,

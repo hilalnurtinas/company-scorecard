@@ -18,4 +18,5 @@ public static class ErrorCodes
     public const string RevenueLineConcurrencyConflict = "revenue_line.concurrency_conflict";
     public const string RevenueLineAlreadyCollected = "revenue_line.already_collected";
     public const string RevenueLineNotCollected = "revenue_line.not_collected";
+    public const string TargetConcurrencyConflict = "target.concurrency_conflict";
 }

@@ -812,3 +812,75 @@ body {
   color: var(--ink);
   font-weight: 600;
 }
+
+/* Hedefler — mockup 0015 (docs/design/mockups/0015/index.html): yıl seçici, çeyrek ve yıl
+   satırları, elle çeyrek notu, geçmiş ay düzeltmesi etiketi. */
+.tg-single {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+.tg-year {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.tg-year select {
+  font: inherit;
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--ink);
+}
+.tg-year select:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 1px;
+}
+/* Dönem sütunu satır başlığıdır (th scope="row"); görünüşü hücre gibidir. */
+.sk-table tbody th {
+  text-align: left;
+  font: inherit;
+  letter-spacing: normal;
+  text-transform: none;
+  color: var(--ink);
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--line);
+}
+.sk-table tr.tg-q td,
+.sk-table tr.tg-q th {
+  background: var(--surface);
+  font-weight: 600;
+}
+.sk-table tr.tg-y td,
+.sk-table tr.tg-y th {
+  background: var(--brand-soft);
+  font-weight: 700;
+  border-bottom: 0;
+}
+.sk-table tr.is-selected th,
+.sk-table tr.tg-q.is-selected td,
+.sk-table tr.tg-q.is-selected th {
+  background: var(--brand-soft);
+}
+.tg-warn {
+  display: block;
+  color: var(--warning);
+  font-weight: 600;
+  font-size: 12px;
+}
+.tg-tag {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 1px 6px;
+  border-radius: var(--radius-pill);
+  background: var(--warning-soft);
+  color: var(--warning);
+  margin-left: 6px;
+}
+.tg-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}

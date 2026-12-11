@@ -38,6 +38,15 @@ export type CollectPreview = components['schemas']['CollectPreview'];
 export type RevenueStatusFilter = NonNullable<
   NonNullable<paths['/api/revenue-lines']['get']['parameters']['query']>['status']
 >;
+export type TargetYear = components['schemas']['TargetYear'];
+export type TargetMonth = components['schemas']['TargetMonth'];
+export type TargetQuarter = components['schemas']['TargetQuarter'];
+export type TargetTotal = components['schemas']['TargetTotal'];
+export type TargetDetail = components['schemas']['TargetDetail'];
+export type TargetHistoryEntry = components['schemas']['TargetHistoryEntry'];
+export type SetTargetRequest = components['schemas']['SetTargetRequest'];
+/** Hedefin kapsamı: ay ya da elle çeyrek hedefi (spec 0015). */
+export type TargetScope = TargetDetail['scope'];
 export type Assignee = components['schemas']['Assignee'];
 export type ProblemDetails = components['schemas']['ProblemDetails'];
 

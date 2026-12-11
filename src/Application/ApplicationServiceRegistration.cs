@@ -4,6 +4,7 @@ using CompanyScorecard.Application.Features.Customers.Rules;
 using CompanyScorecard.Application.Features.Jobs.Rules;
 using CompanyScorecard.Application.Features.Organizations.Rules;
 using CompanyScorecard.Application.Features.Quotes.Rules;
+using CompanyScorecard.Application.Features.Targets.Rules;
 using FluentValidation;
 using Microsoft.Extensions.DependencyInjection;
 using NArchitecture.Core.Application.Pipelines.Authorization;
@@ -33,6 +34,7 @@ public static class ApplicationServiceRegistration
         services.AddScoped<QuoteBusinessRules>();
         services.AddScoped<JobBusinessRules>();
         services.AddScoped<CollectionBusinessRules>();
+        services.AddScoped<TargetBusinessRules>();
         return services;
     }
 }

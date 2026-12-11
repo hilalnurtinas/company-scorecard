@@ -365,6 +365,61 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/targets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Yılın hedef tablosu (dört rol; spec 0015): 12 ay, 4 çeyrek, yıl; roll-up ve gerçekleşme sunucuda */
+        get: operations["getTargetYear"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/targets/{year}/months/{month}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Ay (1–12) hedefinin ayrıntısı ve tarihçesi (dört rol; spec 0015) */
+        get: operations["getMonthTarget"];
+        /** Ay (1–12) hedefini koy ya da değiştir (yalnız Sahip; spec 0015): hedef, tarihçe ve olay tek işlemde; aynı değer değişiklik sayılmaz */
+        put: operations["setMonthTarget"];
+        post?: never;
+        /** Ay (1–12) hedefini kaldır (yalnız Sahip; spec 0015): tarihçe ve olay tek işlemde */
+        delete: operations["removeMonthTarget"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/targets/{year}/quarters/{quarter}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Çeyrek (1–4) hedefinin ayrıntısı ve tarihçesi (dört rol; spec 0015) */
+        get: operations["getQuarterTarget"];
+        /** Çeyrek (1–4) hedefini koy ya da değiştir (yalnız Sahip; spec 0015): hedef, tarihçe ve olay tek işlemde; aynı değer değişiklik sayılmaz */
+        put: operations["setQuarterTarget"];
+        post?: never;
+        /** Çeyrek (1–4) hedefini kaldır (yalnız Sahip; spec 0015): tarihçe ve olay tek işlemde */
+        delete: operations["removeQuarterTarget"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -796,6 +851,101 @@ export interface components {
             /** @description Zorunlu; en çok 500 karakter, yalnız boşluk boş sayılır */
             reason: string;
             version: number;
+        };
+        TargetMonth: {
+            month: number;
+            /** @description YYYY-AA */
+            period: string;
+            /** @description Ay hedefi, kuruşsuz tam tutar (değişmez kültür); yoksa alan yok */
+            target?: string;
+            /** @description Seçili yılın gerçekleşmesi (tahsilat tarihinin ayı, BR-9); bu aydan sonraki aylarda yok */
+            actual?: string;
+            /** @description Bir önceki yılın aynı ayının gerçekleşmesi */
+            previousYearActual: string;
+            /** @description Hedef kaydı varsa iyimser kilit sürümü */
+            version?: number;
+        };
+        TargetQuarter: {
+            quarter: number;
+            /** @description Çeyrek hedefi: elle hedef varsa o, yoksa ay toplamı; hiç yoksa alan yok */
+            target?: string;
+            /** @description Ay hedefleri toplamı; hiç ay hedefi yoksa alan yok */
+            monthsTotal?: string;
+            /** @description Elle çeyrek hedefi; yoksa alan yok */
+            manualTarget?: string;
+            /** @description Elle hedef ile ay toplamı farkının mutlak değeri; elle hedef yoksa ya da eşitse alan yok */
+            difference?: string;
+            /**
+             * @description Ay toplamı elle hedeften düşük (lower) ya da yüksek (higher)
+             * @enum {string}
+             */
+            differenceDirection?: "lower" | "higher";
+            /** @description Gösterilen ayların gerçekleşme toplamı; hiçbiri gösterilmiyorsa alan yok */
+            actual?: string;
+            /** @description Bir önceki yılın aynı çeyreği */
+            previousYearActual: string;
+            /** @description Elle çeyrek hedefi kaydı varsa sürüm */
+            version?: number;
+        };
+        TargetTotal: {
+            /** @description Yıl hedefi: 12 ay hedefinin toplamı; hiç yoksa alan yok */
+            target?: string;
+            /** @description Seçili yılın gösterilen aylarının toplamı; yoksa alan yok */
+            actual?: string;
+            /** @description Bir önceki yılın toplamı */
+            previousYearActual: string;
+        };
+        TargetYear: {
+            year: number;
+            /** @description Geçen, bu ve gelecek yıl */
+            selectableYears: number[];
+            hasAnyTarget: boolean;
+            months: components["schemas"]["TargetMonth"][];
+            quarters: components["schemas"]["TargetQuarter"][];
+            total: components["schemas"]["TargetTotal"];
+        };
+        TargetHistoryEntry: {
+            /** @enum {string} */
+            kind: "set" | "changed" | "removed";
+            /** @description Eski değer; set'te yok */
+            previous?: string;
+            /** @description Yeni değer; removed'da yok */
+            value?: string;
+            /** @description Geçmiş ay düzeltmesi (BR-12) */
+            pastMonthCorrection: boolean;
+            userName: string;
+            /** Format: date-time */
+            occurredAt: string;
+        };
+        TargetDetail: {
+            year: number;
+            /** @enum {string} */
+            scope: "month" | "quarter";
+            /** @description Ay 1–12 ya da çeyrek 1–4 */
+            index: number;
+            /** @description Dönem (çeyrekte son ayı) bu aydan önce: değişiklik geçmiş ay düzeltmesi olur */
+            pastPeriod: boolean;
+            /** @description Ayda ay hedefi, çeyrekte elle çeyrek hedefi; yoksa alan yok */
+            target?: string;
+            /** @description Yalnız çeyrek: ay hedefleri toplamı */
+            monthsTotal?: string;
+            /** @description Yalnız çeyrek: elle hedef ile ay toplamı farkı (mutlak) */
+            difference?: string;
+            /** @enum {string} */
+            differenceDirection?: "lower" | "higher";
+            /** @description Seçili yılın gerçekleşmesi; gösterilmiyorsa yok */
+            actual?: string;
+            /** @description Bir önceki yılın gerçekleşmesi */
+            previousYearActual: string;
+            /** @description Hedef kaydı varsa sürüm */
+            version?: number;
+            history: components["schemas"]["TargetHistoryEntry"][];
+        };
+        SetTargetRequest: {
+            /** @description tr-TR kuruşsuz: 450.000 ya da 450000; 1 ≤ tutar ≤ 999.999.999.999 */
+            amount: string;
+            /** @description Var olan hedefin sürümü; ilk kez konan hedefte yok */
+            version?: number;
         };
     };
     responses: never;
@@ -2052,6 +2202,401 @@ export interface operations {
                 };
             };
             /** @description Satır bu arada değişti (revenue_line.concurrency_conflict) ya da tahsil edilmemiş (revenue_line.not_collected) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    getTargetYear: {
+        parameters: {
+            query?: {
+                /** @description Yok = bu yıl (kurumun saat dilimi); yalnız geçen, bu ve gelecek yıl */
+                year?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Yılın hedefleri */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TargetYear"];
+                };
+            };
+            /** @description Oturum yok ya da süresi dolmuş */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Yıl seçilebilir aralığın dışında */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    getMonthTarget: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                year: number;
+                /** @description Ay (1–12) */
+                month: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Hedef ayrıntısı */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TargetDetail"];
+                };
+            };
+            /** @description Oturum yok ya da süresi dolmuş */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Yıl ya da dönem aralık dışında */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    setMonthTarget: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                year: number;
+                /** @description Ay (1–12) */
+                month: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetTargetRequest"];
+            };
+        };
+        responses: {
+            /** @description Güncel hedef ayrıntısı */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TargetDetail"];
+                };
+            };
+            /** @description Tutar kurala uymuyor (errors: amount → mesajlar) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Oturum yok ya da süresi dolmuş */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rol hedef değiştiremez (Finans, Satış, Görüntüleyici) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Yıl ya da dönem aralık dışında */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Hedef bu arada değişti (target.concurrency_conflict) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    removeMonthTarget: {
+        parameters: {
+            query: {
+                version: number;
+            };
+            header?: never;
+            path: {
+                year: number;
+                /** @description Ay (1–12) */
+                month: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Güncel hedef ayrıntısı */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TargetDetail"];
+                };
+            };
+            /** @description Oturum yok ya da süresi dolmuş */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rol hedef değiştiremez (Finans, Satış, Görüntüleyici) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Yıl ya da dönem aralık dışında ya da hedef yok */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Hedef bu arada değişti (target.concurrency_conflict) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    getQuarterTarget: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                year: number;
+                /** @description Çeyrek (1–4) */
+                quarter: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Hedef ayrıntısı */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TargetDetail"];
+                };
+            };
+            /** @description Oturum yok ya da süresi dolmuş */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Yıl ya da dönem aralık dışında */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    setQuarterTarget: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                year: number;
+                /** @description Çeyrek (1–4) */
+                quarter: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetTargetRequest"];
+            };
+        };
+        responses: {
+            /** @description Güncel hedef ayrıntısı */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TargetDetail"];
+                };
+            };
+            /** @description Tutar kurala uymuyor (errors: amount → mesajlar) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Oturum yok ya da süresi dolmuş */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rol hedef değiştiremez (Finans, Satış, Görüntüleyici) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Yıl ya da dönem aralık dışında */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Hedef bu arada değişti (target.concurrency_conflict) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    removeQuarterTarget: {
+        parameters: {
+            query: {
+                version: number;
+            };
+            header?: never;
+            path: {
+                year: number;
+                /** @description Çeyrek (1–4) */
+                quarter: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Güncel hedef ayrıntısı */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TargetDetail"];
+                };
+            };
+            /** @description Oturum yok ya da süresi dolmuş */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rol hedef değiştiremez (Finans, Satış, Görüntüleyici) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Yıl ya da dönem aralık dışında ya da hedef yok */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Hedef bu arada değişti (target.concurrency_conflict) */
             409: {
                 headers: {
                     [name: string]: unknown;

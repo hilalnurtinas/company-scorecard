@@ -4,6 +4,7 @@ using CompanyScorecard.Domain.EventLog;
 using CompanyScorecard.Domain.Jobs;
 using CompanyScorecard.Domain.Organizations;
 using CompanyScorecard.Domain.Quotes;
+using CompanyScorecard.Domain.Targets;
 using CompanyScorecard.Domain.Users;
 using Microsoft.EntityFrameworkCore;
 
@@ -42,6 +43,11 @@ public sealed class ScorecardDbContext(
 
     /// <summary>Salt ekleme tahsilat geri alma kayıtları (spec 0013).</summary>
     public DbSet<CollectionReversal> CollectionReversals => Set<CollectionReversal>();
+
+    /// <summary>Hedefler ve salt ekleme hedef tarihçesi (spec 0015).</summary>
+    public DbSet<Target> Targets => Set<Target>();
+
+    public DbSet<TargetChange> TargetChanges => Set<TargetChange>();
 
     /// <summary>Global filtreler bu özelliği her sorguda parametre olarak okur.</summary>
     internal Guid? CurrentOrganizationId => tenantContext.OrganizationId;
@@ -102,6 +108,16 @@ public sealed class ScorecardDbContext(
             .Entity<CollectionReversal>()
             .HasQueryFilter(r =>
                 CurrentOrganizationId != null && r.OrganizationId == CurrentOrganizationId
+            );
+        modelBuilder
+            .Entity<Target>()
+            .HasQueryFilter(t =>
+                CurrentOrganizationId != null && t.OrganizationId == CurrentOrganizationId
+            );
+        modelBuilder
+            .Entity<TargetChange>()
+            .HasQueryFilter(c =>
+                CurrentOrganizationId != null && c.OrganizationId == CurrentOrganizationId
             );
     }
 }
