@@ -3,7 +3,7 @@
 - Status: Draft
 - Mode: lite
 - Plan: `specs/plans/0018-plan.md`
-- Self-critique: pending (taslak onayda)
+- Self-critique: done
 - Source: `specs/backlog.md` B-19 (spec 0007, review round 1) — karar: ADR-0007
   (`docs/decisions/0007-kurum-silme-yolu.md`)
 - Design: none — no user interface
@@ -25,20 +25,27 @@ kaydının hiçbiri silinemez, her silme kurumun dışında izlenebilir kalır. 
   tarihçesi, olay kaydı. Silmeden sonra o kuruma ait hiçbir satır kalmaz; başka bir kurumun hiçbir
   satırı değişmez (satır sayıları önce ve sonra aynı).
 - [ ] CB-2 — Silme yolunun dışında dört salt ekleme kaydının (olay kaydı, teklif sürümü, tahsilat
-  geri alma kaydı, hedef tarihçesi) her birinde satır silme veritabanında reddedilir; kurumu
-  doğrudan silmek de (silme yolu kullanılmadan) bu kayıtlar yüzünden reddedilir ve hiçbir şey
-  silinmez. Tahsilat geri alma kaydı ve hedef tarihçesi için bu yenidir.
+  geri alma kaydı, hedef tarihçesi) her birinde satır silme veritabanında reddedilir; salt ekleme
+  kaydı olan bir kurumu doğrudan silmek de (silme yolu kullanılmadan) bu kayıtlar yüzünden
+  reddedilir ve hiçbir şey silinmez (salt ekleme kaydı olmayan kurum bugünkü gibi doğrudan
+  silinebilir; öz-eleştiri G2). Tahsilat geri alma kaydı ve hedef tarihçesi için bu yenidir.
 - [ ] CB-3 — Silme yolu yalnız silinen kurumun salt ekleme satırlarına izin verir: A kurumu
   silinirken aynı işlem içinde B kurumunun salt ekleme satırını silme girişimi reddedilir ve
   işlemin tamamı geri alınır (A da silinmez).
 - [ ] CB-4 — İzin yalnız silme işlemi süresince geçerlidir: işlem bittikten sonra (tamamlansa da
   geri alınsa da) aynı veritabanı oturumunda salt ekleme satırı silme yeniden reddedilir.
 - [ ] CB-5 — Her kurum silme, kurumun dışında kalan bir silme kaydı bırakır: silinen kurumun
-  kimliği, silme zamanı (UTC) ve silmeyi isteyen. Kayıt silmeden sonra okunabilir, kişisel veri
-  (e-posta, kişi adı, müşteri iletişim bilgisi) içermez; silme geri alınırsa kayıt da oluşmaz.
-- [ ] CB-6 — `docs/domain.md` invariant 3 ve hassas alan 3 dört salt ekleme kaydını aynı kuralla
+  kimliği, silme zamanı (UTC) ve zorunlu bir istek anahtarı (talep ya da bilet numarası; boş ya da
+  yalnız boşluk reddedilir ve hiçbir şey silinmez). Kayıt silmeden sonra okunabilir, kişisel veri
+  (e-posta, kişi adı, müşteri iletişim bilgisi) içermez; silme geri alınırsa kayıt da oluşmaz
+  (öz-eleştiri G1).
+- [ ] CB-6 — Silme kaydı da salt eklemedir: UPDATE, DELETE ve TRUNCATE her durumda, silme yolunun
+  içinde de reddedilir (öz-eleştiri G4).
+- [ ] CB-7 — Olmayan ya da daha önce silinmiş bir kurum için silme yolu açık bir hatayla düşer,
+  hiçbir satır silinmez ve silme kaydı oluşmaz (öz-eleştiri G3).
+- [ ] CB-8 — `docs/domain.md` invariant 3 ve hassas alan 3 dört salt ekleme kaydını aynı kuralla
   anlatır: veritabanında UPDATE, DELETE ve TRUNCATE reddedilir; tek istisna ADR-0007'deki kurum
-  silme yoludur.
+  silme yoludur; silme kaydı aynı kuralla salt eklemedir.
 
 ## Preserved behavior
 - [ ] PB-1 — Dört salt ekleme kaydında UPDATE ve TRUNCATE, silme yolunun içinde de dışında da
@@ -51,7 +58,8 @@ kaydının hiçbiri silinemez, her silme kurumun dışında izlenebilir kalır. 
 - [ ] PB-3 — Kiracı izolasyonu değişmez: silme kaydı hiçbir uç noktada ve hiçbir kurumun kiracı
   bağlamında görünmez; yeni bir uç nokta eklenmez.
 - [ ] PB-4 — Migration'ların geri alma (Down) korumaları bugünkü gibi çalışır: salt ekleme kaydı
-  varken veri kaybettirecek bir geri alma açık mesajla düşer.
+  varken veri kaybettirecek bir geri alma açık mesajla düşer; bu değişikliğin geri alması da silme
+  kaydı varken aynı biçimde düşer (öz-eleştiri G5).
 
 ## Out of scope
 - Kullanıcıya görünen "kurumu sil" özelliği: kimin başlattığı, onay, bekleme süresi, öncesinde
@@ -60,6 +68,8 @@ kaydının hiçbiri silinemez, her silme kurumun dışında izlenebilir kalır. 
   işaretidir, güvenlik sınırı değildir.
 - Kişisel verinin anonimleştirilmesi (ADR-0007, seçenek C).
 - Yedeklerden silme ve yedek saklama süresi.
+- Büyük kurumda silme süresi kabul kriteri değildir (tek transaction; ADR-0007 Revisit triggers);
+  plan örnek bir hacimle ölçer ve risk olarak not eder (öz-eleştiri G6).
 - Sensitive area: Salt ekleme kayıtları, Kişisel veri (KVKK), Kiracı izolasyonu (`docs/domain.md`,
   hassas alan 3, 6 ve 1).
 
