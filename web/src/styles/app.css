@@ -907,3 +907,172 @@ body {
   outline: 2px solid var(--brand);
   outline-offset: 2px;
 }
+
+/* Karne — grafik ve projeksiyon (mockup 0016 `.kc-*`). Çubuk renkleri tasarım sistemi: hedef
+   `--target`, gerçekleşme `--brand`. */
+.kc-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: var(--space-4);
+}
+.kc-box {
+  position: relative;
+  background: var(--surface-raised);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  padding: var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.kc-figure {
+  margin: 0;
+}
+.kc-box h3 {
+  margin: 0;
+  font-size: 15px;
+  line-height: 22px;
+}
+.kc-box-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--space-2);
+}
+.kc-box-head .kc-muted {
+  font-size: 12px;
+}
+.kc-muted {
+  color: var(--ink-muted);
+}
+.kc-chart {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: var(--space-2);
+  align-items: end;
+  height: 180px;
+  border-bottom: 1px solid var(--line);
+  padding: 0 var(--space-1);
+}
+.kc-col {
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  gap: 3px;
+  height: 100%;
+}
+.kc-bar {
+  width: 40%;
+  max-width: 22px;
+  border-radius: 3px 3px 0 0;
+}
+.kc-bar-t {
+  background: var(--target);
+}
+.kc-bar-a {
+  background: var(--brand);
+}
+.kc-bar-none {
+  height: 2px;
+  background: var(--line);
+}
+.kc-xs {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: var(--space-2);
+  padding: 0 var(--space-1);
+  font-size: 12px;
+  text-align: center;
+  color: var(--ink-muted);
+}
+.kc-xs .is-now {
+  color: var(--ink);
+  font-weight: 700;
+}
+.kc-flag {
+  display: inline-block;
+  margin-top: 2px;
+  font-size: 10px;
+  line-height: 14px;
+  font-weight: 600;
+  padding: 0 5px;
+  border-radius: var(--radius-pill);
+  background: var(--warning-soft);
+  color: var(--warning);
+  white-space: nowrap;
+}
+.kc-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  font-size: 12px;
+  color: var(--ink-muted);
+}
+.kc-legend i {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  margin-right: 6px;
+  vertical-align: -1px;
+}
+.kc-key-t {
+  background: var(--target);
+}
+.kc-key-a {
+  background: var(--brand);
+}
+.kc-note {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--ink-muted);
+  margin: 0;
+}
+/* Görünmez metin tablosu: tablo width:1px'i yok sayar, bu yüzden kapsayıcı div gizlenir. */
+.kc-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+/* Projeksiyonda dönem satır başlığıdır (th scope="row"); görünüşü sıradan hücre gibi. */
+.kc-projection tbody th {
+  text-transform: none;
+  letter-spacing: normal;
+  font-size: inherit;
+  line-height: inherit;
+  font-weight: 400;
+  color: var(--ink);
+  white-space: nowrap;
+}
+.kc-projection tr:last-child th {
+  border-bottom: 0;
+}
+.kc-short,
+.kc-over,
+.kc-equal {
+  display: block;
+  font-weight: 600;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.kc-short {
+  color: var(--warning);
+}
+.kc-over {
+  color: var(--success);
+}
+.kc-equal {
+  color: var(--ink-muted);
+}
+@media (max-width: 900px) {
+  .kc-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
