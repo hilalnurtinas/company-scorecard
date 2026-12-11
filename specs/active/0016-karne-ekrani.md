@@ -3,7 +3,7 @@
 - Status: Draft
 - Mode: lite
 - Plan: `specs/plans/0016-plan.md`
-- Self-critique: pending (öz-eleştiri önerileri taslağa işlendi; spec onayıyla birlikte onaylanır)
+- Self-critique: done
 
 ## Intent
 Şirket sahibi uygulamayı açtığında "hedefin neresindeyiz" sorusunu tek ekranda, Excel'siz
@@ -90,7 +90,7 @@ karnede herhangi bir değişiklik.
   yükleniyor (iskelet) · hata ("Karne yüklenemedi", "Yeniden dene") · mobil 390×844. Yetki yok
   durumu yoktur (dört rol de görür; fark yalnız üst çubuktaki kullanıcı adıdır).
 - Design reference: Mockup: yayımlanmadı (insan kararı) · kaynak:
-  docs/design/mockups/0016/index.html @<spec taslak commit'i — onayda sabitlenir>. Sekmeler:
+  docs/design/mockups/0016/index.html @441e93c. Sekmeler:
   `#karne-dolu`, `#karne-mobil` (390×844 önizleme), `#karne-hedef-yok`, `#karne-hedef-asildi`
   (geciken tahsilat yok dahil), `#karne-bos`, `#karne-yukleniyor`, `#karne-hata`. Mockup tarihi
   11.12.2026; veriler uydurmadır.
