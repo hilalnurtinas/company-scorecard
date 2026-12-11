@@ -1,6 +1,6 @@
 # Spec 0015 — Aylık hedefler
 
-- Status: In progress
+- Status: Shipped
 - Mode: lite
 - Plan: `specs/plans/0015-plan.md`
 - Self-critique: done
@@ -128,41 +128,41 @@ aya böl"), hedef değişikliğinde gerekçe.
   düzeni; bildirim.
 
 ## Acceptance criteria
-- [ ] AC-1 — Ay hedefi: Sahip boş aya ₺450.000 koyar, değiştirir ve kaldırır; her işlem tabloda
+- [x] AC-1 — Ay hedefi: Sahip boş aya ₺450.000 koyar, değiştirir ve kaldırır; her işlem tabloda
   ve toplamlarda hemen görünür; aynı değerle kaydetmek tarihçeye satır eklemez.
-- [ ] AC-2 — Roll-up: çeyrek hedefi ay hedeflerinin toplamı, yıl hedefi 12 ay hedefinin toplamıdır;
+- [x] AC-2 — Roll-up: çeyrek hedefi ay hedeflerinin toplamı, yıl hedefi 12 ay hedefinin toplamıdır;
   hedefi olmayan ay toplama girmez; hiç hedefi olmayan çeyrek ve yıl "—"; elle çeyrek hedefi yılı
   değiştirmez; toplamlar saklanmaz.
-- [ ] AC-3 — Elle çeyrek hedefi: girilince çeyrek satırı onu ve "Elle · ay toplamı … (… düşük/yüksek)"
+- [x] AC-3 — Elle çeyrek hedefi: girilince çeyrek satırı onu ve "Elle · ay toplamı … (… düşük/yüksek)"
   notunu gösterir, eşitse not farksız ("Elle · ay toplamı ₺X"); panelde fark uyarısı; kaldırılınca çeyrek ay toplamına döner.
-- [ ] AC-4 — Değer sınırları: ₺1 ve ₺999.999.999.999 kabul (`450.000` ve `450000` aynı); 0, negatif,
+- [x] AC-4 — Değer sınırları: ₺1 ve ₺999.999.999.999 kabul (`450.000` ve `450000` aynı); 0, negatif,
   kuruşlu (`450.000,50`), sayı olmayan, boş ve üst sınır + 1 alan yanındaki mesajla reddedilir;
   reddedilen istekte hedef, tarihçe ve olay kaydı değişmez.
-- [ ] AC-5 — Tarihçe ve geçmiş ay: her koyma/değiştirme/kaldırma eski ve yeni değer, kim, ne
+- [x] AC-5 — Tarihçe ve geçmiş ay: her koyma/değiştirme/kaldırma eski ve yeni değer, kim, ne
   zamanla tarihçeye ve olay kaydına eklenir; tarihçe değiştirilemez ve silinemez; Kasım hedefi
   Aralık'ta değişince "Geçmiş ay düzeltmesi" işaretlenir, Aralık hedefi işaretlenmez; 4. çeyreğin
   elle hedefi Aralık'ta işaretlenmez, 3. çeyreğinki işaretlenir; ay sınırı İstanbul saatine göredir
   (1 Aralık 00:30 İstanbul = Aralık).
-- [ ] AC-6 — Gerçekleşme: Kasım tarihli tahsilat Kasım'a, geri alınmış tahsilat hiçbir aya
+- [x] AC-6 — Gerçekleşme: Kasım tarihli tahsilat Kasım'a, geri alınmış tahsilat hiçbir aya
   yazılmaz; bu yılın gelecek ayları "—", geçmiş aylar ₺0 dahil tutar; geçen yılın sütunu aynı
   ayların tutarı; çeyrek ve yıl toplamları ayların toplamı; bu ekranda gerçekleşme yazılamaz.
-- [ ] AC-7 — Yıl seçici: geçen yıl, bu yıl, gelecek yıl seçilir, varsayılan bu yıl; başka bir yılın
+- [x] AC-7 — Yıl seçici: geçen yıl, bu yıl, gelecek yıl seçilir, varsayılan bu yıl; başka bir yılın
   hedefi istenirse ya da değiştirilmek istenirse reddedilir; yılbaşı İstanbul saatine göredir.
-- [ ] AC-8 — Hep-ya-hiç ve eşzamanlılık: tarihçe ya da olay yazılamazsa hedef değişmez; aynı
+- [x] AC-8 — Hep-ya-hiç ve eşzamanlılık: tarihçe ya da olay yazılamazsa hedef değişmez; aynı
   dönemin (ilk kez konan hedef dahil) eşzamanlı iki değişikliğinden yalnız biri uygulanır, diğeri
   çakışma mesajını alır; tek tarihçe satırı ve tek olay yazılır.
-- [ ] AC-9 — Ekran ve panel mockup'la aynı anlamda: ekranın dört durumu, panelin on durumu;
+- [x] AC-9 — Ekran ve panel mockup'la aynı anlamda: ekranın dört durumu, panelin on durumu;
   satırlar klavyeyle seçilir, odak ve Esc kuralları çalışır.
-- [ ] AC-10 — Yetki ve izolasyon: Finans, Satış ve Görüntüleyici ekranı ve tarihçeyi görür, alan ve
+- [x] AC-10 — Yetki ve izolasyon: Finans, Satış ve Görüntüleyici ekranı ve tarihçeyi görür, alan ve
   düğmeleri görmez, değişiklik istekleri reddedilir; başka kurumun hedefi ve gerçekleşmesi görünmez
   ve değiştirilemez; oturumsuz istek reddedilir; "Hedefler" menüsü tüm rollerde etkindir.
 
 ## Definition of Done
-- [ ] Every acceptance criterion mapped to proof (test or reproducible observation)
-- [ ] `scripts/check` green
-- [ ] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
-- [ ] Docs / ADRs updated if behavior or architecture changed
-- [ ] Spec moved to `specs/done/` (it becomes immutable there)
+- [x] Every acceptance criterion mapped to proof (test or reproducible observation)
+- [x] `scripts/check` green
+- [x] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
+- [x] Docs / ADRs updated if behavior or architecture changed
+- [x] Spec moved to `specs/done/` (it becomes immutable there)
 
 ## Scorecard (fill at ship — honest numbers make the process improvable)
 | Metric | Value |
