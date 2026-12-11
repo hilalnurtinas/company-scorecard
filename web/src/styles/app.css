@@ -139,6 +139,11 @@ body {
 .kpi-ghost .sk-kpi-value {
   color: var(--ink-muted);
 }
+/* Koyu kahraman kartta hayalet değer: --ink-muted --nav üzerinde 2,95:1 kalır; --on-nav-muted 7,05:1
+   (spec 0016 UX, kontrast ≥ 4.5:1 — review round 1 M-1). */
+.sk-kpi-hero.kpi-ghost .sk-kpi-value {
+  color: var(--on-nav-muted);
+}
 
 @media (max-width: 560px) {
   .ct {
