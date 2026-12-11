@@ -1,6 +1,7 @@
 using CompanyScorecard.Application.Common.Security;
 using CompanyScorecard.Domain.Customers;
 using CompanyScorecard.Domain.EventLog;
+using CompanyScorecard.Domain.Expenses;
 using CompanyScorecard.Domain.Jobs;
 using CompanyScorecard.Domain.Organizations;
 using CompanyScorecard.Domain.Quotes;
@@ -48,6 +49,18 @@ public sealed class ScorecardDbContext(
     public DbSet<Target> Targets => Set<Target>();
 
     public DbSet<TargetChange> TargetChanges => Set<TargetChange>();
+
+    /// <summary>Gider kategorileri (spec 0019).</summary>
+    public DbSet<ExpenseCategory> ExpenseCategories => Set<ExpenseCategory>();
+
+    /// <summary>Giderler (spec 0019).</summary>
+    public DbSet<Expense> Expenses => Set<Expense>();
+
+    /// <summary>Aylık tekrar kuralları (spec 0019).</summary>
+    public DbSet<ExpenseRecurrence> ExpenseRecurrences => Set<ExpenseRecurrence>();
+
+    /// <summary>Atlanan öneri ayları (spec 0019).</summary>
+    public DbSet<ExpenseRecurrenceSkip> ExpenseRecurrenceSkips => Set<ExpenseRecurrenceSkip>();
 
     /// <summary>Global filtreler bu özelliği her sorguda parametre olarak okur.</summary>
     internal Guid? CurrentOrganizationId => tenantContext.OrganizationId;
@@ -118,6 +131,26 @@ public sealed class ScorecardDbContext(
             .Entity<TargetChange>()
             .HasQueryFilter(c =>
                 CurrentOrganizationId != null && c.OrganizationId == CurrentOrganizationId
+            );
+        modelBuilder
+            .Entity<ExpenseCategory>()
+            .HasQueryFilter(c =>
+                CurrentOrganizationId != null && c.OrganizationId == CurrentOrganizationId
+            );
+        modelBuilder
+            .Entity<Expense>()
+            .HasQueryFilter(e =>
+                CurrentOrganizationId != null && e.OrganizationId == CurrentOrganizationId
+            );
+        modelBuilder
+            .Entity<ExpenseRecurrence>()
+            .HasQueryFilter(r =>
+                CurrentOrganizationId != null && r.OrganizationId == CurrentOrganizationId
+            );
+        modelBuilder
+            .Entity<ExpenseRecurrenceSkip>()
+            .HasQueryFilter(s =>
+                CurrentOrganizationId != null && s.OrganizationId == CurrentOrganizationId
             );
     }
 }

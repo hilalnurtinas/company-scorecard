@@ -1,5 +1,6 @@
 using CompanyScorecard.Application.Common.Security;
 using CompanyScorecard.Domain.Common;
+using CompanyScorecard.Domain.Expenses;
 using CompanyScorecard.Domain.Jobs;
 using CompanyScorecard.Domain.Organizations;
 using CompanyScorecard.Domain.Targets;
@@ -38,6 +39,10 @@ public sealed class TenantQueryFilterModelTests
         // Spec 0015: hedef ve hedef tarihçesi kiracıya aittir.
         guarded.Select(e => e.ClrType).ShouldContain(typeof(Target));
         guarded.Select(e => e.ClrType).ShouldContain(typeof(TargetChange));
+        guarded.Select(e => e.ClrType).ShouldContain(typeof(ExpenseCategory));
+        guarded.Select(e => e.ClrType).ShouldContain(typeof(Expense));
+        guarded.Select(e => e.ClrType).ShouldContain(typeof(ExpenseRecurrence));
+        guarded.Select(e => e.ClrType).ShouldContain(typeof(ExpenseRecurrenceSkip));
         guarded.Count.ShouldBeGreaterThan(1, "en az bir ITenantOwned varlık beklenir");
         foreach (var entityType in guarded)
         {

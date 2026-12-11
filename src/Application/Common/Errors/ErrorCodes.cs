@@ -19,4 +19,8 @@ public static class ErrorCodes
     public const string RevenueLineAlreadyCollected = "revenue_line.already_collected";
     public const string RevenueLineNotCollected = "revenue_line.not_collected";
     public const string TargetConcurrencyConflict = "target.concurrency_conflict";
+    public const string ExpenseConcurrencyConflict = "expense.concurrency_conflict";
+    public const string ExpenseSuggestionAlreadyConfirmed = "expense.suggestion_already_confirmed";
+    public const string ExpenseCategoryDuplicateName = "expense_category.duplicate_name";
+    public const string ExpenseCategoryInUse = "expense_category.in_use";
 }

@@ -58,6 +58,11 @@ internal sealed class EventLogEntryConfiguration : IEntityTypeConfiguration<Even
         builder.Property(e => e.PreviousAmount).HasPrecision(18, 2);
         builder.Property(e => e.TargetScope).HasConversion<int>();
 
+        // Gider olaylarının ek bilgisi (spec 0019 Req 10, plan R4): isteğe bağlı sütunlar, yalnız eklendi.
+        // Açıklama sütunu yoktur (KVKK).
+        builder.Property(e => e.PreviousDate);
+        builder.Property(e => e.CategoryId);
+
         builder.HasIndex(e => new
         {
             e.OrganizationId,

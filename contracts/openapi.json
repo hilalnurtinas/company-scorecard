@@ -5101,7 +5101,6 @@
           "currentPeriod",
           "selectableFrom",
           "selectableTo",
-          "canEdit",
           "expenses",
           "suggestions",
           "total",
@@ -5125,10 +5124,6 @@
           "selectableTo": {
             "type": "string",
             "description": "Gelecek yılın Aralık ayı"
-          },
-          "canEdit": {
-            "type": "boolean",
-            "description": "Sahip ve Finans"
           },
           "expenses": {
             "type": "array",

@@ -1241,8 +1241,6 @@ export interface components {
             selectableFrom: string;
             /** @description Gelecek yılın Aralık ayı */
             selectableTo: string;
-            /** @description Sahip ve Finans */
-            canEdit: boolean;
             expenses: components["schemas"]["Expense"][];
             suggestions: components["schemas"]["ExpenseSuggestion"][];
             /** @description Ay toplamı, kuruşlu */
