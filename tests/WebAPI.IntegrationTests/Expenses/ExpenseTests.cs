@@ -860,7 +860,8 @@ public sealed class ExpenseTests(ApiFactory factory)
         using var client = factory.CreateClient();
         var (tenant, owner) = await client.ExpenseTenantAsync(factory, "Gider KVKK");
         var category = (await client.CategoryIdsAsync(owner))["Personel"];
-        var secret = $"Yağmur Tepeköylü maaşı {CustomerRequests.NewToken()}";
+        var marker = CustomerRequests.NewToken();
+        var secret = $"Gizli Kişi {marker} maaşı";
 
         var created = await client.CreateOkAsync(
             owner,
@@ -903,10 +904,11 @@ public sealed class ExpenseTests(ApiFactory factory)
                 .GetProperties()
                 .Where(p => p.PropertyType == typeof(string))
                 .Select(p => (string?)p.GetValue(entry))
-                .ShouldAllBe(v => v == null || !v.Contains("Tepeköylü"));
+                .ShouldAllBe(v => v == null || !v.Contains(marker));
         }
 
-        factory.CapturedLogs.ShouldAllBe(line => !line.Contains("Tepeköylü"));
+        // Her düzeydeki (Trace dahil) log satırında bu akışın açıklaması yok.
+        factory.CapturedLogs.ShouldAllBe(line => !line.Contains(marker));
     }
 
     [Fact]
