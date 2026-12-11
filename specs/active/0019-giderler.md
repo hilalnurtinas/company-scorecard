@@ -1,6 +1,6 @@
 # Spec 0019 — Giderler
 
-- Status: Draft
+- Status: Approved
 - Mode: lite
 - Plan: `specs/plans/0019-plan.md`
 - Self-critique: done
