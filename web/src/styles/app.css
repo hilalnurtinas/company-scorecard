@@ -884,3 +884,26 @@ body {
   flex-direction: column;
   gap: var(--space-3);
 }
+
+/* Karne — mockup 0016 (docs/design/mockups/0016/index.html): kahraman kartların alt satırı ve
+   bağlantısı (`.kc-sub`, `.kc-link`). */
+.kc-sub {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--ink-muted);
+  margin-top: var(--space-1);
+}
+.sk-kpi-hero .kc-sub {
+  color: var(--on-nav-muted);
+}
+.kc-link {
+  color: inherit;
+  font-weight: 600;
+}
+.sk-kpi-hero .kc-link {
+  color: var(--on-nav);
+}
+.kc-link:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
