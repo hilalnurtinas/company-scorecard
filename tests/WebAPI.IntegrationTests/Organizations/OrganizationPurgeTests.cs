@@ -259,7 +259,8 @@ public sealed class OrganizationPurgeTests : IAsyncLifetime
             );
         }
 
-        // İstek anahtarı bilet/talep biçimidir: ad-soyad ve e-posta yazılamaz (plan R2).
+        // İstek anahtarı bilet/talep biçimidir (plan R2): boşluk ve `@` geçemez, böylece e-posta ve serbest
+        // metin yazılamaz; ad biçimli bir anahtar (ör. AyseDemir) teknik olarak engellenemez.
         foreach (var key in new[] { "Ayşe Demir", "ayse.demir@boreas.example" })
         {
             var other = await SeedChainAsync($"Anahtar Denemesi {key.Length} A.Ş.");
@@ -308,6 +309,78 @@ public sealed class OrganizationPurgeTests : IAsyncLifetime
 
         (await PurgeRecordsAsync(connection, organizationId)).ShouldBeEmpty();
         (await CountRowsAsync(connection, organizationId)).ShouldBe(before);
+    }
+
+    /// <summary>
+    /// Tablo kısıtı fonksiyondan bağımsızdır: uygulama rolü silme kaydına doğrudan da yazabilir (ADR-0007, kapı
+    /// bir güvenlik sınırı değildir); kişisel veri biçimli anahtar orada da reddedilir (review round 1 L-2).
+    /// </summary>
+    [Fact]
+    public async Task PurgeRecord_DirectInsertWithPersonalKey_RejectedByCheck()
+    {
+        await using var connection = await OpenAsync();
+        var organizationId = Guid.NewGuid();
+
+        foreach (var key in new[] { "Ayşe Demir", "ayse.demir@boreas.example", "", "   " })
+        {
+            var error = await Should.ThrowAsync<PostgresException>(
+                () =>
+                    ExecuteAsync(
+                        connection,
+                        "INSERT INTO organization_purges (organization_id, request_key) VALUES (@id, @key)",
+                        ("id", organizationId),
+                        ("key", key)
+                    ),
+                $"'{key}'"
+            );
+            error.SqlState.ShouldBe("23514", key);
+            error.ConstraintName.ShouldBe("ck_organization_purges_request_key", key);
+        }
+
+        (await PurgeRecordsAsync(connection, organizationId)).ShouldBeEmpty();
+    }
+
+    /// <summary>
+    /// Aynı kurum için eşzamanlı iki silmeden yalnız biri kayıt bırakır: ikincisi birincinin işlemini bekler,
+    /// birinci tamamlanınca kurum yoktur ve açık hatayla düşer (CB-7; review round 1 M-1).
+    /// </summary>
+    [Fact]
+    public async Task Purge_ConcurrentSameOrganization_SecondRejectedSingleRecord()
+    {
+        var organizationId = await SeedChainAsync("Eşzamanlı Silme A.Ş.");
+        await using var first = await OpenAsync();
+        await using var second = await OpenAsync();
+        await using var observer = await OpenAsync();
+
+        await using var transaction = await first.BeginTransactionAsync();
+        await PurgeAsync(first, organizationId, "KVKK-2026-012");
+
+        var secondPid = await ScalarAsync<int>(second, "SELECT pg_backend_pid()");
+        var secondPurge = PurgeAsync(second, organizationId, "KVKK-2026-013");
+
+        // İkinci oturum birincinin satır kilidinde bekleyene kadar (en çok 10 sn) gözle.
+        var waited = false;
+        for (var attempt = 0; attempt < 100 && !waited; attempt++)
+        {
+            waited = await ScalarAsync<bool>(
+                observer,
+                "SELECT EXISTS (SELECT 1 FROM pg_stat_activity WHERE pid = @pid AND wait_event_type = 'Lock')",
+                ("pid", secondPid)
+            );
+            if (!waited)
+            {
+                await Task.Delay(100);
+            }
+        }
+
+        waited.ShouldBeTrue("ikinci silme birincinin kilidinde beklemeli");
+        await transaction.CommitAsync();
+
+        var error = await Should.ThrowAsync<PostgresException>(() => secondPurge);
+        error.SqlState.ShouldBe("P0001");
+        (await PurgeRecordsAsync(observer, organizationId))
+            .Select(record => record.RequestKey)
+            .ShouldBe(["KVKK-2026-012"]);
     }
 
     [Fact]
@@ -628,6 +701,21 @@ public sealed class OrganizationPurgeTests : IAsyncLifetime
         }
 
         return await command.ExecuteNonQueryAsync();
+    }
+
+    private static async Task<T> ScalarAsync<T>(
+        NpgsqlConnection connection,
+        string sql,
+        params (string Name, object Value)[] parameters
+    )
+    {
+        await using var command = new NpgsqlCommand(sql, connection);
+        foreach (var (parameterName, value) in parameters)
+        {
+            command.Parameters.AddWithValue(parameterName, value);
+        }
+
+        return (T)(await command.ExecuteScalarAsync())!;
     }
 
     /// <summary>

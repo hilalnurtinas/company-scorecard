@@ -120,8 +120,8 @@ namespace CompanyScorecard.Persistence.Migrations
                 """
             );
 
-            // Tek silme yolu: anahtar ve kurum denetlenir, kapı açılır, kurum silinir (CASCADE), kayıt yazılır,
-            // kapı kapanır. Hata olursa çağıranın işlemi geri alınır; kayıt da oluşmaz.
+            // Tek silme yolu: anahtar ve kurum denetlenir, kapı açılır, kurum silinir (CASCADE; silinmediyse hata),
+            // kayıt yazılır, kapı kapanır. Hata olursa çağıranın işlemi geri alınır; kayıt da oluşmaz.
             migrationBuilder.Sql(
                 """
                 CREATE FUNCTION purge_organization(p_organization_id uuid, p_request_key text) RETURNS void
@@ -138,6 +138,12 @@ namespace CompanyScorecard.Persistence.Migrations
 
                     PERFORM set_config('scorecard.purge_org', p_organization_id::text, true);
                     DELETE FROM organizations WHERE id = p_organization_id;
+                    -- Varlık denetimi DELETE'in sonucuna bağlı: baştaki EXISTS kilitsizdir, eşzamanlı ikinci
+                    -- çağrı birincinin işlemini bekleyip 0 satır siler (review round 1 M-1).
+                    IF NOT FOUND THEN
+                        RAISE EXCEPTION 'purge_organization: organization % not found', p_organization_id
+                            USING ERRCODE = 'P0001';
+                    END IF;
                     INSERT INTO organization_purges (organization_id, request_key)
                         VALUES (p_organization_id, p_request_key);
                     PERFORM set_config('scorecard.purge_org', '', true);
