@@ -614,7 +614,20 @@ public sealed class DevelopmentDataSeeder(
                 now
             );
             tenantDb.Expenses.Add(expense);
-            tenantDb.EventLog.Add(EventLogEntry.ExpenseAdded(expense, userId, today, now));
+            // Olay giderin kendi gününde yazılmış sayılır (B-25): geçmiş ay işareti konmaz, karne demo aylarını
+            // "Geçmiş ay değişti" göstermez. İstanbul 09:00, bugünden ileri değil; yalnız UTC (Known trap 1).
+            var enteredAt = new DateTimeOffset(
+                date.ToDateTime(new TimeOnly(9, 0)),
+                TimeSpan.FromHours(3)
+            );
+            tenantDb.EventLog.Add(
+                EventLogEntry.ExpenseAdded(
+                    expense,
+                    userId,
+                    date,
+                    (enteredAt < now ? enteredAt : now).ToUniversalTime()
+                )
+            );
             added++;
         }
 
