@@ -116,43 +116,43 @@ alma (müşteri silinmez; 0005 Req 6), arka planda iş kuyruğu.
 - Mockup Artifacts'a yayımlanmaz (0007'den beri insan kararı).
 
 ## Acceptance criteria
-- [ ] AC-1 — Şablon: "Şablonu indir" beş başlıklı, tek sayfalı `.xlsx` verir; bu dosya doldurulup
+- [x] AC-1 — Şablon: "Şablonu indir" beş başlıklı, tek sayfalı `.xlsx` verir; bu dosya doldurulup
   yüklenince başlıklar tanınır.
-- [ ] AC-2 — Geçerli dosya: 3 satırlı geçerli dosya önizlemede "3 müşteri aktarılmaya hazır." ve
+- [x] AC-2 — Geçerli dosya: 3 satırlı geçerli dosya önizlemede "3 müşteri aktarılmaya hazır." ve
   satırları gösterir, veritabanına hiçbir şey yazılmaz; "Aktar" sonrası 3 kart 0005 kurallarıyla
   normalleşmiş hâlde vardır ve tek bir aktarım olayı yazılmıştır.
-- [ ] AC-3 — Hep-ya-hiç: 100 satırdan biri geçersizken önizleme ve aktarım hata listesini hücre
+- [x] AC-3 — Hep-ya-hiç: 100 satırdan biri geçersizken önizleme ve aktarım hata listesini hücre
   adresiyle döner ve hiçbir müşteri yazılmaz; önizlemeden sonra başka kullanıcı aynı unvanı açarsa
   aktarım hiçbir müşteri yazmadan çakışmayı satırıyla bildirir.
-- [ ] AC-4 — Alan kuralları ve benzersizlik: boş unvan, uzun unvan, geçersiz e-posta, geçersiz telefon,
+- [x] AC-4 — Alan kuralları ve benzersizlik: boş unvan, uzun unvan, geçersiz e-posta, geçersiz telefon,
   11 etiket, dosya içi tekrar unvan (Türkçe harf farkıyla "İLGAZ"/"ilgaz") ve mevcut kartla aynı unvan
   her biri doğru hücre adresi ve iletiyle raporlanır; başka kurumdaki aynı unvan engel değildir.
-- [ ] AC-5 — Dosya reddi: `.xlsm` (uzantısı `.xlsx`'e çevrilmiş olsa da), şifreli, bozuk, `.csv`'nin
+- [x] AC-5 — Dosya reddi: `.xlsm` (uzantısı `.xlsx`'e çevrilmiş olsa da), şifreli, bozuk, `.csv`'nin
   adı `.xlsx` yapılmış, 5 MB'tan büyük, sıkıştırma bombası, 10.001 satırlı, Unvan başlıksız ve çift
   başlıklı dosyalar belirtilen iletiyle reddedilir ve hiçbir şey yazılmaz.
-- [ ] AC-6 — Formül: formül içeren hücre hatadır ve formül değerlendirilmez; `=HYPERLINK(...)`, `+90…`,
+- [x] AC-6 — Formül: formül içeren hücre hatadır ve formül değerlendirilmez; `=HYPERLINK(...)`, `+90…`,
   `-`, `@` ile başlayan metin hücreleri düz metin olarak saklanır ve kartta aynen görünür.
-- [ ] AC-7 — Hücre türleri ve satırlar: sayı hücresindeki telefon metin olarak okunur; tümüyle boş satırlar
+- [x] AC-7 — Hücre türleri ve satırlar: sayı hücresindeki telefon metin olarak okunur; tümüyle boş satırlar
   atlanır; tanınmayan sütunlar okunmaz ve önizlemede adlarıyla söylenir; başlık sırası serbesttir.
-- [ ] AC-8 — Yetki, izolasyon, KVKK: Finans ve Görüntüleyici düğmeyi görmez ve istekleri 403 alır;
+- [x] AC-8 — Yetki, izolasyon, KVKK: Finans ve Görüntüleyici düğmeyi görmez ve istekleri 403 alır;
   oturumsuz istek 401; aktarım yalnız kendi kurumuna yazar; e-posta, telefon, yetkili kişi değerleri ve
   dosya adı loglarda, olay kaydında ve hata iletilerinde geçmez.
-- [ ] AC-9 — Hız: 10.000 satırlık geçerli dosyanın önizlemesi ve aktarımı ayrı ayrı < 10 sn.
-- [ ] AC-10 — Ekran mockup'la aynı anlamda (masaüstü 1440×900 ve mobil 390×844; `docs/process.md`
+- [x] AC-9 — Hız: 10.000 satırlık geçerli dosyanın önizlemesi ve aktarımı ayrı ayrı < 10 sn.
+- [x] AC-10 — Ekran mockup'la aynı anlamda (masaüstü 1440×900 ve mobil 390×844; `docs/process.md`
   yapısal kontrol listesi): panelin tüm durumları.
 
 ## Definition of Done
-- [ ] Every acceptance criterion mapped to proof (test or reproducible observation)
-- [ ] `scripts/check` green
-- [ ] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
-- [ ] Docs / ADRs updated if behavior or architecture changed
-- [ ] Spec moved to `specs/done/` (it becomes immutable there)
+- [x] Every acceptance criterion mapped to proof (test or reproducible observation)
+- [x] `scripts/check` green
+- [x] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
+- [x] Docs / ADRs updated if behavior or architecture changed
+- [x] Spec moved to `specs/done/` (it becomes immutable there)
 
 ## Scorecard (fill at ship — honest numbers make the process improvable)
 | Metric | Value |
 |---|---|
-| Spec revisions | |
-| Fix rounds | |
-| Review findings: real / noise / deferred | |
-| Regressions introduced | |
-| Bugs escaped to production | |
+| Spec revisions | 1 (öz-eleştiri kararları, onaydan önce) |
+| Fix rounds | 4 (R-06 kök neden analizi fix-4 öncesi, plan A-5) |
+| Review findings: real / noise / deferred | 27 / 4 / 3 (review 1: 16/1/0; review 2: 4/0/0; review 3: 4/2/0; review 4: 3/0/0; review 5: 0/0/1 → B-26; VERIFY 1: 0/1/2 → B-27, B-28) |
+| Regressions introduced | 0 |
+| Bugs escaped to production | 0 |
