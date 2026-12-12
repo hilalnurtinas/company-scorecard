@@ -18,6 +18,7 @@ import { CategorySummary } from './CategorySummary';
 import { ExpensePanel } from './ExpensePanel';
 import { ExpenseTable } from './ExpenseTable';
 import { formatPeriod, shiftPeriod } from './format';
+import { ExpenseImportPanel } from './ExpenseImportPanel';
 import { canEditExpenses, READ_ONLY_NOTE } from './permissions';
 import { SuggestionTable } from './SuggestionTable';
 import { useExpenseMonth } from './useExpenses';
@@ -38,6 +39,15 @@ export function ExpensesPage({ role, period, panel }: ExpensesPageProps) {
   const [reopenKey, setReopenKey] = useState(0);
   /** Az önce kaydedilen gider: panel yeniden kurulsa da "Gider kaydedildi." görünür. */
   const [savedId, setSavedId] = useState<string | undefined>(undefined);
+  /** Excel aktarım paneli (spec 0023): rota değil, sayfa durumu (0021–0022 gibi). */
+  const [importing, setImporting] = useState(false);
+  // Başka bir panel (gider, kategoriler) açılınca aktarım paneli kapanır; o panel kapanınca geri belirmez
+  // (render sırasında önceki değere göre ayar; React "storing information from previous renders").
+  const [lastPanelKind, setLastPanelKind] = useState(panel.kind);
+  if (lastPanelKind !== panel.kind) {
+    setLastPanelKind(panel.kind);
+    if (panel.kind !== 'none') setImporting(false);
+  }
   const { state, retry } = useExpenseMonth(period, reloadKey);
   const listRef = useRef<HTMLDivElement>(null);
   const addRef = useRef<HTMLButtonElement>(null);
@@ -128,6 +138,7 @@ export function ExpensesPage({ role, period, panel }: ExpensesPageProps) {
     );
   }
 
+  const importOpen = canEdit && importing && panel.kind === 'none';
   const panelOpen =
     data !== undefined &&
     (panel.kind === 'categories' ||
@@ -136,7 +147,7 @@ export function ExpensesPage({ role, period, panel }: ExpensesPageProps) {
 
   return (
     <main className="ct">
-      <div className={panelOpen ? 'cs-split' : 'tg-single'}>
+      <div className={panelOpen || importOpen ? 'cs-split' : 'tg-single'}>
         <div className="cs-left" ref={listRef}>
           <div className="cs-head">
             <div>
@@ -177,6 +188,19 @@ export function ExpensesPage({ role, period, panel }: ExpensesPageProps) {
                   className="sk-btn"
                   type="button"
                   onClick={() => {
+                    setImporting(true);
+                    navigate(expensesMonthPath(data?.period ?? headerPeriod));
+                  }}
+                >
+                  Excel'den aktar
+                </button>
+              )}
+              {canEdit && (
+                <button
+                  className="sk-btn"
+                  type="button"
+                  onClick={() => {
+                    setImporting(false);
                     navigate(expenseCategoriesPath(data?.period ?? headerPeriod));
                   }}
                 >
@@ -200,6 +224,14 @@ export function ExpensesPage({ role, period, panel }: ExpensesPageProps) {
           {!canEdit && role !== undefined && <p className="cs-note">{READ_ONLY_NOTE}</p>}
           {body}
         </div>
+        {importOpen && (
+          <ExpenseImportPanel
+            onClose={() => {
+              setImporting(false);
+            }}
+            onImported={reload}
+          />
+        )}
         {panelOpen && panel.kind === 'categories' && (
           <CategoriesPanel canEdit={canEdit} onClose={closePanel} onChanged={reload} />
         )}
