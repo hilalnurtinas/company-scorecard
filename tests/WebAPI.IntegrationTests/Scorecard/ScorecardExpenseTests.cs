@@ -333,6 +333,88 @@ public sealed class ScorecardExpenseTests(ApiFactory factory)
             .Select(e => e.Type)
             .ShouldBe([EventLogType.ExpenseChanged, EventLogType.ExpenseDeleted]);
     }
+
+    // Review 1 M-1: "geçmiş" olayın oluştuğu aya göredir. Kasım'da Ekim → Kasım değiştirmesi (o gün Kasım bu
+    // aydı) Aralık'ta bakıldığında yalnız Ekim'i işaretler.
+    [Fact]
+    public async Task GetScorecard_ChangeMadeInEarlierMonth_FlagsOnlyMonthsPastAtThatTime()
+    {
+        using var client = factory.CreateClient();
+        var (tenant, owner) = await client.ExpenseTenantAsync(
+            factory,
+            "Karne Gider Olay Ayı",
+            UserRole.Owner
+        );
+        var personnel = (await client.CategoryIdsAsync(owner))["Personel"];
+        await factory.WithTenantDbAsync(tenant, async db =>
+        {
+            var november = new DateTimeOffset(2026, 11, 15, 9, 0, 0, TimeSpan.Zero);
+            var expense = Expense.Create(
+                tenant.OrganizationId,
+                new DateOnly(2026, 10, 5),
+                personnel,
+                500m,
+                null,
+                null,
+                november
+            );
+            var change = expense.Change(new DateOnly(2026, 11, 5), personnel, 500m, null)!;
+            db.Expenses.Add(expense);
+            db.EventLog.Add(
+                EventLogEntry.ExpenseChanged(
+                    expense,
+                    change,
+                    tenant.UserId,
+                    new DateOnly(2026, 11, 15),
+                    november
+                )
+            );
+            await db.SaveChangesAsync();
+        });
+
+        (await client.ScorecardOkAsync(owner)).FlaggedPeriods().ShouldBe(["2026-10"]);
+    }
+
+    // Review 1 I-4: geçmiş ayın önerisini onaylamak (ExpenseAdded, geçmiş ay) ayı işaretler.
+    [Fact]
+    public async Task GetScorecard_ConfirmPastSuggestion_FlagsMonth()
+    {
+        using var client = factory.CreateClient();
+        var (tenant, owner) = await client.ExpenseTenantAsync(
+            factory,
+            "Karne Gider Öneri Onayı",
+            UserRole.Owner
+        );
+        var personnel = (await client.CategoryIdsAsync(owner))["Personel"];
+
+        // Kural Eylül'den başlar ve olaysız kurulur: işaret yalnız Ekim önerisinin onayından gelmeli.
+        Guid ruleId = Guid.Empty;
+        await factory.WithTenantDbAsync(tenant, async db =>
+        {
+            var rule = ExpenseRecurrence.Create(
+                tenant.OrganizationId,
+                new DateOnly(2026, 9, 10),
+                personnel,
+                1_000m,
+                null,
+                null,
+                factory.Clock.GetUtcNow()
+            );
+            ruleId = rule.Id;
+            db.ExpenseRecurrences.Add(rule);
+            await db.SaveChangesAsync();
+        });
+        (await client.ScorecardOkAsync(owner)).FlaggedPeriods().ShouldBeEmpty();
+
+        using (var response = await client.ConfirmAsync(owner, ruleId, "2026-10"))
+        {
+            response.StatusCode.ShouldBe(
+                HttpStatusCode.Created,
+                await response.Content.ReadAsStringAsync()
+            );
+        }
+        (await client.ScorecardOkAsync(owner)).FlaggedPeriods().ShouldBe(["2026-10"]);
+    }
 }
 
 file static class ScorecardExpenseRequests

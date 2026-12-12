@@ -146,7 +146,8 @@ internal sealed class ScorecardReadModel(
             .ToHashSet();
 
         // Gider olayları (spec 0020 CB-4): ay giderin ayıdır; değiştirmede eski ve yeni ay ayrı ayrı. Bayrak eski
-        // ya da yeni ay geçmişse konduğundan yalnız bu aydan önceki aylar sayılır.
+        // ya da yeni ay geçmişse konduğundan her ay, olayın oluştuğu ayda (kurum saati) geçmişse sayılır: Kasım'da
+        // Ekim → Kasım değiştirmesi yalnız Ekim'i işaretler, Aralık'ta bakıldığında da.
         var expenseRows = await dbContext
             .EventLog.AsNoTracking()
             .Where(e =>
@@ -157,14 +158,26 @@ internal sealed class ScorecardReadModel(
                     || (e.PreviousDate >= firstDay && e.PreviousDate <= lastDay)
                 )
             )
-            .Select(e => new { e.Date, e.PreviousDate })
+            .Select(e => new
+            {
+                e.Date,
+                e.PreviousDate,
+                e.OccurredAt,
+            })
             .Distinct()
             .ToListAsync(cancellationToken);
         foreach (var row in expenseRows)
         {
+            var eventMonth = Period.FromDate(OrganizationClock.Today(row.OccurredAt));
             foreach (var date in new[] { row.Date, row.PreviousDate })
             {
-                if (date is { } d && d >= firstDay && d <= lastDay && Period.FromDate(d) < to)
+                if (
+                    date is { } d
+                    && d >= firstDay
+                    && d <= lastDay
+                    && Period.FromDate(d) < eventMonth
+                    && Period.FromDate(d) < to
+                )
                 {
                     periods.Add(Period.FromDate(d));
                 }

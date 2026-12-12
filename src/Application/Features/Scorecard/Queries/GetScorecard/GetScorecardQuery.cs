@@ -185,7 +185,7 @@ public sealed record ScorecardPipelineResponse(
     int? AverageAgeDays
 );
 
-/// <summary>Bu ay gelir − gider kartı (Req 4): gider bu sürümde yoktur.</summary>
+/// <summary>Bu ay gelir − gider kartı (spec 0020 CB-1): gelir, girilmiş giderler ve net (negatif olabilir).</summary>
 public sealed record ScorecardIncomeResponse(
     string IncomeWhole,
     string ExpenseWhole,
@@ -193,6 +193,7 @@ public sealed record ScorecardIncomeResponse(
     bool HasExpenses
 );
 
+/// <summary>Bu ayın gider dağılımında bir kategori (spec 0020 CB-2): tutar ve aşağı yuvarlanmış pay.</summary>
 public sealed record ScorecardExpenseShareResponse(
     Guid CategoryId,
     string CategoryName,

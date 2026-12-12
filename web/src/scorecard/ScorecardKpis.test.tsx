@@ -112,6 +112,27 @@ describe('ScorecardKpis', () => {
     },
   );
 
+  // Review 1 L-1: yalnız gider girilmiş kurumda karne boş sayılır; negatif net yine tehlike rengindedir.
+  it('karne boş ama gider girilmişken iken negatif net tehlike renginde görünür', () => {
+    render(
+      <ScorecardKpis
+        scorecard={{
+          ...SCORECARD_EMPTY,
+          income: {
+            incomeWhole: '0',
+            expenseWhole: '46000',
+            netWhole: '-46000',
+            hasExpenses: true,
+          },
+        }}
+      />,
+    );
+
+    const incomeCard = card('Bu ay gelir − gider');
+    expect(within(incomeCard).getByText('−₺46 B')).toBeInTheDocument();
+    expect(incomeCard).toHaveClass('kpi-ghost', 'kc-kpi-negative');
+  });
+
   it('bu ay gider yokken iken kartta "Bu ay gider girilmedi." yazar; gider varken yazmaz', () => {
     const { unmount } = render(<ScorecardKpis scorecard={SCORECARD_NO_EXPENSES} />);
     expect(

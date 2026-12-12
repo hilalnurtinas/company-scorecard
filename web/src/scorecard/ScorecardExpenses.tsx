@@ -18,7 +18,7 @@ export function ScorecardExpenses({
     <section className="kc-box">
       <div className="kc-box-head">
         <h3>Gider dağılımı · {formatMonthName(month)}</h3>
-        <span className="kc-muted kc-box-aside">Tüm tutarlar KDV hariç</span>
+        <span className="kc-muted">Tüm tutarlar KDV hariç</span>
       </div>
       {expenses.length === 0 ? (
         <>

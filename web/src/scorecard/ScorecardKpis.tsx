@@ -97,7 +97,8 @@ function IncomeCard({ scorecard }: { scorecard: Scorecard }) {
   const title = 'Bu ay gelir − gider';
   // Net, gelir ve gider sunucunun hesabıdır (spec 0020 CB-1, yasak 7); negatif net tehlike rengindedir.
   const negative = income.netWhole.startsWith('-');
-  const className = isEmpty ? 'sk-kpi kpi-ghost' : negative ? 'sk-kpi kc-kpi-negative' : 'sk-kpi';
+  // Boş karnede de (yalnız gider girilmiş kurum) negatif net tehlike rengindedir (CB-1).
+  const className = `sk-kpi${isEmpty ? ' kpi-ghost' : ''}${negative ? ' kc-kpi-negative' : ''}`;
   return (
     <section className={className} aria-label={title}>
       <div className="sk-kpi-eyebrow">{title}</div>

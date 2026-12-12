@@ -47,8 +47,8 @@ public interface IScorecardReadModel
     /// Geçmiş ay düzeltmesi yazılmış aylar (spec 0016 Req 8, BR-12): geçmiş ay işaretli tahsilat ve tahsilatı
     /// geri alma olayında tahsilat tarihinin ayı, ay hedefi değişikliğinde hedefin dönemi; yalnız
     /// <paramref name="from"/>–<paramref name="to"/> (dahil). Bölme ve elle çeyrek hedefi sayılmaz.
-    /// Gider ekleme, değiştirme ve silmede (spec 0020 CB-4) giderin ayı ve değiştirmede eski ayı, yalnız
-    /// <paramref name="to"/>'dan önceyse.
+    /// Gider ekleme, değiştirme ve silmede (spec 0020 CB-4) giderin ayı ve değiştirmede eski ayı, yalnız olayın
+    /// oluştuğu aydan ve <paramref name="to"/>'dan önceyse.
     /// </summary>
     Task<IReadOnlySet<Period>> GetPastMonthChangedPeriodsAsync(
         Period from,
