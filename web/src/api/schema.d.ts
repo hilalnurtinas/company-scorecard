@@ -799,6 +799,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/invitations/lookup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Davet bağlantısının kurumu, adı ve e-postası (anonim; spec 0024) */
+        post: operations["getInvitation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/invitations/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Daveti kabul et: parolayı belirle, giriş yapmış olarak dön (anonim; spec 0024) */
+        post: operations["acceptInvitation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1688,6 +1722,20 @@ export interface components {
         VersionRequest: {
             /** Format: uint32 */
             version: number;
+        };
+        InvitationInfo: {
+            organizationName: string;
+            fullName: string;
+            email: string;
+        };
+        /** @description Davet bağlantısı gövdede: yol ve sorgu dizesi istek loglarına düşer */
+        InvitationTokenRequest: {
+            token?: string;
+        };
+        AcceptInvitationRequest: {
+            token?: string;
+            password?: string;
+            passwordConfirmation?: string;
         };
     };
     responses: never;
@@ -4849,6 +4897,72 @@ export interface operations {
             };
             /** @description Çakışma (user.concurrency_conflict, user.self_change, user.last_owner) */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    getInvitation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InvitationTokenRequest"];
+            };
+        };
+        responses: {
+            /** @description Tamam */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvitationInfo"];
+                };
+            };
+            /** @description Bağlantı geçerli değil (invitation.invalid) ya da parola kurala uymuyor (errors: password, passwordConfirmation) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    acceptInvitation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AcceptInvitationRequest"];
+            };
+        };
+        responses: {
+            /** @description Tamam */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoginResponse"];
+                };
+            };
+            /** @description Bağlantı geçerli değil (invitation.invalid) ya da parola kurala uymuyor (errors: password, passwordConfirmation) */
+            400: {
                 headers: {
                     [name: string]: unknown;
                 };

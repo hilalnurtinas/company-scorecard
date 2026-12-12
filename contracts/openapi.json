@@ -4205,6 +4205,82 @@
           }
         }
       }
+    },
+    "/api/invitations/lookup": {
+      "post": {
+        "operationId": "getInvitation",
+        "summary": "Davet bağlantısının kurumu, adı ve e-postası (anonim; spec 0024)",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InvitationTokenRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Tamam",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvitationInfo"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bağlantı geçerli değil (invitation.invalid) ya da parola kurala uymuyor (errors: password, passwordConfirmation)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/invitations/accept": {
+      "post": {
+        "operationId": "acceptInvitation",
+        "summary": "Daveti kabul et: parolayı belirle, giriş yapmış olarak dön (anonim; spec 0024)",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AcceptInvitationRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Tamam",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoginResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bağlantı geçerli değil (invitation.invalid) ya da parola kurala uymuyor (errors: password, passwordConfirmation)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -6749,6 +6825,48 @@
           "version": {
             "type": "integer",
             "format": "uint32"
+          }
+        }
+      },
+      "InvitationInfo": {
+        "required": [
+          "organizationName",
+          "fullName",
+          "email"
+        ],
+        "type": "object",
+        "properties": {
+          "organizationName": {
+            "type": "string"
+          },
+          "fullName": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          }
+        }
+      },
+      "InvitationTokenRequest": {
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string"
+          }
+        },
+        "description": "Davet bağlantısı gövdede: yol ve sorgu dizesi istek loglarına düşer"
+      },
+      "AcceptInvitationRequest": {
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string"
+          },
+          "password": {
+            "type": "string"
+          },
+          "passwordConfirmation": {
+            "type": "string"
           }
         }
       }
