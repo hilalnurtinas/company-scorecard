@@ -48,6 +48,9 @@ export type SetTargetRequest = components['schemas']['SetTargetRequest'];
 /** Hedefin kapsamı: ay ya da elle çeyrek hedefi (spec 0015). */
 export type TargetScope = TargetDetail['scope'];
 export type Assignee = components['schemas']['Assignee'];
+export type UserListItem = components['schemas']['UserListItem'];
+export type InvitationLink = components['schemas']['InvitationLink'];
+export type InvitationInfo = components['schemas']['InvitationInfo'];
 export type ExpenseMonth = components['schemas']['ExpenseMonth'];
 export type Expense = components['schemas']['Expense'];
 export type ExpenseSuggestion = components['schemas']['ExpenseSuggestion'];

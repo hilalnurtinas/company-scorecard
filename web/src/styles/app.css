@@ -1280,3 +1280,57 @@ body {
   outline: 2px solid var(--brand);
   outline-offset: 2px;
 }
+
+/* Kullanıcılar ve davet sayfası — spec 0024, mockup 0024. */
+.us-status {
+  font-size: 12px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--line);
+  white-space: nowrap;
+}
+.us-pending,
+.us-expired {
+  color: var(--warning);
+}
+.us-inactive {
+  color: var(--ink-muted);
+}
+.us-you,
+.us-note {
+  font-size: 12px;
+  color: var(--ink-muted);
+}
+.us-err {
+  font-size: 12px;
+  color: var(--danger);
+}
+.us-link {
+  font-family: ui-monospace, monospace;
+  font-size: 12px;
+  word-break: break-all;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm, 6px);
+  padding: var(--space-2);
+  margin: 0;
+}
+.us-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.us-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.us-confirm {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.us-skeleton {
+  height: 240px;
+}
