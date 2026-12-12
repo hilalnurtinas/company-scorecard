@@ -109,7 +109,9 @@ public sealed class ExpenseImportTests(ApiFactory factory)
             File(
                 ["02.11.2026", "Personel", "298.400,50", "Kasım maaşları"],
                 ["01.12.2026", "Ofis ve operasyon", new XlsxRawNumber("46000.000000000007")],
-                ["05.12.2026", "Pazarlama", "18.750", "  Fuar   standı "]
+                ["05.12.2026", "Pazarlama", "18.750", "  Fuar   standı "],
+                // Excel 17 basamakla yazar: 4,1 → 4.0999999999999996; kuruşu kuruşuna 4,10 saklanır (AC-4).
+                ["06.12.2026", "Pazarlama", new XlsxRawNumber("4.0999999999999996"), "Kırtasiye"]
             )
         );
 
@@ -117,18 +119,18 @@ public sealed class ExpenseImportTests(ApiFactory factory)
         (await Customers.CustomerRequests.ReadElementAsync(response))
             .GetProperty("importedCount")
             .GetInt32()
-            .ShouldBe(3);
+            .ShouldBe(4);
         Expense[] expenses = [];
         await factory.WithTenantDbAsync(tenant, async db =>
             expenses = await db.Expenses.AsNoTracking().OrderBy(e => e.Date).ToArrayAsync()
         );
-        expenses.Select(e => e.Amount).ShouldBe([298_400.50m, 46_000m, 18_750m]);
+        expenses.Select(e => e.Amount).ShouldBe([298_400.50m, 46_000m, 18_750m, 4.10m]);
         expenses.ShouldAllBe(e => e.RecurrenceId == null);
         expenses[2].Description.ShouldBe("Fuar   standı"); // 0019: yalnız baş ve son kırpılır
 
         var events = await EventsAsync(tenant);
         var added = events.Where(e => e.Type == EventLogType.ExpenseAdded).ToArray();
-        added.Length.ShouldBe(3);
+        added.Length.ShouldBe(4);
         added.Single(e => e.Date == new DateOnly(2026, 11, 2)).PastMonthCorrection.ShouldBe(true);
         added
             .Where(e => e.Date!.Value.Month == 12)
@@ -136,7 +138,7 @@ public sealed class ExpenseImportTests(ApiFactory factory)
         events
             .Where(e => e.Type == EventLogType.ExpensesImported)
             .ShouldHaveSingleItem()
-            .ItemCount.ShouldBe(3);
+            .ItemCount.ShouldBe(4);
     }
 
     [Fact]
@@ -327,6 +329,18 @@ public sealed class ExpenseImportTests(ApiFactory factory)
             imported.Ver()
         );
         update.StatusCode.ShouldBe(HttpStatusCode.OK, await update.Content.ReadAsStringAsync());
+
+        // Aktarılan gider olağan yoldan silinebilir (AC-6).
+        var other = month.Items("expenses").First(e => e.Str("categoryName") == "Personel");
+        using (var deleted = await client.DeleteAsync(owner, other.Id(), other.Ver()))
+        {
+            deleted.IsSuccessStatusCode.ShouldBeTrue(await deleted.Content.ReadAsStringAsync());
+        }
+
+        (await client.MonthOkAsync(owner, "2026-12"))
+            .Items("expenses")
+            .Select(e => e.Str("categoryName"))
+            .ShouldBe(["Pazarlama"]);
     }
 
     [Fact]
