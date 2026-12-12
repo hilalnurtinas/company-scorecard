@@ -26,7 +26,7 @@ ve doğrulayıcılarla durur.
 
 | Module | Single responsibility | Owns |
 |---|---|---|
-| Organizations / Identity | Kurum, kullanıcı, rol, giriş (e-posta+parola, Google, Microsoft), token | Organization, User, rol atamaları |
+| Organizations / Identity | Kurum, kullanıcı, rol, giriş (e-posta+parola, Google, Microsoft), token; kullanıcı yönetimi (davet bağlantısı, rol, erişimi kapatma; spec 0024) ve oturum sürümü (her istekte güncel rol/erişim) | Organization, User, UserInvitation, rol atamaları |
 | Customers | Hafif müşteri kartı | Customer |
 | Quotes | Teklif, revizyon zinciri, durum geçişleri, kayıp nedeni | Quote, QuoteRevision |
 | Jobs | İş, dağıtım şablonları, gelir planı satırları | Job, RevenueLine (plan) |

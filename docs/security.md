@@ -26,6 +26,15 @@
 - Parola hash'i: ASP.NET Core Identity `PasswordHasher` (PBKDF2) — ADR-0001.
 - Erişim token'ı JWT, 15 dk. Yenileme token'ı döndürülür (rotation), `HttpOnly; Secure;
   SameSite=Strict` cookie'de; localStorage'a token yazılmaz.
+- **Oturum sürümü** (spec 0024): token kullanıcının oturum sürümünü (`sv`) taşır; kimliği doğrulanmış her istekte
+  güncel sürüm ve erişim birincil anahtarla okunur. Rol değişince ya da erişim kapanınca sürüm artar ve eski token
+  401 `auth.session_expired` alır — rol düşürme token süresini beklemez. Erişimi kapalı kullanıcının girişi yanlış
+  parolayla aynı iletiyi alır.
+- **Kullanıcı daveti** (spec 0024, ADR-0008): tek kullanımlık bağlantı 256 bit rastgele, 7 gün; sunucuda yalnız
+  SHA-256 özeti. Bağlantı yalnız oluşturma/yenileme yanıtında görünür, adreste fragment'tadır (`/davet#…`, sunucuya
+  gitmez) ve uçlara gövdeyle gelir (yol ve sorgu loglanır). Kabul yazımı davetin kurumuna bağlı bağlamla yapılır.
+  Sahip kendi rolünü ve erişimini değiştiremez; kurumda en az bir etkin sahip kalır (eşzamanlı yarış kurumun sahip
+  sürümüyle yakalanır).
 - Giriş ve token yenileme uçlarında hız sınırı (rate limit). E-posta OTP ile iki adımlı doğrulama
   isteğe bağlı.
 - **Varsayılan reddet:** her komut/sorgu `ISecuredRequest` ile rol bildirir; bildirmeyen yalnız
@@ -37,7 +46,8 @@
   adla (büyük/küçük harf fark etmez) bir rol ADR olmadan eklenemez; birim testler rol adlarını ve
   token'ı denetler.
 - **Kiracı izolasyonu** (hassas alan 1): kurum kimliği yalnız JWT claim'inden; istekteki kurum
-  kimliği yok sayılır; `IgnoreQueryFilters()` ve ham SQL yalnız ADR ile. Her uç nokta için
+  kimliği yok sayılır; `IgnoreQueryFilters()` ve ham SQL yalnız ADR ile (girişte ADR-0006, davet kabulünde
+  ADR-0008; mimari test iki dosyayı sabitler). Her uç nokta için
   kurumlar arası erişim testi zorunlu (`docs/testing.md`).
 
 ## Dependencies
