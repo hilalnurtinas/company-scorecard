@@ -1,6 +1,6 @@
 # Spec 0023 — Excel'den gider aktarımı
 
-- Status: In progress
+- Status: Shipped
 - Mode: lite
 - Plan: `specs/plans/0023-plan.md`
 - Self-critique: done
