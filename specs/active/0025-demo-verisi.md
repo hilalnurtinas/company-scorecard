@@ -1,6 +1,6 @@
 # Spec 0025 — Demo verisi: geçmiş aylarda zincirden akan gelir (mini)
 
-- Status: Draft
+- Status: Approved
 - Mode: lite
 - Plan: `specs/plans/0025-plan.md`
 - Self-critique: done
