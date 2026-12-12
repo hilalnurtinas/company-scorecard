@@ -105,7 +105,7 @@ ekleme, KDV ayrımı (BR-15), ay kilidi (BR-12), gider onay akışı, bütçe.
     onayı.
   - Kategoriler paneli: liste · ekleme · yeniden adlandırma · ad hatası · silinemez kategori.
 - Design reference: Mockup: yayımlanmadı (insan kararı) · kaynak:
-  docs/design/mockups/0019/index.html @c5b29a1 (onaylı sürüm; ship galerisi yerel, VERIFY round 1 ve 2).
+  docs/design/mockups/0019/index.html (bu taslağın commit'i).
 - Accessibility: tablolar başlıklı (`caption`, `th scope`); satırlar klavyeyle seçilir; panel
   açılınca odak panel başlığına, Sahip ve Finans için ilk alana gider; Esc paneli kapatır, odak
   seçili satıra ya da "Gider ekle"ye döner; ay seçici düğmeleri etiketli ("Önceki ay", "Sonraki
