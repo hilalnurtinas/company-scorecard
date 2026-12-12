@@ -174,6 +174,7 @@ describe('ExpensesPage', () => {
       expect(screen.queryByRole('button', { name: 'Onayla' })).not.toBeInTheDocument();
       expect(screen.queryByRole('button', { name: 'Bu ay atla' })).not.toBeInTheDocument();
       expect(screen.queryByRole('button', { name: 'Kategoriler' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: "Excel'den aktar" })).not.toBeInTheDocument();
       expect(screen.getByRole('table', { name: /Önerilen tekrarlı giderler/ })).toBeVisible();
 
       // Satır seçilince salt okunur ayrıntı; form alanı yok.
@@ -181,6 +182,31 @@ describe('ExpensesPage', () => {
       const panel = await screen.findByRole('complementary', { name: 'Gider ayrıntısı' });
       expect(within(panel).queryByRole('textbox')).not.toBeInTheDocument();
       expect(within(panel).getByText('₺92.000,00')).toBeVisible();
+    },
+  );
+
+  // Spec 0023 Req 1, AC-8: Sahip ve Finans "Excel'den aktar" ile paneli açar; başka panel açılınca kapanır.
+  it.each(['owner', 'finance'] as const)(
+    '%s rolünde iken "Excel\'den aktar" aktarım panelini açar; Kategoriler açılınca kapanır ve geri belirmez',
+    async (role) => {
+      mockFetch(expensesApi(role));
+      renderAt('/giderler');
+      await screen.findByRole('table', { name: 'Aralık 2026 giderleri' });
+      const user = userEvent.setup();
+
+      await user.click(screen.getByRole('button', { name: "Excel'den aktar" }));
+      expect(screen.getByRole('region', { name: "Excel'den gider aktar" })).toBeVisible();
+
+      await user.click(screen.getByRole('button', { name: 'Kategoriler' }));
+      expect(
+        screen.queryByRole('region', { name: "Excel'den gider aktar" }),
+      ).not.toBeInTheDocument();
+      await user.click(await screen.findByRole('button', { name: 'Paneli kapat' }));
+      await waitFor(() => {
+        expect(
+          screen.queryByRole('region', { name: "Excel'den gider aktar" }),
+        ).not.toBeInTheDocument();
+      });
     },
   );
 

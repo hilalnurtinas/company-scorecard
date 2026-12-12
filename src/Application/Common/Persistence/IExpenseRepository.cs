@@ -33,6 +33,14 @@ public sealed record ExpenseMonthData(
     IReadOnlyList<(Guid Id, string Name)> Categories
 );
 
+/// <summary>Olası tekrar anahtarı: tarih, kategori, tutar, normalleşmiş açıklama (yoksa boş).</summary>
+public sealed record ExpenseDuplicateKey(
+    DateOnly Date,
+    Guid CategoryId,
+    decimal Amount,
+    string Description
+);
+
 /// <summary>
 /// Giderler (Expenses; spec 0019). Her sorgu kiracı filtresinden geçer; ham SQL yok. Yazmalar açık bir zincir
 /// transaction'ına katılır; sürüm uyuşmazlığı, aynı kuralın aynı aya ikinci gideri ve kategori adı çakışması
@@ -41,6 +49,16 @@ public sealed record ExpenseMonthData(
 public interface IExpenseRepository
 {
     Task<ExpenseMonthData> GetMonthAsync(Period period, CancellationToken cancellationToken);
+
+    /// <summary>Kurumun kategorileri: normalleşmiş ad (<c>ExpenseCategoryName.Normalized</c>) → kimlik ve ad (spec 0023 Req 4).</summary>
+    Task<IReadOnlyDictionary<string, (Guid Id, string Name)>> ListCategoryIndexAsync(
+        CancellationToken cancellationToken
+    );
+
+    /// <summary>Olası tekrar anahtarları (spec 0023 Req 5): kurumun bütün giderlerinden tarih, kategori, tutar, normalleşmiş açıklama.</summary>
+    Task<IReadOnlySet<ExpenseDuplicateKey>> ListDuplicateKeysAsync(
+        CancellationToken cancellationToken
+    );
 
     Task<ExpenseView?> GetViewAsync(Guid id, CancellationToken cancellationToken);
 

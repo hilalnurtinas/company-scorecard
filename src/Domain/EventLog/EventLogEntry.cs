@@ -35,6 +35,9 @@ public sealed class EventLogEntry : ITenantOwned
     /// <summary>Bir teklif aktarımı (spec 0022); varlık kimliği aktarımın kendi kimliğidir.</summary>
     public const string QuoteImportEntityType = "quote_import";
 
+    /// <summary>Bir gider aktarımı (spec 0023); varlık kimliği aktarımın kendi kimliğidir.</summary>
+    public const string ExpenseImportEntityType = "expense_import";
+
     public const int EntityTypeMaxLength = 32;
 
     private EventLogEntry() { }
@@ -529,6 +532,27 @@ public sealed class EventLogEntry : ITenantOwned
         Imported(
             QuoteImportEntityType,
             EventLogType.QuotesImported,
+            organizationId,
+            importId,
+            count,
+            userId,
+            now
+        );
+
+    /// <summary>
+    /// Giderler Excel'den aktarıldı (spec 0023 Req 6): sayı, kullanıcı, zaman. Her giderin kendi "gider eklendi" olayı
+    /// ayrıca yazılır; açıklama ve dosya adı yazılmaz (KVKK).
+    /// </summary>
+    public static EventLogEntry ExpensesImported(
+        Guid organizationId,
+        Guid importId,
+        int count,
+        Guid userId,
+        DateTimeOffset now
+    ) =>
+        Imported(
+            ExpenseImportEntityType,
+            EventLogType.ExpensesImported,
             organizationId,
             importId,
             count,

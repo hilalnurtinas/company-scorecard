@@ -55,6 +55,44 @@ internal sealed class ExpenseRepository(ScorecardDbContext dbContext) : IExpense
         return new ExpenseMonthData(expenses, recurrences, withExpense, skipped, categories);
     }
 
+    public async Task<IReadOnlyDictionary<string, (Guid Id, string Name)>> ListCategoryIndexAsync(
+        CancellationToken cancellationToken
+    ) =>
+        (
+            await dbContext
+                .ExpenseCategories.AsNoTracking()
+                .Select(c => new
+                {
+                    c.NormalizedName,
+                    c.Id,
+                    c.Name,
+                })
+                .ToListAsync(cancellationToken)
+        ).ToDictionary(c => c.NormalizedName, c => (c.Id, c.Name), StringComparer.Ordinal);
+
+    public async Task<IReadOnlySet<ExpenseDuplicateKey>> ListDuplicateKeysAsync(
+        CancellationToken cancellationToken
+    ) =>
+        (
+            await dbContext
+                .Expenses.AsNoTracking()
+                .Select(e => new
+                {
+                    e.Date,
+                    e.CategoryId,
+                    e.Amount,
+                    e.Description,
+                })
+                .ToListAsync(cancellationToken)
+        )
+            .Select(e => new ExpenseDuplicateKey(
+                e.Date,
+                e.CategoryId,
+                e.Amount,
+                ExpenseDescription.Normalize(e.Description) ?? string.Empty
+            ))
+            .ToHashSet();
+
     public Task<ExpenseView?> GetViewAsync(Guid id, CancellationToken cancellationToken) =>
         Views(dbContext.Expenses.AsNoTracking().Where(e => e.Id == id))
             .SingleOrDefaultAsync(cancellationToken);

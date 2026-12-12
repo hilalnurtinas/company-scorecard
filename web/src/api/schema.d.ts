@@ -680,6 +680,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/expense-imports/template": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Gider aktarım şablonu (.xlsx; Sahip, Finans) */
+        get: operations["getExpenseImportTemplate"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/expense-imports/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Gider aktarım önizlemesi: dosyayı doğrular, hiçbir şey yazmaz (Sahip, Finans) */
+        post: operations["previewExpenseImport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/expense-imports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Giderleri aktarır: yeniden doğrular, hep-ya-hiç yazar; geçersiz satır ya da onaysız olası tekrar 422 (Sahip, Finans) */
+        post: operations["importExpenses"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1514,6 +1565,47 @@ export interface components {
             moreDuplicateCount: number;
         };
         QuoteImportResult: {
+            imported: boolean;
+            /** Format: int32 */
+            importedCount: number;
+            errors: components["schemas"]["ImportCellError"][];
+            /** Format: int32 */
+            moreErrorCount: number;
+            duplicates: components["schemas"]["ImportCellError"][];
+            /** Format: int32 */
+            moreDuplicateCount: number;
+        };
+        ExpenseImportSampleRow: {
+            /** Format: date */
+            date: string;
+            categoryName: string;
+            /** @description Kuruşsuz tam tutar (AwayFromZero), değişmez kültür */
+            amountWhole: string;
+            description?: null | string;
+        };
+        ExpenseImportPreview: {
+            valid: boolean;
+            /** Format: int32 */
+            expenseCount: number;
+            /** @description Geçerli satırların toplamı, kuruşsuz (AwayFromZero) */
+            totalWhole: string;
+            /**
+             * Format: int32
+             * @description Geçmiş aylara düşen gider sayısı (BR-12)
+             */
+            pastCount: number;
+            ignoredColumns: string[];
+            /** @description İlk 10 satır (yalnız geçerli dosyada) */
+            sample: components["schemas"]["ExpenseImportSampleRow"][];
+            errors: components["schemas"]["ImportCellError"][];
+            /** Format: int32 */
+            moreErrorCount: number;
+            /** @description Olası tekrarlar: aktarımı onaysız engeller */
+            duplicates: components["schemas"]["ImportCellError"][];
+            /** Format: int32 */
+            moreDuplicateCount: number;
+        };
+        ExpenseImportResult: {
             imported: boolean;
             /** Format: int32 */
             importedCount: number;
@@ -4298,6 +4390,170 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["QuoteImportResult"];
+                };
+            };
+        };
+    };
+    getExpenseImportTemplate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description gider-sablonu.xlsx: tek sayfa, dört başlık (spec 0023 Req 2) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": unknown;
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    previewExpenseImport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /**
+                     * Format: binary
+                     * @description .xlsx, en fazla 5 MB (spec 0023 Req 3)
+                     */
+                    file?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Doğrulama sonucu ve olası tekrarlar (spec 0023 Req 5) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExpenseImportPreview"];
+                };
+            };
+            /** @description Dosya reddedildi: code import.file_rejected (Req 3) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    importExpenses: {
+        parameters: {
+            query?: {
+                /** @description Olası tekrarlar da aktarılsın (spec 0023 Req 5) */
+                confirmDuplicates?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /**
+                     * Format: binary
+                     * @description .xlsx, en fazla 5 MB (spec 0023 Req 3)
+                     */
+                    file?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Aktarıldı (Req 6) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExpenseImportResult"];
+                };
+            };
+            /** @description Dosya reddedildi: code import.file_rejected (Req 3) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Geçersiz satır ya da onaylanmamış olası tekrar: hiçbir gider yazılmadı */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExpenseImportResult"];
                 };
             };
         };
