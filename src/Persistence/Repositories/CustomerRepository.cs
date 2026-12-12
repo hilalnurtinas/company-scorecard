@@ -71,6 +71,18 @@ internal sealed class CustomerRepository(ScorecardDbContext dbContext) : ICustom
                 .ToListAsync(cancellationToken)
         ).ToHashSet(StringComparer.Ordinal);
 
+    public async Task<IReadOnlyDictionary<string, CustomerTitleMatch>> ListTitleIndexAsync(
+        CancellationToken cancellationToken
+    ) =>
+        await dbContext
+            .Customers.AsNoTracking()
+            .ToDictionaryAsync(
+                c => c.TitleKey,
+                c => new CustomerTitleMatch(c.Id, c.Title),
+                StringComparer.Ordinal,
+                cancellationToken
+            );
+
     public async Task AddRangeAsync(
         IReadOnlyList<Customer> customers,
         CancellationToken cancellationToken

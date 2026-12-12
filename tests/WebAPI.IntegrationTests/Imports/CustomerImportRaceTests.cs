@@ -122,6 +122,10 @@ public sealed class CustomerImportRaceTests(ApiFactory factory)
                 ? new HashSet<string>(StringComparer.Ordinal)
                 : await inner.ListTitleKeysAsync(cancellationToken);
 
+        public Task<IReadOnlyDictionary<string, CustomerTitleMatch>> ListTitleIndexAsync(
+            CancellationToken cancellationToken
+        ) => inner.ListTitleIndexAsync(cancellationToken);
+
         public Task AddRangeAsync(
             IReadOnlyList<Customer> customers,
             CancellationToken cancellationToken

@@ -15,6 +15,7 @@ import {
 } from '../router';
 import { formatAmountWhole, formatDate } from './formatAmount';
 import { canWriteQuotes } from './permissions';
+import { QuoteImportPanel } from './QuoteImportPanel';
 import { QuotePanel } from './QuotePanel';
 import { QuoteStatusBadge } from './QuoteStatusBadge';
 import { QuoteSummaryCards } from './QuoteSummaryCards';
@@ -50,6 +51,8 @@ export function QuotesPage({ role, userName, panel, customerId }: QuotesPageProp
   const [status, setStatus] = useState<QuoteStatusFilter>('all');
   const [page, setPage] = useState(1);
   const [reloadKey, setReloadKey] = useState(0);
+  // Aktarım paneli yerel durumdur (adres yok): açıkken teklif paneli kapanır (spec 0022 Req 1).
+  const [importing, setImporting] = useState(false);
   const [summaryKey, setSummaryKey] = useState(0);
   const { state, allTotal, retry } = useQuotes({ search, customerId, status, page, reloadKey });
   const summary = useQuoteSummary(customerId, summaryKey);
@@ -113,10 +116,23 @@ export function QuotesPage({ role, userName, panel, customerId }: QuotesPageProp
       className="sk-btn sk-btn-primary"
       type="button"
       onClick={() => {
+        setImporting(false);
         navigate(newQuotePath(customerId));
       }}
     >
       Yeni teklif
+    </button>
+  ) : null;
+  const importButton = canWrite ? (
+    <button
+      className="sk-btn"
+      type="button"
+      onClick={() => {
+        if (panel.kind !== 'none') navigate(quotesPath(customerId));
+        setImporting(true);
+      }}
+    >
+      Excel'den aktar
     </button>
   ) : null;
 
@@ -132,7 +148,12 @@ export function QuotesPage({ role, userName, panel, customerId }: QuotesPageProp
               : 'Tüm tutarlar KDV hariç'}
           </div>
         </div>
-        {newButton}
+        {canWrite && (
+          <span className="sk-row">
+            {importButton}
+            {newButton}
+          </span>
+        )}
       </div>
       <QuoteSummaryCards state={summary.state} onRetry={summary.retry} />
       <PipelineTabs active="quotes" />
@@ -275,6 +296,24 @@ export function QuotesPage({ role, userName, panel, customerId }: QuotesPageProp
     </>
   );
 
+  if (importing && panel.kind === 'none') {
+    return (
+      <main className="ct">
+        <div className="cs-split">
+          <div className="cs-left">{list}</div>
+          <QuoteImportPanel
+            onClose={() => {
+              setImporting(false);
+            }}
+            onImported={() => {
+              setReloadKey((n) => n + 1);
+              setSummaryKey((n) => n + 1);
+            }}
+          />
+        </div>
+      </main>
+    );
+  }
   if (panel.kind === 'none') return <main className="ct">{list}</main>;
   return (
     <main className="ct">

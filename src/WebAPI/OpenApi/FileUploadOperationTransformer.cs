@@ -8,7 +8,14 @@ namespace CompanyScorecard.WebAPI.OpenApi;
 /// istek gövdesi belgeye bu işaretle eklenir — <c>multipart/form-data</c>, <c>file</c> (ikili).
 /// </summary>
 [AttributeUsage(AttributeTargets.Method)]
-internal sealed class SingleFileUploadAttribute : Attribute;
+internal sealed class SingleFileUploadAttribute : Attribute
+{
+    /// <summary>
+    /// Eylem parametresiz olduğundan (form bağlaması yok) elle okunan isteğe bağlı mantıksal sorgu bayrağı; belgeye
+    /// sorgu parametresi olarak eklenir (spec 0022: <c>confirmDuplicates</c>).
+    /// </summary>
+    public string? BooleanQuery { get; init; }
+}
 
 internal sealed class FileUploadOperationTransformer : IOpenApiOperationTransformer
 {
@@ -18,13 +25,26 @@ internal sealed class FileUploadOperationTransformer : IOpenApiOperationTransfor
         CancellationToken cancellationToken
     )
     {
-        if (
-            !context
-                .Description.ActionDescriptor.EndpointMetadata.OfType<SingleFileUploadAttribute>()
-                .Any()
-        )
+        var upload = context
+            .Description.ActionDescriptor.EndpointMetadata.OfType<SingleFileUploadAttribute>()
+            .FirstOrDefault();
+        if (upload is null)
         {
             return Task.CompletedTask;
+        }
+
+        if (upload.BooleanQuery is { } query)
+        {
+            operation.Parameters ??= [];
+            operation.Parameters.Add(
+                new OpenApiParameter
+                {
+                    Name = query,
+                    In = ParameterLocation.Query,
+                    Required = false,
+                    Schema = new OpenApiSchema { Type = JsonSchemaType.Boolean },
+                }
+            );
         }
 
         operation.RequestBody = new OpenApiRequestBody

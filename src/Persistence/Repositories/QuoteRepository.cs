@@ -139,6 +139,65 @@ internal sealed class QuoteRepository(ScorecardDbContext dbContext) : IQuoteRepo
         return quote;
     }
 
+    public async Task<IReadOnlyList<Quote>> AddRangeWithNextNumbersAsync(
+        Guid organizationId,
+        int year,
+        int count,
+        Func<IReadOnlyList<QuoteNumber>, IReadOnlyList<Quote>> create,
+        CancellationToken cancellationToken
+    )
+    {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(count);
+        var last = await ReserveSequencesAsync(organizationId, year, count, cancellationToken);
+        var numbers = Enumerable
+            .Range(last - count + 1, count)
+            .Select(sequence => new QuoteNumber(year, sequence))
+            .ToList();
+        var quotes = create(numbers);
+        dbContext.Quotes.AddRange(quotes);
+        await dbContext.SaveChangesAsync(cancellationToken);
+        return quotes;
+    }
+
+    public Task SaveTrackedAsync(CancellationToken cancellationToken) =>
+        dbContext.SaveChangesAsync(cancellationToken);
+
+    public async Task<IReadOnlyDictionary<QuoteDuplicateKey, string>> ListDuplicateKeysAsync(
+        CancellationToken cancellationToken
+    )
+    {
+        var rows = await (
+            from quote in dbContext.Quotes.AsNoTracking()
+            join revision in dbContext.QuoteRevisions.AsNoTracking()
+                on quote.Id equals revision.QuoteId
+            where revision.RevisionNo == quote.CurrentRevisionNo
+            orderby quote.Year, quote.Sequence
+            select new
+            {
+                quote.CustomerId,
+                revision.Subject,
+                revision.Amount,
+                revision.QuoteDate,
+                quote.Number,
+            }
+        ).ToListAsync(cancellationToken);
+        var keys = new Dictionary<QuoteDuplicateKey, string>();
+        foreach (var row in rows)
+        {
+            keys.TryAdd(
+                new QuoteDuplicateKey(
+                    row.CustomerId,
+                    QuoteRevision.NormalizeSubject(row.Subject),
+                    row.Amount,
+                    row.QuoteDate
+                ),
+                row.Number
+            );
+        }
+
+        return keys;
+    }
+
     public async Task UpdateAsync(
         Quote quote,
         uint expectedVersion,
@@ -178,9 +237,17 @@ internal sealed class QuoteRepository(ScorecardDbContext dbContext) : IQuoteRepo
     /// Yılın ilk teklifinde satır yoktur: eklenir; eşzamanlı ilk ekleme yarışında birincil anahtar ihlali
     /// alınırsa (EF kayıt noktasına geri döner) satır artık vardır — artırma bir kez daha denenir.
     /// </summary>
-    private async Task<int> NextSequenceAsync(
+    private Task<int> NextSequenceAsync(
         Guid organizationId,
         int year,
+        CancellationToken cancellationToken
+    ) => ReserveSequencesAsync(organizationId, year, 1, cancellationToken);
+
+    /// <summary>Sayacı <paramref name="count"/> artırır ve son ayrılan sırayı döner (ayrılanlar: son − count + 1 … son).</summary>
+    private async Task<int> ReserveSequencesAsync(
+        Guid organizationId,
+        int year,
+        int count,
         CancellationToken cancellationToken
     )
     {
@@ -188,7 +255,7 @@ internal sealed class QuoteRepository(ScorecardDbContext dbContext) : IQuoteRepo
         {
             var updated = await Counter(organizationId, year)
                 .ExecuteUpdateAsync(
-                    setters => setters.SetProperty(c => c.Last, c => c.Last + 1),
+                    setters => setters.SetProperty(c => c.Last, c => c.Last + count),
                     cancellationToken
                 );
             if (updated == 1)

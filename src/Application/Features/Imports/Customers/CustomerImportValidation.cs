@@ -27,14 +27,12 @@ public sealed class CustomerImportValidation(
     ICustomerRepository customers
 )
 {
-    public const long MaxFileBytes = 5L * 1024 * 1024;
-    public const int MaxErrors = 200;
-
-    public const string UnreadableMessage =
-        "Dosya okunamadı. Yalnız .xlsx biçiminde, makrosuz Excel dosyası yükleyin.";
-    public const string TooLargeMessage = "Dosya 5 MB'tan büyük.";
-    public const string TooManyRowsMessage = "Dosyada 10.000'den fazla satır var.";
-    public const string NoRowsMessage = "Dosyada aktarılacak satır yok.";
+    public const long MaxFileBytes = ImportFile.MaxFileBytes;
+    public const int MaxErrors = ImportFile.MaxErrors;
+    public const string UnreadableMessage = ImportFile.UnreadableMessage;
+    public const string TooLargeMessage = ImportFile.TooLargeMessage;
+    public const string TooManyRowsMessage = ImportFile.TooManyRowsMessage;
+    public const string NoRowsMessage = ImportFile.NoRowsMessage;
     public const string ExistingTitleMessage = "Bu unvanla bir müşteri zaten var.";
 
     private static readonly CustomerFieldsValidator Validator = new();
@@ -54,35 +52,14 @@ public sealed class CustomerImportValidation(
         CancellationToken cancellationToken
     )
     {
-        ArgumentNullException.ThrowIfNull(file);
-        if (length > MaxFileBytes)
-        {
-            throw new ImportFileRejectedException(TooLargeMessage);
-        }
-
-        var read = reader.Read(file, SpreadsheetLimits.Default);
-        switch (read.Rejection)
-        {
-            case SpreadsheetRejection.None:
-                break;
-            case SpreadsheetRejection.TooManyRows:
-                throw new ImportFileRejectedException(TooManyRowsMessage);
-            default:
-                throw new ImportFileRejectedException(UnreadableMessage);
-        }
-
-        if (read.Header is null)
-        {
-            throw new ImportFileRejectedException(NoRowsMessage);
-        }
-
-        var (columns, ignored, headerError) = CustomerImportSheet.MapHeader(read.Header);
-        if (headerError is not null || columns is null)
-        {
-            throw new ImportFileRejectedException(headerError ?? NoRowsMessage);
-        }
-
-        var sheet = CustomerImportSheet.ReadRows(read.Rows, columns, ignored);
+        var read = ImportFile.Read(
+            reader,
+            file,
+            length,
+            CustomerImportSheet.Headers,
+            [CustomerImportSheet.TitleHeader]
+        );
+        var sheet = CustomerImportSheet.ReadRows(read.Rows, read.Columns, read.Ignored);
         if (sheet.Rows.Count == 0)
         {
             throw new ImportFileRejectedException(NoRowsMessage);

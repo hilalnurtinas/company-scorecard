@@ -43,19 +43,6 @@ public static class CustomerImportSheet
 
     public const string FormulaMessage = "Formül içeren hücre kabul edilmez.";
 
-    public const int MaxIgnoredColumns = 20;
-
-    /// <summary>Başlık eşlemesi (Req 4): ortak <see cref="ImportHeaders"/>; zorunlu yalnız Unvan.</summary>
-    public static (
-        IReadOnlyDictionary<string, string>? Columns,
-        IReadOnlyList<string> Ignored,
-        string? Error
-    ) MapHeader(SpreadsheetRow header)
-    {
-        var map = ImportHeaders.Map(header, Headers, [TitleHeader]);
-        return (map.Columns, map.Ignored, map.Error);
-    }
-
     public static CustomerImportSheetResult ReadRows(
         IReadOnlyList<SpreadsheetRow> rows,
         IReadOnlyDictionary<string, string> columns,

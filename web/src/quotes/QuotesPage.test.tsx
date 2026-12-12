@@ -320,6 +320,25 @@ describe('QuotesPage', () => {
     expect(within(state).queryByRole('button', { name: 'Yeni teklif' })).not.toBeInTheDocument();
   });
 
+  // Spec 0022 Req 1: "Excel'den aktar" yalnız Sahip ve Satış'ta; aktarım paneli sağda açılır, kapat kapatır.
+  it.each(['owner', 'sales'] as const)(
+    '%s rolünde iken "Excel\'den aktar" teklif aktarım panelini açar',
+    async (role) => {
+      mockFetch(quoteApi(role, () => json(200, quotePage([QUOTE_041, QUOTE_040]))));
+      renderAt(LIST_PATH);
+
+      const user = userEvent.setup();
+      await user.click(await screen.findByRole('button', { name: "Excel'den aktar" }));
+      const panel = screen.getByRole('region', { name: "Excel'den teklif aktar" });
+      expect(within(panel).getByRole('button', { name: 'Şablonu indir' })).toBeInTheDocument();
+
+      await user.click(within(panel).getByRole('button', { name: 'Paneli kapat' }));
+      expect(
+        screen.queryByRole('region', { name: "Excel'den teklif aktar" }),
+      ).not.toBeInTheDocument();
+    },
+  );
+
   it.each(['finance', 'viewer'] as const)(
     'kurumda teklif yokken iken %s rolüne yalnız metin gösterir, düğme yok',
     async (role) => {
