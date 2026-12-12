@@ -5,7 +5,7 @@ namespace CompanyScorecard.Domain.UnitTests.Expenses;
 
 /// <summary>
 /// Spec 0019 — AC-6 (öneri: sonraki aylar, gün taşması, bitiş, gelecek ay yok), AC-7 (onaylanan ve atlanan ay
-/// önerilmez), AC-8 (kural değişikliği öneriye yansır; plan R2, R6).
+/// önerilmez), AC-8 (kural değişikliği öneriye yansır; plan R2, R6). Spec 0020 CB-3 (`Planned`).
 /// </summary>
 public sealed class ExpenseScheduleTests
 {
@@ -91,6 +91,27 @@ public sealed class ExpenseScheduleTests
         rule.End(new Period(2026, 5)).ShouldBeTrue();
         rule.End(new Period(2026, 5)).ShouldBeFalse();
         rule.IsActiveIn(new Period(2026, 6)).ShouldBeFalse();
+    }
+
+    // Spec 0020 CB-3: projeksiyonun planlı gideri — öneriyle aynı süzgeç, ileri ayda da.
+    [Fact]
+    public void Planned_FutureMonthCounted_EndedConfirmedOrSkippedNot()
+    {
+        var open = Rule(new DateOnly(2026, 1, 31));
+        var ended = Rule(new DateOnly(2026, 1, 15), new Period(2026, 12));
+        var confirmed = Rule(new DateOnly(2026, 1, 10));
+        var skipped = Rule(new DateOnly(2026, 1, 5));
+        var future = new Period(2027, 2);
+
+        var planned = ExpenseSchedule.Planned(
+            future,
+            [open, ended, confirmed, skipped],
+            new HashSet<Guid> { confirmed.Id },
+            new HashSet<Guid> { skipped.Id }
+        );
+
+        planned.ShouldHaveSingleItem().Id.ShouldBe(open.Id);
+        ExpenseSchedule.Planned(new Period(2025, 12), [open], None, None).ShouldBeEmpty();
     }
 
     private static IReadOnlyList<ExpenseSuggestion> Suggest(
