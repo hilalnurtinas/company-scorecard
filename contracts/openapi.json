@@ -3707,6 +3707,215 @@
           }
         ]
       }
+    },
+    "/api/expense-imports/template": {
+      "get": {
+        "tags": [
+          "ExpenseImports"
+        ],
+        "summary": "Gider aktarım şablonu (.xlsx; Sahip, Finans)",
+        "operationId": "getExpenseImportTemplate",
+        "responses": {
+          "200": {
+            "description": "gider-sablonu.xlsx: tek sayfa, dört başlık (spec 0023 Req 2)",
+            "content": {
+              "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {}
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/expense-imports/preview": {
+      "post": {
+        "tags": [
+          "ExpenseImports"
+        ],
+        "summary": "Gider aktarım önizlemesi: dosyayı doğrular, hiçbir şey yazmaz (Sahip, Finans)",
+        "operationId": "previewExpenseImport",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary",
+                    "description": ".xlsx, en fazla 5 MB (spec 0023 Req 3)"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Doğrulama sonucu ve olası tekrarlar (spec 0023 Req 5)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExpenseImportPreview"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Dosya reddedildi: code import.file_rejected (Req 3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/expense-imports": {
+      "post": {
+        "tags": [
+          "ExpenseImports"
+        ],
+        "summary": "Giderleri aktarır: yeniden doğrular, hep-ya-hiç yazar; geçersiz satır ya da onaysız olası tekrar 422 (Sahip, Finans)",
+        "operationId": "importExpenses",
+        "parameters": [
+          {
+            "name": "confirmDuplicates",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            },
+            "description": "Olası tekrarlar da aktarılsın (spec 0023 Req 5)"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary",
+                    "description": ".xlsx, en fazla 5 MB (spec 0023 Req 3)"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Aktarıldı (Req 6)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExpenseImportResult"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Geçersiz satır ya da onaylanmamış olası tekrar: hiçbir gider yazılmadı",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExpenseImportResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Dosya reddedildi: code import.file_rejected (Req 3)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
     }
   },
   "components": {
@@ -6065,6 +6274,140 @@
         }
       },
       "QuoteImportResult": {
+        "type": "object",
+        "required": [
+          "imported",
+          "importedCount",
+          "errors",
+          "moreErrorCount",
+          "duplicates",
+          "moreDuplicateCount"
+        ],
+        "properties": {
+          "imported": {
+            "type": "boolean"
+          },
+          "importedCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "errors": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ImportCellError"
+            }
+          },
+          "moreErrorCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "duplicates": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ImportCellError"
+            }
+          },
+          "moreDuplicateCount": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "ExpenseImportSampleRow": {
+        "type": "object",
+        "required": [
+          "date",
+          "categoryName",
+          "amountWhole"
+        ],
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "categoryName": {
+            "type": "string"
+          },
+          "amountWhole": {
+            "type": "string",
+            "description": "Kuruşsuz tam tutar (AwayFromZero), değişmez kültür"
+          },
+          "description": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "ExpenseImportPreview": {
+        "type": "object",
+        "required": [
+          "valid",
+          "expenseCount",
+          "totalWhole",
+          "pastCount",
+          "ignoredColumns",
+          "sample",
+          "errors",
+          "moreErrorCount",
+          "duplicates",
+          "moreDuplicateCount"
+        ],
+        "properties": {
+          "valid": {
+            "type": "boolean"
+          },
+          "expenseCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "totalWhole": {
+            "type": "string",
+            "description": "Geçerli satırların toplamı, kuruşsuz (AwayFromZero)"
+          },
+          "pastCount": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Geçmiş aylara düşen gider sayısı (BR-12)"
+          },
+          "ignoredColumns": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "sample": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExpenseImportSampleRow"
+            },
+            "description": "İlk 10 satır (yalnız geçerli dosyada)"
+          },
+          "errors": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ImportCellError"
+            }
+          },
+          "moreErrorCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "duplicates": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ImportCellError"
+            },
+            "description": "Olası tekrarlar: aktarımı onaysız engeller"
+          },
+          "moreDuplicateCount": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "ExpenseImportResult": {
         "type": "object",
         "required": [
           "imported",

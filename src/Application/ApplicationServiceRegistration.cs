@@ -3,6 +3,7 @@ using CompanyScorecard.Application.Features.Collections.Rules;
 using CompanyScorecard.Application.Features.Customers.Rules;
 using CompanyScorecard.Application.Features.Expenses.Rules;
 using CompanyScorecard.Application.Features.Imports.Customers;
+using CompanyScorecard.Application.Features.Imports.Expenses;
 using CompanyScorecard.Application.Features.Imports.Quotes;
 using CompanyScorecard.Application.Features.Jobs.Rules;
 using CompanyScorecard.Application.Features.Organizations.Rules;
@@ -43,6 +44,7 @@ public static class ApplicationServiceRegistration
         services.AddScoped<ScorecardBusinessRules>();
         services.AddScoped<CustomerImportValidation>();
         services.AddScoped<QuoteImportValidation>();
+        services.AddScoped<ExpenseImportValidation>();
         return services;
     }
 }

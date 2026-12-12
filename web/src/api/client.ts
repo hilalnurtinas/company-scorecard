@@ -59,6 +59,7 @@ export type CustomerImportResult = components['schemas']['CustomerImportResult']
 export type ImportCellError = components['schemas']['ImportCellError'];
 export type QuoteImportPreview = components['schemas']['QuoteImportPreview'];
 export type QuoteImportResult = components['schemas']['QuoteImportResult'];
+export type ExpenseImportPreview = components['schemas']['ExpenseImportPreview'];
 
 const LOGIN_PATH = '/api/auth/login';
 
