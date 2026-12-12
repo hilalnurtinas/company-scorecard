@@ -134,4 +134,26 @@ describe('CategoriesPanel', () => {
       'Bu kategoride gider var; silinemez.',
     );
   });
+  it('yeniden adlandırmada aynı ad iken hata alanın yanında ve alana bağlıdır', async () => {
+    categoriesApi(() =>
+      json(409, {
+        title: 'Bu adla bir kategori zaten var.',
+        status: 409,
+        code: 'expense_category.duplicate_name',
+      }),
+    );
+    const panel = await openCategories();
+    const user = userEvent.setup();
+    await user.click(
+      within(panel).getByRole('button', { name: 'Seyahat kategorisini yeniden adlandır' }),
+    );
+    const input = within(panel).getByLabelText('Kategori adı');
+    await user.clear(input);
+    await user.type(input, 'Personel');
+    await user.click(within(panel).getByRole('button', { name: 'Kaydet' }));
+    await waitFor(() => {
+      expect(input).toHaveAccessibleDescription('Bu adla bir kategori zaten var.');
+    });
+    expect(input).toHaveAttribute('aria-invalid', 'true');
+  });
 });

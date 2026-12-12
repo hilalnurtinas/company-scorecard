@@ -58,7 +58,7 @@ describe('AppShell', () => {
       'href',
       '/hedefler',
     );
-    // Spec 0019 "Supersedes" 0004/0005 menü beklentisi: "Giderler" artık pasif değildir (Req 1).
+    // Büyüyen liste (docs/testing.md; plan 0019 R7): spec 0019 Req 1 — "Giderler" artık pasif değildir.
     expect(within(nav).getByRole('link', { name: 'Giderler' })).toHaveAttribute(
       'href',
       '/giderler',

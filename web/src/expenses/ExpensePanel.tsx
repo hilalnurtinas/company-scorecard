@@ -1,13 +1,14 @@
 // Gider paneli — spec 0019 Req 4, 6, 8, 9, 11; UX "Panel" durumları (mockup 0019 #gider-*). Tutar ve
 // tarih metni olduğu gibi gönderilir; alan mesajları sunucudan (400 `errors`). Geçmiş ay uyarısı
 // yalnız ipucudur: işaretin son sözü sunucuda (olay kaydı).
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { Expense, ExpenseMonth, ExpenseRecurrence } from '../api/client';
 import { todayInOrganization } from '../quotes/formatAmount';
 import {
   formatAmountFull,
   formatDate,
   formatPeriod,
+  formatPeriodFrom,
   periodOf,
   periodsBetween,
   toAmountInput,
@@ -102,9 +103,21 @@ export function ExpensePanel({
   const headingRef = useRef<HTMLHeadingElement>(null);
   const firstFieldRef = useRef<HTMLInputElement>(null);
 
-  useEscapeToClose(onClose);
+  const cancelDeleteRef = useRef<HTMLButtonElement>(null);
+  // Esc önce silme onayını kapatır, sonra paneli (review round 1 L-2).
+  useEscapeToClose(
+    confirmingDelete
+      ? () => {
+          setConfirmingDelete(false);
+        }
+      : onClose,
+  );
+  useLayoutEffect(() => {
+    if (confirmingDelete) cancelDeleteRef.current?.focus();
+  }, [confirmingDelete]);
 
-  useEffect(() => {
+  // İlk odak düzen etkisinde (React 19, Known traps: pasif etki odağı geç verir).
+  useLayoutEffect(() => {
     if (canEdit) firstFieldRef.current?.focus();
     else headingRef.current?.focus();
   }, [canEdit, expense?.id]);
@@ -208,7 +221,7 @@ export function ExpensePanel({
 
       {recurrence !== undefined && (
         <div className="gd-rule" role="note">
-          Tekrarlı · Her ay · başlangıç {formatPeriod(recurrence.startPeriod)} ·{' '}
+          Tekrarlı · Her ay · {formatPeriodFrom(recurrence.startPeriod)} ·{' '}
           {recurrence.endPeriod === undefined
             ? 'bitiş yok'
             : `bitiş ${formatPeriod(recurrence.endPeriod)}`}
@@ -444,6 +457,7 @@ export function ExpensePanel({
                 Sil
               </button>
               <button
+                ref={cancelDeleteRef}
                 className="sk-btn"
                 type="button"
                 onClick={() => {
@@ -514,6 +528,10 @@ function RecurrenceForm({ data, recurrence, onCancel, onSaved }: RecurrenceFormP
           id="recurrence-category"
           value={categoryId}
           disabled={saving}
+          aria-invalid={errors['categoryId'] !== undefined ? true : undefined}
+          aria-describedby={
+            errors['categoryId'] !== undefined ? 'recurrence-categoryId-error' : undefined
+          }
           onChange={(event) => {
             setCategoryId(event.target.value);
           }}
@@ -524,6 +542,7 @@ function RecurrenceForm({ data, recurrence, onCancel, onSaved }: RecurrenceFormP
             </option>
           ))}
         </select>
+        <FieldError id="recurrence-categoryId-error" messages={errors['categoryId']} />
       </div>
       <div className="fld">
         <label htmlFor="recurrence-amount">Tutar (₺)</label>
@@ -548,6 +567,10 @@ function RecurrenceForm({ data, recurrence, onCancel, onSaved }: RecurrenceFormP
           id="recurrence-description"
           value={description}
           disabled={saving}
+          aria-invalid={errors['description'] !== undefined ? true : undefined}
+          aria-describedby={
+            errors['description'] !== undefined ? 'recurrence-description-error' : undefined
+          }
           onChange={(event) => {
             setDescription(event.target.value);
           }}
@@ -562,6 +585,10 @@ function RecurrenceForm({ data, recurrence, onCancel, onSaved }: RecurrenceFormP
           id="recurrence-end"
           value={endPeriod}
           disabled={saving}
+          aria-invalid={errors['endPeriod'] !== undefined ? true : undefined}
+          aria-describedby={
+            errors['endPeriod'] !== undefined ? 'recurrence-endPeriod-error' : undefined
+          }
           onChange={(event) => {
             setEndPeriod(event.target.value);
           }}

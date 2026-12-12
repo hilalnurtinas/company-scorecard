@@ -167,7 +167,7 @@ export function ExpensesPage({ role, period, panel }: ExpensesPageProps) {
                   ›
                 </button>
               </div>
-              {data !== undefined && (
+              {canEdit && data !== undefined && (
                 <button
                   className="sk-btn"
                   type="button"

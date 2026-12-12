@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import type { ExpenseSuggestion } from '../api/client';
 import { formatAmountWhole, formatDate } from './format';
+import { PAST_WARNING } from './ExpensePanel';
 import { confirmSuggestion, SAVE_ERROR_MESSAGE, skipSuggestion } from './useExpenses';
 
 interface SuggestionTableProps {
@@ -14,10 +15,13 @@ interface SuggestionTableProps {
 export function SuggestionTable({ suggestions, canEdit, onChanged }: SuggestionTableProps) {
   const [busy, setBusy] = useState<string | undefined>(undefined);
   const [message, setMessage] = useState<string | undefined>(undefined);
+  /** Geçmiş ayın önerisi: onaydan önce uyarı ve onay adımı (Req 9; review round 1 H-2). */
+  const [pastPending, setPastPending] = useState<string | undefined>(undefined);
 
   async function act(suggestion: ExpenseSuggestion, action: 'confirm' | 'skip') {
     const key = `${suggestion.recurrenceId}/${suggestion.period}`;
     setBusy(key);
+    setPastPending(undefined);
     setMessage(undefined);
     const result =
       action === 'confirm'
@@ -62,7 +66,7 @@ export function SuggestionTable({ suggestions, canEdit, onChanged }: SuggestionT
         <tbody>
           {suggestions.map((suggestion) => {
             const key = `${suggestion.recurrenceId}/${suggestion.period}`;
-            return (
+            return [
               <tr key={key} className="gd-sug">
                 <td>{formatDate(suggestion.date)}</td>
                 <td>{suggestion.categoryName}</td>
@@ -77,7 +81,10 @@ export function SuggestionTable({ suggestions, canEdit, onChanged }: SuggestionT
                         className="gd-btn-sm"
                         type="button"
                         disabled={busy !== undefined}
-                        onClick={() => void act(suggestion, 'confirm')}
+                        onClick={() => {
+                          if (suggestion.pastPeriod && pastPending !== key) setPastPending(key);
+                          else void act(suggestion, 'confirm');
+                        }}
                       >
                         Onayla
                       </button>
@@ -92,8 +99,36 @@ export function SuggestionTable({ suggestions, canEdit, onChanged }: SuggestionT
                     </span>
                   </td>
                 )}
-              </tr>
-            );
+              </tr>,
+              pastPending === key && (
+                <tr key={`${key}/past`}>
+                  <td colSpan={canEdit ? 5 : 4}>
+                    <div className="cs-alert cs-alert-warning" role="alert">
+                      <span>{PAST_WARNING}</span>
+                      <span className="gd-row-actions">
+                        <button
+                          className="sk-btn sk-btn-primary"
+                          type="button"
+                          disabled={busy !== undefined}
+                          onClick={() => void act(suggestion, 'confirm')}
+                        >
+                          Geçmiş aya onayla
+                        </button>
+                        <button
+                          className="sk-btn"
+                          type="button"
+                          onClick={() => {
+                            setPastPending(undefined);
+                          }}
+                        >
+                          Vazgeç
+                        </button>
+                      </span>
+                    </div>
+                  </td>
+                </tr>
+              ),
+            ];
           })}
         </tbody>
       </table>

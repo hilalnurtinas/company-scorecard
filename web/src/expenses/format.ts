@@ -1,5 +1,7 @@
 // Gider gösterimi — spec 0019. Tutarlar, toplamlar ve paylar sunucudan gelir (yasak 7); burada
 // yalnız biçimlenir. Ay gezinmesi `YYYY-AA` dizesi üzerinde yapılır; seçilebilir aralığı sunucu verir.
+import { formatPeriod } from '../quotes/formatAmount';
+
 export {
   formatAmountFull,
   formatAmountWhole,
@@ -37,4 +39,23 @@ export function toIsoDate(text: string): string | undefined {
 /** ISO gün → `YYYY-AA`. */
 export function periodOf(isoDate: string): string {
   return isoDate.slice(0, 7);
+}
+
+/**
+ * Yılın ayrılma hâli eki: 2026 → "'dan", 2027 → "'den", 2023 → "'ten" (son okunan sözcüğün ünlüsü ve
+ * sertliği). Yalnız 2000–2099 aralığı (seçilebilir aylar) için.
+ */
+export function yearAblative(year: number): string {
+  const ones = ["'den", "'den", "'den", "'ten", "'ten", "'ten", "'dan", "'den", "'den", "'dan"];
+  const tens = ["'den", "'dan", "'den", "'dan", "'tan", "'den", "'tan", "'ten", "'den", "'dan"];
+  const last = year % 10;
+  if (last !== 0) return ones[last] ?? "'den";
+  const ten = Math.floor(year / 10) % 10;
+  if (ten !== 0) return tens[ten] ?? "'den";
+  return "'den";
+}
+
+/** "2026-01" → "Ocak 2026'dan". */
+export function formatPeriodFrom(period: string): string {
+  return `${formatPeriod(period)}${yearAblative(Number(period.slice(0, 4)))}`;
 }

@@ -223,7 +223,11 @@ describe('ExpensePanel', () => {
     await user.click(within(panel).getByRole('button', { name: 'Sil' }));
     const dialog = screen.getByRole('alertdialog', { name: 'Bu gider silinsin mi?' });
     expect(within(dialog).getByText('Silinen gider geri getirilemez.')).toBeVisible();
-    await user.click(within(dialog).getByRole('button', { name: 'Vazgeç' }));
+    // Odak onay penceresinde; Esc önce pencereyi kapatır, panel açık kalır.
+    expect(within(dialog).getByRole('button', { name: 'Vazgeç' })).toHaveFocus();
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+    expect(screen.getByRole('complementary', { name: 'Gider ayrıntısı' })).toBeVisible();
     expect(writes).toEqual([]);
 
     await user.click(within(panel).getByRole('button', { name: 'Sil' }));
@@ -249,7 +253,7 @@ describe('ExpensePanel', () => {
     renderAt(`/giderler/2026-12/${RENT.id}`);
     const panel = await screen.findByRole('complementary', { name: 'Gider ayrıntısı' });
     expect(
-      await within(panel).findByText(/Tekrarlı · Her ay · başlangıç Ocak 2026 · bitiş yok/),
+      await within(panel).findByText(/Tekrarlı · Her ay · Ocak 2026'dan · bitiş yok/),
     ).toBeVisible();
     const user = userEvent.setup();
 

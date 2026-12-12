@@ -168,6 +168,7 @@ describe('ExpensesPage', () => {
       expect(screen.queryByRole('button', { name: 'Gider ekle' })).not.toBeInTheDocument();
       expect(screen.queryByRole('button', { name: 'Onayla' })).not.toBeInTheDocument();
       expect(screen.queryByRole('button', { name: 'Bu ay atla' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Kategoriler' })).not.toBeInTheDocument();
       expect(screen.getByRole('table', { name: /Önerilen tekrarlı giderler/ })).toBeVisible();
 
       // Satır seçilince salt okunur ayrıntı; form alanı yok.
@@ -251,5 +252,39 @@ describe('ExpensesPage', () => {
       .setup()
       .click(firstOf(within(table).getAllByRole('button', { name: 'Onayla' })));
     expect(await screen.findByText('Bu öneri zaten onaylandı.')).toBeVisible();
+  });
+  it('geçmiş ayın önerisi onaylanınca iken önce uyarı ve onay adımı gösterilir (Req 9)', async () => {
+    const november = {
+      ...MONTH_NOV_EMPTY,
+      suggestions: [
+        { ...MONTH_DEC.suggestions[0], period: '2026-11', date: '2026-11-15', pastPeriod: true },
+      ],
+    };
+    const posts: string[] = [];
+    mockFetch(
+      expensesApi('owner', { '2026-11': november }, (request) => {
+        posts.push(new URL(request.url).pathname);
+        return json(201, { ...MONTH_DEC.expenses[0], id: 'd0000001-0000-4000-8000-0000000000cc' });
+      }),
+    );
+    renderAt('/giderler/2026-11');
+    const table = await screen.findByRole('table', { name: /Önerilen tekrarlı giderler/ });
+    const user = userEvent.setup();
+
+    await user.click(within(table).getByRole('button', { name: 'Onayla' }));
+    expect(posts).toEqual([]);
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Geçmiş bir ayın giderini değiştiriyorsunuz. Değişiklik geçmiş ay düzeltmesi olarak kaydedilir.',
+    );
+    await user.click(screen.getByRole('button', { name: 'Vazgeç' }));
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+
+    await user.click(within(table).getByRole('button', { name: 'Onayla' }));
+    await user.click(screen.getByRole('button', { name: 'Geçmiş aya onayla' }));
+    await waitFor(() => {
+      expect(posts).toEqual([
+        `/api/expense-recurrences/${SOFTWARE_RULE_ID}/periods/2026-11/confirm`,
+      ]);
+    });
   });
 });

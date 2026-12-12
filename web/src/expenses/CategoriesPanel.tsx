@@ -1,6 +1,6 @@
 // Kategoriler paneli — spec 0019 Req 5; UX "Kategoriler paneli" (mockup 0019 #kategoriler-*). Ad
 // kuralı ve benzersizlik sunucuda; mesajlar sunucudan.
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { ExpenseCategory } from '../api/client';
 import {
   createCategory,
@@ -39,6 +39,7 @@ export function CategoriesPanel({ canEdit, onClose, onChanged }: CategoriesPanel
   const [addError, setAddError] = useState<string | undefined>(undefined);
   const [alert, setAlert] = useState<string | undefined>(undefined);
   const [renaming, setRenaming] = useState<{ id: string; name: string } | undefined>(undefined);
+  const [renameError, setRenameError] = useState<string | undefined>(undefined);
   const headingRef = useRef<HTMLHeadingElement>(null);
 
   const load = useCallback(() => {
@@ -50,8 +51,11 @@ export function CategoriesPanel({ canEdit, onClose, onChanged }: CategoriesPanel
     });
   }, []);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     headingRef.current?.focus();
+  }, []);
+
+  useEffect(() => {
     load();
   }, [load]);
 
@@ -114,9 +118,12 @@ export function CategoriesPanel({ canEdit, onClose, onChanged }: CategoriesPanel
                 <form
                   onSubmit={(event) => {
                     event.preventDefault();
-                    void run(renameCategory(category.id, renaming.name), setAlert).then((ok) => {
-                      if (ok) setRenaming(undefined);
-                    });
+                    setRenameError(undefined);
+                    void run(renameCategory(category.id, renaming.name), setRenameError).then(
+                      (ok) => {
+                        if (ok) setRenaming(undefined);
+                      },
+                    );
                   }}
                 >
                   <div className="fld">
@@ -124,10 +131,19 @@ export function CategoriesPanel({ canEdit, onClose, onChanged }: CategoriesPanel
                     <input
                       id="category-rename"
                       value={renaming.name}
+                      aria-invalid={renameError !== undefined ? true : undefined}
+                      aria-describedby={
+                        renameError !== undefined ? 'category-rename-error' : undefined
+                      }
                       onChange={(event) => {
                         setRenaming({ id: category.id, name: event.target.value });
                       }}
                     />
+                    {renameError !== undefined && (
+                      <span className="cs-err" id="category-rename-error">
+                        {renameError}
+                      </span>
+                    )}
                   </div>
                   <div className="cs-actions">
                     <button className="sk-btn sk-btn-primary" type="submit">
@@ -159,6 +175,7 @@ export function CategoriesPanel({ canEdit, onClose, onChanged }: CategoriesPanel
                       aria-label={`${category.name} kategorisini yeniden adlandır`}
                       onClick={() => {
                         setAlert(undefined);
+                        setRenameError(undefined);
                         setRenaming({ id: category.id, name: category.name });
                       }}
                     >
