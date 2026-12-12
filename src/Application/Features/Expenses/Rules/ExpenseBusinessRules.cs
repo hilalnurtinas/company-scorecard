@@ -151,38 +151,10 @@ public sealed class ExpenseBusinessRules(ITenantContext tenantContext) : BaseBus
     )
     {
         errors ??= [];
-        if (date is null)
-        {
-            errors.Add((DateField, DateRequiredMessage));
-        }
-        else if (!ExpensePeriods.IsSelectable(Period.FromDate(date.Value), today))
-        {
-            errors.Add((DateField, DateRangeMessage));
-        }
-
-        if (categoryId is null || categoryId == Guid.Empty)
-        {
-            errors.Add((CategoryField, CategoryRequiredMessage));
-        }
-
-        decimal amount = 0m;
-        if (!ExpenseAmount.TryParse(amountText, out amount, out var amountError))
-        {
-            errors.Add(
-                (
-                    AmountField,
-                    amountError == ExpenseAmountError.TooLarge
-                        ? AmountTooLargeMessage
-                        : AmountInvalidMessage
-                )
-            );
-        }
-
-        if (!ExpenseDescription.TryNormalize(descriptionText, out var description))
-        {
-            errors.Add((DescriptionField, DescriptionTooLongMessage));
-        }
-
+        // Kural tek yerde (review round 2 L-1): doğrulayıcılarla aynı FieldErrors; burada yalnız ayrıştırılır.
+        errors.AddRange(FieldErrors(date, categoryId, amountText, descriptionText, today));
+        ExpenseAmount.TryParse(amountText, out var amount, out _);
+        ExpenseDescription.TryNormalize(descriptionText, out var description);
         ThrowIfAny(errors);
         return new ExpenseFields(date!.Value, categoryId!.Value, amount, description);
     }
@@ -195,7 +167,8 @@ public sealed class ExpenseBusinessRules(ITenantContext tenantContext) : BaseBus
         string? text,
         Period start,
         DateOnly today,
-        List<(string Field, string Message)> errors
+        List<(string Field, string Message)> errors,
+        string field = EndPeriodField
     )
     {
         if (string.IsNullOrWhiteSpace(text))
@@ -205,17 +178,17 @@ public sealed class ExpenseBusinessRules(ITenantContext tenantContext) : BaseBus
 
         if (!Period.TryParse(text.Trim(), out var end))
         {
-            errors.Add((EndPeriodField, PeriodInvalidMessage));
+            errors.Add((field, PeriodInvalidMessage));
             return null;
         }
 
         if (end < start)
         {
-            errors.Add((EndPeriodField, EndPeriodBeforeStartMessage));
+            errors.Add((field, EndPeriodBeforeStartMessage));
         }
         else if (end > ExpensePeriods.To(today))
         {
-            errors.Add((EndPeriodField, EndPeriodRangeMessage));
+            errors.Add((field, EndPeriodRangeMessage));
         }
 
         return end;

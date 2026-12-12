@@ -228,6 +228,15 @@ describe('ExpensePanel', () => {
     await user.keyboard('{Escape}');
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
     expect(screen.getByRole('complementary', { name: 'Gider ayrıntısı' })).toBeVisible();
+    expect(within(panel).getByRole('button', { name: 'Sil' })).toHaveFocus();
+
+    // Vazgeç de pencereyi kapatır, odak "Sil"e döner, istek gitmez.
+    await user.click(within(panel).getByRole('button', { name: 'Sil' }));
+    await user.click(
+      within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Vazgeç' }),
+    );
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+    expect(within(panel).getByRole('button', { name: 'Sil' })).toHaveFocus();
     expect(writes).toEqual([]);
 
     await user.click(within(panel).getByRole('button', { name: 'Sil' }));

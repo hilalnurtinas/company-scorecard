@@ -104,6 +104,8 @@ export function ExpensePanel({
   const firstFieldRef = useRef<HTMLInputElement>(null);
 
   const cancelDeleteRef = useRef<HTMLButtonElement>(null);
+  const deleteButtonRef = useRef<HTMLButtonElement>(null);
+  const deleteDialogOpened = useRef(false);
   // Esc önce silme onayını kapatır, sonra paneli (review round 1 L-2).
   useEscapeToClose(
     confirmingDelete
@@ -113,7 +115,14 @@ export function ExpensePanel({
       : onClose,
   );
   useLayoutEffect(() => {
-    if (confirmingDelete) cancelDeleteRef.current?.focus();
+    if (confirmingDelete) {
+      deleteDialogOpened.current = true;
+      cancelDeleteRef.current?.focus();
+    } else if (deleteDialogOpened.current) {
+      // Onay penceresi Vazgeç ya da Esc ile kapanınca odak "Sil"e döner (review round 2 I-4).
+      deleteDialogOpened.current = false;
+      deleteButtonRef.current?.focus();
+    }
   }, [confirmingDelete]);
 
   // İlk odak düzen etkisinde (React 19, Known traps: pasif etki odağı geç verir).
@@ -396,6 +405,7 @@ export function ExpensePanel({
               </button>
             ) : (
               <button
+                ref={deleteButtonRef}
                 className="sk-btn"
                 type="button"
                 disabled={saving}

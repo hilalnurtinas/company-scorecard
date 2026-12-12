@@ -1,5 +1,6 @@
 using CompanyScorecard.Application.Common.Errors;
 using CompanyScorecard.Application.Common.Persistence;
+using CompanyScorecard.Application.Features.Expenses.Rules;
 using CompanyScorecard.Domain.Common;
 using CompanyScorecard.Domain.Expenses;
 using CompanyScorecard.Persistence.Configurations;
@@ -175,10 +176,10 @@ internal sealed class ExpenseRepository(ScorecardDbContext dbContext) : IExpense
                 // Kategori bu arada silindi (gider ya da kural eklerken; review round 1 L-9): 404.
                 {
                     SqlState: PostgresErrorCodes.ForeignKeyViolation,
-                    ConstraintName: "fk_expenses_expense_categories_category_id"
-                        or "fk_expense_recurrences_expense_categories_category_id",
+                    ConstraintName: ExpenseConfiguration.CategoryForeignKeyName
+                        or ExpenseRecurrenceConfiguration.CategoryForeignKeyName,
                 } when !exception.Entries.Any(e => e.Entity is ExpenseCategory) =>
-                    new NotFoundException("Kayıt bulunamadı."),
+                    new NotFoundException(ExpenseBusinessRules.NotFoundMessage),
                 _ => exception,
             };
         }

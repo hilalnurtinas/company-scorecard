@@ -118,7 +118,7 @@ public sealed class EndExpenseRecurrenceCommandValidator
                         context,
                         ExpenseBusinessRules.EndPeriodFormatErrors(
                             command.Period,
-                            ExpenseBusinessRules.EndPeriodField,
+                            ExpenseBusinessRules.PeriodField,
                             OrganizationClock.Today(timeProvider),
                             required: true
                         )

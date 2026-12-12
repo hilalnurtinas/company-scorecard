@@ -19,6 +19,9 @@ internal sealed class ExpenseConfiguration : IEntityTypeConfiguration<Expense>
 
     public const string RecurrencePeriodIndexName = "ux_expenses_recurrence_id_period";
 
+    /// <summary>Kategori FK'si (migration adlandırması).</summary>
+    public const string CategoryForeignKeyName = "fk_expenses_expense_categories_category_id";
+
     public void Configure(EntityTypeBuilder<Expense> builder)
     {
         builder.ToTable(TableName, table =>
@@ -61,6 +64,7 @@ internal sealed class ExpenseConfiguration : IEntityTypeConfiguration<Expense>
             .HasOne<ExpenseCategory>()
             .WithMany()
             .HasForeignKey(e => e.CategoryId)
+            .HasConstraintName(CategoryForeignKeyName)
             .OnDelete(DeleteBehavior.NoAction);
         builder
             .HasOne<ExpenseRecurrence>()

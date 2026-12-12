@@ -532,17 +532,9 @@ public sealed class EndExpenseRecurrenceCommandHandler(
                     request.Period,
                     rule.StartPeriod,
                     today,
-                    errors
+                    errors,
+                    ExpenseBusinessRules.PeriodField
                 );
-                if (last is null && errors.Count == 0)
-                {
-                    errors.Add(
-                        (
-                            ExpenseBusinessRules.PeriodField,
-                            ExpenseBusinessRules.PeriodInvalidMessage
-                        )
-                    );
-                }
 
                 ExpenseBusinessRules.ThrowIfAny(errors);
                 if (rule.Version != request.Version)

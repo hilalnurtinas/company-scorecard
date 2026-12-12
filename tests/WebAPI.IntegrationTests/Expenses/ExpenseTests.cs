@@ -813,7 +813,7 @@ public sealed class ExpenseTests(ApiFactory factory)
         );
         problem
             .GetProperty("errors")
-            .GetProperty("endPeriod")[0]
+            .GetProperty("period")[0]
             .GetString()
             .ShouldBe("Bitiş ayı başlangıçtan önce olamaz.");
     }

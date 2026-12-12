@@ -20,6 +20,10 @@ internal sealed class ExpenseRecurrenceConfiguration : IEntityTypeConfiguration<
 
     public const string PeriodCheckName = "ck_expense_recurrences_end_after_start";
 
+    /// <summary>Kategori FK'si (migration adlandırması).</summary>
+    public const string CategoryForeignKeyName =
+        "fk_expense_recurrences_expense_categories_category_id";
+
     public void Configure(EntityTypeBuilder<ExpenseRecurrence> builder)
     {
         builder.ToTable(TableName, table =>
@@ -59,6 +63,7 @@ internal sealed class ExpenseRecurrenceConfiguration : IEntityTypeConfiguration<
             .HasOne<ExpenseCategory>()
             .WithMany()
             .HasForeignKey(r => r.CategoryId)
+            .HasConstraintName(CategoryForeignKeyName)
             .OnDelete(DeleteBehavior.NoAction);
     }
 }
