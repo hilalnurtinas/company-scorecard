@@ -17,7 +17,7 @@ internal sealed class AssigneeLookup(ScorecardDbContext dbContext) : IAssigneeLo
         dbContext
             .Users.AsNoTracking()
             .Where(u => u.Id == userId)
-            .Select(u => new AssigneeCandidate(u.Id, u.FullName, u.Role))
+            .Select(u => new AssigneeCandidate(u.Id, u.FullName, u.Role, u.IsActive))
             .SingleOrDefaultAsync(cancellationToken);
 
     public async Task<IReadOnlyList<AssigneeCandidate>> ListEligibleAsync(
@@ -25,7 +25,7 @@ internal sealed class AssigneeLookup(ScorecardDbContext dbContext) : IAssigneeLo
     ) =>
         await dbContext
             .Users.AsNoTracking()
-            .Where(u => u.Role == UserRole.Owner || u.Role == UserRole.Sales)
+            .Where(u => u.IsActive && (u.Role == UserRole.Owner || u.Role == UserRole.Sales))
             .OrderBy(u => EF.Functions.Collate(u.FullName, TurkishCollation))
             .ThenBy(u => u.Id)
             .Select(u => new AssigneeCandidate(u.Id, u.FullName, u.Role))
@@ -37,7 +37,7 @@ internal sealed class AssigneeLookup(ScorecardDbContext dbContext) : IAssigneeLo
         (
             await dbContext
                 .Users.AsNoTracking()
-                .Where(u => u.Role == UserRole.Owner || u.Role == UserRole.Sales)
+                .Where(u => u.IsActive && (u.Role == UserRole.Owner || u.Role == UserRole.Sales))
                 .Select(u => new
                 {
                     u.Email,

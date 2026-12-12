@@ -9,6 +9,7 @@ using CompanyScorecard.Application.Features.Organizations.Rules;
 using CompanyScorecard.Application.Features.Quotes.Rules;
 using CompanyScorecard.Application.Features.Scorecard.Rules;
 using CompanyScorecard.Application.Features.Targets.Rules;
+using CompanyScorecard.Application.Features.Users.Rules;
 using FluentValidation;
 using Microsoft.Extensions.DependencyInjection;
 using NArchitecture.Core.Application.Pipelines.Authorization;
@@ -33,6 +34,7 @@ public static class ApplicationServiceRegistration
         });
         services.AddValidatorsFromAssembly(assembly);
         services.AddScoped<AuthBusinessRules>();
+        services.AddScoped<UserBusinessRules>();
         services.AddScoped<OrganizationBusinessRules>();
         services.AddScoped<CustomerBusinessRules>();
         services.AddScoped<QuoteBusinessRules>();

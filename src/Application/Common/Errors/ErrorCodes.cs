@@ -23,6 +23,18 @@ public static class ErrorCodes
     public const string RevenueLineNotCollected = "revenue_line.not_collected";
     public const string TargetConcurrencyConflict = "target.concurrency_conflict";
     public const string ExpenseConcurrencyConflict = "expense.concurrency_conflict";
+
+    /// <summary>Kullanıcı ya da davet başka biri tarafından değiştirildi (spec 0024 Req 11).</summary>
+    public const string UserConcurrencyConflict = "user.concurrency_conflict";
+
+    /// <summary>Sahip kendi rolünü ya da erişimini değiştiremez (spec 0024 Req 9).</summary>
+    public const string UserSelfChange = "user.self_change";
+
+    /// <summary>Kurumda en az bir etkin sahip kalmalı (spec 0024 Req 9).</summary>
+    public const string UserLastOwner = "user.last_owner";
+
+    /// <summary>Davet bağlantısı geçersiz (spec 0024 Req 4): süresi dolmuş, geri alınmış, kullanılmış ya da yok.</summary>
+    public const string InvitationInvalid = "invitation.invalid";
     public const string ExpenseSuggestionAlreadyConfirmed = "expense.suggestion_already_confirmed";
     public const string ExpenseCategoryDuplicateName = "expense_category.duplicate_name";
     public const string ExpenseCategoryInUse = "expense_category.in_use";

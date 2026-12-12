@@ -162,6 +162,17 @@ public sealed class ApiExceptionHandler(ILogger<ApiExceptionHandler> logger) : I
                 );
                 break;
             // Giderler (spec 0019): sürüm uyuşmazlığı, öneri zaten onaylandı, kategori adı ve kullanımdaki kategori.
+            // Kullanıcı yönetimi (spec 0024): geçersiz davet bağlantısı 400, diğerleri 409; ileti olduğu gibi.
+            case UserConflictException user:
+                await ApiProblemWriter.WriteAsync(
+                    httpContext,
+                    user.Code == ErrorCodes.InvitationInvalid
+                        ? StatusCodes.Status400BadRequest
+                        : StatusCodes.Status409Conflict,
+                    user.Code,
+                    user.Message
+                );
+                break;
             case ExpenseConflictException conflict:
                 await ApiProblemWriter.WriteAsync(
                     httpContext,
