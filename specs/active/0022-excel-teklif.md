@@ -1,6 +1,6 @@
 # Spec 0022 — Excel'den açık teklif aktarımı
 
-- Status: Approved
+- Status: In progress
 - Mode: lite
 - Plan: `specs/plans/0022-plan.md`
 - Self-critique: done

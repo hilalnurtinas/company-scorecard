@@ -45,53 +45,15 @@ public static class CustomerImportSheet
 
     public const int MaxIgnoredColumns = 20;
 
-    private static readonly CultureInfo Turkish = CultureInfo.GetCultureInfo("tr-TR");
-
-    /// <summary>Başlık eşlemesi; dosya hatası varsa iletisi (Req 4), yoksa alan → sütun harfi.</summary>
+    /// <summary>Başlık eşlemesi (Req 4): ortak <see cref="ImportHeaders"/>; zorunlu yalnız Unvan.</summary>
     public static (
         IReadOnlyDictionary<string, string>? Columns,
         IReadOnlyList<string> Ignored,
         string? Error
     ) MapHeader(SpreadsheetRow header)
     {
-        ArgumentNullException.ThrowIfNull(header);
-        var known = Headers.ToDictionary(Key, h => h, StringComparer.Ordinal);
-        var columns = new Dictionary<string, string>(StringComparer.Ordinal);
-        List<string> ignored = [];
-        foreach (var (column, cell) in header.Cells.OrderBy(c => ColumnOrder(c.Key)))
-        {
-            var text = CustomerText.Normalize(cell.Text);
-            if (cell.IsFormula || text.Length == 0)
-            {
-                continue;
-            }
-
-            if (!known.TryGetValue(Key(text), out var field))
-            {
-                ignored.Add(text);
-                continue;
-            }
-
-            if (!columns.TryAdd(field, column))
-            {
-                return (null, [], $"Başlık satırında '{field}' iki kez geçiyor.");
-            }
-        }
-
-        // Okunmayan sütun listesi sınırlı (review 1 L-6): ilk 20 ad ve kalan sayısı.
-        if (ignored.Count > MaxIgnoredColumns)
-        {
-            var rest = ignored.Count - MaxIgnoredColumns;
-            ignored =
-            [
-                .. ignored.Take(MaxIgnoredColumns),
-                $"ve {rest.ToString(CultureInfo.InvariantCulture)} sütun daha",
-            ];
-        }
-
-        return columns.ContainsKey(TitleHeader)
-            ? (columns, ignored, null)
-            : (null, [], "Başlık satırında Unvan sütunu yok.");
+        var map = ImportHeaders.Map(header, Headers, [TitleHeader]);
+        return (map.Columns, map.Ignored, map.Error);
     }
 
     public static CustomerImportSheetResult ReadRows(
@@ -118,7 +80,9 @@ public static class CustomerImportSheet
                 c => $"{c.Value}{row.RowNumber.ToString(CultureInfo.InvariantCulture)}",
                 StringComparer.Ordinal
             );
-            foreach (var (field, column) in columns.OrderBy(c => ColumnOrder(c.Value)))
+            foreach (
+                var (field, column) in columns.OrderBy(c => ImportHeaders.ColumnOrder(c.Value))
+            )
             {
                 if (row.Cells.TryGetValue(column, out var cell) && cell.IsFormula)
                 {
@@ -149,9 +113,4 @@ public static class CustomerImportSheet
 
         return new CustomerImportSheetResult(result, ignored, errors);
     }
-
-    private static string Key(string header) => CustomerText.Normalize(header).ToLower(Turkish);
-
-    private static int ColumnOrder(string letters) =>
-        letters.Aggregate(0, (acc, c) => (acc * 26) + (c - 'A' + 1));
 }

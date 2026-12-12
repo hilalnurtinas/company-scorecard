@@ -533,4 +533,21 @@ public sealed class OpenXmlSpreadsheetReaderTests
         result.Rejection.ShouldBe(SpreadsheetRejection.TooLarge);
         watch.Elapsed.ShouldBeLessThan(TimeSpan.FromSeconds(1));
     }
+
+    // Spec 0022: hücre türü — tutar ve tarih için sayı/tarih hücresi metinden ayrılır.
+    [Fact]
+    public void Read_CellKinds()
+    {
+        var bytes = XlsxBuilder.Build([
+            ["Unvan", "Tutar", "Tarih", "Bayrak"],
+            ["1.250", 1.25, new XlsxDate(new DateTime(2026, 3, 5)), true],
+        ]);
+
+        var row = Read(bytes).Rows.Single();
+
+        row.Cells["A"].ShouldBe(new SpreadsheetCell("1.250", false, SpreadsheetCellKind.Text));
+        row.Cells["B"].ShouldBe(new SpreadsheetCell("1.25", false, SpreadsheetCellKind.Number));
+        row.Cells["C"].ShouldBe(new SpreadsheetCell("05.03.2026", false, SpreadsheetCellKind.Date));
+        row.Cells["D"].ShouldBe(new SpreadsheetCell("DOĞRU", false, SpreadsheetCellKind.Boolean));
+    }
 }

@@ -640,7 +640,7 @@ public sealed class OpenXmlSpreadsheetReader : ISpreadsheetReader
             }
             else
             {
-                var text = Text();
+                var (text, kind) = Text();
 
                 // Yalnız boşluk içeren hücre boştur (review 1 L-3).
                 if (string.IsNullOrWhiteSpace(text))
@@ -648,7 +648,7 @@ public sealed class OpenXmlSpreadsheetReader : ISpreadsheetReader
                     return;
                 }
 
-                cell = new SpreadsheetCell(text, false);
+                cell = new SpreadsheetCell(text, false, kind);
             }
 
             if (rowCells.Count >= limits.MaxCellsPerRow || totalCells >= limits.MaxCells)
@@ -661,28 +661,34 @@ public sealed class OpenXmlSpreadsheetReader : ISpreadsheetReader
             totalCells++;
         }
 
-        private string Text()
+        private (string Text, SpreadsheetCellKind Kind) Text()
         {
             var raw = cellValue ?? string.Empty;
             switch (cellType)
             {
                 case "s":
-                    return shared[int.Parse(raw, NumberStyles.None, Invariant)];
+                    return (
+                        shared[int.Parse(raw, NumberStyles.None, Invariant)],
+                        SpreadsheetCellKind.Text
+                    );
                 case "inlineStr":
-                    return cellInline?.ToString() ?? string.Empty;
+                    return (cellInline?.ToString() ?? string.Empty, SpreadsheetCellKind.Text);
                 case "b":
-                    return raw == "1" ? "DOĞRU" : "YANLIŞ";
+                    return (raw == "1" ? "DOĞRU" : "YANLIŞ", SpreadsheetCellKind.Boolean);
                 case "d":
-                    return DateTime
-                        .Parse(raw, Invariant, DateTimeStyles.RoundtripKind)
-                        .ToString("dd.MM.yyyy", Invariant);
+                    return (
+                        DateTime
+                            .Parse(raw, Invariant, DateTimeStyles.RoundtripKind)
+                            .ToString("dd.MM.yyyy", Invariant),
+                        SpreadsheetCellKind.Date
+                    );
                 case "str" or "e":
-                    return raw;
+                    return (raw, SpreadsheetCellKind.Text);
             }
 
             if (raw.Length == 0)
             {
-                return string.Empty;
+                return (string.Empty, SpreadsheetCellKind.Text);
             }
 
             var format = cellStyle < formats.Count ? formats[cellStyle] : 0;
@@ -691,12 +697,18 @@ public sealed class OpenXmlSpreadsheetReader : ISpreadsheetReader
             // Tarih biçimi yalnız geçerli OLE tarih aralığında; dışındaysa sayı metni (review 1 L-2).
             if (format is >= 14 and <= 17 or 22 && number is >= -657_435 and < 2_958_466)
             {
-                return DateTime.FromOADate(number).ToString("dd.MM.yyyy", Invariant);
+                return (
+                    DateTime.FromOADate(number).ToString("dd.MM.yyyy", Invariant),
+                    SpreadsheetCellKind.Date
+                );
             }
 
-            return decimal.TryParse(raw, NumberStyles.Float, Invariant, out var value)
-                ? value.ToString(Invariant)
-                : raw;
+            return (
+                decimal.TryParse(raw, NumberStyles.Float, Invariant, out var value)
+                    ? value.ToString(Invariant)
+                    : raw,
+                SpreadsheetCellKind.Number
+            );
         }
 
         private static int ColumnIndex(string reference)
