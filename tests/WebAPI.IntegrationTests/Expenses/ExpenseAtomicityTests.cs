@@ -5,6 +5,7 @@ using CompanyScorecard.Domain.EventLog;
 using CompanyScorecard.WebAPI.IntegrationTests.Customers;
 using CompanyScorecard.WebAPI.IntegrationTests.Infrastructure;
 using Microsoft.AspNetCore.TestHost;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace CompanyScorecard.WebAPI.IntegrationTests.Expenses;
@@ -93,6 +94,45 @@ public sealed class ExpenseAtomicityTests(ApiFactory factory)
         (await factory.ExpenseEventsAsync(tenant)).Count.ShouldBe(events);
     }
 
+    /// <summary>
+    /// VERIFY F-2: tekrarlı gider iki kayıtta yazılır (önce kural ve olayı, sonra gider ve olayı; review round 1
+    /// H-1). Yalnız ikinci aşama (gider olayı) düşerse ilk aşama da geri alınır: kural, kural olayı ve gider yok.
+    /// </summary>
+    [Fact]
+    public async Task AddRecurringExpense_SecondStageFails_NothingWritten()
+    {
+        using var client = factory.CreateClient();
+        var (tenant, owner) = await client.ExpenseTenantAsync(factory, "Gider İkinci Aşama");
+        var category = (await client.CategoryIdsAsync(owner))["Pazarlama"];
+
+        await using var failing = factory.WithWebHostBuilder(builder =>
+            builder.ConfigureTestServices(services =>
+            {
+                var original = services.Last(d => d.ServiceType == typeof(IEventLog));
+                services.Remove(original);
+                services.AddScoped<IEventLog>(provider => new FailingEventLog(
+                    (IEventLog)
+                        ActivatorUtilities.CreateInstance(provider, original.ImplementationType!),
+                    "expense-append-throws"
+                ));
+            })
+        );
+        using var failingClient = failing.CreateClient();
+        using var response = await failingClient.CreateAsync(
+            owner,
+            ExpenseRequests.Body("2026-12-02", category, "5", null, repeat: true)
+        );
+        await response.ShouldBeProblemAsync(HttpStatusCode.InternalServerError, "server.error");
+
+        (await factory.ExpenseCountAsync(tenant)).ShouldBe(0);
+        (await factory.ExpenseEventsAsync(tenant)).ShouldBeEmpty();
+        var rules = -1;
+        await factory.WithTenantDbAsync(tenant, async db =>
+            rules = await db.ExpenseRecurrences.CountAsync()
+        );
+        rules.ShouldBe(0);
+    }
+
     private sealed class FailingEventLog(IEventLog inner, string failure) : IEventLog
     {
         public void Append(EventLogEntry entry)
@@ -100,6 +140,17 @@ public sealed class ExpenseAtomicityTests(ApiFactory factory)
             if (failure == "append-throws")
             {
                 throw new InvalidOperationException("Test: gider olayı yazılamadı.");
+            }
+
+            if (failure == "expense-append-throws")
+            {
+                if (entry.Type == EventLogType.ExpenseAdded)
+                {
+                    throw new InvalidOperationException("Test: gider olayı yazılamadı.");
+                }
+
+                inner.Append(entry);
+                return;
             }
 
             typeof(EventLogEntry)

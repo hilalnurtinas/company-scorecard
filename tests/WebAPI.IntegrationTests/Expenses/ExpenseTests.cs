@@ -917,6 +917,35 @@ public sealed class ExpenseTests(ApiFactory factory)
             ]);
     }
 
+    /// <summary>VERIFY F-5: eski tarih geçmiş ayda, yeni tarih bu ayda olan değişiklik de geçmiş ay düzeltmesidir.</summary>
+    [Fact]
+    public async Task UpdateExpense_FromPastMonthToCurrent_Flagged()
+    {
+        using var client = factory.CreateClient();
+        var (tenant, owner) = await client.ExpenseTenantAsync(factory, "Gider Geçmişten Bu Aya");
+        var category = (await client.CategoryIdsAsync(owner))["Pazarlama"];
+        var november = await client.CreateOkAsync(owner, "2026-11-27", category, "7.800");
+
+        using var moved = await client.UpdateAsync(
+            owner,
+            november.Id(),
+            "2026-12-02",
+            category,
+            "7.800",
+            null,
+            november.Ver()
+        );
+        moved.StatusCode.ShouldBe(HttpStatusCode.OK);
+        (await moved.ReadElementAsync()).GetProperty("pastPeriod").GetBoolean().ShouldBeFalse();
+
+        var changed = (await factory.ExpenseEventsAsync(tenant)).Single(e =>
+            e.Type == EventLogType.ExpenseChanged
+        );
+        (changed.PreviousDate, changed.Date, changed.PastMonthCorrection).ShouldBe(
+            (new DateOnly(2026, 11, 27), new DateOnly(2026, 12, 2), (bool?)true)
+        );
+    }
+
     [Fact]
     public async Task PastMonth_IstanbulBoundary()
     {
