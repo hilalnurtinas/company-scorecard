@@ -63,7 +63,8 @@ Sürümler `global.json`, `Directory.Packages.props` (merkezi paket yönetimi), 
 - **Kimlikler:** DB anahtarı UUIDv7 `Guid`; görünen kodlar (`TKF-YYYY-NNN`, `İŞ-NNN`) kurum
   başına sayaçla, benzersizlik kısıtıyla.
 - **Silme:** değiştirilebilir varlıklarda soft delete (`DeletedDate`); salt ekleme kayıtlarında
-  silme yok.
+  silme yok. İstisna: gider ve gider kategorisi gerçekten silinir (spec 0019 Req 4, 5: "Silinen gider geri
+  getirilemez"; açıklama kişisel veri içerebilir, KVKK) — giderin izi olay kaydındadır (açıklamasız).
 - **Eşzamanlılık:** değiştirilebilir varlıklarda iyimser kilit (PostgreSQL `xmin`).
 - **Kiracı:** kiracıya ait her varlıkta `OrganizationId`; global query filter ile süzülür.
 
