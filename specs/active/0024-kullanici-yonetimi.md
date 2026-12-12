@@ -1,6 +1,6 @@
 # Spec 0024 — Kullanıcı yönetimi
 
-- Status: Approved
+- Status: In progress
 - Mode: lite
 - Plan: `specs/plans/0024-plan.md`
 - Self-critique: done

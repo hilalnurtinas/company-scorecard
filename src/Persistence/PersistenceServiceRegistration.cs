@@ -24,6 +24,7 @@ public static class PersistenceServiceRegistration
             Configure(options, BuildConnectionString(configuration))
         );
         services.AddScoped<IUserCredentialLookup, UserCredentialLookup>();
+        services.AddScoped<IInvitationLookup, InvitationLookup>();
         services.AddScoped<IOrganizationRepository, OrganizationRepository>();
         services.AddScoped<IUserRepository, UserRepository>();
         services.AddScoped<ICustomerRepository, CustomerRepository>();

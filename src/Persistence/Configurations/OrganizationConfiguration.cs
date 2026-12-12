@@ -13,5 +13,7 @@ internal sealed class OrganizationConfiguration : IEntityTypeConfiguration<Organ
         builder.Property(o => o.Id).ValueGeneratedNever();
         builder.Property(o => o.Name).HasMaxLength(Organization.NameMaxLength).IsRequired();
         builder.Property(o => o.CreatedAt).IsRequired();
+        builder.Property(o => o.OwnersVersion).IsRequired().HasDefaultValue(0);
+        builder.Property(o => o.Version).IsRowVersion();
     }
 }
