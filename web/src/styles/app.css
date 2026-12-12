@@ -915,9 +915,10 @@ body {
 
 /* Karne — grafik ve projeksiyon (mockup 0016 `.kc-*`). Çubuk renkleri tasarım sistemi: hedef
    `--target`, gerçekleşme `--brand`. */
+/* Grafik, projeksiyon ve gider dağılımı tam genişlikte alt alta (spec 0020 CB-6: projeksiyon altı sütun). */
 .kc-grid {
   display: grid;
-  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-4);
 }
 .kc-box {
@@ -1220,4 +1221,12 @@ body {
 .fld select[aria-invalid='true'],
 .fld textarea[aria-invalid='true'] {
   border-color: var(--danger);
+}
+
+/* Karne — gelir − gider kartında negatif net (spec 0020 CB-1, mockup 0020 #karne-dolu). */
+.kc-kpi-negative .sk-kpi-value {
+  color: var(--danger);
+}
+.kc-box-aside {
+  font-size: 12px;
 }

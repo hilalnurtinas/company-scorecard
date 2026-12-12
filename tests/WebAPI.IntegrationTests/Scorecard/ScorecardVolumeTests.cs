@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using CompanyScorecard.Domain.Common;
+using CompanyScorecard.Domain.Expenses;
 using CompanyScorecard.Domain.Quotes;
 using CompanyScorecard.Domain.Targets;
 using CompanyScorecard.Domain.Users;
@@ -143,6 +144,50 @@ public sealed class ScorecardVolumeTests(ApiFactory factory)
             events.ShouldBe(10_000);
             await db.SaveChangesAsync();
         });
+
+        // Spec 0020 PB-2: 500 gider (Kasım–Mart, ayda 100 × ₺100,01) ve 50 süresiz tekrar kuralı (₺1.000).
+        await factory.WithTenantDbAsync(tenant, async db =>
+        {
+            var category = await db.ExpenseCategories.Select(c => c.Id).FirstAsync();
+            Period[] months =
+            [
+                new(2026, 11),
+                new(2026, 12),
+                new(2027, 1),
+                new(2027, 2),
+                new(2027, 3),
+            ];
+            for (var i = 0; i < 500; i++)
+            {
+                var period = months[i % months.Length];
+                db.Expenses.Add(
+                    Expense.Create(
+                        tenant.OrganizationId,
+                        period.FirstDay.AddDays(i % 28),
+                        category,
+                        100.01m,
+                        null,
+                        null,
+                        now
+                    )
+                );
+            }
+            for (var i = 0; i < 50; i++)
+            {
+                db.ExpenseRecurrences.Add(
+                    ExpenseRecurrence.Create(
+                        tenant.OrganizationId,
+                        new DateOnly(2026, 1, 1 + (i % 28)),
+                        category,
+                        1_000m,
+                        null,
+                        null,
+                        now
+                    )
+                );
+            }
+            await db.SaveChangesAsync();
+        });
         var owner = await client.TokenForAsync(factory, tenant);
 
         // Isınma.
@@ -170,6 +215,12 @@ public sealed class ScorecardVolumeTests(ApiFactory factory)
             .ChartMonths()
             .Select(m => m.Text("actualWhole"))
             .ShouldBe(["1000010", "1000010", "1000010", "1000010", "0", "1000010"]);
+
+        // Gider: Aralık 100 × ₺100,01 = ₺10.001; Ocak 10.001 + 50 kural × ₺1.000 = ₺60.001.
+        scorecard.IncomeCard().Text("expenseWhole").ShouldBe("10001");
+        scorecard.IncomeCard().Text("netWhole").ShouldBe("990009");
+        scorecard.ProjectionMonth("2027-01").Text("plannedExpenseWhole").ShouldBe("60001");
+        scorecard.ProjectionMonth("2027-01").Text("netWhole").ShouldBe("940009");
 
         // Temmuz–Ekim geçmiş ay tahsilatı, Temmuz–Kasım geçmiş ay hedef değişikliği.
         scorecard

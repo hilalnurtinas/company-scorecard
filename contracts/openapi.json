@@ -4815,12 +4815,27 @@
       "ScorecardIncomeCard": {
         "type": "object",
         "required": [
-          "incomeWhole"
+          "incomeWhole",
+          "expenseWhole",
+          "netWhole",
+          "hasExpenses"
         ],
         "properties": {
           "incomeWhole": {
             "type": "string",
-            "description": "Bu ayın geliri = bu ayın gerçekleşmesi (nakit esası); gider bu sürümde yok"
+            "description": "Bu ayın geliri = bu ayın gerçekleşmesi (nakit esası)"
+          },
+          "expenseWhole": {
+            "type": "string",
+            "description": "Bu ayın giderleri: tarihi bu ayda olan girilmiş giderlerin toplamı (öneriler girmez); kuruşsuz tam tutar (spec 0020 CB-1)"
+          },
+          "netWhole": {
+            "type": "string",
+            "description": "Gelir − gider, kuruşlu toplamlardan; kuruşsuz tam tutar, negatifse '-' önekli (değişmez kültür)"
+          },
+          "hasExpenses": {
+            "type": "boolean",
+            "description": "Bu ay en az bir gider girilmiş"
           }
         }
       },
@@ -4863,7 +4878,7 @@
           },
           "pastMonthChanged": {
             "type": "boolean",
-            "description": "Aya geçmiş ay düzeltmesi yazıldı (tahsilat, geri alma, ay hedefi; BR-12)"
+            "description": "Aya geçmiş ay düzeltmesi yazıldı (tahsilat, geri alma, ay hedefi, gider; BR-12, spec 0020 CB-4)"
           }
         }
       },
@@ -4871,7 +4886,9 @@
         "type": "object",
         "required": [
           "period",
-          "plannedWhole"
+          "plannedWhole",
+          "plannedExpenseWhole",
+          "netWhole"
         ],
         "properties": {
           "period": {
@@ -4898,6 +4915,14 @@
               "equal"
             ],
             "description": "Planlı gelir hedefin altında (short), üstünde (over) ya da eşit; hedef yoksa alan yok"
+          },
+          "plannedExpenseWhole": {
+            "type": "string",
+            "description": "O aya tarihli girilmiş giderler + o ay etkin, gideri olmayan ve atlanmamış tekrar kurallarının tutarı (spec 0020 CB-3); kuruşsuz tam tutar"
+          },
+          "netWhole": {
+            "type": "string",
+            "description": "Planlı gelir − planlı gider, kuruşlu toplamlardan; kuruşsuz, negatifse '-' önekli"
           }
         }
       },
@@ -4911,7 +4936,8 @@
           "income",
           "overdue",
           "months",
-          "projection"
+          "projection",
+          "expenses"
         ],
         "properties": {
           "month": {
@@ -4946,6 +4972,13 @@
             "description": "Bu aydan sonraki 3 ay",
             "items": {
               "$ref": "#/components/schemas/ScorecardProjectionMonth"
+            }
+          },
+          "expenses": {
+            "type": "array",
+            "description": "Bu ayın gider dağılımı, tutara göre büyükten küçüğe (spec 0020 CB-2); gider yoksa boş",
+            "items": {
+              "$ref": "#/components/schemas/ScorecardExpenseShare"
             }
           }
         }
@@ -5362,6 +5395,33 @@
           "name": {
             "type": "string",
             "description": "1–60 karakter, kurum içinde benzersiz"
+          }
+        }
+      },
+      "ScorecardExpenseShare": {
+        "type": "object",
+        "required": [
+          "categoryId",
+          "categoryName",
+          "amountWhole",
+          "sharePercent"
+        ],
+        "properties": {
+          "categoryId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "categoryName": {
+            "type": "string"
+          },
+          "amountWhole": {
+            "type": "string",
+            "description": "Kategorinin bu ayki gider toplamı; kuruşsuz tam tutar"
+          },
+          "sharePercent": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Bu ayın gider toplamındaki pay, aşağı yuvarlanmış (Giderler ekranıyla aynı; spec 0019 Req 3)"
           }
         }
       }

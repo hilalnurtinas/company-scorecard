@@ -5,6 +5,7 @@ import {
   SCORECARD_EMPTY,
   SCORECARD_EXCEEDED,
   SCORECARD_FILLED,
+  SCORECARD_NO_EXPENSES,
   SCORECARD_NO_TARGET,
 } from '../test/scorecard';
 import { ScorecardKpis } from './ScorecardKpis';
@@ -93,25 +94,34 @@ describe('ScorecardKpis', () => {
     expect(overdue).not.toHaveClass('sk-kpi-danger');
   });
 
+  // Spec 0020 CB-1 (0016 Req 4 / AC-4'ün yerine): değer sunucunun neti, altında gelir ve gider.
   it.each([
-    ['dolu', SCORECARD_FILLED, 'Gelir ₺135 B'],
-    ['hedef aşıldı', SCORECARD_EXCEEDED, 'Gelir ₺504 B'],
-    ['boş', SCORECARD_EMPTY, 'Gelir ₺0'],
+    ['gider gelirden fazla', SCORECARD_FILLED, '−₺343 B', 'Gelir ₺135 B · Gider ₺478 B', true],
+    ['hedef aşıldı', SCORECARD_EXCEEDED, '₺26 B', 'Gelir ₺504 B · Gider ₺478 B', false],
+    ['bu ay gider yok', SCORECARD_NO_EXPENSES, '₺135 B', 'Gelir ₺135 B · Gider ₺0', false],
   ])(
-    'gelir − gider kartında %s iken değer "—", sunucunun geliri ve gider notu görünür; gelir − 0 sonuç olarak yazılmaz',
-    (_, scorecard, income) => {
+    'gelir − gider kartında %s iken değer net, altında gelir ve gider; negatif net tehlike rengi',
+    (_, scorecard, value, meta, negative) => {
       render(<ScorecardKpis scorecard={scorecard} />);
 
       const incomeCard = card('Bu ay gelir − gider');
-      expect(within(incomeCard).getByText('—')).toBeInTheDocument();
-      expect(within(incomeCard).getByText(income)).toBeInTheDocument();
-      expect(
-        within(incomeCard).getByText('Gider, Giderler ekranı açılınca hesaplanır.'),
-      ).toBeInTheDocument();
-      // Değer satırı yalnız "—"; gelir tutarı sonuç olarak tekrar edilmez.
-      expect(within(incomeCard).getAllByText(/₺/)).toHaveLength(1);
+      expect(within(incomeCard).getByText(value)).toHaveClass('sk-kpi-value');
+      expect(within(incomeCard).getByText(meta)).toBeInTheDocument();
+      expect(incomeCard.classList.contains('kc-kpi-negative')).toBe(negative);
+      expect(within(incomeCard).queryByText('—')).not.toBeInTheDocument();
     },
   );
+
+  it('bu ay gider yokken iken kartta "Bu ay gider girilmedi." yazar; gider varken yazmaz', () => {
+    const { unmount } = render(<ScorecardKpis scorecard={SCORECARD_NO_EXPENSES} />);
+    expect(
+      within(card('Bu ay gelir − gider')).getByText('Bu ay gider girilmedi.'),
+    ).toBeInTheDocument();
+    unmount();
+
+    render(<ScorecardKpis scorecard={SCORECARD_FILLED} />);
+    expect(screen.queryByText('Bu ay gider girilmedi.')).not.toBeInTheDocument();
+  });
 
   it('karne boşken iken kartlar sıfır değerleriyle ve hedef yok durumuyla durur', () => {
     render(<ScorecardKpis scorecard={SCORECARD_EMPTY} />);

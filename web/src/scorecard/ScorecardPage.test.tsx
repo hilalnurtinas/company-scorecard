@@ -41,13 +41,14 @@ describe('ScorecardPage', () => {
       expect(within(card).getByText('₺0')).toBeInTheDocument();
     }
     const income = screen.getByRole('region', { name: 'Bu ay gelir − gider' });
-    expect(within(income).getByText('—')).toBeInTheDocument();
-    expect(within(income).getByText('Gelir ₺0')).toBeInTheDocument();
+    expect(within(income).getByText('₺0')).toBeInTheDocument();
+    expect(within(income).getByText('Gelir ₺0 · Gider ₺0')).toBeInTheDocument();
+    expect(screen.getByText('Bu ay gider yok.')).toBeInTheDocument();
     expect(
       screen.getByRole('figure', { name: 'Son 6 ay · hedef ve gerçekleşme' }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole('table', { name: 'İleri 3 ay: hedef ve planlı gelir' }),
+      screen.getByRole('table', { name: 'İleri 3 ay: hedef, planlı gelir ve planlı gider' }),
     ).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Karne' })).toBeInTheDocument();
     expect(screen.getByText('Aralık 2026 · Tüm tutarlar KDV hariç')).toBeInTheDocument();
@@ -73,6 +74,11 @@ describe('ScorecardPage', () => {
     expect(
       figure.compareDocumentPosition(projection) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
+    // Spec 0020 CB-2, CB-6: gider dağılımı projeksiyondan sonra.
+    const expenses = screen.getByRole('heading', { name: 'Gider dağılımı · Aralık' });
+    expect(
+      projection.compareDocumentPosition(expenses) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
     expect(screen.queryByText('Karne henüz boş')).not.toBeInTheDocument();
     // Salt okunur (Req 1): karnede düğme ya da giriş alanı yok.
     expect(within(main).queryAllByRole('button')).toHaveLength(0);
@@ -90,6 +96,7 @@ describe('ScorecardPage', () => {
     expect(within(kpis).getAllByTestId('kpi-skeleton')).toHaveLength(4);
     expect(screen.getByTestId('chart-skeleton')).toBeInTheDocument();
     expect(screen.getByTestId('projection-skeleton')).toBeInTheDocument();
+    expect(screen.getByTestId('expenses-skeleton')).toBeInTheDocument();
     expect(screen.getByRole('banner')).toHaveAttribute('aria-busy', 'true');
     expect(screen.queryByText('Karne henüz boş')).not.toBeInTheDocument();
     expect(screen.queryByText('—')).not.toBeInTheDocument();

@@ -302,7 +302,9 @@ public sealed class ScorecardChartTests(ApiFactory factory)
 
         // Mart: hedef yok → fark ve yön yok.
         var march = scorecard.ProjectionMonth("2027-03");
-        march.PropertyNames().ShouldBe(["period", "plannedWhole"]);
+        march
+            .PropertyNames()
+            .ShouldBe(["netWhole", "period", "plannedExpenseWhole", "plannedWhole"]);
         march.Text("plannedWhole").ShouldBe("80001");
 
         // Mart hedefi ₺60.000: ₺80.000,50 − ₺60.000 = ₺20.000,50 → ₺20.001 fazla.

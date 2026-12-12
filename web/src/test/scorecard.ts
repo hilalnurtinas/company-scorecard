@@ -1,4 +1,4 @@
-// Karne testleri için uydurma veri (spec 0016, mockup 0016 #karne-*). Tutarlar sunucu sözleşmesindeki
+// Karne testleri için uydurma veri (spec 0016 ve 0020, mockup 0016 ve 0020 #karne-*). Tutarlar sunucu sözleşmesindeki
 // gibi kuruşsuz dizedir. Oran, kalan, aşılan, fark ve yönü, geçmiş ay işareti ve boşluk bilgisi
 // sunucunun hesabıdır; burada yalnız sabit yanıt olarak durur (önyüz hesaplamaz — yasak 7).
 import type { Scorecard } from '../scorecard/useScorecard';
@@ -15,7 +15,7 @@ export const SCORECARD_FILLED: Scorecard = {
     remainingWhole: '315000',
   },
   pipeline: { openTotalWhole: '4500000', openCount: 12, averageAgeDays: 18 },
-  income: { incomeWhole: '135000' },
+  income: { incomeWhole: '135000', expenseWhole: '478000', netWhole: '-343000', hasExpenses: true },
   overdue: { overdueWhole: '612000', overdueCount: 7 },
   months: [
     { period: '2026-07', targetWhole: '300000', actualWhole: '0', pastMonthChanged: false },
@@ -32,6 +32,8 @@ export const SCORECARD_FILLED: Scorecard = {
       plannedWhole: '420000',
       differenceWhole: '80000',
       differenceDirection: 'short',
+      plannedExpenseWhole: '372500',
+      netWhole: '47500',
     },
     {
       period: '2027-02',
@@ -39,9 +41,45 @@ export const SCORECARD_FILLED: Scorecard = {
       plannedWhole: '385500',
       differenceWhole: '114500',
       differenceDirection: 'short',
+      plannedExpenseWhole: '372500',
+      netWhole: '13000',
     },
-    { period: '2027-03', plannedWhole: '210000' },
+    {
+      period: '2027-03',
+      plannedWhole: '210000',
+      plannedExpenseWhole: '372500',
+      netWhole: '-162500',
+    },
   ],
+  // Mockup 0020 #karne-dolu: Aralık gider dağılımı (sunucunun aşağı yuvarlanmış payları).
+  expenses: [
+    { categoryId: 'c-personel', categoryName: 'Personel', amountWhole: '310000', sharePercent: 64 },
+    {
+      categoryId: 'c-taseron',
+      categoryName: 'Taşeron / dış hizmet',
+      amountWhole: '92000',
+      sharePercent: 19,
+    },
+    {
+      categoryId: 'c-ofis',
+      categoryName: 'Ofis ve operasyon',
+      amountWhole: '46000',
+      sharePercent: 9,
+    },
+    { categoryId: 'c-pazarlama', categoryName: 'Pazarlama', amountWhole: '30000', sharePercent: 6 },
+  ],
+};
+
+/** Mockup 0020 #karne-gider-yok: bu ay gider girilmedi; net gelire eşit. */
+export const SCORECARD_NO_EXPENSES: Scorecard = {
+  ...SCORECARD_FILLED,
+  income: { incomeWhole: '135000', expenseWhole: '0', netWhole: '135000', hasExpenses: false },
+  projection: SCORECARD_FILLED.projection.map((m) => ({
+    ...m,
+    plannedExpenseWhole: '0',
+    netWhole: m.plannedWhole,
+  })),
+  expenses: [],
 };
 
 const FILLED_DECEMBER = SCORECARD_FILLED.months[5] ?? {
@@ -69,7 +107,7 @@ export const SCORECARD_EXCEEDED: Scorecard = {
     percent: 112,
     exceededWhole: '54000',
   },
-  income: { incomeWhole: '504000' },
+  income: { incomeWhole: '504000', expenseWhole: '478000', netWhole: '26000', hasExpenses: true },
   overdue: { overdueWhole: '0', overdueCount: 0 },
   months: [...SCORECARD_FILLED.months.slice(0, 5), { ...FILLED_DECEMBER, actualWhole: '504000' }],
 };
@@ -82,10 +120,16 @@ export const SCORECARD_EMPTY: Scorecard = {
   isEmpty: true,
   target: { actualWhole: '0' },
   pipeline: { openTotalWhole: '0', openCount: 0 },
-  income: { incomeWhole: '0' },
+  income: { incomeWhole: '0', expenseWhole: '0', netWhole: '0', hasExpenses: false },
   overdue: { overdueWhole: '0', overdueCount: 0 },
   months: EMPTY_PERIODS.map((period) => ({ period, actualWhole: '0', pastMonthChanged: false })),
-  projection: ['2027-01', '2027-02', '2027-03'].map((period) => ({ period, plannedWhole: '0' })),
+  projection: ['2027-01', '2027-02', '2027-03'].map((period) => ({
+    period,
+    plannedWhole: '0',
+    plannedExpenseWhole: '0',
+    netWhole: '0',
+  })),
+  expenses: [],
 };
 
 /** Karne ekranının iki isteği: `/api/scorecard` karneyi, geri kalanı kurum bilgisini döner. */

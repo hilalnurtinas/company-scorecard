@@ -3,7 +3,8 @@ import { describe, expect, it } from 'vitest';
 import { SCORECARD_EMPTY, SCORECARD_FILLED, SCORECARD_NO_TARGET } from '../test/scorecard';
 import { barHeightPercent, chartScale, ScorecardChart } from './ScorecardChart';
 
-const NOTE = 'Kasım: geçmiş ay düzeltmesi yapıldı (tahsilat ya da hedef). Ayrıntı olay kaydında.';
+const NOTE =
+  'Kasım: geçmiş ay düzeltmesi yapıldı (tahsilat, hedef ya da gider). Ayrıntı olay kaydında.';
 
 function rows(): string[][] {
   const table = screen.getByRole('table', { name: 'Son 6 ay hedef ve gerçekleşme' });
