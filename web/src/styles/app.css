@@ -1241,8 +1241,14 @@ body {
   margin: 0;
   padding-left: 1.2em;
 }
-.ix-err li {
+.ix-err li,
+.ix-warn li {
   margin: 2px 0;
+}
+.ix-warn {
+  color: var(--warning);
+  margin: 0;
+  padding-left: 1.2em;
 }
 .ix-ok {
   color: var(--success);

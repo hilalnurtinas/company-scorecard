@@ -13,6 +13,14 @@ public interface IAssigneeLookup
 
     /// <summary>Sorumlu olabilecek (Sahip, Satış) kullanıcılar; ada göre Türkçe alfabe sırası.</summary>
     Task<IReadOnlyList<AssigneeCandidate>> ListEligibleAsync(CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Sorumlu olabilecek (Sahip, Satış) kullanıcıların normalleşmiş e-postası → kimlik ve ad (spec 0022 Req 4). Yalnız
+    /// eşleme içindir; e-postalar yanıta ve loglara yazılmaz (KVKK).
+    /// </summary>
+    Task<IReadOnlyDictionary<string, AssigneeCandidate>> ListEligibleByEmailAsync(
+        CancellationToken cancellationToken
+    );
 }
 
 public sealed record AssigneeCandidate(Guid Id, string FullName, UserRole Role)

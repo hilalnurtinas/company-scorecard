@@ -71,7 +71,39 @@ public interface IQuoteRepository
     /// günceller (sürüm ve son değişiklik anı ilerler).
     /// </summary>
     Task UpdateAsync(Quote quote, uint expectedVersion, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Toplu ekleme (spec 0022 Req 6): sayacı <paramref name="count"/> kadar tek adımda artırır, ardışık numaralarla
+    /// <paramref name="create"/>'i çağırır ve teklifleri tek kayıtta ekler. Açık (zincir) transaction'a katılır,
+    /// kendi transaction'ını açmaz: düşerse sayaç da geri alınır.
+    /// </summary>
+    Task<IReadOnlyList<Quote>> AddRangeWithNextNumbersAsync(
+        Guid organizationId,
+        int year,
+        int count,
+        Func<IReadOnlyList<QuoteNumber>, IReadOnlyList<Quote>> create,
+        CancellationToken cancellationToken
+    );
+
+    /// <summary>İzlenen (yeni eklenmiş) tekliflerin değişikliklerini tek kayıtta yazar (toplu gönderim).</summary>
+    Task SaveTrackedAsync(CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Olası tekrar anahtarları (spec 0022 Req 5): kurumun bütün tekliflerinin güncel sürümünden müşteri, normalleşmiş
+    /// konu, tutar ve teklif tarihi → teklif numarası (ilk bulunan).
+    /// </summary>
+    Task<IReadOnlyDictionary<QuoteDuplicateKey, string>> ListDuplicateKeysAsync(
+        CancellationToken cancellationToken
+    );
 }
+
+/// <summary>Olası tekrar anahtarı: müşteri, normalleşmiş konu, tutar, teklif tarihi.</summary>
+public sealed record QuoteDuplicateKey(
+    Guid CustomerId,
+    string Subject,
+    decimal Amount,
+    DateOnly QuoteDate
+);
 
 /// <summary>
 /// Teklifin geçerli sürümüyle okuma görünümü (spec 0008 Req 7): konu, tutar, geçerlilik, not ve

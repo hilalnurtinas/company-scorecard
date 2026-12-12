@@ -533,4 +533,49 @@ public sealed class OpenXmlSpreadsheetReaderTests
         result.Rejection.ShouldBe(SpreadsheetRejection.TooLarge);
         watch.Elapsed.ShouldBeLessThan(TimeSpan.FromSeconds(1));
     }
+
+    // Spec 0022: hücre türü — tutar ve tarih için sayı/tarih hücresi metinden ayrılır.
+    [Fact]
+    public void Read_CellKinds()
+    {
+        var bytes = XlsxBuilder.Build([
+            ["Unvan", "Tutar", "Tarih", "Bayrak"],
+            ["1.250", 1.25, new XlsxDate(new DateTime(2026, 3, 5)), true],
+        ]);
+
+        var row = Read(bytes).Rows.Single();
+
+        row.Cells["A"].ShouldBe(new SpreadsheetCell("1.250", false, SpreadsheetCellKind.Text));
+        row.Cells["B"].ShouldBe(new SpreadsheetCell("1.25", false, SpreadsheetCellKind.Number));
+        row.Cells["C"].ShouldBe(new SpreadsheetCell("05.03.2026", false, SpreadsheetCellKind.Date));
+        row.Cells["D"].ShouldBe(new SpreadsheetCell("DOĞRU", false, SpreadsheetCellKind.Boolean));
+    }
+
+    // Spec 0022 review 1 M-1, I-3: özel biçimli tarih hücresi Date; OLE alt sınırı dışlayıcı (dosya reddedilmez).
+    [Fact]
+    public void Read_CustomDateFormatAndOleLowerBound()
+    {
+        var bytes = XlsxBuilder.Build([
+            ["Unvan", "Tarih"],
+            ["A", new XlsxCustomDate(new DateTime(2026, 3, 5))],
+        ]);
+        Read(bytes)
+            .Rows.Single()
+            .Cells["B"]
+            .ShouldBe(new SpreadsheetCell("05.03.2026", false, SpreadsheetCellKind.Date));
+
+        var lower = XlsxBuilder.ReplaceEntry(bytes, "xl/worksheets/sheet1.xml", w =>
+            w.Write(
+                "<worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><sheetData>"
+                    + "<row r=\"1\"><c r=\"A1\" t=\"inlineStr\"><is><t>Unvan</t></is></c></row>"
+                    + "<row r=\"2\"><c r=\"A2\" s=\"2\"><v>-657435</v></c></row>"
+                    + "</sheetData></worksheet>"
+            )
+        );
+        var read = Read(lower);
+        read.Rejection.ShouldBe(SpreadsheetRejection.None);
+        read.Rows.Single()
+            .Cells["A"]
+            .ShouldBe(new SpreadsheetCell("-657435", false, SpreadsheetCellKind.Number));
+    }
 }

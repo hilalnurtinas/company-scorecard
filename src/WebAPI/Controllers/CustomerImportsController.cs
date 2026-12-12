@@ -3,6 +3,7 @@ using CompanyScorecard.Application.Common.Import;
 using CompanyScorecard.Application.Features.Imports.Customers;
 using CompanyScorecard.WebAPI.Contracts;
 using CompanyScorecard.WebAPI.Errors;
+using CompanyScorecard.WebAPI.Import;
 using CompanyScorecard.WebAPI.OpenApi;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -92,100 +93,6 @@ public sealed class CustomerImportsController(ISender sender) : ControllerBase
         return result.Imported ? Ok(body) : UnprocessableEntity(body);
     }
 
-    /// <summary>
-    /// <c>file</c> parçasını belleğe okur (en çok 5 MB). Gövde çok parçalı değilse, dosya parçası yoksa ya da biçim
-    /// bozuksa "Dosya okunamadı"; sınır aşılırsa "Dosya 5 MB'tan büyük."
-    /// </summary>
-    private async Task<ImportUpload> ReadUploadAsync(CancellationToken cancellationToken)
-    {
-        if (
-            !MediaTypeHeaderValue.TryParse(Request.ContentType, out var mediaType)
-            || !mediaType.MediaType.Equals(
-                "multipart/form-data",
-                StringComparison.OrdinalIgnoreCase
-            )
-        )
-        {
-            throw new ImportFileRejectedException(CustomerImportValidation.UnreadableMessage);
-        }
-
-        var boundary = HeaderUtilities.RemoveQuotes(mediaType.Boundary).Value;
-        if (string.IsNullOrEmpty(boundary))
-        {
-            throw new ImportFileRejectedException(CustomerImportValidation.UnreadableMessage);
-        }
-
-        var reader = new MultipartReader(boundary, Request.Body);
-        try
-        {
-            while (await reader.ReadNextSectionAsync(cancellationToken) is { } section)
-            {
-                if (
-                    !ContentDispositionHeaderValue.TryParse(
-                        section.ContentDisposition,
-                        out var disposition
-                    )
-                    || !disposition.IsFileDisposition()
-                    || HeaderUtilities.RemoveQuotes(disposition.Name).Value != FilePartName
-                )
-                {
-                    continue;
-                }
-
-                var file = await CopyLimitedAsync(section.Body, cancellationToken);
-                return new ImportUpload(file, file.Length);
-            }
-        }
-        catch (Exception e) when (e is InvalidDataException or IOException)
-        {
-            throw new ImportFileRejectedException(
-                e is BadHttpRequestException { StatusCode: StatusCodes.Status413PayloadTooLarge }
-                    ? CustomerImportValidation.TooLargeMessage
-                    : CustomerImportValidation.UnreadableMessage
-            );
-        }
-
-        throw new ImportFileRejectedException(CustomerImportValidation.UnreadableMessage);
-    }
-
-    private static async Task<MemoryStream> CopyLimitedAsync(
-        Stream source,
-        CancellationToken cancellationToken
-    )
-    {
-        var buffer = new MemoryStream();
-        var chunk = new byte[81_920];
-        int read;
-        while ((read = await source.ReadAsync(chunk, cancellationToken)) > 0)
-        {
-            if (buffer.Length + read > CustomerImportValidation.MaxFileBytes)
-            {
-                await buffer.DisposeAsync();
-                throw new ImportFileRejectedException(CustomerImportValidation.TooLargeMessage);
-            }
-
-            buffer.Write(chunk, 0, read);
-        }
-
-        buffer.Position = 0;
-        return buffer;
-    }
-
-    /// <summary>
-    /// Form değer sağlayıcılarını kaldırır: MVC gövdeyi form olarak okumaz (ve diske tamponlamaz); gövde yalnız
-    /// <see cref="MultipartReader"/> ile okunur.
-    /// </summary>
-    [AttributeUsage(AttributeTargets.Method)]
-    private sealed class DisableFormValueModelBindingAttribute : Attribute, IResourceFilter
-    {
-        public void OnResourceExecuting(ResourceExecutingContext context)
-        {
-            var factories = context.ValueProviderFactories;
-            factories.RemoveType<FormValueProviderFactory>();
-            factories.RemoveType<FormFileValueProviderFactory>();
-            factories.RemoveType<JQueryFormValueProviderFactory>();
-        }
-
-        public void OnResourceExecuted(ResourceExecutedContext context) { }
-    }
+    private Task<ImportUpload> ReadUploadAsync(CancellationToken cancellationToken) =>
+        MultipartUpload.ReadAsync(Request, cancellationToken);
 }

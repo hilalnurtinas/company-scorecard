@@ -44,4 +44,22 @@ public sealed class CustomerImportEventLogEntryTests
             EventLogEntry.CustomersImported(Org, Guid.CreateVersion7(), 1, Guid.Empty, Now)
         );
     }
+
+    // Spec 0022 Req 6: teklif aktarım olayı aynı biçimde (yalnız sayı).
+    [Fact]
+    public void QuotesImported_CountUserTimeOnly()
+    {
+        var importId = Guid.CreateVersion7();
+
+        var entry = EventLogEntry.QuotesImported(Org, importId, 148, User, Now);
+
+        entry.Type.ShouldBe(EventLogType.QuotesImported);
+        entry.EntityType.ShouldBe(EventLogEntry.QuoteImportEntityType);
+        entry.EntityId.ShouldBe(importId);
+        entry.ItemCount.ShouldBe(148);
+        entry.Amount.ShouldBeNull();
+        Should.Throw<ArgumentOutOfRangeException>(() =>
+            EventLogEntry.QuotesImported(Org, importId, 0, User, Now)
+        );
+    }
 }

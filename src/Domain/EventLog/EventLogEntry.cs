@@ -32,6 +32,9 @@ public sealed class EventLogEntry : ITenantOwned
     /// <summary>Bir Excel aktarımı (spec 0021); varlık kimliği aktarımın kendi kimliğidir.</summary>
     public const string CustomerImportEntityType = "customer_import";
 
+    /// <summary>Bir teklif aktarımı (spec 0022); varlık kimliği aktarımın kendi kimliğidir.</summary>
+    public const string QuoteImportEntityType = "quote_import";
+
     public const int EntityTypeMaxLength = 32;
 
     private EventLogEntry() { }
@@ -501,6 +504,46 @@ public sealed class EventLogEntry : ITenantOwned
         int count,
         Guid userId,
         DateTimeOffset now
+    ) =>
+        Imported(
+            CustomerImportEntityType,
+            EventLogType.CustomersImported,
+            organizationId,
+            importId,
+            count,
+            userId,
+            now
+        );
+
+    /// <summary>
+    /// Açık teklifler Excel'den aktarıldı (spec 0022 Req 6): aktarılan teklif sayısı, kullanıcı, zaman. Her teklifin
+    /// kendi oluşturma ve gönderim olayları ayrıca yazılır; konu, not ve dosya adı yazılmaz (KVKK).
+    /// </summary>
+    public static EventLogEntry QuotesImported(
+        Guid organizationId,
+        Guid importId,
+        int count,
+        Guid userId,
+        DateTimeOffset now
+    ) =>
+        Imported(
+            QuoteImportEntityType,
+            EventLogType.QuotesImported,
+            organizationId,
+            importId,
+            count,
+            userId,
+            now
+        );
+
+    private static EventLogEntry Imported(
+        string entityType,
+        EventLogType type,
+        Guid organizationId,
+        Guid importId,
+        int count,
+        Guid userId,
+        DateTimeOffset now
     )
     {
         if (organizationId == Guid.Empty)
@@ -523,9 +566,9 @@ public sealed class EventLogEntry : ITenantOwned
         {
             Id = Guid.CreateVersion7(now),
             OrganizationId = organizationId,
-            EntityType = CustomerImportEntityType,
+            EntityType = entityType,
             EntityId = importId,
-            Type = EventLogType.CustomersImported,
+            Type = type,
             ItemCount = count,
             UserId = userId,
             OccurredAt = now,

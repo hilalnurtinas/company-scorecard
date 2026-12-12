@@ -51,8 +51,25 @@ public sealed record SpreadsheetLimits(
         );
 }
 
-/// <summary>Bir hücre: görüntülenecek metin ya da formül işareti.</summary>
-public sealed record SpreadsheetCell(string Text, bool IsFormula);
+/// <summary>Hücrenin türü (spec 0022): sayı ve tarih hücresi metin hücresinden ayrılır (<c>1.250</c> sayı
+/// hücresinde 1,25'tir, metinde 1.250).</summary>
+public enum SpreadsheetCellKind
+{
+    Text = 0,
+    Number,
+    Date,
+    Boolean,
+}
+
+/// <summary>
+/// Bir hücre: görüntülenecek metin ya da formül işareti ve türü. Sayı hücresinin metni değişmez kültür ondalığıdır
+/// (<c>1250000.5</c>), tarih hücresininki <c>GG.AA.YYYY</c>.
+/// </summary>
+public sealed record SpreadsheetCell(
+    string Text,
+    bool IsFormula,
+    SpreadsheetCellKind Kind = SpreadsheetCellKind.Text
+);
 
 /// <summary>Bir satır: 1 tabanlı satır numarası ve sütun harfine (<c>A</c>, <c>B</c>, …) göre dolu hücreleri.</summary>
 public sealed record SpreadsheetRow(

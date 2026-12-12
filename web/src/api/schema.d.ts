@@ -629,6 +629,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/quote-imports/template": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Teklif aktarım şablonu (.xlsx; Sahip, Satış) */
+        get: operations["getQuoteImportTemplate"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/quote-imports/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Teklif aktarım önizlemesi: dosyayı doğrular, hiçbir şey yazmaz (Sahip, Satış) */
+        post: operations["previewQuoteImport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/quote-imports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Açık teklifleri aktarır: yeniden doğrular, hep-ya-hiç yazar; geçersiz satır ya da onaysız olası tekrar 422 (Sahip, Satış) */
+        post: operations["importQuotes"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1433,6 +1484,45 @@ export interface components {
             errors: components["schemas"]["ImportCellError"][];
             /** Format: int32 */
             moreErrorCount: number;
+        };
+        QuoteImportSampleRow: {
+            customerTitle: string;
+            subject: string;
+            /** @description Kuruşsuz tam tutar (AwayFromZero), değişmez kültür */
+            amountWhole: string;
+            /** Format: date */
+            quoteDate: string;
+            /** Format: date */
+            sentDate: string;
+            assigneeName: string;
+        };
+        QuoteImportPreview: {
+            valid: boolean;
+            /** Format: int32 */
+            quoteCount: number;
+            /** @description Geçerli satırların toplamı, kuruşsuz (AwayFromZero) */
+            totalWhole: string;
+            ignoredColumns: string[];
+            /** @description İlk 10 satır (yalnız geçerli dosyada) */
+            sample: components["schemas"]["QuoteImportSampleRow"][];
+            errors: components["schemas"]["ImportCellError"][];
+            /** Format: int32 */
+            moreErrorCount: number;
+            /** @description Olası tekrarlar: aktarımı onaysız engeller */
+            duplicates: components["schemas"]["ImportCellError"][];
+            /** Format: int32 */
+            moreDuplicateCount: number;
+        };
+        QuoteImportResult: {
+            imported: boolean;
+            /** Format: int32 */
+            importedCount: number;
+            errors: components["schemas"]["ImportCellError"][];
+            /** Format: int32 */
+            moreErrorCount: number;
+            duplicates: components["schemas"]["ImportCellError"][];
+            /** Format: int32 */
+            moreDuplicateCount: number;
         };
     };
     responses: never;
@@ -4044,6 +4134,170 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CustomerImportResult"];
+                };
+            };
+        };
+    };
+    getQuoteImportTemplate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description teklif-sablonu.xlsx: tek sayfa, sekiz başlık (spec 0022 Req 2) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": unknown;
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    previewQuoteImport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /**
+                     * Format: binary
+                     * @description .xlsx, en fazla 5 MB (spec 0022 Req 3)
+                     */
+                    file?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Doğrulama sonucu ve olası tekrarlar (spec 0022 Req 5) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuoteImportPreview"];
+                };
+            };
+            /** @description Dosya reddedildi: code import.file_rejected (Req 3) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    importQuotes: {
+        parameters: {
+            query?: {
+                /** @description Olası tekrarlar da aktarılsın (spec 0022 Req 5) */
+                confirmDuplicates?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /**
+                     * Format: binary
+                     * @description .xlsx, en fazla 5 MB (spec 0022 Req 3)
+                     */
+                    file?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Aktarıldı (Req 6) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuoteImportResult"];
+                };
+            };
+            /** @description Dosya reddedildi: code import.file_rejected (Req 3) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Geçersiz satır ya da onaylanmamış olası tekrar: hiçbir teklif yazılmadı */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuoteImportResult"];
                 };
             };
         };

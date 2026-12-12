@@ -30,4 +30,19 @@ internal sealed class AssigneeLookup(ScorecardDbContext dbContext) : IAssigneeLo
             .ThenBy(u => u.Id)
             .Select(u => new AssigneeCandidate(u.Id, u.FullName, u.Role))
             .ToListAsync(cancellationToken);
+
+    public async Task<IReadOnlyDictionary<string, AssigneeCandidate>> ListEligibleByEmailAsync(
+        CancellationToken cancellationToken
+    ) =>
+        (
+            await dbContext
+                .Users.AsNoTracking()
+                .Where(u => u.Role == UserRole.Owner || u.Role == UserRole.Sales)
+                .Select(u => new
+                {
+                    u.Email,
+                    Candidate = new AssigneeCandidate(u.Id, u.FullName, u.Role),
+                })
+                .ToListAsync(cancellationToken)
+        ).ToDictionary(u => User.NormalizeEmail(u.Email), u => u.Candidate, StringComparer.Ordinal);
 }
