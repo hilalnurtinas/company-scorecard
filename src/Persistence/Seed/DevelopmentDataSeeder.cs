@@ -1006,8 +1006,9 @@ public sealed class DevelopmentDataSeeder(
     /// <summary>
     /// Demo kurumunun geçmiş ayları (spec 0025, plan adım 2): teklif → gönderme → kazanma → iş → tahsilat
     /// zinciri, bir kayıp ve son iki haftanın açık teklifleri. Tarihler çalıştırma gününe göre aya çapalıdır:
-    /// (ay önce, gün); bu ayda gün bugünü geçmez. Aralık çalıştırmasında Temmuz–Ekim gerçekleşeni hedefin
-    /// %90–110'u olur (plan tablosu); Kasım ve Aralık'a yeni tahsilat yazılmaz.
+    /// (ay önce, gün); bu ayda gün bugünü geçmez. 11–31 Aralık çalıştırmasında Temmuz–Ekim gerçekleşeni hedefin
+    /// %90–110'u olur (plan tablosu); Kasım ve Aralık'a yeni tahsilat yazılmaz. Aralık'ın 1–10'unda mevcut Öykü ERP
+    /// örneği (gün sayısıyla tanımlı, PB-2 gereği değişmez) tahsilatını Ekim'e kaydırır (plan A-2).
     /// </summary>
     private static SampleQuote[] HistoryQuotes(DateOnly today)
     {
@@ -1194,7 +1195,8 @@ public sealed class DevelopmentDataSeeder(
     );
 
     /// <summary>
-    /// Örnek kazanma: kaç gün önce kazanıldığı, eşit aylık taksit sayısı ve (spec 0012) örnek tahsilatlar.
+    /// Örnek kazanma: kaç gün önce kazanıldığı, taksit sayısı (1 = tek seferlik iş, 2+ = eşit aylık taksit; plan
+    /// 0025 A-1) ve (spec 0012) örnek tahsilatlar.
     /// </summary>
     private sealed record SampleWin(
         int DaysAgo,

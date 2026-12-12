@@ -54,8 +54,9 @@ tohumun çalıştığı güne göre ve bugünden ileri değil.
 - Diğer demo kurumlarının verisini zenginleştirmek.
 - Tohumu yapılandırılabilir yapmak (senaryo seçimi, tarih parametresi).
 - Ocak–Haziran aylarına gelir yazmak (karne penceresi Temmuz–Aralık; giderler olduğu gibi kalır).
-- Aralık dışında çalıştırılan tohum: ölçütler demo günü (Aralık) çalıştırma için yazıldı; daha erken
-  çalıştırmada bugünden ileri tarihli kayıtlar atlanır (PB-3), oranlar tutmayabilir (hilalnurtinas, 2026-12-13).
+- 11–31 Aralık dışında çalıştırılan tohum: ölçütler demo günü (Aralık'ın ikinci yarısı) çalıştırma için yazıldı;
+  daha erken çalıştırmada bugünden ileri tarihli kayıtlar atlanır (PB-3), oranlar tutmayabilir (hilalnurtinas,
+  2026-12-13). Aralık'ın 1–10'unda mevcut Öykü ERP örneğinin gün sayılı tahsilatı Ekim'e kayar (plan A-2).
 - Tohum testindeki satır sayısı iddiaları yeni veriye göre güncellenebilir (yeni beklenti; zayıflatma değil).
 
 ## Definition of Done

@@ -123,6 +123,35 @@ public sealed class DevelopmentDataSeederTests : IAsyncLifetime
         ).ShouldBeGreaterThan(0L);
     }
 
+    // CB-1 üst sınır (plan A-2): ayın son günü çalıştırmasında da bantlar ve Kasım/Aralık aynı.
+    [Fact]
+    public async Task Seed_LastDayOfDecember_PastMonthsStillWithinTargetBands()
+    {
+        await using var factory = NewFactory(
+            new DateTimeOffset(2026, 12, 31, 9, 0, 0, TimeSpan.Zero)
+        );
+        await SeedAsync(factory, migrate: true);
+        var scorecard = await ScorecardAsync(factory);
+
+        (string Period, int Low, int High)[] bands =
+        [
+            ("2026-07", 90, 95),
+            ("2026-08", 105, 115),
+            ("2026-09", 85, 95),
+            ("2026-10", 105, 115),
+        ];
+        foreach (var (period, low, high) in bands)
+        {
+            var month = Month(scorecard, period);
+            var actual = Whole(month.GetProperty("actualWhole"));
+            var target = Whole(month.GetProperty("targetWhole"));
+            (actual * 100m / target).ShouldBeInRange(low, high, $"{period}: {actual} / {target}");
+        }
+
+        Whole(Month(scorecard, "2026-11").GetProperty("actualWhole")).ShouldBe(416_667m);
+        Whole(Month(scorecard, "2026-12").GetProperty("actualWhole")).ShouldBe(250_000m);
+    }
+
     // CB-3, CB-4.
     [Fact]
     public async Task Seed_ProjectionAndPipeline_AreFilled()
@@ -340,7 +369,8 @@ public sealed class DevelopmentDataSeederTests : IAsyncLifetime
         (await CountForAsync(connection, "targets", boreas)).ShouldBe(7L);
     }
 
-    private SeedFactory NewFactory() => new(_database.GetConnectionString(), _seedPassword);
+    private SeedFactory NewFactory(DateTimeOffset? now = null) =>
+        new(_database.GetConnectionString(), _seedPassword, now ?? Now);
 
     private static async Task SeedAsync(SeedFactory factory, bool migrate)
     {
@@ -499,8 +529,11 @@ public sealed class DevelopmentDataSeederTests : IAsyncLifetime
 
     private static string RandomSecret() => Convert.ToHexString(RandomNumberGenerator.GetBytes(24));
 
-    private sealed class SeedFactory(string connectionString, string seedPassword)
-        : WebApplicationFactory<Program>
+    private sealed class SeedFactory(
+        string connectionString,
+        string seedPassword,
+        DateTimeOffset now
+    ) : WebApplicationFactory<Program>
     {
         protected override void ConfigureWebHost(IWebHostBuilder builder)
         {
@@ -511,7 +544,7 @@ public sealed class DevelopmentDataSeederTests : IAsyncLifetime
             builder.ConfigureTestServices(services =>
             {
                 services.RemoveAll<TimeProvider>();
-                services.AddSingleton<TimeProvider>(new FakeTimeProvider(Now));
+                services.AddSingleton<TimeProvider>(new FakeTimeProvider(now));
             });
         }
     }
