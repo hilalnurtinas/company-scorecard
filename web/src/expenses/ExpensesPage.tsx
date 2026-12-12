@@ -3,6 +3,7 @@
 // kurulmaz: Esc ile kapanınca odak seçili satıra ya da "Gider ekle"ye döner.
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Expense, Role } from '../api/client';
+import { todayInOrganization } from '../quotes/formatAmount';
 import {
   EXPENSES_PATH,
   expenseCategoriesPath,
@@ -22,6 +23,7 @@ import { SuggestionTable } from './SuggestionTable';
 import { useExpenseMonth } from './useExpenses';
 
 export const LOAD_ERROR_MESSAGE = 'Giderler yüklenemedi.';
+export const LOAD_ERROR_HINT = 'Bağlantınızı kontrol edip tekrar deneyin.';
 const SKELETON_ROWS = 5;
 
 interface ExpensesPageProps {
@@ -50,6 +52,8 @@ export function ExpensesPage({ role, period, panel }: ExpensesPageProps) {
       ? state.data
       : undefined;
   const shown = period ?? data?.period;
+  // Liste gelene kadar üst çubuk adresteki ayı, yoksa kurumun bu ayını gösterir (VERIFY F-3); son söz sunucuda.
+  const headerPeriod = shown ?? todayInOrganization().slice(0, 7);
 
   const reload = useCallback(() => {
     setReloadKey((n) => n + 1);
@@ -70,6 +74,7 @@ export function ExpensesPage({ role, period, panel }: ExpensesPageProps) {
     body = (
       <div className="cs-alert cs-alert-danger" role="alert">
         <span>{LOAD_ERROR_MESSAGE}</span>
+        <span>{LOAD_ERROR_HINT}</span>
         <button className="sk-btn" type="button" onClick={retry}>
           Yeniden dene
         </button>
@@ -153,7 +158,7 @@ export function ExpensesPage({ role, period, panel }: ExpensesPageProps) {
                 >
                   ‹
                 </button>
-                <b aria-live="polite">{shown === undefined ? '…' : formatPeriod(shown)}</b>
+                <b aria-live="polite">{formatPeriod(headerPeriod)}</b>
                 <button
                   className="sk-btn"
                   type="button"
@@ -167,24 +172,24 @@ export function ExpensesPage({ role, period, panel }: ExpensesPageProps) {
                   ›
                 </button>
               </div>
-              {canEdit && data !== undefined && (
+              {canEdit && (
                 <button
                   className="sk-btn"
                   type="button"
                   onClick={() => {
-                    navigate(expenseCategoriesPath(data.period));
+                    navigate(expenseCategoriesPath(data?.period ?? headerPeriod));
                   }}
                 >
                   Kategoriler
                 </button>
               )}
-              {canEdit && data !== undefined && (
+              {canEdit && (
                 <button
                   ref={addRef}
                   className="sk-btn sk-btn-primary"
                   type="button"
                   onClick={() => {
-                    navigate(newExpensePath(data.period));
+                    navigate(newExpensePath(data?.period ?? headerPeriod));
                   }}
                 >
                   Gider ekle

@@ -147,9 +147,14 @@ describe('ExpensesPage', () => {
       'true',
     );
     expect(screen.getAllByTestId('expenses-skeleton-row')).toHaveLength(5);
+    // Üst çubuk liste gelmeden de ayı ve düğmeleri gösterir (VERIFY F-3; mockup #giderler-yukleniyor).
+    expect(screen.getByText('Aralık 2026', { selector: 'b' })).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Gider ekle' })).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Kategoriler' })).toBeVisible();
 
     pending.resolve(problem(500, 'Hata'));
     expect(await screen.findByText('Giderler yüklenemedi.')).toBeVisible();
+    expect(screen.getByText('Bağlantınızı kontrol edip tekrar deneyin.')).toBeVisible();
     fail = false;
     await userEvent.setup().click(screen.getByRole('button', { name: 'Yeniden dene' }));
     expect(await screen.findByRole('table', { name: 'Aralık 2026 giderleri' })).toBeVisible();

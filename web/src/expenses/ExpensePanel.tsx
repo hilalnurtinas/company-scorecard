@@ -192,7 +192,12 @@ export function ExpensePanel({
   const describedBy = (field: string) =>
     errors[field] !== undefined ? `expense-${field}-error` : undefined;
 
-  const title = isNew ? 'Yeni gider' : `Gider · ${formatDate(expense.date)}`;
+  const title =
+    editingRecurrence && recurrence !== undefined
+      ? `Tekrarı düzenle · ${recurrence.description ?? recurrence.categoryName}`
+      : isNew
+        ? 'Yeni gider'
+        : `Gider · ${formatDate(expense.date)}`;
   return (
     <aside className="cs-panel" aria-label="Gider ayrıntısı">
       <div className="cs-panel-head">

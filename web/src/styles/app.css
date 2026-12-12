@@ -1215,3 +1215,9 @@ body {
   flex-direction: column;
   min-width: 0;
 }
+/* Hatalı alan (VERIFY 0019 F-6; mockup .is-invalid) */
+.fld input[aria-invalid='true'],
+.fld select[aria-invalid='true'],
+.fld textarea[aria-invalid='true'] {
+  border-color: var(--danger);
+}

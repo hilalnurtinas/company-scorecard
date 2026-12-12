@@ -267,6 +267,9 @@ describe('ExpensePanel', () => {
     const user = userEvent.setup();
 
     await user.click(within(panel).getByRole('button', { name: 'Tekrarı düzenle' }));
+    expect(
+      within(panel).getByRole('heading', { name: 'Tekrarı düzenle · Ofis kirası' }),
+    ).toBeVisible();
     const form = within(panel).getByRole('form', { name: 'Tekrarı düzenle' });
     expect(
       within(form).getByText(
@@ -311,5 +314,48 @@ describe('ExpensePanel', () => {
       expect(window.location.pathname).toBe('/giderler/2026-12');
     });
     expect(row).toHaveFocus();
+  });
+  it('satır Tab ve Enter ile seçilince iken panel açılır, odak Tarih alanında ve istek gitmez (VERIFY F-1)', async () => {
+    const { handler, writes } = panelApi(() => json(200, MONTAGE));
+    mockFetch(handler);
+    renderAt('/giderler/2026-12');
+    const table = await screen.findByRole('table', { name: 'Aralık 2026 giderleri' });
+    const row = within(table).getByText('Saha montaj ekibi').closest('tr');
+    row?.focus();
+    expect(row).toHaveFocus();
+
+    await userEvent.setup().keyboard('{Enter}');
+    const panel = await screen.findByRole('complementary', { name: 'Gider ayrıntısı' });
+    expect(window.location.pathname).toBe(`/giderler/2026-12/${MONTAGE.id}`);
+    expect(within(panel).getByLabelText('Tarih')).toHaveFocus();
+    expect(screen.queryByText('Gider kaydedildi.')).not.toBeInTheDocument();
+    expect(writes).toEqual([]);
+  });
+
+  it('geçmiş aya ait mevcut gider açılınca iken uyarı baştan görünür; bu aya taşınsa da kalır (VERIFY F-5)', async () => {
+    const november = { ...MONTAGE, date: '2026-11-27', period: '2026-11', pastPeriod: true };
+    mockFetch(
+      withOrganization('finance', (request) => {
+        const url = new URL(request.url);
+        if (url.pathname === '/api/expenses') {
+          return json(200, {
+            ...MONTH_DEC,
+            period: '2026-11',
+            expenses: [november],
+            suggestions: [],
+          });
+        }
+        return problem(404, 'Bulunamadı');
+      }),
+    );
+    renderAt(`/giderler/2026-11/${MONTAGE.id}`);
+    const panel = await screen.findByRole('complementary', { name: 'Gider ayrıntısı' });
+    const warning =
+      'Geçmiş bir ayın giderini değiştiriyorsunuz. Değişiklik geçmiş ay düzeltmesi olarak kaydedilir.';
+    expect(within(panel).getByRole('note')).toHaveTextContent(warning);
+    const user = userEvent.setup();
+    await user.clear(within(panel).getByLabelText('Tarih'));
+    await user.type(within(panel).getByLabelText('Tarih'), '02.12.2026');
+    expect(within(panel).getByRole('note')).toHaveTextContent(warning);
   });
 });

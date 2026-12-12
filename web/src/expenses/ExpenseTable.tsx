@@ -35,7 +35,10 @@ export function ExpenseTable({ data, selectedId, onSelect }: ExpenseTableProps) 
                 onSelect(expense);
               }}
               onKeyDown={(event) => {
-                if (event.key === 'Enter') onSelect(expense);
+                if (event.key !== 'Enter') return;
+                // Enter'ın varsayılan eylemi, odak panelin formuna geçince formu göndermesin (VERIFY F-1).
+                event.preventDefault();
+                onSelect(expense);
               }}
             >
               <td>{formatDate(expense.date)}</td>
