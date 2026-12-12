@@ -136,6 +136,10 @@ namespace CompanyScorecard.Persistence.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("installments");
 
+                    b.Property<int?>("ItemCount")
+                        .HasColumnType("integer")
+                        .HasColumnName("item_count");
+
                     b.Property<string>("JobNumber")
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)")

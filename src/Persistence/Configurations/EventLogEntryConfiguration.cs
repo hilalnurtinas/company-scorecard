@@ -62,6 +62,7 @@ internal sealed class EventLogEntryConfiguration : IEntityTypeConfiguration<Even
         // Açıklama sütunu yoktur (KVKK).
         builder.Property(e => e.PreviousDate);
         builder.Property(e => e.CategoryId);
+        builder.Property(e => e.ItemCount);
 
         builder.HasIndex(e => new
         {
