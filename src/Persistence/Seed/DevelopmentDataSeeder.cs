@@ -400,10 +400,13 @@ public sealed class DevelopmentDataSeeder(
         var seededQuotes = new IReadOnlyList<SeededQuote>[Samples.Length];
         for (var i = 0; i < Samples.Length; i++)
         {
+            // Spec 0025: ilk (demo) kuruma geçmiş ayların zinciri, çalıştırma gününe göre aya çapalı eklenir.
             seededQuotes[i] = await SeedQuotesAsync(
                 organizationIds[i],
                 userIds[i],
-                Samples[i].Quotes,
+                i == 0
+                    ? [.. Samples[i].Quotes, .. HistoryQuotes(OrganizationClock.Today(now))]
+                    : Samples[i].Quotes,
                 now,
                 cancellationToken
             );
@@ -615,28 +618,20 @@ public sealed class DevelopmentDataSeeder(
             );
             tenantDb.Expenses.Add(expense);
             // Olay giderin kendi gününde yazılmış sayılır (B-25): geçmiş ay işareti konmaz, karne demo aylarını
-            // "Geçmiş ay değişti" göstermez. İstanbul 09:00, bugünden ileri değil; yalnız UTC (Known trap 1).
-            var enteredAt = new DateTimeOffset(
-                date.ToDateTime(new TimeOnly(9, 0)),
-                TimeSpan.FromHours(3)
-            );
+            // "Geçmiş ay değişti" göstermez.
             tenantDb.EventLog.Add(
-                EventLogEntry.ExpenseAdded(
-                    expense,
-                    userId,
-                    date,
-                    (enteredAt < now ? enteredAt : now).ToUniversalTime()
-                )
+                EventLogEntry.ExpenseAdded(expense, userId, date, At(date, 9, now))
             );
             added++;
         }
 
         var rent = Rule("Ofis ve operasyon", 46_000m, "Ofis kirası", start, 1);
-        var salaries = Rule("Personel", 310_000m, "Aylık maaşlar", start, 3);
+        // Spec 0025 CB-5: maaş 310.000 → 190.000 (geçmiş aylarda gelir giderden büyük; demo kârda).
+        var salaries = Rule("Personel", 190_000m, "Aylık maaşlar", start, 3);
         for (var period = start; period <= thisMonth; period = period.AddMonths(1))
         {
             Add(rent.DateIn(period), "Ofis ve operasyon", 46_000m, "Ofis kirası", rent.Id);
-            Add(salaries.DateIn(period), "Personel", 310_000m, "Aylık maaşlar", salaries.Id);
+            Add(salaries.DateIn(period), "Personel", 190_000m, "Aylık maaşlar", salaries.Id);
         }
 
         Add(
@@ -725,7 +720,9 @@ public sealed class DevelopmentDataSeeder(
                         content,
                         now
                     );
-                    eventLog.Append(EventLogEntry.QuoteCreated(quote, assigneeUserId, now));
+                    eventLog.Append(
+                        EventLogEntry.QuoteCreated(quote, assigneeUserId, At(quoteDate, 9, now))
+                    );
                     return quote;
                 },
                 cancellationToken
@@ -772,19 +769,33 @@ public sealed class DevelopmentDataSeeder(
                 continue;
             }
 
+            // Olaylar kendi gününe tarihlenir (spec 0025 CB-6): gönderme 10:00, revizyon açma 10:00 ve
+            // gönderme 11:00, kazanma 14:00, kayıp/vazgeçme 16:00; varlık zaman damgaları (now) aynı kalır.
             if (flow.SentDaysAgo is { } sentDaysAgo)
             {
-                quote.Send(today.AddDays(-sentDaysAgo), now);
+                var sentDate = today.AddDays(-sentDaysAgo);
+                quote.Send(sentDate, now);
                 eventLog.Append(
-                    EventLogEntry.QuoteTransitioned(quote, QuoteStatus.Draft, userId, now)
+                    EventLogEntry.QuoteTransitioned(
+                        quote,
+                        QuoteStatus.Draft,
+                        userId,
+                        At(sentDate, 10, now)
+                    )
                 );
             }
 
             foreach (var revision in flow.Revisions ?? [])
             {
+                var revisionDay = revision.SentDaysAgo is { } days ? today.AddDays(-days) : today;
                 quote.OpenRevision(today, now);
                 eventLog.Append(
-                    EventLogEntry.QuoteTransitioned(quote, QuoteStatus.Sent, userId, now)
+                    EventLogEntry.QuoteTransitioned(
+                        quote,
+                        QuoteStatus.Sent,
+                        userId,
+                        At(revisionDay, 10, now)
+                    )
                 );
                 var draft = quote.DraftRevision!;
                 quote.UpdateRevision(
@@ -801,7 +812,12 @@ public sealed class DevelopmentDataSeeder(
                 {
                     quote.SendRevision(today.AddDays(-revisionSentDaysAgo), now);
                     eventLog.Append(
-                        EventLogEntry.QuoteTransitioned(quote, QuoteStatus.Revised, userId, now)
+                        EventLogEntry.QuoteTransitioned(
+                            quote,
+                            QuoteStatus.Revised,
+                            userId,
+                            At(revisionDay, 11, now)
+                        )
                     );
                 }
             }
@@ -836,7 +852,14 @@ public sealed class DevelopmentDataSeeder(
 
             if (flow.Close is not null)
             {
-                eventLog.Append(EventLogEntry.QuoteTransitioned(quote, beforeClose, userId, now));
+                eventLog.Append(
+                    EventLogEntry.QuoteTransitioned(
+                        quote,
+                        beforeClose,
+                        userId,
+                        At(closedDate, 16, now)
+                    )
+                );
             }
 
             await tenantDb.SaveChangesAsync(cancellationToken);
@@ -862,6 +885,9 @@ public sealed class DevelopmentDataSeeder(
     )
     {
         var wonDate = today.AddDays(-win.DaysAgo);
+        // Tek taksit tek seferlik iştir (eşit taksit en az 2; Allocation.MinInstallments).
+        var template =
+            win.Installments == 1 ? AllocationTemplate.OneTime : AllocationTemplate.EqualInstallments;
         var jobs = new JobRepository(tenantDb);
         await new ChainTransaction(tenantDb).ExecuteAsync(
             async token =>
@@ -877,8 +903,8 @@ public sealed class DevelopmentDataSeeder(
                             quote.CustomerId,
                             quote.CurrentRevision.Amount,
                             wonDate,
-                            AllocationTemplate.EqualInstallments,
-                            win.Installments,
+                            template,
+                            template == AllocationTemplate.OneTime ? null : win.Installments,
                             Allocation.DefaultStartPeriod(wonDate),
                             now
                         ),
@@ -893,7 +919,7 @@ public sealed class DevelopmentDataSeeder(
                         job.Template,
                         job.Installments,
                         userId,
-                        now
+                        At(wonDate, 14, now)
                     )
                 );
                 await tenantDb.SaveChangesAsync(token);
@@ -926,9 +952,10 @@ public sealed class DevelopmentDataSeeder(
             var amount = collection.Amount is { } text
                 ? QuoteAmount.Parse(text).Value
                 : line.Amount;
+            var collectedDate = today.AddDays(-collection.DaysAgo);
             var remainder = line.Collect(
                 amount,
-                today.AddDays(-collection.DaysAgo),
+                collectedDate,
                 null,
                 userId,
                 now,
@@ -940,15 +967,153 @@ public sealed class DevelopmentDataSeeder(
                 tenantDb.RevenueLines.Add(remainder);
             }
 
+            // Spec 0025 CB-6: tahsilat kendi gününde girilmiş sayılır — geçmiş ay işareti konmaz (BR-12 bayrağı
+            // olayın girildiği güne göredir), olay tahsilat günü 15:00'te.
+            var collectedAt = At(collectedDate, 15, now);
             eventLog.Append(
-                EventLogEntry.LineCollected(line, job.Number, remainder, today, userId, now)
+                EventLogEntry.LineCollected(
+                    line,
+                    job.Number,
+                    remainder,
+                    collectedDate,
+                    userId,
+                    collectedAt
+                )
             );
             await tenantDb.SaveChangesAsync(cancellationToken);
             if (remainder is not null)
             {
-                eventLog.Append(EventLogEntry.LineSplit(line, remainder, job.Number, userId, now));
+                eventLog.Append(
+                    EventLogEntry.LineSplit(line, remainder, job.Number, userId, collectedAt)
+                );
                 await tenantDb.SaveChangesAsync(cancellationToken);
             }
+        }
+    }
+
+    /// <summary>
+    /// Olay zamanı (spec 0025 CB-6, PB-3): İstanbul saatiyle o günün verilen saati, <paramref name="now"/>'dan
+    /// ileri değil; timestamptz'e yalnız UTC yazılır (Known trap 1).
+    /// </summary>
+    private static DateTimeOffset At(DateOnly day, int hour, DateTimeOffset now)
+    {
+        var at = new DateTimeOffset(day.ToDateTime(new TimeOnly(hour, 0)), TimeSpan.FromHours(3));
+        return (at < now ? at : now).ToUniversalTime();
+    }
+
+    /// <summary>
+    /// Demo kurumunun geçmiş ayları (spec 0025, plan adım 2): teklif → gönderme → kazanma → iş → tahsilat
+    /// zinciri, bir kayıp ve son iki haftanın açık teklifleri. Tarihler çalıştırma gününe göre aya çapalıdır:
+    /// (ay önce, gün); bu ayda gün bugünü geçmez. Aralık çalıştırmasında Temmuz–Ekim gerçekleşeni hedefin
+    /// %90–110'u olur (plan tablosu); Kasım ve Aralık'a yeni tahsilat yazılmaz.
+    /// </summary>
+    private static SampleQuote[] HistoryQuotes(DateOnly today)
+    {
+        var thisMonth = Period.FromDate(today);
+        return
+        [
+            new(
+                "Kartal Makine Ltd.",
+                "Pres hattı otomasyonu",
+                "1.120.000",
+                Ago(6, 10),
+                45,
+                "Dört aylık taksitle; devreye alma dahil.",
+                new(
+                    Ago(6, 14),
+                    Win: new SampleWin(
+                        Ago(5, 3),
+                        4,
+                        [
+                            new SampleCollection(0, null, Ago(5, 15)),
+                            new SampleCollection(1, null, Ago(4, 15)),
+                            new SampleCollection(2, null, Ago(3, 15)),
+                            new SampleCollection(3, null, Ago(2, 15)),
+                        ]
+                    )
+                )
+            ),
+            new(
+                "Lale Tekstil A.Ş.",
+                "Boyahane enerji izleme",
+                "50.000",
+                Ago(5, 20),
+                30,
+                null,
+                new(Ago(5, 22), Win: new SampleWin(Ago(4, 5), 1, [new SampleCollection(0, null, Ago(4, 20))]))
+            ),
+            new(
+                "Lale Tekstil A.Ş.",
+                "Kazan dairesi yenileme",
+                "275.000",
+                Ago(4, 28),
+                30,
+                null,
+                new(Ago(3, 1), QuoteStatus.Lost, Ago(3, 25), LossReason.Competitor)
+            ),
+            new(
+                "Meltem Turizm Ltd.",
+                "Otel klima bakımı",
+                "35.000",
+                Ago(4, 18),
+                30,
+                null,
+                new(Ago(4, 20), Win: new SampleWin(Ago(3, 2), 1, [new SampleCollection(0, null, Ago(3, 18))]))
+            ),
+            new(
+                "Şimşek Elektrik Taahhüt",
+                "Trafo merkezi revizyonu",
+                "630.000",
+                Ago(3, 10),
+                45,
+                "Altı aylık taksit.",
+                new(
+                    Ago(3, 12),
+                    Win: new SampleWin(Ago(2, 6), 6, [new SampleCollection(0, null, Ago(2, 22))])
+                )
+            ),
+            // Plan 0025 A-1: geçmiş aylarda ikinci kayıp (CB-4 "en az 2"; Çınar'ın kaybı bu ayda).
+            new(
+                "Cevher Metal San. A.Ş.",
+                "Kaynak atölyesi havalandırma",
+                "148.000",
+                Ago(2, 3),
+                30,
+                null,
+                new(Ago(2, 6), QuoteStatus.Lost, Ago(1, 10), LossReason.Price)
+            ),
+            new(
+                "Kartal Makine Ltd.",
+                "Yedek parça çerçeve anlaşması",
+                "360.000",
+                Ago(1, 20),
+                30,
+                null,
+                new(Ago(1, 24), Win: new SampleWin(Ago(0, 2), 3))
+            ),
+            new("Öykü Yazılım A.Ş.", "Veri merkezi soğutma", "640.000", 14, 30, null, new(12)),
+            new(
+                "Şimşek Elektrik Taahhüt",
+                "Ek bina elektrik taahhüdü",
+                "455.000",
+                9,
+                30,
+                "Keşif yapıldı.",
+                new(7)
+            ),
+            new("Meltem Turizm Ltd.", "Havuz ısı pompası", "210.000", 6, 30, null, new(4)),
+        ];
+
+        // (ay önce, gün) → bugünden kaç gün önce; ayın son gününe ve bugüne kırpılır.
+        int Ago(int monthsAgo, int day)
+        {
+            var period = thisMonth.AddMonths(-monthsAgo);
+            var date = new DateOnly(
+                period.Year,
+                period.Month,
+                Math.Min(day, DateTime.DaysInMonth(period.Year, period.Month))
+            );
+            return today.DayNumber - (date > today ? today : date).DayNumber;
         }
     }
 
