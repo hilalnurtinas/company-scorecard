@@ -6,6 +6,7 @@ import type { components } from '../api/schema';
 export type Scorecard = components['schemas']['Scorecard'];
 export type ScorecardMonth = components['schemas']['ScorecardMonth'];
 export type ScorecardProjectionMonth = components['schemas']['ScorecardProjectionMonth'];
+export type ScorecardExpenseShare = components['schemas']['ScorecardExpenseShare'];
 
 export type ScorecardState =
   { status: 'loading' } | { status: 'error' } | { status: 'ready'; scorecard: Scorecard };

@@ -7,7 +7,7 @@ import { formatMonthName } from './formatMonth';
 import type { Scorecard } from './useScorecard';
 
 /** Uygulama içi bağlantı: tam sayfa yüklemesi bellekteki oturumu düşürür, yönlendiricide kal. */
-function KpiLink({ to, children }: { to: string; children: ReactNode }) {
+export function KpiLink({ to, children }: { to: string; children: ReactNode }) {
   return (
     <a
       className="kc-link"
@@ -93,14 +93,20 @@ function PipelineCard({ scorecard }: { scorecard: Scorecard }) {
 }
 
 function IncomeCard({ scorecard }: { scorecard: Scorecard }) {
+  const { income, isEmpty } = scorecard;
   const title = 'Bu ay gelir − gider';
-  // Gider verisi bu sürümde yok: gider 0 sayılmaz, değer "—" (Req 4).
+  // Net, gelir ve gider sunucunun hesabıdır (spec 0020 CB-1, yasak 7); negatif net tehlike rengindedir.
+  const negative = income.netWhole.startsWith('-');
+  // Boş karnede de (yalnız gider girilmiş kurum) negatif net tehlike rengindedir (CB-1).
+  const className = `sk-kpi${isEmpty ? ' kpi-ghost' : ''}${negative ? ' kc-kpi-negative' : ''}`;
   return (
-    <section className="sk-kpi kpi-ghost" aria-label={title}>
+    <section className={className} aria-label={title}>
       <div className="sk-kpi-eyebrow">{title}</div>
-      <div className="sk-kpi-value">—</div>
-      <div className="sk-kpi-meta">Gelir {formatCompact(scorecard.income.incomeWhole)}</div>
-      <div className="kc-sub">Gider, Giderler ekranı açılınca hesaplanır.</div>
+      <div className="sk-kpi-value">{formatCompact(income.netWhole)}</div>
+      <div className="sk-kpi-meta">
+        Gelir {formatCompact(income.incomeWhole)} · Gider {formatCompact(income.expenseWhole)}
+      </div>
+      {!income.hasExpenses && <div className="kc-sub">Bu ay gider girilmedi.</div>}
     </section>
   );
 }

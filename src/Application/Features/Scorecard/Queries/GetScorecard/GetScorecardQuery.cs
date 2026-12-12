@@ -2,6 +2,7 @@ using System.Globalization;
 using CompanyScorecard.Application.Common.Persistence;
 using CompanyScorecard.Application.Features.Scorecard.Rules;
 using CompanyScorecard.Domain.Common;
+using CompanyScorecard.Domain.Expenses;
 using CompanyScorecard.Domain.Quotes;
 using CompanyScorecard.Domain.Scorecard;
 using CompanyScorecard.Domain.Users;
@@ -57,6 +58,29 @@ public sealed class GetScorecardQueryHandler(
         );
         var hasAnyData = await readModel.HasAnyDataAsync(cancellationToken);
 
+        // Gider tarafı (spec 0020): bu ay girilmiş giderler; ileri 3 ay için girilmiş giderler ve henüz gidere
+        // dönmemiş tekrar kuralları (ExpenseSchedule.Planned — Giderler ekranındaki öneriyle aynı süzgeç).
+        var thisMonthExpenses = await readModel.GetExpenseMonthAsync(thisMonth, cancellationToken);
+        var plannedExpenses = new Dictionary<Period, decimal>();
+        foreach (var period in window.Projection)
+        {
+            var data = await readModel.GetExpenseMonthAsync(period, cancellationToken);
+            plannedExpenses[period] =
+                data.Expenses.Sum(e => e.Amount)
+                + ExpenseSchedule
+                    .Planned(
+                        period,
+                        data.Recurrences,
+                        data.RecurrencesWithExpense,
+                        data.SkippedRecurrences
+                    )
+                    .Sum(r => r.Amount);
+        }
+        var expenseSummary = ExpenseSummary.Of(
+            thisMonthExpenses.Expenses.Select(e => (e.CategoryId, e.Amount))
+        );
+        var categoryNames = thisMonthExpenses.Categories.ToDictionary(c => c.Id, c => c.Name);
+
         // Bu ayın gerçekleşmesi İş ve Gelir Planı özetinin bu ay tahsil edilen tutarıdır (spec 0012 Req 4).
         var actual = summary.CollectedTotal;
         var monthTarget = TargetOf(months, thisMonth);
@@ -78,7 +102,12 @@ public sealed class GetScorecardQueryHandler(
                 open.Count,
                 QuoteAge.AverageDays(open.Select(q => q.SentDate), today)
             ),
-            new ScorecardIncomeResponse(Whole(actual)),
+            new ScorecardIncomeResponse(
+                Whole(actual),
+                Whole(expenseSummary.Total),
+                Whole(actual - expenseSummary.Total),
+                thisMonthExpenses.Expenses.Count > 0
+            ),
             new ScorecardOverdueResponse(Whole(summary.OverdueTotal), summary.OverdueCount),
             [
                 .. window.Months.Select(period => new ScorecardMonthResponse(
@@ -94,14 +123,25 @@ public sealed class GetScorecardQueryHandler(
                     var target = TargetOf(months, period);
                     var planned = pending.GetValueOrDefault(period);
                     var difference = ScorecardMath.Difference(planned, target);
+                    var plannedExpense = plannedExpenses[period];
                     return new ScorecardProjectionResponse(
                         period.ToString(),
                         WholeOrNull(target),
                         Whole(planned),
                         WholeOrNull(difference?.Amount),
-                        difference?.Direction
+                        difference?.Direction,
+                        Whole(plannedExpense),
+                        Whole(planned - plannedExpense)
                     );
                 }),
+            ],
+            [
+                .. expenseSummary.ByCategory.Select(c => new ScorecardExpenseShareResponse(
+                    c.CategoryId,
+                    categoryNames.GetValueOrDefault(c.CategoryId, string.Empty),
+                    Whole(c.Amount),
+                    c.SharePercent
+                )),
             ]
         );
     }
@@ -125,7 +165,8 @@ public sealed record ScorecardResponse(
     ScorecardIncomeResponse Income,
     ScorecardOverdueResponse Overdue,
     IReadOnlyList<ScorecardMonthResponse> Months,
-    IReadOnlyList<ScorecardProjectionResponse> Projection
+    IReadOnlyList<ScorecardProjectionResponse> Projection,
+    IReadOnlyList<ScorecardExpenseShareResponse> Expenses
 );
 
 /// <summary>Hedef → gerçekleşme kartı (bu ay; Req 2).</summary>
@@ -144,8 +185,21 @@ public sealed record ScorecardPipelineResponse(
     int? AverageAgeDays
 );
 
-/// <summary>Bu ay gelir − gider kartı (Req 4): gider bu sürümde yoktur.</summary>
-public sealed record ScorecardIncomeResponse(string IncomeWhole);
+/// <summary>Bu ay gelir − gider kartı (spec 0020 CB-1): gelir, girilmiş giderler ve net (negatif olabilir).</summary>
+public sealed record ScorecardIncomeResponse(
+    string IncomeWhole,
+    string ExpenseWhole,
+    string NetWhole,
+    bool HasExpenses
+);
+
+/// <summary>Bu ayın gider dağılımında bir kategori (spec 0020 CB-2): tutar ve aşağı yuvarlanmış pay.</summary>
+public sealed record ScorecardExpenseShareResponse(
+    Guid CategoryId,
+    string CategoryName,
+    string AmountWhole,
+    int SharePercent
+);
 
 /// <summary>Geciken tahsilat kartı (Req 5).</summary>
 public sealed record ScorecardOverdueResponse(string OverdueWhole, int OverdueCount);
@@ -164,5 +218,7 @@ public sealed record ScorecardProjectionResponse(
     string? TargetWhole,
     string PlannedWhole,
     string? DifferenceWhole,
-    ScorecardDifferenceDirection? DifferenceDirection
+    ScorecardDifferenceDirection? DifferenceDirection,
+    string PlannedExpenseWhole,
+    string NetWhole
 );

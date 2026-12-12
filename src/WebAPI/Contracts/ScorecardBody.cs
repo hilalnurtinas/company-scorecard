@@ -7,7 +7,7 @@ namespace CompanyScorecard.WebAPI.Contracts;
 /// <summary>
 /// <c>contracts/openapi.json</c> → <c>Scorecard</c> (spec 0016): kartlar, son 6 ay ve ileri 3 ay; değerler,
 /// oran ve farklar sunucuda hesaplanır, önyüz yalnız biçimlendirir (yasak 7). Tutarlar kuruşsuz
-/// (<c>AwayFromZero</c>), değişmez kültür; yok olan alan yazılmaz. Gider alanı yoktur (Req 4).
+/// (<c>AwayFromZero</c>), değişmez kültür; yok olan alan yazılmaz. Gider tarafı spec 0020.
 /// </summary>
 public sealed class ScorecardBody
 {
@@ -30,6 +30,9 @@ public sealed class ScorecardBody
     /// <summary>Bu aydan sonraki 3 ay.</summary>
     public required IReadOnlyList<ScorecardProjectionMonthBody> Projection { get; init; }
 
+    /// <summary>Bu ayın gider dağılımı, tutara göre büyükten küçüğe (spec 0020 CB-2).</summary>
+    public required IReadOnlyList<ScorecardExpenseShareBody> Expenses { get; init; }
+
     public static ScorecardBody From(ScorecardResponse scorecard) =>
         new()
         {
@@ -49,7 +52,13 @@ public sealed class ScorecardBody
                 OpenCount = scorecard.Pipeline.OpenCount,
                 AverageAgeDays = scorecard.Pipeline.AverageAgeDays,
             },
-            Income = new ScorecardIncomeCardBody { IncomeWhole = scorecard.Income.IncomeWhole },
+            Income = new ScorecardIncomeCardBody
+            {
+                IncomeWhole = scorecard.Income.IncomeWhole,
+                ExpenseWhole = scorecard.Income.ExpenseWhole,
+                NetWhole = scorecard.Income.NetWhole,
+                HasExpenses = scorecard.Income.HasExpenses,
+            },
             Overdue = new ScorecardOverdueCardBody
             {
                 OverdueWhole = scorecard.Overdue.OverdueWhole,
@@ -74,6 +83,18 @@ public sealed class ScorecardBody
                     PlannedWhole = p.PlannedWhole,
                     DifferenceWhole = p.DifferenceWhole,
                     DifferenceDirection = ToName(p.DifferenceDirection),
+                    PlannedExpenseWhole = p.PlannedExpenseWhole,
+                    NetWhole = p.NetWhole,
+                }),
+            ],
+            Expenses =
+            [
+                .. scorecard.Expenses.Select(e => new ScorecardExpenseShareBody
+                {
+                    CategoryId = e.CategoryId,
+                    CategoryName = e.CategoryName,
+                    AmountWhole = e.AmountWhole,
+                    SharePercent = e.SharePercent,
                 }),
             ],
         };
@@ -121,10 +142,31 @@ public sealed class ScorecardPipelineCardBody
     public int? AverageAgeDays { get; init; }
 }
 
-/// <summary><c>contracts/openapi.json</c> → <c>ScorecardIncomeCard</c> (Req 4): gider alanı yok.</summary>
+/// <summary><c>contracts/openapi.json</c> → <c>ScorecardIncomeCard</c> (spec 0020 CB-1).</summary>
 public sealed class ScorecardIncomeCardBody
 {
     public required string IncomeWhole { get; init; }
+
+    /// <summary>Bu ay girilmiş giderlerin toplamı (öneriler girmez).</summary>
+    public required string ExpenseWhole { get; init; }
+
+    /// <summary>Gelir − gider; negatifse <c>-</c> önekli.</summary>
+    public required string NetWhole { get; init; }
+
+    public required bool HasExpenses { get; init; }
+}
+
+/// <summary><c>contracts/openapi.json</c> → <c>ScorecardExpenseShare</c> (spec 0020 CB-2).</summary>
+public sealed class ScorecardExpenseShareBody
+{
+    public required Guid CategoryId { get; init; }
+
+    public required string CategoryName { get; init; }
+
+    public required string AmountWhole { get; init; }
+
+    /// <summary>Pay, aşağı yuvarlanmış.</summary>
+    public required int SharePercent { get; init; }
 }
 
 /// <summary><c>contracts/openapi.json</c> → <c>ScorecardOverdueCard</c> (Req 5).</summary>
@@ -165,6 +207,12 @@ public sealed class ScorecardProjectionMonthBody
 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public ScorecardDifferenceDirectionName DifferenceDirection { get; init; }
+
+    /// <summary>Girilmiş giderler + gidere dönmemiş etkin tekrar kuralları (spec 0020 CB-3).</summary>
+    public required string PlannedExpenseWhole { get; init; }
+
+    /// <summary>Planlı gelir − planlı gider; negatifse <c>-</c> önekli.</summary>
+    public required string NetWhole { get; init; }
 }
 
 /// <summary>Planlı gelirin hedefe göre yönü (<c>short</c> · <c>over</c> · <c>equal</c>).</summary>

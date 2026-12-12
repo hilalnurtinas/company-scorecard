@@ -91,8 +91,8 @@ export function ScorecardChart({ months, currentMonth }: ScorecardChartProps) {
       </figcaption>
       {flagged.map((m) => (
         <p key={m.period} className="kc-note">
-          {formatMonthName(m.period)}: geçmiş ay düzeltmesi yapıldı (tahsilat ya da hedef). Ayrıntı
-          olay kaydında.
+          {formatMonthName(m.period)}: geçmiş ay düzeltmesi yapıldı (tahsilat, hedef ya da gider).
+          Ayrıntı olay kaydında.
         </p>
       ))}
       {/* Tablo width:1px'i yok sayar; görünmez kapsayıcı sayfayı genişletmez (mobil, Req 13). */}

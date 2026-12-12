@@ -30,15 +30,35 @@ public static class ExpenseSchedule
 
         return
         [
-            .. recurrences
-                .Where(r =>
-                    r.IsActiveIn(period)
-                    && !recurrencesWithExpense.Contains(r.Id)
-                    && !skippedRecurrences.Contains(r.Id)
-                )
+            .. Planned(period, recurrences, recurrencesWithExpense, skippedRecurrences)
                 .Select(r => new ExpenseSuggestion(r, period, r.DateIn(period)))
                 .OrderBy(s => s.Date)
                 .ThenBy(s => s.Recurrence.CreatedAt),
+        ];
+    }
+
+    /// <summary>
+    /// Bir ay için henüz gidere dönmemiş kurallar: ayda etkin, o ay için kuraldan gideri olmayan ve atlanmamış
+    /// (spec 0020 CB-3). Öneriyle aynı süzgeçtir, ama "bu ay" sınırı yoktur: karnenin projeksiyonu ileri ayların
+    /// planlı giderini bununla hesaplar.
+    /// </summary>
+    public static IReadOnlyList<ExpenseRecurrence> Planned(
+        Period period,
+        IEnumerable<ExpenseRecurrence> recurrences,
+        IReadOnlySet<Guid> recurrencesWithExpense,
+        IReadOnlySet<Guid> skippedRecurrences
+    )
+    {
+        ArgumentNullException.ThrowIfNull(recurrences);
+        ArgumentNullException.ThrowIfNull(recurrencesWithExpense);
+        ArgumentNullException.ThrowIfNull(skippedRecurrences);
+        return
+        [
+            .. recurrences.Where(r =>
+                r.IsActiveIn(period)
+                && !recurrencesWithExpense.Contains(r.Id)
+                && !skippedRecurrences.Contains(r.Id)
+            ),
         ];
     }
 

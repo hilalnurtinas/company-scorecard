@@ -233,7 +233,9 @@ public sealed class ScorecardAccessTests(ApiFactory factory)
         projection.Periods().ShouldBe(["2027-01", "2027-02", "2027-03"]);
         foreach (var month in projection)
         {
-            month.PropertyNames().ShouldBe(["period", "plannedWhole"]);
+            month
+                .PropertyNames()
+                .ShouldBe(["netWhole", "period", "plannedExpenseWhole", "plannedWhole"]);
             month.Text("plannedWhole").ShouldBe("0");
         }
     }

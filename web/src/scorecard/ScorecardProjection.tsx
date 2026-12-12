@@ -1,6 +1,7 @@
-// İleri 3 ay projeksiyonu — spec 0016 Req 9, mockup 0016 #karne-*. Hedef, planlı gelir, fark ve
-// yönü sunucunun hesabıdır (yasak 7); tutarlar tam, kuruşsuz.
+// İleri 3 ay projeksiyonu — spec 0016 Req 9, spec 0020 CB-3, mockup 0020 #karne-*. Hedef, planlı gelir,
+// fark ve yönü, planlı gider ve net sunucunun hesabıdır (yasak 7); tutarlar tam, kuruşsuz.
 import { formatAmountWhole, formatPeriod } from '../quotes/formatAmount';
+import { formatSignedWhole } from './formatCompact';
 import type { ScorecardProjectionMonth } from './useScorecard';
 
 function Difference({ month }: { month: ScorecardProjectionMonth }) {
@@ -28,7 +29,7 @@ export function ScorecardProjection({
       </div>
       <div className="sk-table-wrap">
         <table className="sk-table kc-projection">
-          <caption className="cs-sr">İleri 3 ay: hedef ve planlı gelir</caption>
+          <caption className="cs-sr">İleri 3 ay: hedef, planlı gelir ve planlı gider</caption>
           <thead>
             <tr>
               <th scope="col">Dönem</th>
@@ -40,6 +41,12 @@ export function ScorecardProjection({
               </th>
               <th scope="col" className="num">
                 Fark
+              </th>
+              <th scope="col" className="num">
+                Planlı gider
+              </th>
+              <th scope="col" className="num">
+                Net
               </th>
             </tr>
           </thead>
@@ -60,14 +67,20 @@ export function ScorecardProjection({
                 <td className="num">
                   <Difference month={month} />
                 </td>
+                <td className="num">
+                  <span className="sk-amount">{formatAmountWhole(month.plannedExpenseWhole)}</span>
+                </td>
+                <td className="num">
+                  <span className="sk-amount">{formatSignedWhole(month.netWhole)}</span>
+                </td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
       <p className="kc-note">
-        Planlı gelir: dönemi o ay olan, henüz tahsil edilmemiş gelir planı satırları. Gider
-        projeksiyonu Giderler ekranıyla gelir.
+        Planlı gelir: dönemi o ay olan, henüz tahsil edilmemiş gelir planı satırları. Planlı gider:
+        o aya girilmiş giderler ve tekrarlı giderler.
       </p>
     </section>
   );

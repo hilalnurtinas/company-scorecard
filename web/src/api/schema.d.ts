@@ -1126,8 +1126,14 @@ export interface components {
             averageAgeDays?: number;
         };
         ScorecardIncomeCard: {
-            /** @description Bu ayın geliri = bu ayın gerçekleşmesi (nakit esası); gider bu sürümde yok */
+            /** @description Bu ayın geliri = bu ayın gerçekleşmesi (nakit esası) */
             incomeWhole: string;
+            /** @description Bu ayın giderleri: tarihi bu ayda olan girilmiş giderlerin toplamı (öneriler girmez); kuruşsuz tam tutar (spec 0020 CB-1) */
+            expenseWhole: string;
+            /** @description Gelir − gider, kuruşlu toplamlardan; kuruşsuz tam tutar, negatifse '-' önekli (değişmez kültür) */
+            netWhole: string;
+            /** @description Bu ay en az bir gider girilmiş */
+            hasExpenses: boolean;
         };
         ScorecardOverdueCard: {
             /** @description GECİKTİ satırların toplamı (BR-7; spec 0012 Req 4); kuruşsuz tam tutar (değişmez kültür; kuruşlu toplamın AwayFromZero yuvarlaması) */
@@ -1142,7 +1148,7 @@ export interface components {
             targetWhole?: string;
             /** @description Ayın gerçekleşmesi; kuruşsuz tam tutar (değişmez kültür; kuruşlu toplamın AwayFromZero yuvarlaması) */
             actualWhole: string;
-            /** @description Aya geçmiş ay düzeltmesi yazıldı (tahsilat, geri alma, ay hedefi; BR-12) */
+            /** @description Aya geçmiş ay düzeltmesi yazıldı (tahsilat, geri alma, ay hedefi, gider; BR-12, spec 0020 CB-4) */
             pastMonthChanged: boolean;
         };
         ScorecardProjectionMonth: {
@@ -1159,6 +1165,10 @@ export interface components {
              * @enum {string}
              */
             differenceDirection?: "short" | "over" | "equal";
+            /** @description O aya tarihli girilmiş giderler + o ay etkin, gideri olmayan ve atlanmamış tekrar kurallarının tutarı (spec 0020 CB-3); kuruşsuz tam tutar */
+            plannedExpenseWhole: string;
+            /** @description Planlı gelir − planlı gider, kuruşlu toplamlardan; kuruşsuz, negatifse '-' önekli */
+            netWhole: string;
         };
         Scorecard: {
             /** @description Bu ay, YYYY-AA (kurumun saat dilimi) */
@@ -1173,6 +1183,8 @@ export interface components {
             months: components["schemas"]["ScorecardMonth"][];
             /** @description Bu aydan sonraki 3 ay */
             projection: components["schemas"]["ScorecardProjectionMonth"][];
+            /** @description Bu ayın gider dağılımı, tutara göre büyükten küçüğe (spec 0020 CB-2); gider yoksa boş */
+            expenses: components["schemas"]["ScorecardExpenseShare"][];
         };
         Expense: {
             /** Format: uuid */
@@ -1321,6 +1333,18 @@ export interface components {
         SaveExpenseCategoryRequest: {
             /** @description 1–60 karakter, kurum içinde benzersiz */
             name?: string;
+        };
+        ScorecardExpenseShare: {
+            /** Format: uuid */
+            categoryId: string;
+            categoryName: string;
+            /** @description Kategorinin bu ayki gider toplamı; kuruşsuz tam tutar */
+            amountWhole: string;
+            /**
+             * Format: int32
+             * @description Bu ayın gider toplamındaki pay, aşağı yuvarlanmış (Giderler ekranıyla aynı; spec 0019 Req 3)
+             */
+            sharePercent: number;
         };
     };
     responses: never;

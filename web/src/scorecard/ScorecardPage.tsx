@@ -4,6 +4,7 @@
 import { formatPeriod } from '../quotes/formatAmount';
 import { ScorecardChart } from './ScorecardChart';
 import { ScorecardKpis } from './ScorecardKpis';
+import { ScorecardExpenses } from './ScorecardExpenses';
 import { ScorecardProjection } from './ScorecardProjection';
 import type { ScorecardState } from './useScorecard';
 
@@ -45,6 +46,10 @@ export function ScorecardPage({ state, onRetry }: ScorecardPageProps) {
               <div className="sk-skeleton" style={{ width: '40%' }} />
               <div className="sk-skeleton" style={{ height: 120 }} />
             </div>
+            <div className="kc-box" aria-hidden="true" data-testid="expenses-skeleton">
+              <div className="sk-skeleton" style={{ width: '40%' }} />
+              <div className="sk-skeleton" style={{ height: 120 }} />
+            </div>
           </div>
         </>
       )}
@@ -69,6 +74,7 @@ export function ScorecardPage({ state, onRetry }: ScorecardPageProps) {
           <div className="kc-grid">
             <ScorecardChart months={state.scorecard.months} currentMonth={state.scorecard.month} />
             <ScorecardProjection projection={state.scorecard.projection} />
+            <ScorecardExpenses expenses={state.scorecard.expenses} month={state.scorecard.month} />
           </div>
         </>
       )}

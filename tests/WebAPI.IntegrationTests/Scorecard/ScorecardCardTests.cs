@@ -12,7 +12,7 @@ namespace CompanyScorecard.WebAPI.IntegrationTests.Scorecard;
 /// <summary>
 /// Spec 0016 — kahraman kartlar: AC-1 (hedef → gerçekleşme, nakit esası, oran aşağı, kalan, aşılan), AC-2 (bu
 /// ay hedef yok; elle çeyrek hedefi kartı etkilemez), AC-3 (açık hat ve geciken tahsilat ilgili ekranların
-/// özetleriyle aynı; bu ayın BEKLİYOR satırı gecikmiş değil; sıfır durumları), AC-4 (gelir − gider: gider alanı
+/// özetleriyle aynı; bu ayın BEKLİYOR satırı gecikmiş değil; sıfır durumları), AC-4 (spec 0020 ile: gelir − gider, gider yokken gider ₺0; eskiden gider alanı
 /// yok, gelir bu ayın gerçekleşmesi). Uygulamanın saati 2026-12-06 (İstanbul); her test kendi kurumunda.
 /// </summary>
 [Collection(ApiCollection.Name)]
@@ -297,15 +297,16 @@ public sealed class ScorecardCardTests(ApiFactory factory)
     }
 
     [Fact]
-    public async Task GetScorecard_IncomeHasNoExpense()
+    public async Task GetScorecard_IncomeIsActual_NoExpenseMeansZero()
     {
         using var client = factory.CreateClient();
         var (_, owner, finance, customer) = await client.ScorecardTenantAsync(factory, "Gelir");
 
-        // Tahsilat yokken gelir ₺0; gider alanı ya da hesaplanmış bir sonuç (gelir − 0) yok.
+        // Tahsilat yokken gelir ₺0. Spec 0020 (0016/AC-4'ün yerine): gider yoksa gider ₺0, net gelire eşit.
         var zero = await client.ScorecardOkAsync(owner);
-        zero.IncomeCard().PropertyNames().ShouldBe(["incomeWhole"]);
+        zero.IncomeCard().PropertyNames().ShouldBe(IncomeNames);
         zero.IncomeCard().Text("incomeWhole").ShouldBe("0");
+        zero.IncomeCard().Text("netWhole").ShouldBe("0");
 
         var (_, job) = await client.WonJobAsync(
             owner,
@@ -323,33 +324,28 @@ public sealed class ScorecardCardTests(ApiFactory factory)
         );
 
         var scorecard = await client.ScorecardOkAsync(owner);
-        scorecard.IncomeCard().PropertyNames().ShouldBe(["incomeWhole"]);
+        scorecard.IncomeCard().PropertyNames().ShouldBe(IncomeNames);
         scorecard.IncomeCard().Text("incomeWhole").ShouldBe("2501");
+        scorecard.IncomeCard().Text("expenseWhole").ShouldBe("0");
+        scorecard.IncomeCard().Text("netWhole").ShouldBe("2501");
+        scorecard.IncomeCard().GetProperty("hasExpenses").GetBoolean().ShouldBeFalse();
         scorecard
             .IncomeCard()
             .Text("incomeWhole")
             .ShouldBe(scorecard.TargetCard().Text("actualWhole"));
-        AllNames(scorecard)
-            .ShouldNotContain(n =>
-                n.Contains("expense", StringComparison.OrdinalIgnoreCase)
-                || n.Contains("profit", StringComparison.OrdinalIgnoreCase)
-                || n.Contains("net", StringComparison.OrdinalIgnoreCase)
-            );
     }
+
+    private static readonly string[] IncomeNames =
+    [
+        "expenseWhole",
+        "hasExpenses",
+        "incomeWhole",
+        "netWhole",
+    ];
 
     private static (string Whole, int Count) Overdue(JsonElement element)
     {
         var card = element.TryGetProperty("overdue", out var nested) ? nested : element;
         return (card.Text("overdueWhole"), card.GetProperty("overdueCount").GetInt32());
     }
-
-    private static IEnumerable<string> AllNames(JsonElement element) =>
-        element.ValueKind switch
-        {
-            JsonValueKind.Object => element
-                .EnumerateObject()
-                .SelectMany(p => AllNames(p.Value).Prepend(p.Name)),
-            JsonValueKind.Array => element.EnumerateArray().SelectMany(AllNames),
-            _ => [],
-        };
 }

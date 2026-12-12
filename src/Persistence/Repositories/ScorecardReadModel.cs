@@ -12,16 +12,30 @@ namespace CompanyScorecard.Persistence.Repositories;
 /// Karnenin okumaları (Scorecard; spec 0016). Tanım birliği (plan R1): açık hat
 /// <see cref="IQuoteRepository.ListOpenAsync"/>'e, kartlar <see cref="IRevenueLineRepository.GetSummaryAsync"/>'e,
 /// ay hedefi ve gerçekleşme <see cref="ITargetRepository.GetYearAsync"/>'e (pencerenin her yılı için) devredilir.
-/// Yeni sorgular yalnız planlı gelir ve geçmiş ay işaretidir. Her sorgu izlenmeden (<c>AsNoTracking</c>) ve
+/// Gider ayı <see cref="IExpenseRepository.GetMonthAsync"/>'e devredilir (spec 0020). Yeni sorgular yalnız planlı
+/// gelir ve geçmiş ay işaretidir. Her sorgu izlenmeden (<c>AsNoTracking</c>) ve
 /// kiracı filtresinden geçer; filtre atlanmaz, ham SQL yok. Hiçbir şey yazılmaz (mimari yasak 4).
 /// </summary>
 internal sealed class ScorecardReadModel(
     ScorecardDbContext dbContext,
     IQuoteRepository quotes,
     IRevenueLineRepository lines,
-    ITargetRepository targets
+    ITargetRepository targets,
+    IExpenseRepository expenses
 ) : IScorecardReadModel
 {
+    public Task<ExpenseMonthData> GetExpenseMonthAsync(
+        Period period,
+        CancellationToken cancellationToken
+    ) => expenses.GetMonthAsync(period, cancellationToken);
+
+    private static readonly EventLogType[] ExpenseEvents =
+    [
+        EventLogType.ExpenseAdded,
+        EventLogType.ExpenseChanged,
+        EventLogType.ExpenseDeleted,
+    ];
+
     private static readonly EventLogType[] CollectionEvents =
     [
         EventLogType.Collected,
@@ -124,12 +138,52 @@ internal sealed class ScorecardReadModel(
             })
             .Distinct()
             .ToListAsync(cancellationToken);
-        return rows.Select(r =>
+        var periods = rows.Select(r =>
                 r.Type == EventLogType.TargetChanged
                     ? r.Period!.Value
                     : Period.FromDate(r.Date!.Value)
             )
             .ToHashSet();
+
+        // Gider olayları (spec 0020 CB-4): ay giderin ayıdır; değiştirmede eski ve yeni ay ayrı ayrı. Bayrak eski
+        // ya da yeni ay geçmişse konduğundan her ay, olayın oluştuğu ayda (kurum saati) geçmişse sayılır: Kasım'da
+        // Ekim → Kasım değiştirmesi yalnız Ekim'i işaretler, Aralık'ta bakıldığında da.
+        var expenseRows = await dbContext
+            .EventLog.AsNoTracking()
+            .Where(e =>
+                e.PastMonthCorrection == true
+                && ExpenseEvents.Contains(e.Type)
+                && (
+                    (e.Date >= firstDay && e.Date <= lastDay)
+                    || (e.PreviousDate >= firstDay && e.PreviousDate <= lastDay)
+                )
+            )
+            .Select(e => new
+            {
+                e.Date,
+                e.PreviousDate,
+                e.OccurredAt,
+            })
+            .Distinct()
+            .ToListAsync(cancellationToken);
+        foreach (var row in expenseRows)
+        {
+            var eventMonth = Period.FromDate(OrganizationClock.Today(row.OccurredAt));
+            foreach (var date in new[] { row.Date, row.PreviousDate })
+            {
+                if (
+                    date is { } d
+                    && d >= firstDay
+                    && d <= lastDay
+                    && Period.FromDate(d) < eventMonth
+                    && Period.FromDate(d) < to
+                )
+                {
+                    periods.Add(Period.FromDate(d));
+                }
+            }
+        }
+        return periods;
     }
 
     public async Task<bool> HasAnyDataAsync(CancellationToken cancellationToken) =>

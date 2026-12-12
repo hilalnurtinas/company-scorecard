@@ -438,6 +438,7 @@ public sealed partial class ForbiddenDependencyTests
         forbidden.ShouldContain(persistence + ".ITargetRepository");
         forbidden.ShouldContain(persistence + ".IRevenueLineRepository");
         forbidden.ShouldContain(persistence + ".IQuoteRepository");
+        forbidden.ShouldContain(persistence + ".IExpenseRepository");
         forbidden.ShouldNotContain(readModel);
 
         var scorecard = Types
