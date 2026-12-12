@@ -97,6 +97,8 @@ describe('InvitationPage', () => {
   it.each([
     ['geçersiz bağlantıda', `/davet#${TOKEN}`],
     ['bağlantısız adreste', '/davet'],
+    // Review 0024 L-3: çözülemeyen yüzde kodlaması sayfayı düşürmez.
+    ['bozuk kodlanmış bağlantıda', '/davet#%E0%A4%A'],
   ])('%s iken tek ileti ve giriş bağlantısı gösterilir', async (_, address) => {
     mockFetch(() => json(400, INVALID));
     renderAt(address);

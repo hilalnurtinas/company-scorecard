@@ -32,7 +32,7 @@ adımlı doğrulama, kurum adını değiştirme, sorumlu teklifleri başkasına 
    Sahip görür; diğer roller Ayarlar'ı pasif görür ve sunucu bu rollerin kullanıcı yönetimi isteklerini reddeder
    (403). Kullanıcı yönetimi uçları kurum kimliğini yalnız token'dan alır.
 2. **Liste:** kurumun kullanıcıları ve bekleyen davetler tek tabloda: Ad, E-posta, Rol, Durum (Etkin · Davet
-   bekliyor · Erişim kapalı), son işlem. Sıra: etkinler, bekleyen davetler, erişimi kapalılar; her grupta ada göre.
+   bekliyor · Erişim kapalı) — onaylı mockup'taki dört sütun (plan A-3). Sıra: etkinler, bekleyen davetler, erişimi kapalılar; her grupta ada göre.
    Oturumdaki kişi "(siz)" ile işaretlenir.
 3. **Davet:** "Kullanıcı davet et" sağ panelde Ad (1–200), E-posta, Rol (Sahip · Satış · Finans · Görüntüleyici)
    ister. Kayıtta sistem tek kullanımlık bir davet bağlantısı üretir ve panel bunu "Bağlantıyı kopyala" ile

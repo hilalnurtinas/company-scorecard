@@ -79,6 +79,30 @@ public sealed class UserBusinessRules(
         return (name, normalized!);
     }
 
+    /// <summary>
+    /// Yeni bağlantı (Req 5) davetin e-postasını yeniden denetler (review 0024 L-2): süresi dolmuş davet yenilenirken
+    /// e-posta bu arada bir kullanıcıya ya da başka bir bekleyen davete geçmiş olabilir. Davetin kendisi sayılmaz.
+    /// </summary>
+    public async Task EnsureEmailStillAvailableAsync(
+        UserInvitation invitation,
+        DateTimeOffset now,
+        CancellationToken cancellationToken
+    )
+    {
+        if (
+            await credentials.FindByEmailAsync(invitation.Email, cancellationToken) is not null
+            || await invitations.IsEmailPendingAsync(
+                invitation.Email,
+                now,
+                cancellationToken,
+                invitation.Id
+            )
+        )
+        {
+            throw new ValidationException([Field(EmailField, EmailUnavailableMessage)]);
+        }
+    }
+
     /// <summary>Sahip kendi rolünü ya da erişimini değiştiremez (Req 9).</summary>
     public static void EnsureNotSelf(User target, Guid userId)
     {

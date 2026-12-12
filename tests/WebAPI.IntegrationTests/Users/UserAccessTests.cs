@@ -1,4 +1,5 @@
 using System.Net;
+using System.Net.Http.Json;
 using CompanyScorecard.Domain.EventLog;
 using CompanyScorecard.Domain.Users;
 using CompanyScorecard.WebAPI.IntegrationTests.Collections;
@@ -175,5 +176,104 @@ public sealed class UserAccessTests(ApiFactory factory)
             !line.Contains(marker, StringComparison.Ordinal)
             && !line.Contains(token, StringComparison.Ordinal)
         );
+    }
+
+    /// <summary>
+    /// AC-7, review 0024 M-1: bağlantının ve parolanın sunucuya geldiği anonim uçlar (lookup, accept) — başarılı ve hatalı
+    /// yollar — loglara ve hata yanıtlarına bağlantı, parola, e-posta ya da ad yazmaz.
+    /// </summary>
+    [Fact]
+    public async Task InvitationAcceptPath_NoLinkPasswordOrPersonalDataInLogsOrErrors()
+    {
+        using var client = factory.CreateClient();
+        var marker = CustomerRequests.NewToken();
+        var owner = await factory.AddTenantAsync($"KVKK Kabul {marker}", UserRole.Owner);
+        var ownerToken = await client.TokenForAsync(factory, owner);
+        var email = $"kabul.{marker}@boreas.example";
+        var (id, oldLink) = await client.InviteOkAsync(ownerToken, $"Kabul Ad {marker}", email);
+        var row = await client.RowAsync(ownerToken, id);
+        string link;
+        using (var renewed = await client.RenewAsync(ownerToken, id, row.Ver()))
+        {
+            renewed.StatusCode.ShouldBe(HttpStatusCode.OK);
+            link = (await renewed.ReadElementAsync()).GetProperty("token").GetString()!;
+        }
+
+        var password = $"Gizli-Parola-{marker}";
+        string[] secrets = [marker, oldLink, link, password, email];
+        var errorBodies = new List<string>();
+
+        async Task FailAsync(string path, object body)
+        {
+            using var response = await client.PostAsJsonAsync(path, body);
+            response.IsSuccessStatusCode.ShouldBeFalse(path);
+            errorBodies.Add(await response.Content.ReadAsStringAsync());
+        }
+
+        await FailAsync("/api/invitations/lookup", new { token = oldLink });
+        await FailAsync("/api/invitations/lookup", new { token = $"bozuk-{marker}" });
+        await FailAsync(
+            "/api/invitations/accept",
+            new
+            {
+                token = oldLink,
+                password,
+                passwordConfirmation = password,
+            }
+        );
+        await FailAsync(
+            "/api/invitations/accept",
+            new
+            {
+                token = link,
+                password,
+                passwordConfirmation = password + "x",
+            }
+        );
+        await FailAsync(
+            "/api/invitations/accept",
+            new
+            {
+                token = link,
+                password = "kisa",
+                passwordConfirmation = "kisa",
+            }
+        );
+
+        using (
+            var lookup = await client.PostAsJsonAsync(
+                "/api/invitations/lookup",
+                new { token = link }
+            )
+        )
+        {
+            lookup.StatusCode.ShouldBe(HttpStatusCode.OK);
+        }
+
+        using (
+            var accepted = await client.PostAsJsonAsync(
+                "/api/invitations/accept",
+                new
+                {
+                    token = link,
+                    password,
+                    passwordConfirmation = password,
+                }
+            )
+        )
+        {
+            accepted.StatusCode.ShouldBe(
+                HttpStatusCode.OK,
+                await accepted.Content.ReadAsStringAsync()
+            );
+        }
+
+        foreach (var secret in secrets)
+        {
+            errorBodies.ShouldAllBe(body => !body.Contains(secret, StringComparison.Ordinal));
+            factory.CapturedLogs.ShouldAllBe(line =>
+                !line.Contains(secret, StringComparison.Ordinal)
+            );
+        }
     }
 }

@@ -2,6 +2,7 @@ using System.Globalization;
 using CompanyScorecard.Application.Common.Persistence;
 using CompanyScorecard.Application.Features.Users.Rules;
 using CompanyScorecard.Domain.EventLog;
+using CompanyScorecard.Domain.Organizations;
 using CompanyScorecard.Domain.Users;
 using NArchitecture.Core.Application.Pipelines.Authorization;
 using NArchitecture.Core.Mediator;
@@ -172,6 +173,7 @@ public sealed class RenewInvitationCommandHandler(
         var (_, userId) = rules.EnsureSession();
         var now = timeProvider.GetUtcNow();
         var invitation = await OpenInvitationAsync(users, request.Id, cancellationToken);
+        await rules.EnsureEmailStillAvailableAsync(invitation, now, cancellationToken);
         var token = invitation.Renew(now);
         eventLog.Append(EventLogEntry.UserInvitationRenewed(invitation, userId, now));
         await users.SaveAsync(cancellationToken, (invitation, request.Version));
@@ -254,43 +256,61 @@ public sealed class ChangeUserRoleCommandHandler(
         var from = target.Role;
         if (from == request.Role)
         {
-            // Değişiklik yok; sürüm yine denetlenir (eski görünümden gelen istek çakışma alır).
-            await users.SaveAsync(cancellationToken, (target, request.Version));
+            // Değişiklik yok, yazılacak bir şey de yok; eski görünümden gelen istek yine çakışma alır (review 0024 I-1).
+            if (target.Version != request.Version)
+            {
+                throw Common.Errors.UserConflictException.Concurrency();
+            }
+
             return;
         }
 
         var losesOwner = from == UserRole.Owner;
-        if (losesOwner)
-        {
-            await UserBusinessRules.EnsureAnotherOwnerAsync(users, target, cancellationToken);
-        }
-
+        var owners = losesOwner
+            ? await GuardOwnersAsync(users, target, cancellationToken)
+            : (Organization?)null;
         target.ChangeRole(request.Role);
         eventLog.Append(EventLogEntry.UserRoleChanged(target, from, userId, now));
-        await SaveWithOwnersAsync(users, losesOwner, cancellationToken, (target, request.Version));
+        await SaveWithOwnersAsync(users, owners, cancellationToken, (target, request.Version));
     }
 
     /// <summary>
-    /// Bir sahip düşüyorsa kurumun sahip sürümü de değişir: aynı anda iki sahibi düşüren iki istekten ikincisi bu
-    /// satırın kilidine takılır (plan R3).
+    /// Bir sahip düşecekse önce kurum satırı (bekçi) okunur ve sürümü yakalanır, SONRA etkin sahipler sayılır
+    /// (review 0024 H-1). Sayımdan önce commit olan bir düşürme sayımda görünür (son sahip); sayımdan sonra commit
+    /// olan kurum sürümünü değiştirir ve bu istek kaydederken çakışma alır. Sıra tersse arada commit olan yarış
+    /// hiçbir denetimde görünmez.
+    /// </summary>
+    internal static async Task<Organization> GuardOwnersAsync(
+        IUserRepository users,
+        User target,
+        CancellationToken cancellationToken
+    )
+    {
+        var organization = await users.GetOrganizationAsync(cancellationToken);
+        await UserBusinessRules.EnsureAnotherOwnerAsync(users, target, cancellationToken);
+        return organization;
+    }
+
+    /// <summary>
+    /// <paramref name="owners"/> varsa (bir sahip düşüyor) kurumun sahip sürümü de değişir ve kurum satırı, okunduğu
+    /// sürümle kaydedilir: aynı anda iki sahibi düşüren iki istekten ikincisi bu satırın kilidine takılır (plan R3).
     /// </summary>
     internal static async Task SaveWithOwnersAsync(
         IUserRepository users,
-        bool touchesOwners,
+        Organization? owners,
         CancellationToken cancellationToken,
         (object Entity, uint Version) target
     )
     {
-        if (!touchesOwners)
+        if (owners is null)
         {
             await users.SaveAsync(cancellationToken, target);
             return;
         }
 
-        var organization = await users.GetOrganizationAsync(cancellationToken);
-        var organizationVersion = organization.Version;
-        organization.TouchOwners();
-        await users.SaveAsync(cancellationToken, target, (organization, organizationVersion));
+        var organizationVersion = owners.Version;
+        owners.TouchOwners();
+        await users.SaveAsync(cancellationToken, target, (owners, organizationVersion));
     }
 }
 
@@ -319,17 +339,19 @@ public sealed class DeactivateUserCommandHandler(
             throw Common.Errors.UserConflictException.Concurrency();
         }
 
-        var isOwner = target.Role == UserRole.Owner;
-        if (isOwner)
-        {
-            await UserBusinessRules.EnsureAnotherOwnerAsync(users, target, cancellationToken);
-        }
-
+        var owners =
+            target.Role == UserRole.Owner
+                ? await ChangeUserRoleCommandHandler.GuardOwnersAsync(
+                    users,
+                    target,
+                    cancellationToken
+                )
+                : null;
         target.Deactivate();
         eventLog.Append(EventLogEntry.UserDeactivated(target, userId, now));
         await ChangeUserRoleCommandHandler.SaveWithOwnersAsync(
             users,
-            isOwner,
+            owners,
             cancellationToken,
             (target, request.Version)
         );

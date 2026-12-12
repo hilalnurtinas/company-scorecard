@@ -261,6 +261,86 @@ public sealed class UserManagementTests(ApiFactory factory)
         }
     }
 
+    /// <summary>
+    /// AC-5, review 0024 H-1: yarış belirlenimli kurulur. B'nin A'yı düşüren (ya da A'nın erişimini kapatan) isteği
+    /// etkin sahipleri saydıktan hemen sonra (2), kaydetmeden önce A, B'yi düşürür ve commit eder. B'nin isteği
+    /// çakışma almalı; kurumda bir etkin sahip (A) kalır. Kurum satırı sayımdan sonra okunsaydı B'nin kaydı başarılı
+    /// olur ve sahipsiz kurum kalırdı.
+    /// </summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task OwnerDemotion_CommitAfterOwnerCount_Conflicts(bool deactivate)
+    {
+        var (a, aToken, client) = await TenantAsync($"Kanca {deactivate}");
+        var b = await factory.AddUserAsync(a, "Kanca B", UserRole.Owner);
+        var bToken = await client.TokenForAsync(factory, b);
+        var aRow = await client.RowAsync(aToken, a.UserId);
+        var bRow = await client.RowAsync(aToken, b.UserId);
+
+        factory.OwnerCountHooks.AfterOwnerCount(a.OrganizationId, async () =>
+        {
+            using var interleaved = await client.ChangeRoleAsync(
+                aToken,
+                b.UserId,
+                UserRole.Sales,
+                bRow.Ver()
+            );
+            await interleaved.ShouldBeNoContentAsync();
+        });
+        using var response = deactivate
+            ? await client.DeactivateAsync(bToken, a.UserId, aRow.Ver())
+            : await client.ChangeRoleAsync(bToken, a.UserId, UserRole.Sales, aRow.Ver());
+
+        await response.ShouldBeProblemAsync(HttpStatusCode.Conflict, "user.concurrency_conflict");
+        var activeOwners = 0;
+        await factory.WithTenantDbAsync(a, async db =>
+            activeOwners = await db.Users.CountAsync(u => u.IsActive && u.Role == UserRole.Owner)
+        );
+        activeOwners.ShouldBe(1);
+    }
+
+    /// <summary>Review 0024 I-1: aynı role "değişiklik" eski sürümle gelirse çakışma; güncel sürümle 204.</summary>
+    [Fact]
+    public async Task SameRole_StaleVersion_Conflicts()
+    {
+        var (owner, ownerToken, client) = await TenantAsync("Aynı rol");
+        var finance = await factory.AddUserAsync(owner, "Aynı Rol Finans", UserRole.Finance);
+        var row = await client.RowAsync(ownerToken, finance.UserId);
+        using (
+            var changed = await client.ChangeRoleAsync(
+                ownerToken,
+                finance.UserId,
+                UserRole.Sales,
+                row.Ver()
+            )
+        )
+        {
+            await changed.ShouldBeNoContentAsync();
+        }
+
+        using (
+            var stale = await client.ChangeRoleAsync(
+                ownerToken,
+                finance.UserId,
+                UserRole.Sales,
+                row.Ver()
+            )
+        )
+        {
+            await stale.ShouldBeProblemAsync(HttpStatusCode.Conflict, "user.concurrency_conflict");
+        }
+
+        var current = await client.RowAsync(ownerToken, finance.UserId);
+        using var same = await client.ChangeRoleAsync(
+            ownerToken,
+            finance.UserId,
+            UserRole.Sales,
+            current.Ver()
+        );
+        await same.ShouldBeNoContentAsync();
+    }
+
     [Fact]
     public async Task StaleVersion_Conflict()
     {

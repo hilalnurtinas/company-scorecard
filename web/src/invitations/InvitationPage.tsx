@@ -17,8 +17,15 @@ type State =
   | { kind: 'unavailable' }
   | { kind: 'form'; info: InvitationInfo };
 
+// Bağlantı base64url'dir: çözmeye gerek yok. Bozuk bir yüzde kodlaması (ör. `#%E0`) çözülmeye çalışılırsa sayfa
+// düşerdi (review 0024 L-3); çözülemeyen bağlantı boş sayılır ve "geçersiz bağlantı" durumu görünür.
 function readToken(): string {
-  return decodeURIComponent(window.location.hash.replace(/^#/, ''));
+  const raw = window.location.hash.replace(/^#/, '');
+  try {
+    return decodeURIComponent(raw);
+  } catch {
+    return '';
+  }
 }
 
 export function InvitationPage() {

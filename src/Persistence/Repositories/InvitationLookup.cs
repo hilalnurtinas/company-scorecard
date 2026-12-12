@@ -42,13 +42,15 @@ internal sealed class InvitationLookup(ScorecardDbContext dbContext) : IInvitati
     public Task<bool> IsEmailPendingAsync(
         string email,
         DateTimeOffset now,
-        CancellationToken cancellationToken
+        CancellationToken cancellationToken,
+        Guid? exceptInvitationId = null
     ) =>
         dbContext
             .UserInvitations.IgnoreQueryFilters()
             .AnyAsync(
                 i =>
                     i.Email == email
+                    && i.Id != exceptInvitationId
                     && i.AcceptedAt == null
                     && i.RevokedAt == null
                     && i.ExpiresAt > now,

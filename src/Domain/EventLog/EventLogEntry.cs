@@ -128,13 +128,13 @@ public sealed class EventLogEntry : ITenantOwned
     /// <summary>Aktarılan kayıt sayısı (spec 0021 Req 10): yalnız aktarım olayında.</summary>
     public int? ItemCount { get; private init; }
 
-    /// <summary>İşlemi yapan kullanıcı.</summary>
     /// <summary>Rol değişikliğinde eski rol; davette davet edilen rol (spec 0024).</summary>
     public UserRole? FromRole { get; private init; }
 
     /// <summary>Rol değişikliğinde yeni rol (spec 0024).</summary>
     public UserRole? ToRole { get; private init; }
 
+    /// <summary>İşlemi yapan kullanıcı.</summary>
     public Guid UserId { get; private init; }
 
     /// <summary>İşlem zamanı: sunucu saati (enjekte edilen <see cref="TimeProvider"/>).</summary>

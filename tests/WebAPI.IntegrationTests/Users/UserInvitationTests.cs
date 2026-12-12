@@ -191,4 +191,40 @@ public sealed class UserInvitationTests(ApiFactory factory)
             .ShouldBe("expired");
         _ = await client.InviteOkAsync(ownerToken, "Yeniden", email);
     }
+
+    /// <summary>
+    /// Review 0024 L-2: süresi dolmuş davet yenilenirken e-posta bu arada başka bir kurumun bekleyen davetine geçtiyse
+    /// yeni bağlantı verilmez ("Bu e-posta kullanılamıyor."); bekleyen bir daveti yenilemek her zamanki gibi çalışır.
+    /// </summary>
+    [Fact]
+    public async Task Renew_EmailTakenMeanwhile_Rejected()
+    {
+        var (owner, ownerToken, client) = await TenantAsync("Yenileme A");
+        var (_, otherToken, _) = await TenantAsync("Yenileme B");
+        var email = $"yenile.{CustomerRequests.NewToken()}@boreas.example";
+        var (id, _) = await client.InviteOkAsync(ownerToken, "Yenilenen", email);
+        var row = await client.RowAsync(ownerToken, id);
+        using (var renewed = await client.RenewAsync(ownerToken, id, row.Ver()))
+        {
+            renewed.StatusCode.ShouldBe(HttpStatusCode.OK);
+        }
+
+        await factory.WithTenantDbAsync(owner, async db =>
+            await db
+                .UserInvitations.Where(i => i.Id == id)
+                .ExecuteUpdateAsync(s =>
+                    s.SetProperty(i => i.ExpiresAt, factory.Clock.GetUtcNow().AddMinutes(-1))
+                )
+        );
+        _ = await client.InviteOkAsync(otherToken, "Başka Kurum", email);
+
+        var expired = await client.RowAsync(ownerToken, id);
+        using var rejected = await client.RenewAsync(ownerToken, id, expired.Ver());
+        rejected.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        (await rejected.ReadElementAsync())
+            .GetProperty("errors")
+            .GetProperty("email")[0]
+            .GetString()
+            .ShouldBe("Bu e-posta kullanılamıyor.");
+    }
 }

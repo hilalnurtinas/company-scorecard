@@ -30,9 +30,14 @@ public interface IInvitationLookup
         CancellationToken cancellationToken
     );
 
+    /// <summary>
+    /// E-posta bekleyen (kabul ya da geri alınmamış, süresi dolmamış) bir davete ait mi;
+    /// <paramref name="exceptInvitationId"/> varsa o davet sayılmaz (yenileme, review 0024 L-2).
+    /// </summary>
     Task<bool> IsEmailPendingAsync(
         string email,
         DateTimeOffset now,
-        CancellationToken cancellationToken
+        CancellationToken cancellationToken,
+        Guid? exceptInvitationId = null
     );
 }
