@@ -25,6 +25,11 @@ public sealed class ExpenseConflictException : BusinessException
 
     public const string CategoryInUseMessage = "Bu kategoride gider var; silinemez.";
 
+    public const string RecurrencePeriodTakenMessage =
+        "Bu tekrarın o ayda zaten gideri var. Değişiklik kaydedilmedi.";
+
+    public const string SuggestionAlreadySkippedMessage = "Bu öneri zaten atlandı.";
+
     public static ExpenseConflictException Concurrency() =>
         new(ErrorCodes.ExpenseConcurrencyConflict, ConcurrencyMessage);
 
@@ -36,6 +41,12 @@ public sealed class ExpenseConflictException : BusinessException
 
     public static ExpenseConflictException DuplicateCategoryName() =>
         new(ErrorCodes.ExpenseCategoryDuplicateName, DuplicateCategoryNameMessage);
+
+    public static ExpenseConflictException RecurrencePeriodTaken() =>
+        new(ErrorCodes.ExpenseRecurrencePeriodTaken, RecurrencePeriodTakenMessage);
+
+    public static ExpenseConflictException SuggestionAlreadySkipped() =>
+        new(ErrorCodes.ExpenseSuggestionAlreadySkipped, SuggestionAlreadySkippedMessage);
 
     public static ExpenseConflictException CategoryInUse() =>
         new(ErrorCodes.ExpenseCategoryInUse, CategoryInUseMessage);

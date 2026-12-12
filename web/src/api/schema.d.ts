@@ -3172,7 +3172,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Gider bu arada değişti (expense.concurrency_conflict) */
+            /** @description Gider bu arada değişti (expense.concurrency_conflict) ya da kuraldan gelen gider, kuralın zaten gideri olan bir aya taşındı (expense.recurrence_period_taken) */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -3202,6 +3202,15 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Sürüm eksik (errors: version) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
             };
             /** @description Oturum yok ya da süresi dolmuş */
             401: {

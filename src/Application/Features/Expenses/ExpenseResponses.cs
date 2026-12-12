@@ -153,19 +153,13 @@ public static class ExpenseResponses
             Full(summary.Total),
             Whole(summary.Total),
             [
-                .. summary
-                    .ByCategory.Select(c => new ExpenseCategoryShareResponse(
-                        c.CategoryId,
-                        names.GetValueOrDefault(c.CategoryId, string.Empty),
-                        Full(c.Amount),
-                        Whole(c.Amount),
-                        c.SharePercent
-                    ))
-                    .OrderByDescending(c => decimal.Parse(c.Amount, Invariant))
-                    .ThenBy(
-                        c => c.CategoryName,
-                        StringComparer.Create(CultureInfo.GetCultureInfo("tr-TR"), false)
-                    ),
+                .. summary.ByCategory.Select(c => new ExpenseCategoryShareResponse(
+                    c.CategoryId,
+                    names.GetValueOrDefault(c.CategoryId, string.Empty),
+                    Full(c.Amount),
+                    Whole(c.Amount),
+                    c.SharePercent
+                )),
             ],
             [.. data.Categories.Select(c => new ExpenseCategoryOptionResponse(c.Id, c.Name))]
         );

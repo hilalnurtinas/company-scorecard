@@ -96,13 +96,14 @@ public sealed class ExpensesController(ISender sender) : ControllerBase
     [EndpointName("deleteExpense")]
     [EndpointSummary("Gideri sil (Sahip, Finans; spec 0019)")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ApiProblem>(StatusCodes.Status400BadRequest, ApiProblem.ContentType)]
     [ProducesResponseType<ApiProblem>(StatusCodes.Status401Unauthorized, ApiProblem.ContentType)]
     [ProducesResponseType<ApiProblem>(StatusCodes.Status403Forbidden, ApiProblem.ContentType)]
     [ProducesResponseType<ApiProblem>(StatusCodes.Status404NotFound, ApiProblem.ContentType)]
     [ProducesResponseType<ApiProblem>(StatusCodes.Status409Conflict, ApiProblem.ContentType)]
     public async Task<IActionResult> Delete(
         Guid id,
-        [FromQuery] uint version,
+        [FromQuery] uint? version,
         CancellationToken cancellationToken
     )
     {

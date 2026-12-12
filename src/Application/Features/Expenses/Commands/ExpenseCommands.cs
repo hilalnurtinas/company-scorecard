@@ -100,6 +100,10 @@ public sealed class CreateExpenseCommandHandler(
                         )
                     );
                     recurrenceId = rule.Id;
+
+                    // Kural olayı giderin olayından önce yazılır: aynı kayıtta EF eklemeleri anahtara göre
+                    // dizer, olay sırası belirsizleşirdi (Known traps; review round 1 H-1).
+                    await expenses.SaveAsync(token);
                 }
 
                 var expense = Expense.Create(
@@ -190,7 +194,17 @@ public sealed class UpdateExpenseCommandHandler(
                 }
 
                 eventLog.Append(EventLogEntry.ExpenseChanged(expense, change, userId, today, now));
-                await expenses.SaveAsync(token, (expense, request.Version));
+                try
+                {
+                    await expenses.SaveAsync(token, (expense, request.Version));
+                }
+                catch (ExpenseConflictException conflict)
+                    when (conflict.Code == ErrorCodes.ExpenseSuggestionAlreadyConfirmed)
+                {
+                    // Kuraldan gelen gider, kuralın zaten gideri olan bir aya taşındı (review round 1 L-5a).
+                    throw ExpenseConflictException.RecurrencePeriodTaken();
+                }
+
                 return true;
             },
             cancellationToken
@@ -205,7 +219,7 @@ public sealed class UpdateExpenseCommandHandler(
 }
 
 /// <summary>Gideri sil (spec 0019 Req 4, 8–11): sürüm denetimli; olay kaydı silinen giderin değerlerini taşır.</summary>
-public sealed record DeleteExpenseCommand(Guid Id, uint Version) : IRequest<bool>, ISecuredRequest
+public sealed record DeleteExpenseCommand(Guid Id, uint? Version) : IRequest<bool>, ISecuredRequest
 {
     public string[] Roles => ExpenseWriters.Roles;
 }
@@ -232,14 +246,16 @@ public sealed class DeleteExpenseCommandHandler(
                 var expense = ExpenseBusinessRules.EnsureFound(
                     await expenses.GetForUpdateAsync(request.Id, token)
                 );
-                if (expense.Version != request.Version)
+                var version = request.Version
+                    ?? throw new InvalidOperationException("Sürüm doğrulanmadı.");
+                if (expense.Version != version)
                 {
                     throw ExpenseConflictException.Concurrency();
                 }
 
                 eventLog.Append(EventLogEntry.ExpenseDeleted(expense, userId, today, now));
                 expenses.Remove(expense);
-                await expenses.SaveAsync(token, (expense, request.Version));
+                await expenses.SaveAsync(token, (expense, version));
                 return true;
             },
             cancellationToken
@@ -344,7 +360,16 @@ public sealed class SkipExpenseSuggestionCommandHandler(
                     token
                 );
                 expenses.Add(ExpenseRecurrenceSkip.Of(rule, period, userId, now));
-                await expenses.SaveAsync(token);
+                try
+                {
+                    await expenses.SaveAsync(token);
+                }
+                catch (ExpenseConflictException conflict)
+                    when (conflict.Code == ErrorCodes.ExpenseSuggestionAlreadySkipped)
+                {
+                    // Eşzamanlı ikinci atlama: sonuç aynı, ikinci istek de başarılıdır (review round 1 L-5b).
+                }
+
                 return true;
             },
             cancellationToken

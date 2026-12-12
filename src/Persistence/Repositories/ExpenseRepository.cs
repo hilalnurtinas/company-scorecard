@@ -5,6 +5,7 @@ using CompanyScorecard.Domain.Expenses;
 using CompanyScorecard.Persistence.Configurations;
 using CompanyScorecard.Persistence.Contexts;
 using Microsoft.EntityFrameworkCore;
+using NArchitecture.Core.CrossCuttingConcerns.Exception.Types;
 using Npgsql;
 
 namespace CompanyScorecard.Persistence.Repositories;
@@ -158,9 +159,12 @@ internal sealed class ExpenseRepository(ScorecardDbContext dbContext) : IExpense
             {
                 {
                     SqlState: PostgresErrorCodes.UniqueViolation,
-                    ConstraintName: ExpenseConfiguration.RecurrencePeriodIndexName
-                        or ExpenseRecurrenceSkipConfiguration.RecurrencePeriodIndexName,
+                    ConstraintName: ExpenseConfiguration.RecurrencePeriodIndexName,
                 } => ExpenseConflictException.SuggestionAlreadyConfirmed(),
+                {
+                    SqlState: PostgresErrorCodes.UniqueViolation,
+                    ConstraintName: ExpenseRecurrenceSkipConfiguration.RecurrencePeriodIndexName,
+                } => ExpenseConflictException.SuggestionAlreadySkipped(),
                 {
                     SqlState: PostgresErrorCodes.UniqueViolation,
                     ConstraintName: ExpenseCategoryConfiguration.NameIndexName,
@@ -168,6 +172,13 @@ internal sealed class ExpenseRepository(ScorecardDbContext dbContext) : IExpense
                 { SqlState: PostgresErrorCodes.ForeignKeyViolation }
                     when exception.Entries.Any(e => e.Entity is ExpenseCategory) =>
                     ExpenseConflictException.CategoryInUse(),
+                // Kategori bu arada silindi (gider ya da kural eklerken; review round 1 L-9): 404.
+                {
+                    SqlState: PostgresErrorCodes.ForeignKeyViolation,
+                    ConstraintName: "fk_expenses_expense_categories_category_id"
+                        or "fk_expense_recurrences_expense_categories_category_id",
+                } when !exception.Entries.Any(e => e.Entity is ExpenseCategory) =>
+                    new NotFoundException("Kayıt bulunamadı."),
                 _ => exception,
             };
         }

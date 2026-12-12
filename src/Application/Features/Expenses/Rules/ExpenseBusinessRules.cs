@@ -71,6 +71,75 @@ public sealed class ExpenseBusinessRules(ITenantContext tenantContext) : BaseBus
         return period;
     }
 
+    /// <summary>
+    /// Form alanlarının hataları (Req 4) — doğrulayıcılar ve <see cref="EnsureFields"/> aynı kuralı kullanır.
+    /// <paramref name="checkDate"/> false ise tarih alanı sorulmaz (tekrar kuralının tarihi yoktur).
+    /// </summary>
+    public static List<(string Field, string Message)> FieldErrors(
+        DateOnly? date,
+        Guid? categoryId,
+        string? amountText,
+        string? descriptionText,
+        DateOnly today,
+        bool checkDate = true
+    )
+    {
+        var errors = new List<(string, string)>();
+        if (checkDate && date is null)
+        {
+            errors.Add((DateField, DateRequiredMessage));
+        }
+        else if (checkDate && !ExpensePeriods.IsSelectable(Period.FromDate(date!.Value), today))
+        {
+            errors.Add((DateField, DateRangeMessage));
+        }
+
+        if (categoryId is null || categoryId == Guid.Empty)
+        {
+            errors.Add((CategoryField, CategoryRequiredMessage));
+        }
+
+        if (!ExpenseAmount.TryParse(amountText, out _, out var amountError))
+        {
+            errors.Add(
+                (
+                    AmountField,
+                    amountError == ExpenseAmountError.TooLarge
+                        ? AmountTooLargeMessage
+                        : AmountInvalidMessage
+                )
+            );
+        }
+
+        if (!ExpenseDescription.TryNormalize(descriptionText, out _))
+        {
+            errors.Add((DescriptionField, DescriptionTooLongMessage));
+        }
+
+        return errors;
+    }
+
+    /// <summary>Bitiş ayı metninin biçim ve üst sınır hataları (başlangıca göre denetim kayda bağlıdır).</summary>
+    public static List<(string Field, string Message)> EndPeriodFormatErrors(
+        string? text,
+        string field,
+        DateOnly today,
+        bool required = false
+    )
+    {
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            return required ? [(field, PeriodInvalidMessage)] : [];
+        }
+
+        if (!Period.TryParse(text.Trim(), out var end))
+        {
+            return [(field, PeriodInvalidMessage)];
+        }
+
+        return end > ExpensePeriods.To(today) ? [(field, EndPeriodRangeMessage)] : [];
+    }
+
     /// <summary>Form alanları (Req 4): eksik ya da kurala uymayan her alan kendi mesajıyla.</summary>
     public static ExpenseFields EnsureFields(
         DateOnly? date,
