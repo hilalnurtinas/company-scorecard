@@ -887,7 +887,9 @@ public sealed class DevelopmentDataSeeder(
         var wonDate = today.AddDays(-win.DaysAgo);
         // Tek taksit tek seferlik iştir (eşit taksit en az 2; Allocation.MinInstallments).
         var template =
-            win.Installments == 1 ? AllocationTemplate.OneTime : AllocationTemplate.EqualInstallments;
+            win.Installments == 1
+                ? AllocationTemplate.OneTime
+                : AllocationTemplate.EqualInstallments;
         var jobs = new JobRepository(tenantDb);
         await new ChainTransaction(tenantDb).ExecuteAsync(
             async token =>
@@ -1040,7 +1042,10 @@ public sealed class DevelopmentDataSeeder(
                 Ago(5, 20),
                 30,
                 null,
-                new(Ago(5, 22), Win: new SampleWin(Ago(4, 5), 1, [new SampleCollection(0, null, Ago(4, 20))]))
+                new(
+                    Ago(5, 22),
+                    Win: new SampleWin(Ago(4, 5), 1, [new SampleCollection(0, null, Ago(4, 20))])
+                )
             ),
             new(
                 "Lale Tekstil A.Ş.",
@@ -1058,7 +1063,10 @@ public sealed class DevelopmentDataSeeder(
                 Ago(4, 18),
                 30,
                 null,
-                new(Ago(4, 20), Win: new SampleWin(Ago(3, 2), 1, [new SampleCollection(0, null, Ago(3, 18))]))
+                new(
+                    Ago(4, 20),
+                    Win: new SampleWin(Ago(3, 2), 1, [new SampleCollection(0, null, Ago(3, 18))])
+                )
             ),
             new(
                 "Şimşek Elektrik Taahhüt",

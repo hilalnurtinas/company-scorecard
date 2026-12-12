@@ -281,9 +281,9 @@ public sealed class DevelopmentDataSeederTests : IAsyncLifetime
         var latest = await connection.QuerySingleAsync<DateTime>(
             "SELECT max(occurred_at) FROM event_log"
         );
-        new DateTimeOffset(DateTime.SpecifyKind(latest, DateTimeKind.Utc)).ShouldBeLessThanOrEqualTo(
-            Now
-        );
+        new DateTimeOffset(
+            DateTime.SpecifyKind(latest, DateTimeKind.Utc)
+        ).ShouldBeLessThanOrEqualTo(Now);
         (
             await ScalarAsync(
                 connection,
