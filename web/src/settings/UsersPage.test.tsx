@@ -225,6 +225,32 @@ describe('UsersPage', () => {
     ).toHaveTextContent(LINK.token);
   });
 
+  // Review 0024 round 2 L-1: yenilemede e-posta artık kullanılamıyorsa 400 alanın iletisi panelde görünür.
+  it('yeni bağlantıda e-posta kullanılamıyorsa iken ileti panelde görünür', async () => {
+    mockFetch(
+      usersApi(USERS, (request) =>
+        new URL(request.url).pathname.endsWith('/renew')
+          ? json(400, {
+              title: 'İstek doğrulanamadı.',
+              status: 400,
+              code: 'request.validation_failed',
+              errors: { email: ['Bu e-posta kullanılamıyor.'] },
+            })
+          : problem(500, 'x'),
+      ),
+    );
+    renderAt('/ayarlar/kullanicilar');
+    const user = userEvent.setup();
+    await user.click(await screen.findByText('Can Öztürk'));
+    const invitation = screen.getByRole('complementary', { name: 'Can Öztürk' });
+    await user.click(within(invitation).getByRole('button', { name: 'Yeni bağlantı' }));
+
+    expect(await within(invitation).findByText('Bu e-posta kullanılamıyor.')).toBeVisible();
+    expect(
+      screen.queryByRole('complementary', { name: 'Can Öztürk davet edildi' }),
+    ).not.toBeInTheDocument();
+  });
+
   it('yalnız siz varken iken davet ipucu görünür', async () => {
     mockFetch(usersApi([SELF]));
     renderAt('/ayarlar/kullanicilar');
