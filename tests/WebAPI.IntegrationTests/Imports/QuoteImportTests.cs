@@ -224,6 +224,17 @@ public sealed class QuoteImportTests(ApiFactory factory)
             events
                 .Single(e => e.EntityId == quote.Id && e.Type == EventLogType.Sent)
                 .Date.ShouldBe(quote.SentDate);
+
+            // Olay kaydı salt eklemedir: oluşturma olayı TASLAK'ı, gönderim olayı TASLAK → GÖNDERİLDİ'yi taşır
+            // (fix-2 sonrası teklif eklenmeden gönderilir; review L-1).
+            var created = events.Single(e =>
+                e.EntityId == quote.Id && e.Type == EventLogType.Created
+            );
+            created.FromStatus.ShouldBeNull();
+            created.ToStatus.ShouldBe(QuoteStatus.Draft);
+            var sent = events.Single(e => e.EntityId == quote.Id && e.Type == EventLogType.Sent);
+            sent.FromStatus.ShouldBe(QuoteStatus.Draft);
+            sent.ToStatus.ShouldBe(QuoteStatus.Sent);
         }
 
         events
