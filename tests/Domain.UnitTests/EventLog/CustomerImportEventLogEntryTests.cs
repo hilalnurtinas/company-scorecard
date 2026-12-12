@@ -62,4 +62,18 @@ public sealed class CustomerImportEventLogEntryTests
             EventLogEntry.QuotesImported(Org, importId, 0, User, Now)
         );
     }
+
+    // Spec 0023 Req 6: gider aktarım olayı aynı biçimde (yalnız sayı).
+    [Fact]
+    public void ExpensesImported_CountUserTimeOnly()
+    {
+        var importId = Guid.CreateVersion7();
+
+        var entry = EventLogEntry.ExpensesImported(Org, importId, 612, User, Now);
+
+        entry.Type.ShouldBe(EventLogType.ExpensesImported);
+        entry.EntityType.ShouldBe(EventLogEntry.ExpenseImportEntityType);
+        entry.ItemCount.ShouldBe(612);
+        entry.Amount.ShouldBeNull();
+    }
 }
