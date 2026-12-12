@@ -67,6 +67,33 @@ export function targetQuarterPath(year: number, quarter: number): string {
   return `${targetsYearPath(year)}/ceyrek/${String(quarter)}`;
 }
 
+/** Giderler ekranı (spec 0019 Req 1); aysız adres sunucunun "bu ay"ını açar. */
+export const EXPENSES_PATH = '/giderler';
+
+/** Seçili ayın giderleri (`YYYY-AA`). */
+export function expensesMonthPath(period: string): string {
+  return `${EXPENSES_PATH}/${period}`;
+}
+
+/** Yeni gider paneli açık. */
+export function newExpensePath(period: string): string {
+  return `${expensesMonthPath(period)}/yeni`;
+}
+
+/** Gider paneli açık. */
+export function expensePath(period: string, id: string): string {
+  return `${expensesMonthPath(period)}/${id}`;
+}
+
+/** Kategoriler paneli açık. */
+export function expenseCategoriesPath(period: string): string {
+  return `${expensesMonthPath(period)}/kategoriler`;
+}
+
+/** Giderler ekranında sağ panelde ne açık: yok, yeni gider, mevcut gider, kategoriler. */
+export type ExpensePanelRoute =
+  { kind: 'none' } | { kind: 'new' } | { kind: 'expense'; id: string } | { kind: 'categories' };
+
 /** Hedefler ekranında sağ panelde ne açık: yok, bir ay, bir çeyrek. Yıl satırı seçilemez. */
 export type TargetPanelRoute =
   { kind: 'none' } | { kind: 'month'; index: number } | { kind: 'quarter'; index: number };
@@ -85,6 +112,7 @@ export type Route =
   | { name: 'customers'; panel: CustomerPanelRoute }
   | { name: 'revenue'; lineId: string | undefined }
   | { name: 'targets'; year: number | undefined; panel: TargetPanelRoute }
+  | { name: 'expenses'; period: string | undefined; panel: ExpensePanelRoute }
   | { name: 'unknown' };
 
 const YEAR = /^[1-9]\d{3}$/;
@@ -145,6 +173,12 @@ export function matchRoute(pathname: string): Route {
     const id = pathname.slice(REVENUE_PATH.length + 1);
     if (UUID.test(id)) return { name: 'revenue', lineId: id };
   }
+  if (pathname === EXPENSES_PATH)
+    return { name: 'expenses', period: undefined, panel: { kind: 'none' } };
+  if (pathname.startsWith(`${EXPENSES_PATH}/`)) {
+    const expenses = matchExpenses(pathname.slice(EXPENSES_PATH.length + 1));
+    if (expenses !== undefined) return expenses;
+  }
   if (pathname === TARGETS_PATH)
     return { name: 'targets', year: undefined, panel: { kind: 'none' } };
   if (pathname.startsWith(`${TARGETS_PATH}/`))
@@ -170,4 +204,17 @@ function subscribe(onChange: () => void): () => void {
 
 export function usePathname(): string {
   return useSyncExternalStore(subscribe, () => window.location.pathname);
+}
+
+const PERIOD = /^\d{4}-(0[1-9]|1[0-2])$/;
+
+/** `/giderler/<yyyy-aa>[/yeni|/kategoriler|/<id>]` (spec 0019). */
+function matchExpenses(rest: string): Route | undefined {
+  const [period = '', panel, ...extra] = rest.split('/');
+  if (!PERIOD.test(period) || extra.length > 0) return undefined;
+  if (panel === undefined) return { name: 'expenses', period, panel: { kind: 'none' } };
+  if (panel === 'yeni') return { name: 'expenses', period, panel: { kind: 'new' } };
+  if (panel === 'kategoriler') return { name: 'expenses', period, panel: { kind: 'categories' } };
+  if (UUID.test(panel)) return { name: 'expenses', period, panel: { kind: 'expense', id: panel } };
+  return undefined;
 }

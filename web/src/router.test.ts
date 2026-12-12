@@ -8,6 +8,10 @@ import {
   targetMonthPath,
   targetQuarterPath,
   targetsYearPath,
+  expenseCategoriesPath,
+  expensePath,
+  expensesMonthPath,
+  newExpensePath,
 } from './router';
 
 const CUSTOMER = '44444444-4444-4444-8444-444444444444';
@@ -131,5 +135,45 @@ describe('router', () => {
     '/hedefler/2026/ay/12/fazla',
   ])('geçersiz hedef adresi %s eşlendiğinde iken bilinmeyen adrestir', (path) => {
     expect(matchRoute(path)).toEqual({ name: 'unknown' });
+  });
+  it('gider adresleri eşlendiğinde iken aysız, aylı, yeni, gider ve kategoriler paneli eşlenir (spec 0019)', () => {
+    const id = 'd0000001-0000-4000-8000-000000000003';
+    expect(matchRoute('/giderler')).toEqual({
+      name: 'expenses',
+      period: undefined,
+      panel: { kind: 'none' },
+    });
+    expect(matchRoute('/giderler/2026-12')).toEqual({
+      name: 'expenses',
+      period: '2026-12',
+      panel: { kind: 'none' },
+    });
+    expect(matchRoute('/giderler/2026-12/yeni')).toEqual({
+      name: 'expenses',
+      period: '2026-12',
+      panel: { kind: 'new' },
+    });
+    expect(matchRoute(`/giderler/2026-12/${id}`)).toEqual({
+      name: 'expenses',
+      period: '2026-12',
+      panel: { kind: 'expense', id },
+    });
+    expect(matchRoute('/giderler/2026-12/kategoriler')).toEqual({
+      name: 'expenses',
+      period: '2026-12',
+      panel: { kind: 'categories' },
+    });
+    for (const unknown of [
+      '/giderler/2026-13',
+      '/giderler/2026-1',
+      '/giderler/2026-12/x',
+      '/giderler/2026-12/yeni/fazla',
+    ]) {
+      expect(matchRoute(unknown)).toEqual({ name: 'unknown' });
+    }
+    expect(expensesMonthPath('2026-12')).toBe('/giderler/2026-12');
+    expect(newExpensePath('2026-12')).toBe('/giderler/2026-12/yeni');
+    expect(expensePath('2026-12', id)).toBe(`/giderler/2026-12/${id}`);
+    expect(expenseCategoriesPath('2026-12')).toBe('/giderler/2026-12/kategoriler');
   });
 });

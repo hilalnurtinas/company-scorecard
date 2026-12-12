@@ -1,4 +1,5 @@
 using CompanyScorecard.Domain.Common;
+using CompanyScorecard.Domain.Expenses;
 using CompanyScorecard.Domain.Jobs;
 using CompanyScorecard.Domain.Quotes;
 using CompanyScorecard.Domain.Targets;
@@ -21,6 +22,12 @@ public sealed class EventLogEntry : ITenantOwned
 
     /// <summary>Hedef olaylarının varlık türü (spec 0015).</summary>
     public const string TargetEntityType = "target";
+
+    /// <summary>Gider olaylarının varlık türü (spec 0019).</summary>
+    public const string ExpenseEntityType = "expense";
+
+    /// <summary>Tekrarlı gider kuralı olaylarının varlık türü (spec 0019).</summary>
+    public const string ExpenseRecurrenceEntityType = "expense_recurrence";
 
     public const int EntityTypeMaxLength = 32;
 
@@ -95,6 +102,12 @@ public sealed class EventLogEntry : ITenantOwned
     /// kaydı (gerekçe ve not orada; spec 0013 Req 7).
     /// </summary>
     public Guid? RelatedEntityId { get; private init; }
+
+    /// <summary>Eski tarih (spec 0019 Req 10): yalnız gider değişikliği olayında.</summary>
+    public DateOnly? PreviousDate { get; private init; }
+
+    /// <summary>Gider kategorisi (spec 0019 Req 10): gider ve tekrar kuralı olaylarında (değişiklikte yeni).</summary>
+    public Guid? CategoryId { get; private init; }
 
     /// <summary>İşlemi yapan kullanıcı.</summary>
     public Guid UserId { get; private init; }
@@ -350,6 +363,160 @@ public sealed class EventLogEntry : ITenantOwned
             RelatedEntityId = change.Id,
             UserId = change.ChangedBy,
             OccurredAt = change.ChangedAt,
+        };
+    }
+
+    /// <summary>
+    /// Gider eklendi (spec 0019 Req 10): tarih, ay, tutar, kategori, kural (varsa) ve geçmiş ay işareti (giderin
+    /// ayı bu aydan önce; BR-12). Açıklama yazılmaz (KVKK).
+    /// </summary>
+    public static EventLogEntry ExpenseAdded(
+        Expense expense,
+        Guid userId,
+        DateOnly today,
+        DateTimeOffset now
+    )
+    {
+        ArgumentNullException.ThrowIfNull(expense);
+        return NewExpenseEvent(
+            expense,
+            EventLogType.ExpenseAdded,
+            null,
+            null,
+            expense.IsPastPeriod(today),
+            userId,
+            now
+        );
+    }
+
+    /// <summary>
+    /// Gider değişti (spec 0019 Req 10): yeni ve eski tarih, yeni ve eski tutar, yeni kategori; geçmiş ay işareti
+    /// eski ya da yeni tarihin ayı bu aydan önceyse (BR-12).
+    /// </summary>
+    public static EventLogEntry ExpenseChanged(
+        Expense expense,
+        ExpenseChange change,
+        Guid userId,
+        DateOnly today,
+        DateTimeOffset now
+    )
+    {
+        ArgumentNullException.ThrowIfNull(expense);
+        ArgumentNullException.ThrowIfNull(change);
+        return NewExpenseEvent(
+            expense,
+            EventLogType.ExpenseChanged,
+            change.PreviousDate,
+            change.PreviousAmount,
+            expense.IsPastPeriod(today)
+                || ExpensePeriods.IsPast(Common.Period.FromDate(change.PreviousDate), today),
+            userId,
+            now
+        );
+    }
+
+    /// <summary>Gider silindi (spec 0019 Req 10): silinen giderin tarihi, tutarı, kategorisi.</summary>
+    public static EventLogEntry ExpenseDeleted(
+        Expense expense,
+        Guid userId,
+        DateOnly today,
+        DateTimeOffset now
+    )
+    {
+        ArgumentNullException.ThrowIfNull(expense);
+        return NewExpenseEvent(
+            expense,
+            EventLogType.ExpenseDeleted,
+            null,
+            null,
+            expense.IsPastPeriod(today),
+            userId,
+            now
+        );
+    }
+
+    /// <summary>
+    /// Tekrar kuralı eklendi, değişti ya da bitirildi (spec 0019 Req 10): ay = başlangıç ayı (bitirmede son ay),
+    /// tutar ve kategori kuralın güncel değerleri; önceki tutar yalnız değişiklikte. Geçmiş ay işareti yok:
+    /// kural onaylanmış gideri değiştirmez (Req 8).
+    /// </summary>
+    public static EventLogEntry ExpenseRecurrenceChanged(
+        ExpenseRecurrence recurrence,
+        EventLogType type,
+        decimal? previousAmount,
+        Guid userId,
+        DateTimeOffset now
+    )
+    {
+        ArgumentNullException.ThrowIfNull(recurrence);
+        if (
+            type
+            is not (
+                EventLogType.ExpenseRecurrenceAdded
+                or EventLogType.ExpenseRecurrenceChanged
+                or EventLogType.ExpenseRecurrenceEnded
+            )
+        )
+        {
+            throw new ArgumentOutOfRangeException(nameof(type), "Kural olayı değil.");
+        }
+
+        if (userId == Guid.Empty)
+        {
+            throw new ArgumentException("Kullanıcı kimliği boş olamaz.", nameof(userId));
+        }
+
+        return new EventLogEntry
+        {
+            Id = Guid.CreateVersion7(now),
+            OrganizationId = recurrence.OrganizationId,
+            EntityType = ExpenseRecurrenceEntityType,
+            EntityId = recurrence.Id,
+            Type = type,
+            Amount = recurrence.Amount,
+            PreviousAmount = type == EventLogType.ExpenseRecurrenceChanged ? previousAmount : null,
+            Period =
+                type == EventLogType.ExpenseRecurrenceEnded
+                    ? recurrence.EndPeriod
+                    : recurrence.StartPeriod,
+            CategoryId = recurrence.CategoryId,
+            UserId = userId,
+            OccurredAt = now,
+        };
+    }
+
+    private static EventLogEntry NewExpenseEvent(
+        Expense expense,
+        EventLogType type,
+        DateOnly? previousDate,
+        decimal? previousAmount,
+        bool pastMonthCorrection,
+        Guid userId,
+        DateTimeOffset now
+    )
+    {
+        if (userId == Guid.Empty)
+        {
+            throw new ArgumentException("Kullanıcı kimliği boş olamaz.", nameof(userId));
+        }
+
+        return new EventLogEntry
+        {
+            Id = Guid.CreateVersion7(now),
+            OrganizationId = expense.OrganizationId,
+            EntityType = ExpenseEntityType,
+            EntityId = expense.Id,
+            Type = type,
+            Date = expense.Date,
+            PreviousDate = previousDate,
+            Amount = expense.Amount,
+            PreviousAmount = previousAmount,
+            Period = expense.Period,
+            CategoryId = expense.CategoryId,
+            PastMonthCorrection = pastMonthCorrection,
+            RelatedEntityId = expense.RecurrenceId,
+            UserId = userId,
+            OccurredAt = now,
         };
     }
 

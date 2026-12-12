@@ -19,4 +19,22 @@ public enum EventLogType
     LineSplit = 9,
     CollectionReversed = 10,
     TargetChanged = 11,
+
+    /// <summary>Gider eklendi (spec 0019; öneri onayı dahil).</summary>
+    ExpenseAdded = 12,
+
+    /// <summary>Gider değişti (spec 0019).</summary>
+    ExpenseChanged = 13,
+
+    /// <summary>Gider silindi (spec 0019).</summary>
+    ExpenseDeleted = 14,
+
+    /// <summary>Tekrarlı gider kuralı eklendi (spec 0019).</summary>
+    ExpenseRecurrenceAdded = 15,
+
+    /// <summary>Tekrarlı gider kuralı değişti (spec 0019).</summary>
+    ExpenseRecurrenceChanged = 16,
+
+    /// <summary>Tekrarlı gider kuralı bitirildi (spec 0019).</summary>
+    ExpenseRecurrenceEnded = 17,
 }

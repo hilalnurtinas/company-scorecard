@@ -3,6 +3,7 @@ using CompanyScorecard.Application.Common.Security;
 using CompanyScorecard.Domain.Common;
 using CompanyScorecard.Domain.Customers;
 using CompanyScorecard.Domain.EventLog;
+using CompanyScorecard.Domain.Expenses;
 using CompanyScorecard.Domain.Jobs;
 using CompanyScorecard.Domain.Organizations;
 using CompanyScorecard.Domain.Quotes;
@@ -437,6 +438,14 @@ public sealed class DevelopmentDataSeeder(
             cancellationToken
         );
         logger.LogInformation("Geliştirme verisi: {Count} hedef eklendi.", targets);
+
+        var expenses = await SeedExpensesAsync(
+            organizationIds[0],
+            userIds[0],
+            now,
+            cancellationToken
+        );
+        logger.LogInformation("Geliştirme verisi: {Count} gider eklendi.", expenses);
     }
 
     /// <summary>
@@ -516,6 +525,139 @@ public sealed class DevelopmentDataSeeder(
         // timestamptz'e yalnız UTC yazılır (Known trap 1); örnek zamanlar İstanbul ofsetiyle kurulur (B-21).
         static DateTimeOffset Earliest(DateTimeOffset a, DateTimeOffset b) =>
             (a < b ? a : b).ToUniversalTime();
+    }
+
+    /// <summary>
+    /// Örnek giderler (spec 0019, mockup <c>docs/design/mockups/0019</c>): bu yılın Ocak'ından başlayan iki tekrarlı
+    /// kural (ofis kirası ayın 1'i, maaşlar ayın 3'ü) bu aya kadar onaylanmış; bu ay iki tek seferlik gider; iki
+    /// kural daha (yazılım aboneliği Eylül'den, muhasebe danışmanlığı Ekim'den) bu ay onaylanmamış — öneri olarak
+    /// görünür. Bugünden ileri tarihli gider yazılmaz. Kurumda gider varsa hiçbir şey yazılmaz.
+    /// </summary>
+    private async Task<int> SeedExpensesAsync(
+        Guid organizationId,
+        Guid userId,
+        DateTimeOffset now,
+        CancellationToken cancellationToken
+    )
+    {
+        await using var tenantDb = new ScorecardDbContext(
+            dbContextOptions,
+            new SeedTenant(organizationId)
+        );
+        if (await tenantDb.Expenses.AnyAsync(cancellationToken))
+        {
+            return 0;
+        }
+
+        var categories = await tenantDb
+            .ExpenseCategories.AsNoTracking()
+            .ToDictionaryAsync(c => c.Name, c => c.Id, cancellationToken);
+        var today = OrganizationClock.Today(now);
+        var thisMonth = Period.FromDate(today);
+        var start = new Period(today.Year, 1);
+        var added = 0;
+
+        ExpenseRecurrence Rule(
+            string category,
+            decimal amount,
+            string description,
+            Period from,
+            int day
+        )
+        {
+            var rule = ExpenseRecurrence.Create(
+                organizationId,
+                new DateOnly(
+                    from.Year,
+                    from.Month,
+                    Math.Min(day, DateTime.DaysInMonth(from.Year, from.Month))
+                ),
+                categories[category],
+                amount,
+                description,
+                null,
+                now
+            );
+            tenantDb.ExpenseRecurrences.Add(rule);
+            tenantDb.EventLog.Add(
+                EventLogEntry.ExpenseRecurrenceChanged(
+                    rule,
+                    EventLogType.ExpenseRecurrenceAdded,
+                    null,
+                    userId,
+                    now
+                )
+            );
+            return rule;
+        }
+
+        void Add(
+            DateOnly date,
+            string category,
+            decimal amount,
+            string? description,
+            Guid? recurrenceId
+        )
+        {
+            if (date > today)
+            {
+                return;
+            }
+
+            var expense = Expense.Create(
+                organizationId,
+                date,
+                categories[category],
+                amount,
+                description,
+                recurrenceId,
+                now
+            );
+            tenantDb.Expenses.Add(expense);
+            tenantDb.EventLog.Add(EventLogEntry.ExpenseAdded(expense, userId, today, now));
+            added++;
+        }
+
+        var rent = Rule("Ofis ve operasyon", 46_000m, "Ofis kirası", start, 1);
+        var salaries = Rule("Personel", 310_000m, "Aylık maaşlar", start, 3);
+        for (var period = start; period <= thisMonth; period = period.AddMonths(1))
+        {
+            Add(rent.DateIn(period), "Ofis ve operasyon", 46_000m, "Ofis kirası", rent.Id);
+            Add(salaries.DateIn(period), "Personel", 310_000m, "Aylık maaşlar", salaries.Id);
+        }
+
+        Add(
+            new DateOnly(today.Year, today.Month, Math.Min(5, today.Day)),
+            "Taşeron / dış hizmet",
+            92_000m,
+            "Saha montaj ekibi",
+            null
+        );
+        Add(
+            new DateOnly(today.Year, today.Month, Math.Min(8, today.Day)),
+            "Pazarlama",
+            30_000m,
+            "Fuar standı",
+            null
+        );
+        Rule(
+            "Ofis ve operasyon",
+            4_500m,
+            "Yazılım abonelikleri",
+            Earliest(new Period(today.Year, 9), thisMonth),
+            15
+        );
+        Rule(
+            "Taşeron / dış hizmet",
+            12_000m,
+            "Muhasebe danışmanlığı",
+            Earliest(new Period(today.Year, 10), thisMonth),
+            20
+        );
+        await tenantDb.SaveChangesAsync(cancellationToken);
+        return added;
+
+        static Period Earliest(Period a, Period b) => a < b ? a : b;
     }
 
     private async Task<IReadOnlyList<SeededQuote>> SeedQuotesAsync(

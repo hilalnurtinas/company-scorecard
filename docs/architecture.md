@@ -26,12 +26,12 @@ ve doğrulayıcılarla durur.
 
 | Module | Single responsibility | Owns |
 |---|---|---|
-| Organizations / Identity | Kurum, kullanıcı, rol, giriş (e-posta+parola, Google, Microsoft), token | Organization, User, rol atamaları, gider kategorileri |
+| Organizations / Identity | Kurum, kullanıcı, rol, giriş (e-posta+parola, Google, Microsoft), token | Organization, User, rol atamaları |
 | Customers | Hafif müşteri kartı | Customer |
 | Quotes | Teklif, revizyon zinciri, durum geçişleri, kayıp nedeni | Quote, QuoteRevision |
 | Jobs | İş, dağıtım şablonları, gelir planı satırları | Job, RevenueLine (plan) |
 | Collections | Tahsilat işaretleme, kısmi tahsilatta satırı bölme; gelir planı listesi, özet ve gerçekleşme okumaları | RevenueLine tahsilat alanları ve bölmeden doğan kalan satır (`IRevenueLineRepository`; spec 0012); tahsilatı geri alma ve `CollectionReversal` geri alma kaydı (spec 0013) |
-| Expenses | Gider ve tekrar kuralı, tekrarlı gider önerisi | Expense |
+| Expenses | Gider, kurum tanımlı gider kategorileri, aylık tekrar kuralı ve tekrarlı gider önerisi (öneri saklanmaz, hesaplanır; spec 0019) | `ExpenseCategory`, `Expense`, `ExpenseRecurrence` (kural), `ExpenseRecurrenceSkip` (atlanan ay) |
 | Targets | Aylık hedef, roll-up, hedef tarihçesi; hedef ekranı için gerçekleşmeyi Collections verisinden **okur** (spec 0015) | `Target` (ay ve elle çeyrek hedefi), `TargetChange` (hedef tarihçesi) |
 | Scorecard | **Salt okunur** karne ve projeksiyon sorguları; yalnız `IScorecardReadModel` üzerinden okur, kart tanımları sahibi modülün okumasına devredilir (spec 0016) | Hiçbir şey (görünüm) |
 | Import | Excel'den müşteri, açık teklif, gider aktarımı | Aktarım işi durumu (geçici) |

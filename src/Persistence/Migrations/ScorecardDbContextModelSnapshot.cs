@@ -109,6 +109,10 @@ namespace CompanyScorecard.Persistence.Migrations
                         .HasColumnType("numeric(18,2)")
                         .HasColumnName("amount");
 
+                    b.Property<Guid?>("CategoryId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("category_id");
+
                     b.Property<DateOnly?>("Date")
                         .HasColumnType("date")
                         .HasColumnName("date");
@@ -162,6 +166,10 @@ namespace CompanyScorecard.Persistence.Migrations
                         .HasPrecision(18, 2)
                         .HasColumnType("numeric(18,2)")
                         .HasColumnName("previous_amount");
+
+                    b.Property<DateOnly?>("PreviousDate")
+                        .HasColumnType("date")
+                        .HasColumnName("previous_date");
 
                     b.Property<Guid?>("RelatedEntityId")
                         .HasColumnType("uuid")
@@ -218,6 +226,212 @@ namespace CompanyScorecard.Persistence.Migrations
                         {
                             t.HasCheckConstraint("ck_event_log_quote_to_status", "entity_type <> 'quote' OR to_status IS NOT NULL");
                         });
+                });
+
+            modelBuilder.Entity("CompanyScorecard.Domain.Expenses.Expense", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("amount");
+
+                    b.Property<Guid>("CategoryId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("category_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<DateOnly>("Date")
+                        .HasColumnType("date")
+                        .HasColumnName("date");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("description");
+
+                    b.Property<Guid>("OrganizationId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("organization_id");
+
+                    b.Property<DateOnly>("Period")
+                        .HasColumnType("date")
+                        .HasColumnName("period");
+
+                    b.Property<Guid?>("RecurrenceId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("recurrence_id");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id")
+                        .HasName("pk_expenses");
+
+                    b.HasIndex("CategoryId")
+                        .HasDatabaseName("ix_expenses_category_id");
+
+                    b.HasIndex("RecurrenceId", "Period")
+                        .IsUnique()
+                        .HasDatabaseName("ux_expenses_recurrence_id_period")
+                        .HasFilter("recurrence_id IS NOT NULL");
+
+                    b.HasIndex("OrganizationId", "Period", "Date")
+                        .HasDatabaseName("ix_expenses_organization_id_period_date");
+
+                    b.ToTable("expenses", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_expenses_amount_positive_cents", "amount > 0 AND amount = round(amount, 2)");
+                        });
+                });
+
+            modelBuilder.Entity("CompanyScorecard.Domain.Expenses.ExpenseCategory", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)")
+                        .HasColumnName("name");
+
+                    b.Property<string>("NormalizedName")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("normalized_name");
+
+                    b.Property<Guid>("OrganizationId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("organization_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_expense_categories");
+
+                    b.HasIndex("OrganizationId", "NormalizedName")
+                        .IsUnique()
+                        .HasDatabaseName("ux_expense_categories_organization_id_normalized_name");
+
+                    b.ToTable("expense_categories", (string)null);
+                });
+
+            modelBuilder.Entity("CompanyScorecard.Domain.Expenses.ExpenseRecurrence", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("amount");
+
+                    b.Property<Guid>("CategoryId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("category_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<int>("DayOfMonth")
+                        .HasColumnType("integer")
+                        .HasColumnName("day_of_month");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("description");
+
+                    b.Property<DateOnly?>("EndPeriod")
+                        .HasColumnType("date")
+                        .HasColumnName("end_period");
+
+                    b.Property<Guid>("OrganizationId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("organization_id");
+
+                    b.Property<DateOnly>("StartPeriod")
+                        .HasColumnType("date")
+                        .HasColumnName("start_period");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id")
+                        .HasName("pk_expense_recurrences");
+
+                    b.HasIndex("CategoryId")
+                        .HasDatabaseName("ix_expense_recurrences_category_id");
+
+                    b.HasIndex("OrganizationId")
+                        .HasDatabaseName("ix_expense_recurrences_organization_id");
+
+                    b.ToTable("expense_recurrences", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_expense_recurrences_amount_positive_cents", "amount > 0 AND amount = round(amount, 2)");
+
+                            t.HasCheckConstraint("ck_expense_recurrences_day_of_month", "day_of_month BETWEEN 1 AND 31");
+
+                            t.HasCheckConstraint("ck_expense_recurrences_end_after_start", "end_period IS NULL OR end_period >= start_period");
+                        });
+                });
+
+            modelBuilder.Entity("CompanyScorecard.Domain.Expenses.ExpenseRecurrenceSkip", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("OrganizationId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("organization_id");
+
+                    b.Property<DateOnly>("Period")
+                        .HasColumnType("date")
+                        .HasColumnName("period");
+
+                    b.Property<Guid>("RecurrenceId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("recurrence_id");
+
+                    b.Property<DateTimeOffset>("SkippedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("skipped_at");
+
+                    b.Property<Guid>("SkippedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("skipped_by");
+
+                    b.HasKey("Id")
+                        .HasName("pk_expense_recurrence_skips");
+
+                    b.HasIndex("OrganizationId")
+                        .HasDatabaseName("ix_expense_recurrence_skips_organization_id");
+
+                    b.HasIndex("RecurrenceId", "Period")
+                        .IsUnique()
+                        .HasDatabaseName("ux_expense_recurrence_skips_recurrence_id_period");
+
+                    b.ToTable("expense_recurrence_skips", (string)null);
                 });
 
             modelBuilder.Entity("CompanyScorecard.Domain.Jobs.CollectionReversal", b =>
@@ -864,6 +1078,73 @@ namespace CompanyScorecard.Persistence.Migrations
                         .OnDelete(DeleteBehavior.NoAction)
                         .IsRequired()
                         .HasConstraintName("fk_event_log_users_user_id");
+                });
+
+            modelBuilder.Entity("CompanyScorecard.Domain.Expenses.Expense", b =>
+                {
+                    b.HasOne("CompanyScorecard.Domain.Expenses.ExpenseCategory", null)
+                        .WithMany()
+                        .HasForeignKey("CategoryId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired()
+                        .HasConstraintName("fk_expenses_expense_categories_category_id");
+
+                    b.HasOne("CompanyScorecard.Domain.Organizations.Organization", null)
+                        .WithMany()
+                        .HasForeignKey("OrganizationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_expenses_organizations_organization_id");
+
+                    b.HasOne("CompanyScorecard.Domain.Expenses.ExpenseRecurrence", null)
+                        .WithMany()
+                        .HasForeignKey("RecurrenceId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .HasConstraintName("fk_expenses_expense_recurrences_recurrence_id");
+                });
+
+            modelBuilder.Entity("CompanyScorecard.Domain.Expenses.ExpenseCategory", b =>
+                {
+                    b.HasOne("CompanyScorecard.Domain.Organizations.Organization", null)
+                        .WithMany()
+                        .HasForeignKey("OrganizationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_expense_categories_organizations_organization_id");
+                });
+
+            modelBuilder.Entity("CompanyScorecard.Domain.Expenses.ExpenseRecurrence", b =>
+                {
+                    b.HasOne("CompanyScorecard.Domain.Expenses.ExpenseCategory", null)
+                        .WithMany()
+                        .HasForeignKey("CategoryId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired()
+                        .HasConstraintName("fk_expense_recurrences_expense_categories_category_id");
+
+                    b.HasOne("CompanyScorecard.Domain.Organizations.Organization", null)
+                        .WithMany()
+                        .HasForeignKey("OrganizationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_expense_recurrences_organizations_organization_id");
+                });
+
+            modelBuilder.Entity("CompanyScorecard.Domain.Expenses.ExpenseRecurrenceSkip", b =>
+                {
+                    b.HasOne("CompanyScorecard.Domain.Organizations.Organization", null)
+                        .WithMany()
+                        .HasForeignKey("OrganizationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_expense_recurrence_skips_organizations_organization_id");
+
+                    b.HasOne("CompanyScorecard.Domain.Expenses.ExpenseRecurrence", null)
+                        .WithMany()
+                        .HasForeignKey("RecurrenceId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired()
+                        .HasConstraintName("fk_expense_recurrence_skips_expense_recurrences_recurrence_id");
                 });
 
             modelBuilder.Entity("CompanyScorecard.Domain.Jobs.CollectionReversal", b =>

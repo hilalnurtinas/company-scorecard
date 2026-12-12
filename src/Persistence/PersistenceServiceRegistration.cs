@@ -32,6 +32,7 @@ public static class PersistenceServiceRegistration
         services.AddScoped<IJobRepository, JobRepository>();
         services.AddScoped<IRevenueLineRepository, RevenueLineRepository>();
         services.AddScoped<ITargetRepository, TargetRepository>();
+        services.AddScoped<IExpenseRepository, ExpenseRepository>();
         services.AddScoped<IScorecardReadModel, ScorecardReadModel>();
         services.AddScoped<IChainTransaction, ChainTransaction>();
         services.AddScoped<IAssigneeLookup, AssigneeLookup>();
