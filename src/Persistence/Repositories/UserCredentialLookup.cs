@@ -24,7 +24,9 @@ internal sealed class UserCredentialLookup(ScorecardDbContext dbContext) : IUser
                 u.OrganizationId,
                 u.PasswordHash,
                 u.Role,
-                u.FullName
+                u.FullName,
+                u.IsActive,
+                u.SessionVersion
             ))
             .SingleOrDefaultAsync(cancellationToken);
 }

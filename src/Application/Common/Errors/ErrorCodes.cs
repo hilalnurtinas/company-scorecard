@@ -5,6 +5,9 @@ public static class ErrorCodes
 {
     public const string InvalidCredentials = "auth.invalid_credentials";
     public const string Unauthenticated = "auth.unauthenticated";
+
+    /// <summary>Oturum sürümü değişti ya da erişim kapandı (spec 0024 Req 8).</summary>
+    public const string SessionExpired = "auth.session_expired";
     public const string Forbidden = "auth.forbidden";
     public const string ValidationFailed = "request.validation_failed";
     public const string NotFound = "resource.not_found";

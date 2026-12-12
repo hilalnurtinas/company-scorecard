@@ -7,6 +7,8 @@ type Status = 'idle' | 'submitting' | 'invalid' | 'unavailable';
 
 // Spec 0004 — Req 2, UX "Giriş" durumları (mockup #giris-hata, #giris-sunucu-hatasi).
 export const INVALID_CREDENTIALS_MESSAGE = 'E-posta ya da parola hatalı. Tekrar deneyin.';
+/** Spec 0024 Req 8, mockup 0024 #oturum-bitti. */
+export const SESSION_EXPIRED_MESSAGE = 'Oturumunuz sona erdi. Yeniden giriş yapın.';
 export const UNAVAILABLE_MESSAGE =
   'Şu an giriş yapılamıyor. Bağlantınızı kontrol edip tekrar deneyin.';
 
@@ -33,6 +35,7 @@ export function LoginPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [status, setStatus] = useState<Status>('idle');
+  const [expired] = useState(() => session.takeExpired());
   const submitting = status === 'submitting';
 
   useEffect(() => {
@@ -74,6 +77,11 @@ export function LoginPage() {
           <h1 id="login-title">Giriş yap</h1>
           <p>Kurumunuzun karnesine e-posta adresinizle girin.</p>
         </div>
+        {message === null && expired && (
+          <div className="alert" role="status">
+            {SESSION_EXPIRED_MESSAGE}
+          </div>
+        )}
         {message !== null && (
           <div className="alert" role="alert">
             {message}

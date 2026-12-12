@@ -39,6 +39,26 @@ describe('SessionGuard', () => {
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
+  // Spec 0024 Req 8: rol değişti ya da erişim kapandı — giriş ekranı nedenini bir kez söyler.
+  it('sunucu 401 auth.session_expired döndürdüğünde iken giriş ekranında "Oturumunuz sona erdi" iletisi görünür', async () => {
+    signIn();
+    mockFetch(() =>
+      json(401, {
+        title: 'Oturumunuz sona erdi. Yeniden giriş yapın.',
+        status: 401,
+        code: 'auth.session_expired',
+      }),
+    );
+    renderAt('/');
+
+    expect(await screen.findByRole('heading', { name: 'Giriş yap' })).toBeInTheDocument();
+    expect(session.get()).toBeNull();
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'Oturumunuz sona erdi. Yeniden giriş yapın.',
+    );
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
   it('oturumun süresi dolmuşken iken istek atmadan giriş ekranına yönlendirir', async () => {
     signIn(FIFTEEN_MINUTES);
     vi.setSystemTime(NOW.getTime() + FIFTEEN_MINUTES);

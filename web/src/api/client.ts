@@ -61,6 +61,7 @@ export type QuoteImportPreview = components['schemas']['QuoteImportPreview'];
 export type QuoteImportResult = components['schemas']['QuoteImportResult'];
 
 const LOGIN_PATH = '/api/auth/login';
+const SESSION_EXPIRED_CODE = 'auth.session_expired';
 
 /** Oturum token'ını ekler; giriş dışındaki her 401'de oturumu düşürür (SessionGuard → giriş). */
 const sessionMiddleware: Middleware = {
@@ -71,8 +72,18 @@ const sessionMiddleware: Middleware = {
     }
     return request;
   },
-  onResponse({ response, schemaPath }) {
-    if (response.status === 401 && schemaPath !== LOGIN_PATH) session.clear();
+  async onResponse({ response, schemaPath }) {
+    if (response.status !== 401 || schemaPath === LOGIN_PATH) return response;
+    // Spec 0024 Req 8: rol değiştiyse ya da erişim kapandıysa giriş ekranı nedenini söyler.
+    const code = await response
+      .clone()
+      .json()
+      .then((body: unknown) =>
+        typeof body === 'object' && body !== null && 'code' in body ? body.code : undefined,
+      )
+      .catch(() => undefined);
+    if (code === SESSION_EXPIRED_CODE) session.expire();
+    else session.clear();
     return response;
   },
 };
