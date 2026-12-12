@@ -8,6 +8,7 @@ using CompanyScorecard.Domain.Common;
 using CompanyScorecard.Domain.Customers;
 using CompanyScorecard.Domain.Quotes;
 using CompanyScorecard.Domain.Users;
+using NArchitecture.Core.CrossCuttingConcerns.Exception.Types;
 
 namespace CompanyScorecard.Application.Features.Imports.Quotes;
 
@@ -115,8 +116,13 @@ public sealed class QuoteImportValidation(
 
         var titles = await customers.ListTitleIndexAsync(cancellationToken);
         var eligible = await assignees.ListEligibleByEmailAsync(cancellationToken);
-        var importer = await assignees.FindAsync(importerId, cancellationToken)
-            ?? throw new InvalidOperationException("Aktaran kullanıcı bulunamadı.");
+        // Sorumlu boşsa aktaran sorumlu olur: güncel rolü Sahip ya da Satış olmalı (0006 değişmezi; tekli yoldaki
+        // EnsureAssigneeAsync ile aynı — token rolü eski olabilir; review 1 L-1).
+        var importer = await assignees.FindAsync(importerId, cancellationToken);
+        if (importer is not { IsEligible: true })
+        {
+            throw new AuthorizationException("Bu işlem için yetkiniz yok.");
+        }
         var existing = await quotes.ListDuplicateKeysAsync(cancellationToken);
         var validator = new QuoteFieldsValidator(timeProvider);
         var today = OrganizationClock.Today(timeProvider);
@@ -300,7 +306,11 @@ public sealed class QuoteImportValidation(
         );
     }
 
-    /// <summary>Tutar: sayı hücresi değişmez ondalıktan tr-TR metne; metin hücresi olduğu gibi (0006 kuralı denetler).</summary>
+    /// <summary>
+    /// Tutar: metin hücresi olduğu gibi (0006 kuralı denetler). Sayı hücresi Excel'in hassasiyetiyle (15 anlamlı basamak)
+    /// okunur: Excel sayıyı XML'e 17 basamakla yazabilir (4,1 → <c>4.0999999999999996</c>); <c>(decimal)double</c> 15
+    /// basamağa yuvarlar (review 1 H-1, Known traps). Gerçekten 3 ondalıklı değer (1,005) yine reddedilir.
+    /// </summary>
     private static string AmountText(SpreadsheetCell? cell)
     {
         if (cell is null)
@@ -308,11 +318,17 @@ public sealed class QuoteImportValidation(
             return string.Empty;
         }
 
-        return
-            cell.Kind == SpreadsheetCellKind.Number
-            && decimal.TryParse(cell.Text, NumberStyles.Float, Invariant, out var value)
-            ? value.ToString(Turkish)
-            : cell.Text;
+        if (
+            cell.Kind != SpreadsheetCellKind.Number
+            || !double.TryParse(cell.Text, NumberStyles.Float, Invariant, out var number)
+            || !double.IsFinite(number)
+            || Math.Abs(number) >= (double)decimal.MaxValue
+        )
+        {
+            return cell.Text;
+        }
+
+        return ((decimal)number).ToString(Turkish);
     }
 
     /// <summary>Tarih: tarih hücresi ya da <c>GG.AA.YYYY</c> metni; başka biçim satır hatasıdır.</summary>

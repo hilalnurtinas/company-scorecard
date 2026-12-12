@@ -15,6 +15,12 @@ public sealed record XlsxInline(string Text);
 /// <summary>Tarih biçimli (numFmtId 14) sayı hücresi.</summary>
 public sealed record XlsxDate(DateTime Value);
 
+/// <summary>Özel tarih biçimli (numFmtId 164, <c>d mmmm yyyy</c>) sayı hücresi (spec 0022 review 1 M-1).</summary>
+public sealed record XlsxCustomDate(DateTime Value);
+
+/// <summary>Ham <c>&lt;v&gt;</c> metniyle sayı hücresi (ör. Excel'in 17 basamaklı yazımı; spec 0022 review 1 H-1).</summary>
+public sealed record XlsxRawNumber(string Raw);
+
 /// <summary>
 /// Testlerde <c>.xlsx</c> üretir (spec 0021): repoya ikili dosya eklenmez. Hücre: <c>string</c> (paylaşılan
 /// dize), <see cref="XlsxInline"/>, <c>double</c>/<c>long</c> (sayı), <c>bool</c>, <see cref="XlsxDate"/>,
@@ -34,12 +40,16 @@ public static class XlsxBuilder
             workbook.Workbook = new Workbook();
             var styles = workbook.AddNewPart<WorkbookStylesPart>();
             styles.Stylesheet = new Stylesheet(
+                new NumberingFormats(
+                    new NumberingFormat { NumberFormatId = 164, FormatCode = "d mmmm yyyy" }
+                ),
                 new Fonts(new Font()),
                 new Fills(new Fill(new PatternFill { PatternType = PatternValues.None })),
                 new Borders(new Border()),
                 new CellFormats(
                     new CellFormat { NumberFormatId = 0 },
-                    new CellFormat { NumberFormatId = 14, ApplyNumberFormat = true }
+                    new CellFormat { NumberFormatId = 14, ApplyNumberFormat = true },
+                    new CellFormat { NumberFormatId = 164, ApplyNumberFormat = true }
                 )
             );
             var sharedPart = workbook.AddNewPart<SharedStringTablePart>();
@@ -341,6 +351,14 @@ public static class XlsxBuilder
                     d.Value.ToOADate().ToString(CultureInfo.InvariantCulture)
                 ),
             },
+            XlsxCustomDate d => new Cell
+            {
+                StyleIndex = 2,
+                CellValue = new CellValue(
+                    d.Value.ToOADate().ToString(CultureInfo.InvariantCulture)
+                ),
+            },
+            XlsxRawNumber r => new Cell { CellValue = new CellValue(r.Raw) },
             XlsxFormula f => new Cell
             {
                 DataType = CellValues.String,

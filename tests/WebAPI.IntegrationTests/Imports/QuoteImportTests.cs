@@ -212,6 +212,7 @@ public sealed class QuoteImportTests(ApiFactory factory)
         imported[0].CurrentRevision.ValidUntil.ShouldBe(new DateOnly(2026, 12, 31));
         imported[2].CurrentRevision.Amount.ShouldBe(48_750.25m);
         imported.ShouldAllBe(q => q.AssigneeUserId == tenant.UserId);
+        imported.Select(q => q.CurrentRevision.SentDate).ShouldBe(imported.Select(q => q.SentDate));
 
         var events = await EventsAsync(tenant);
         foreach (var quote in imported)
@@ -220,6 +221,9 @@ public sealed class QuoteImportTests(ApiFactory factory)
                 .Where(e => e.EntityId == quote.Id)
                 .Select(e => e.Type)
                 .ShouldBe([EventLogType.Created, EventLogType.Sent]);
+            events
+                .Single(e => e.EntityId == quote.Id && e.Type == EventLogType.Sent)
+                .Date.ShouldBe(quote.SentDate);
         }
 
         events
@@ -495,6 +499,73 @@ public sealed class QuoteImportTests(ApiFactory factory)
         (await client.QuotePreviewOkAsync(owner, cases[4].File))
             .Errors()
             .ShouldBe(["A2: Formül içeren hücre kabul edilmez."]);
+        (await QuoteCountAsync(tenant)).ShouldBe(0);
+    }
+
+    // Review 1 H-1: Excel sayı hücresini 17 basamakla yazabilir; tutar 15 basamağa yuvarlanarak okunur ve saklanır.
+    // Gerçekten 3 ondalıklı değer yine reddedilir.
+    [Fact]
+    public async Task NumberCellAmounts_ReadAtExcelPrecision()
+    {
+        var (tenant, owner, client) = await TenantAsync("Kayan Nokta", "Kuzey Enerji");
+        var preview = await client.QuotePreviewOkAsync(
+            owner,
+            File(
+                ["Kuzey Enerji", "Bir", new XlsxRawNumber("1250000.3500000001"), "01.12.2026"],
+                ["Kuzey Enerji", "İki", new XlsxRawNumber("4.0999999999999996"), "01.12.2026"],
+                ["Kuzey Enerji", "Üç", new XlsxRawNumber("0.070000000000000007"), "01.12.2026"],
+                ["Kuzey Enerji", "Dört", new XlsxRawNumber("1.0049999999999999"), "01.12.2026"]
+            )
+        );
+        preview.Errors().ShouldBe(["C5: Tutar en çok 2 ondalık basamak içerebilir."]);
+
+        using var response = await ImportAsync(
+            client,
+            owner,
+            File(
+                ["Kuzey Enerji", "Bir", new XlsxRawNumber("1250000.3500000001"), "01.12.2026"],
+                ["Kuzey Enerji", "İki", new XlsxRawNumber("4.0999999999999996"), "01.12.2026"],
+                [
+                    "Kuzey Enerji",
+                    "Üç",
+                    new XlsxRawNumber("0.070000000000000007"),
+                    new XlsxCustomDate(new DateTime(2026, 12, 2)),
+                ]
+            )
+        );
+        response.StatusCode.ShouldBe(HttpStatusCode.OK, await response.Content.ReadAsStringAsync());
+        Quote[] quotes = [];
+        await factory.WithTenantDbAsync(tenant, async db =>
+            quotes = await db
+                .Quotes.Include(q => q.Revisions)
+                .OrderBy(q => q.Sequence)
+                .ToArrayAsync()
+        );
+        quotes.Select(q => q.CurrentRevision.Amount).ShouldBe([1_250_000.35m, 4.10m, 0.07m]);
+        // Review 1 M-1: özel biçimli tarih hücresi teklif tarihi olarak kabul edilir.
+        quotes[2].CurrentRevision.QuoteDate.ShouldBe(new DateOnly(2026, 12, 2));
+    }
+
+    // Review 1 L-1: sorumlu boşken aktaran sorumlu olur; güncel rolü Sahip/Satış değilse (eski token) aktarım reddedilir.
+    [Fact]
+    public async Task ImporterNoLongerEligible_Forbidden_NothingWritten()
+    {
+        var (tenant, owner, client) = await TenantAsync("Eski Token", "Lodos Gıda");
+        var sales = await factory.AddUserAsync(tenant, "Eski Token Satış", UserRole.Sales);
+        var salesToken = await client.TokenForAsync(factory, sales);
+        await factory.WithTenantDbAsync(tenant, async db =>
+            await db
+                .Users.Where(u => u.Id == sales.UserId)
+                .ExecuteUpdateAsync(s => s.SetProperty(u => u.Role, UserRole.Finance))
+        );
+
+        using var response = await ImportAsync(
+            client,
+            salesToken,
+            File(["Lodos Gıda", "Konu", "1.000", "01.12.2026"])
+        );
+
+        await response.ShouldBeProblemAsync(HttpStatusCode.Forbidden, "auth.forbidden");
         (await QuoteCountAsync(tenant)).ShouldBe(0);
     }
 }

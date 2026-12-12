@@ -27,6 +27,9 @@ public sealed class OpenXmlSpreadsheetReader : ISpreadsheetReader
     private const long MaxContentTypesBytes = 1024 * 1024;
     private const int MaxRowNumber = 1_048_576;
     private const int MaxColumnNumber = 16_384;
+
+    /// <summary>Excel özel sayı biçimi kodu sınırı (255 karakter).</summary>
+    private const int MaxFormatCodeLength = 255;
     private static readonly CultureInfo Invariant = CultureInfo.InvariantCulture;
 
     private readonly ILogger<OpenXmlSpreadsheetReader> logger;
@@ -362,8 +365,12 @@ public sealed class OpenXmlSpreadsheetReader : ISpreadsheetReader
         return strings;
     }
 
-    /// <summary>Hücre biçimlerinin (cellXfs) sayı biçimi kimlikleri, akışla. Sınır aşılırsa <c>null</c>.</summary>
-    private static List<uint>? CellFormats(WorkbookPart workbook, SpreadsheetLimits limits)
+    /// <summary>
+    /// Hücre biçimlerinin (cellXfs) tarih biçimi olup olmadığı, akışla (spec 0022 review 1 M-1). Yerleşik tarih biçimleri
+    /// (14–17, 22) ve özel biçimlerden (<c>numFmts</c>, kimlik ≥ 164) tarih kodu taşıyanlar tarihtir. Özel biçim sayısı
+    /// ve kod uzunluğu sınırlıdır. Sınır aşılırsa <c>null</c>.
+    /// </summary>
+    private static List<bool>? CellFormats(WorkbookPart workbook, SpreadsheetLimits limits)
     {
         var part = workbook.WorkbookStylesPart;
         if (part is null)
@@ -371,11 +378,42 @@ public sealed class OpenXmlSpreadsheetReader : ISpreadsheetReader
             return [];
         }
 
-        List<uint> formats = [];
+        var customDates = new HashSet<uint>();
+        var customCount = 0;
+        List<bool> formats = [];
         var inCellFormats = false;
         using var reader = OpenXmlReader.Create(part);
         while (reader.Read())
         {
+            if (reader.ElementType == typeof(NumberingFormat) && reader.IsStartElement)
+            {
+                if (++customCount > limits.MaxCellFormats)
+                {
+                    return null;
+                }
+
+                uint id = 0;
+                string? code = null;
+                foreach (var attribute in reader.Attributes)
+                {
+                    if (attribute.LocalName == "numFmtId")
+                    {
+                        id = uint.Parse(attribute.Value ?? "0", NumberStyles.None, Invariant);
+                    }
+                    else if (attribute.LocalName == "formatCode")
+                    {
+                        code = attribute.Value;
+                    }
+                }
+
+                if (code is { Length: <= MaxFormatCodeLength } && IsDateFormatCode(code))
+                {
+                    customDates.Add(id);
+                }
+
+                continue;
+            }
+
             if (reader.ElementType == typeof(CellFormats))
             {
                 inCellFormats = reader.IsStartElement;
@@ -405,16 +443,50 @@ public sealed class OpenXmlSpreadsheetReader : ISpreadsheetReader
                 }
             }
 
-            formats.Add(format);
+            formats.Add(format is >= 14 and <= 17 or 22 || customDates.Contains(format));
         }
 
         return formats;
     }
 
+    /// <summary>
+    /// Özel sayı biçimi tarih mi: tırnak içi metin, köşeli parantez (renk, koşul, süre), kaçışlı karakter ve dolgu
+    /// çıkarıldıktan sonra gün (<c>d</c>) ya da yıl (<c>y</c>) kodu içeriyorsa. Süre biçimleri (<c>[h]:mm</c>) ve sayı
+    /// biçimleri tarih değildir.
+    /// </summary>
+    internal static bool IsDateFormatCode(string code)
+    {
+        var plain = new StringBuilder(code.Length);
+        for (var i = 0; i < code.Length; i++)
+        {
+            var c = code[i];
+            switch (c)
+            {
+                case '"':
+                    var close = code.IndexOf('"', i + 1);
+                    i = close < 0 ? code.Length : close;
+                    break;
+                case '[':
+                    var end = code.IndexOf(']', i + 1);
+                    i = end < 0 ? code.Length : end;
+                    break;
+                case '\\' or '_' or '*':
+                    i++;
+                    break;
+                default:
+                    plain.Append(char.ToLowerInvariant(c));
+                    break;
+            }
+        }
+
+        var text = plain.ToString();
+        return text.Contains('d') || text.Contains('y');
+    }
+
     /// <summary>Çalışma sayfasının akış okuyucusu: satırları ve dolu hücreleri sınırlar içinde toplar.</summary>
     private sealed class SheetReader(
         List<string> shared,
-        List<uint> formats,
+        List<bool> dateFormats,
         SpreadsheetLimits limits
     )
     {
@@ -691,11 +763,12 @@ public sealed class OpenXmlSpreadsheetReader : ISpreadsheetReader
                 return (string.Empty, SpreadsheetCellKind.Text);
             }
 
-            var format = cellStyle < formats.Count ? formats[cellStyle] : 0;
+            var isDate = cellStyle < dateFormats.Count && dateFormats[cellStyle];
             var number = double.Parse(raw, NumberStyles.Float, Invariant);
 
-            // Tarih biçimi yalnız geçerli OLE tarih aralığında; dışındaysa sayı metni (review 1 L-2).
-            if (format is >= 14 and <= 17 or 22 && number is >= -657_435 and < 2_958_466)
+            // Tarih biçimi yalnız geçerli OLE tarih aralığında (alt sınır dışlayıcı: FromOADate(-657435) atar; 0022
+            // review 1 I-3); dışındaysa sayı metni (0021 review 1 L-2).
+            if (isDate && number is > -657_435 and < 2_958_466)
             {
                 return (
                     DateTime.FromOADate(number).ToString("dd.MM.yyyy", Invariant),
