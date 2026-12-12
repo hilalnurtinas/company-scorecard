@@ -87,8 +87,6 @@ public sealed class QuoteImportValidation(
         "Bu e-postayla Sahip ya da Satış rolünde kullanıcı yok.";
 
     private static readonly CultureInfo Invariant = CultureInfo.InvariantCulture;
-    private static readonly CultureInfo Turkish = CultureInfo.GetCultureInfo("tr-TR");
-    private static readonly string[] DateFormats = ["dd.MM.yyyy", "d.M.yyyy"];
 
     private static readonly Dictionary<string, string> FieldHeaders = new(StringComparer.Ordinal)
     {
@@ -209,7 +207,7 @@ public sealed class QuoteImportValidation(
             var fields = new QuoteFieldsInput(
                 customer?.Id ?? Guid.NewGuid(),
                 subjectCell?.Text ?? string.Empty,
-                AmountText(amountCell),
+                ImportCells.AmountText(amountCell),
                 quoteDate,
                 validUntil,
                 noteCell?.Text
@@ -306,31 +304,6 @@ public sealed class QuoteImportValidation(
         );
     }
 
-    /// <summary>
-    /// Tutar: metin hücresi olduğu gibi (0006 kuralı denetler). Sayı hücresi Excel'in hassasiyetiyle (15 anlamlı basamak)
-    /// okunur: Excel sayıyı XML'e 17 basamakla yazabilir (4,1 → <c>4.0999999999999996</c>); <c>(decimal)double</c> 15
-    /// basamağa yuvarlar (review 1 H-1, Known traps). Gerçekten 3 ondalıklı değer (1,005) yine reddedilir.
-    /// </summary>
-    private static string AmountText(SpreadsheetCell? cell)
-    {
-        if (cell is null)
-        {
-            return string.Empty;
-        }
-
-        if (
-            cell.Kind != SpreadsheetCellKind.Number
-            || !double.TryParse(cell.Text, NumberStyles.Float, Invariant, out var number)
-            || !double.IsFinite(number)
-            || Math.Abs(number) >= (double)decimal.MaxValue
-        )
-        {
-            return cell.Text;
-        }
-
-        return ((decimal)number).ToString(Turkish);
-    }
-
     /// <summary>Tarih: tarih hücresi ya da <c>GG.AA.YYYY</c> metni; başka biçim satır hatasıdır.</summary>
     private static DateOnly? ParseDate(
         SpreadsheetCell? cell,
@@ -345,21 +318,12 @@ public sealed class QuoteImportValidation(
             return null;
         }
 
-        if (
-            cell.Kind is SpreadsheetCellKind.Date or SpreadsheetCellKind.Text
-            && DateOnly.TryParseExact(
-                cell.Text.Trim(),
-                DateFormats,
-                Invariant,
-                DateTimeStyles.None,
-                out var date
-            )
-        )
+        if (ImportCells.TryDate(cell, out var date))
         {
             return date;
         }
 
-        fail(header, $"{header} GG.AA.YYYY biçiminde olmalı.");
+        fail(header, ImportCells.DateFormatMessage(header));
         return null;
     }
 

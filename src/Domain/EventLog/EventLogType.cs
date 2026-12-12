@@ -44,7 +44,8 @@ public enum EventLogType
     /// <summary>Açık teklifler Excel'den aktarıldı (spec 0022): yalnız sayı, kişisel veri yok.</summary>
     QuotesImported = 19,
 
-    // 20: ExpensesImported (spec 0023, ayrı dalda).
+    /// <summary>Giderler Excel'den aktarıldı (spec 0023): yalnız sayı, açıklama yok.</summary>
+    ExpensesImported = 20,
 
     /// <summary>Kullanıcı davet edildi (spec 0024): davet kimliği ve rol; e-posta, ad ve bağlantı yok.</summary>
     UserInvited = 21,

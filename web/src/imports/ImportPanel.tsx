@@ -44,6 +44,10 @@ export interface ImportPanelProps<P extends ImportPreviewBase, S> {
   sample: (preview: P) => readonly S[];
   cells: (row: S) => readonly ReactNode[];
   summary: (preview: P) => string;
+  /** Özetin altındaki ek notlar (ör. geçmiş ay sayısı; spec 0023). */
+  notes?: (preview: P) => readonly string[];
+  /** Olası tekrar notunun "kurumda aynı …" kısmı (özelliğe göre). */
+  duplicateNote?: string;
   preview: (form: FormData) => Promise<ImportCall<P>>;
   importFile: (
     form: FormData,
@@ -292,10 +296,15 @@ export function ImportPanel<P extends ImportPreviewBase, S>(props: ImportPanelPr
           {state.data.ignoredColumns.length > 0 && (
             <p className="ix-note">Okunmayan sütunlar: {state.data.ignoredColumns.join(', ')}</p>
           )}
+          {props.notes?.(state.data).map((note) => (
+            <p key={note} className="ix-note">
+              {note}
+            </p>
+          ))}
           {needsConfirmation && (
             <>
               <p className="ix-note">
-                {`${String(duplicates.length + moreDuplicates)} satır olası tekrar: kurumda aynı müşteri, konu, tutar ve teklif tarihiyle bir teklif var.`}
+                {`${String(duplicates.length + moreDuplicates)} satır olası tekrar: ${props.duplicateNote ?? 'kurumda aynı müşteri, konu, tutar ve teklif tarihiyle bir teklif var.'}`}
               </p>
               <h4>Olası tekrarlar</h4>
               <ul className="ix-warn">
