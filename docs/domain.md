@@ -126,7 +126,7 @@ Kodda İngilizce karşılık, arayüzde ve belgelerde Türkçe terim kullanılı
   (BR-13); net = planlı gelir − planlı gider. Grafikteki "geçmiş ay değişti" işareti geçmiş ay
   düzeltmesi işaretli tahsilat, tahsilatı geri alma, ay hedefi değişikliği ve gider ekleme, değiştirme,
   silme olaylarından gelir (ay: tahsilat tarihinin ayı, hedefin dönemi ya da giderin ayı —
-  değiştirmede eski ve yeni ay, yalnız bu aydan öncekiler; spec 0016, 0020).
+  değiştirmede eski ve yeni ay, yalnız olayın oluştuğu aydan öncekiler; spec 0016, 0020).
 
 ## Key domain invariants
 1. Gerçekleşme yalnız tahsilattan oluşur; hiçbir ekran veya uç nokta onu elle yazamaz (BR-9).
