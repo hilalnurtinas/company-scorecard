@@ -1,32 +1,57 @@
 using System.Globalization;
 using System.IO.Compression;
+using System.Text;
 using System.Xml;
 using CompanyScorecard.Application.Common.Import;
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Spreadsheet;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace CompanyScorecard.Infrastructure.Import;
 
 /// <summary>
-/// Güvenilmeyen <c>.xlsx</c> okuyucu (spec 0021 Req 3–6, hassas alan 5; plan R1). Önce zip kabuğu denetlenir
-/// (giriş sayısı, bildirilen açılmış boyut, makro, içerik türü); sonra yalnız ilk sayfa akışla
-/// (<see cref="OpenXmlReader"/>) okunur. Formül değerlendirilmez, önbellekteki sonucu da kullanılmaz. Hiçbir
-/// hücre içeriği loglanmaz (KVKK).
+/// Güvenilmeyen <c>.xlsx</c> okuyucu (spec 0021 Req 3–6, hassas alan 5; plan R1, review 1 H-1). Önce zip kabuğu
+/// denetlenir (giriş sayısı, bildirilen açılmış boyut, makro, içerik türü); sonra çalışma kitabı, paylaşılan
+/// dizeler, hücre biçimleri ve ilk çalışma sayfası <b>akışla</b> (<see cref="OpenXmlReader"/>) okunur — hiçbir
+/// parça DOM olarak yüklenmez; dize, hücre ve biçim sayıları sınırlıdır. Formül değerlendirilmez, önbellekteki
+/// sonucu da kullanılmaz. Hücre içeriği ve dosya adı loglanmaz (KVKK); okunamayan dosyada yalnız istisna türü.
 /// </summary>
 public sealed class OpenXmlSpreadsheetReader : ISpreadsheetReader
 {
     private const string WorkbookContentType =
         "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml";
+    private const string RelationshipsNamespace =
+        "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
     private const long MaxContentTypesBytes = 1024 * 1024;
+    private const int MaxRowNumber = 1_048_576;
+    private const int MaxColumnNumber = 16_384;
     private static readonly CultureInfo Invariant = CultureInfo.InvariantCulture;
+
+    private readonly ILogger<OpenXmlSpreadsheetReader> logger;
+
+    public OpenXmlSpreadsheetReader()
+        : this(NullLogger<OpenXmlSpreadsheetReader>.Instance) { }
+
+    public OpenXmlSpreadsheetReader(ILogger<OpenXmlSpreadsheetReader> logger)
+    {
+        this.logger = logger;
+    }
 
     public SpreadsheetReadResult Read(Stream file, SpreadsheetLimits limits)
     {
         ArgumentNullException.ThrowIfNull(file);
         ArgumentNullException.ThrowIfNull(limits);
-        using var buffer = new MemoryStream();
-        file.CopyTo(buffer);
+        var buffer = file;
+        MemoryStream? copy = null;
+        if (!file.CanSeek)
+        {
+            copy = new MemoryStream();
+            file.CopyTo(copy);
+            buffer = copy;
+        }
+
         try
         {
             buffer.Position = 0;
@@ -37,11 +62,17 @@ public sealed class OpenXmlSpreadsheetReader : ISpreadsheetReader
             }
 
             buffer.Position = 0;
-            return ReadFirstSheet(buffer, limits);
+            return ReadWorkbook(buffer, limits);
         }
         catch (Exception e) when (IsUnreadable(e))
         {
+            // İçerik yok: yalnız istisna türü (review 1 I-1).
+            logger.LogWarning("Excel dosyası okunamadı: {ExceptionType}", e.GetType().Name);
             return SpreadsheetReadResult.Rejected(SpreadsheetRejection.NotXlsx);
+        }
+        finally
+        {
+            copy?.Dispose();
         }
     }
 
@@ -52,6 +83,7 @@ public sealed class OpenXmlSpreadsheetReader : ISpreadsheetReader
                 or XmlException
                 or FileFormatException
                 or InvalidOperationException
+                or InvalidCastException
                 or ArgumentException
                 or FormatException
                 or OverflowException
@@ -104,7 +136,7 @@ public sealed class OpenXmlSpreadsheetReader : ISpreadsheetReader
             : SpreadsheetRejection.NotXlsx;
     }
 
-    private static SpreadsheetReadResult ReadFirstSheet(Stream buffer, SpreadsheetLimits limits)
+    private static SpreadsheetReadResult ReadWorkbook(Stream buffer, SpreadsheetLimits limits)
     {
         var settings = new OpenSettings
         {
@@ -118,177 +150,502 @@ public sealed class OpenXmlSpreadsheetReader : ISpreadsheetReader
         }
 
         var workbook = document.WorkbookPart;
-        var sheet = workbook?.Workbook?.Sheets?.Elements<Sheet>().FirstOrDefault();
-        if (workbook is null || sheet?.Id?.Value is not { } sheetId)
+        if (workbook is null)
         {
             return SpreadsheetReadResult.Rejected(SpreadsheetRejection.NotXlsx);
         }
 
-        var worksheet = (WorksheetPart)workbook.GetPartById(sheetId);
-        var shared = SharedStrings(workbook);
-        var formats = CellFormats(workbook);
-
-        SpreadsheetRow? header = null;
-        List<SpreadsheetRow> rows = [];
-        var position = 0;
-        using var reader = OpenXmlReader.Create(worksheet);
-        while (reader.Read())
+        // İlk çalışma sayfası: grafik sayfası (ChartsheetPart) atlanır (review 1 M-1).
+        WorksheetPart? worksheet = null;
+        foreach (var id in SheetRelationshipIds(workbook))
         {
-            if (reader.ElementType != typeof(Row) || !reader.IsStartElement)
+            if (workbook.TryGetPartById(id, out var part) && part is WorksheetPart sheetPart)
             {
-                continue;
+                worksheet = sheetPart;
+                break;
             }
-
-            var row = (Row)reader.LoadCurrentElement()!;
-            position = row.RowIndex?.Value is { } index ? (int)index : position + 1;
-            var cells = Cells(row, shared, formats);
-            if (cells.Count == 0)
-            {
-                continue;
-            }
-
-            var read = new SpreadsheetRow(position, cells);
-            if (header is null)
-            {
-                header = read;
-                continue;
-            }
-
-            if (rows.Count == limits.MaxDataRows)
-            {
-                return SpreadsheetReadResult.Rejected(SpreadsheetRejection.TooManyRows);
-            }
-
-            rows.Add(read);
         }
 
-        return new SpreadsheetReadResult(SpreadsheetRejection.None, header, rows);
+        if (worksheet is null)
+        {
+            return SpreadsheetReadResult.Rejected(SpreadsheetRejection.NotXlsx);
+        }
+
+        var shared = SharedStrings(workbook, limits);
+        if (shared is null)
+        {
+            return SpreadsheetReadResult.Rejected(SpreadsheetRejection.TooLarge);
+        }
+
+        var formats = CellFormats(workbook, limits);
+        if (formats is null)
+        {
+            return SpreadsheetReadResult.Rejected(SpreadsheetRejection.TooLarge);
+        }
+
+        return new SheetReader(shared, formats, limits).Read(worksheet);
     }
 
-    private static List<string> SharedStrings(WorkbookPart workbook)
+    /// <summary>Çalışma kitabındaki sayfaların ilişki kimlikleri, sekme sırasıyla (akışla).</summary>
+    private static List<string> SheetRelationshipIds(WorkbookPart workbook)
     {
-        var table = workbook.SharedStringTablePart?.SharedStringTable;
-        if (table is null)
+        List<string> ids = [];
+        using var reader = OpenXmlReader.Create(workbook);
+        while (reader.Read())
+        {
+            if (reader.ElementType != typeof(Sheet) || !reader.IsStartElement)
+            {
+                continue;
+            }
+
+            foreach (var attribute in reader.Attributes)
+            {
+                if (attribute.LocalName == "id" && attribute.NamespaceUri == RelationshipsNamespace)
+                {
+                    ids.Add(attribute.Value ?? string.Empty);
+                }
+            }
+        }
+
+        return ids;
+    }
+
+    /// <summary>Paylaşılan dizeler akışla; fonetik (rPh) metin atlanır. Sınır aşılırsa <c>null</c>.</summary>
+    private static List<string>? SharedStrings(WorkbookPart workbook, SpreadsheetLimits limits)
+    {
+        var part = workbook.SharedStringTablePart;
+        if (part is null)
         {
             return [];
         }
 
-        // Fonetik (rPh) metin görüntülenmez; yalnız t ögeleri.
-        return
-        [
-            .. table
-                .Elements<SharedStringItem>()
-                .Select(item =>
-                    string.Concat(
-                        item.Descendants<Text>()
-                            .Where(t => t.Ancestors<PhoneticRun>().FirstOrDefault() is null)
-                            .Select(t => t.Text)
-                    )
-                ),
-        ];
-    }
-
-    private static List<uint> CellFormats(WorkbookPart workbook)
-    {
-        var formats = workbook.WorkbookStylesPart?.Stylesheet?.CellFormats;
-        return formats is null
-            ? []
-            : [.. formats.Elements<CellFormat>().Select(f => f.NumberFormatId?.Value ?? 0)];
-    }
-
-    private static Dictionary<string, SpreadsheetCell> Cells(
-        Row row,
-        List<string> shared,
-        List<uint> formats
-    )
-    {
-        var cells = new Dictionary<string, SpreadsheetCell>(StringComparer.Ordinal);
-        var column = 0;
-        foreach (var cell in row.Elements<Cell>())
+        List<string> strings = [];
+        long characters = 0;
+        StringBuilder? current = null;
+        using var reader = OpenXmlReader.Create(part);
+        var more = reader.Read();
+        while (more)
         {
-            var letters = cell.CellReference?.Value is { } reference
-                ? new string([.. reference.TakeWhile(char.IsAsciiLetter)]).ToUpperInvariant()
-                : ColumnName(column + 1);
-            column = ColumnIndex(letters);
-            if (cell.CellFormula is not null)
+            if (reader.ElementType == typeof(PhoneticRun) && reader.IsStartElement)
             {
-                cells[letters] = new SpreadsheetCell(string.Empty, true);
+                reader.Skip();
+                more = !reader.EOF;
                 continue;
             }
 
-            var text = Text(cell, shared, formats);
-            if (text.Length > 0)
+            if (reader.ElementType == typeof(SharedStringItem))
             {
-                cells[letters] = new SpreadsheetCell(text, false);
+                if (current is not null)
+                {
+                    strings.Add(current.ToString());
+                    current = null;
+                }
+
+                if (reader.IsStartElement)
+                {
+                    if (strings.Count >= limits.MaxSharedStrings)
+                    {
+                        return null;
+                    }
+
+                    current = new StringBuilder();
+                }
+            }
+            else if (
+                reader.ElementType == typeof(Text)
+                && reader.IsStartElement
+                && current is not null
+            )
+            {
+                var text = reader.GetText();
+                characters += text.Length;
+                if (characters > limits.MaxSharedStringChars)
+                {
+                    return null;
+                }
+
+                current.Append(text);
+            }
+
+            more = reader.Read();
+        }
+
+        if (current is not null)
+        {
+            strings.Add(current.ToString());
+        }
+
+        return strings;
+    }
+
+    /// <summary>Hücre biçimlerinin (cellXfs) sayı biçimi kimlikleri, akışla. Sınır aşılırsa <c>null</c>.</summary>
+    private static List<uint>? CellFormats(WorkbookPart workbook, SpreadsheetLimits limits)
+    {
+        var part = workbook.WorkbookStylesPart;
+        if (part is null)
+        {
+            return [];
+        }
+
+        List<uint> formats = [];
+        var inCellFormats = false;
+        using var reader = OpenXmlReader.Create(part);
+        while (reader.Read())
+        {
+            if (reader.ElementType == typeof(CellFormats))
+            {
+                inCellFormats = reader.IsStartElement;
+                continue;
+            }
+
+            if (
+                !inCellFormats
+                || reader.ElementType != typeof(CellFormat)
+                || !reader.IsStartElement
+            )
+            {
+                continue;
+            }
+
+            if (formats.Count >= limits.MaxCellFormats)
+            {
+                return null;
+            }
+
+            uint format = 0;
+            foreach (var attribute in reader.Attributes)
+            {
+                if (attribute.LocalName == "numFmtId")
+                {
+                    format = uint.Parse(attribute.Value ?? "0", NumberStyles.None, Invariant);
+                }
+            }
+
+            formats.Add(format);
+        }
+
+        return formats;
+    }
+
+    /// <summary>Çalışma sayfasının akış okuyucusu: satırları ve dolu hücreleri sınırlar içinde toplar.</summary>
+    private sealed class SheetReader(
+        List<string> shared,
+        List<uint> formats,
+        SpreadsheetLimits limits
+    )
+    {
+        private SpreadsheetRow? header;
+        private readonly List<SpreadsheetRow> rows = [];
+        private Dictionary<string, SpreadsheetCell>? rowCells;
+        private int rowNumber;
+        private int previousColumn;
+        private int totalCells;
+
+        private bool cellOpen;
+        private string cellColumn = string.Empty;
+        private string? cellType;
+        private int cellStyle;
+        private bool cellFormula;
+        private string? cellValue;
+        private StringBuilder? cellInline;
+
+        private SpreadsheetRejection rejection;
+
+        public SpreadsheetReadResult Read(WorksheetPart worksheet)
+        {
+            using var reader = OpenXmlReader.Create(worksheet);
+            var more = reader.Read();
+            while (more && rejection == SpreadsheetRejection.None)
+            {
+                if (reader.ElementType == typeof(PhoneticRun) && reader.IsStartElement)
+                {
+                    reader.Skip();
+                    more = !reader.EOF;
+                    continue;
+                }
+
+                Visit(reader);
+                more = reader.Read();
+            }
+
+            if (rejection == SpreadsheetRejection.None)
+            {
+                EndRow();
+            }
+
+            return rejection == SpreadsheetRejection.None
+                ? new SpreadsheetReadResult(SpreadsheetRejection.None, header, rows)
+                : SpreadsheetReadResult.Rejected(rejection);
+        }
+
+        private void Visit(OpenXmlReader reader)
+        {
+            var type = reader.ElementType;
+            if (type == typeof(Row))
+            {
+                if (reader.IsStartElement)
+                {
+                    StartRow(reader);
+                }
+                else
+                {
+                    EndRow();
+                }
+            }
+            else if (type == typeof(Cell))
+            {
+                if (reader.IsStartElement)
+                {
+                    StartCell(reader);
+                }
+                else
+                {
+                    EndCell();
+                }
+            }
+            else if (!cellOpen || !reader.IsStartElement)
+            {
+                return;
+            }
+            else if (type == typeof(CellFormula))
+            {
+                cellFormula = true;
+            }
+            else if (type == typeof(CellValue))
+            {
+                cellValue = reader.GetText();
+            }
+            else if (type == typeof(Text))
+            {
+                (cellInline ??= new StringBuilder()).Append(reader.GetText());
             }
         }
 
-        return cells;
-    }
-
-    private static string Text(Cell cell, List<string> shared, List<uint> formats)
-    {
-        var raw = cell.CellValue?.Text ?? string.Empty;
-        var type = cell.DataType?.Value;
-        if (type == CellValues.SharedString)
+        private void StartRow(OpenXmlReader reader)
         {
-            var index = int.Parse(raw, NumberStyles.None, Invariant);
-            return shared[index];
+            EndRow();
+            if (rejection != SpreadsheetRejection.None)
+            {
+                return;
+            }
+
+            var number = rowNumber + 1;
+            foreach (var attribute in reader.Attributes)
+            {
+                if (attribute.LocalName == "r")
+                {
+                    number =
+                        long.TryParse(attribute.Value, NumberStyles.None, Invariant, out var n)
+                        && n is > 0 and <= MaxRowNumber
+                            ? (int)n
+                            : -1;
+                }
+            }
+
+            // Satır numarası geri gidemez, yinelenemez, sınırı aşamaz (review 1 L-5).
+            if (number <= rowNumber)
+            {
+                rejection = SpreadsheetRejection.NotXlsx;
+                return;
+            }
+
+            rowNumber = number;
+            previousColumn = 0;
+            rowCells = new Dictionary<string, SpreadsheetCell>(StringComparer.Ordinal);
         }
 
-        if (type == CellValues.InlineString)
+        private void EndRow()
         {
-            return string.Concat(cell.InlineString?.Descendants<Text>().Select(t => t.Text) ?? []);
+            EndCell();
+            if (rowCells is null || rejection != SpreadsheetRejection.None)
+            {
+                return;
+            }
+
+            var cells = rowCells;
+            rowCells = null;
+            if (cells.Count == 0)
+            {
+                return;
+            }
+
+            var row = new SpreadsheetRow(rowNumber, cells);
+            if (header is null)
+            {
+                header = row;
+                return;
+            }
+
+            if (rows.Count == limits.MaxDataRows)
+            {
+                rejection = SpreadsheetRejection.TooManyRows;
+                return;
+            }
+
+            rows.Add(row);
         }
 
-        if (type == CellValues.Boolean)
+        private void StartCell(OpenXmlReader reader)
         {
-            return raw == "1" ? "DOĞRU" : "YANLIŞ";
+            EndCell();
+            if (rejection != SpreadsheetRejection.None)
+            {
+                return;
+            }
+
+            if (rowCells is null)
+            {
+                rejection = SpreadsheetRejection.NotXlsx;
+                return;
+            }
+
+            var column = previousColumn + 1;
+            cellType = null;
+            cellStyle = 0;
+            foreach (var attribute in reader.Attributes)
+            {
+                switch (attribute.LocalName)
+                {
+                    case "r":
+                        column = ColumnIndex(attribute.Value ?? string.Empty);
+                        break;
+                    case "t":
+                        cellType = attribute.Value;
+                        break;
+                    case "s":
+                        cellStyle = int.TryParse(
+                            attribute.Value,
+                            NumberStyles.None,
+                            Invariant,
+                            out var s
+                        )
+                            ? s
+                            : 0;
+                        break;
+                }
+            }
+
+            // Sütun geri gidemez, yinelenemez, XFD'yi aşamaz (review 1 L-5).
+            if (column <= previousColumn || column > MaxColumnNumber)
+            {
+                rejection = SpreadsheetRejection.NotXlsx;
+                return;
+            }
+
+            previousColumn = column;
+            cellColumn = ColumnName(column);
+            cellOpen = true;
+            cellFormula = false;
+            cellValue = null;
+            cellInline = null;
         }
 
-        if (type == CellValues.Date)
+        private void EndCell()
         {
-            return DateTime
-                .Parse(raw, Invariant, DateTimeStyles.RoundtripKind)
-                .ToString("dd.MM.yyyy", Invariant);
+            if (!cellOpen || rowCells is null)
+            {
+                cellOpen = false;
+                return;
+            }
+
+            cellOpen = false;
+            SpreadsheetCell cell;
+            if (cellFormula)
+            {
+                cell = new SpreadsheetCell(string.Empty, true);
+            }
+            else
+            {
+                var text = Text();
+
+                // Yalnız boşluk içeren hücre boştur (review 1 L-3).
+                if (string.IsNullOrWhiteSpace(text))
+                {
+                    return;
+                }
+
+                cell = new SpreadsheetCell(text, false);
+            }
+
+            if (rowCells.Count >= limits.MaxCellsPerRow || totalCells >= limits.MaxCells)
+            {
+                rejection = SpreadsheetRejection.TooLarge;
+                return;
+            }
+
+            rowCells[cellColumn] = cell;
+            totalCells++;
         }
 
-        if (type == CellValues.String || type == CellValues.Error)
+        private string Text()
         {
-            return raw;
+            var raw = cellValue ?? string.Empty;
+            switch (cellType)
+            {
+                case "s":
+                    return shared[int.Parse(raw, NumberStyles.None, Invariant)];
+                case "inlineStr":
+                    return cellInline?.ToString() ?? string.Empty;
+                case "b":
+                    return raw == "1" ? "DOĞRU" : "YANLIŞ";
+                case "d":
+                    return DateTime
+                        .Parse(raw, Invariant, DateTimeStyles.RoundtripKind)
+                        .ToString("dd.MM.yyyy", Invariant);
+                case "str" or "e":
+                    return raw;
+            }
+
+            if (raw.Length == 0)
+            {
+                return string.Empty;
+            }
+
+            var format = cellStyle < formats.Count ? formats[cellStyle] : 0;
+            var number = double.Parse(raw, NumberStyles.Float, Invariant);
+
+            // Tarih biçimi yalnız geçerli OLE tarih aralığında; dışındaysa sayı metni (review 1 L-2).
+            if (format is >= 14 and <= 17 or 22 && number is >= -657_435 and < 2_958_466)
+            {
+                return DateTime.FromOADate(number).ToString("dd.MM.yyyy", Invariant);
+            }
+
+            return decimal.TryParse(raw, NumberStyles.Float, Invariant, out var value)
+                ? value.ToString(Invariant)
+                : raw;
         }
 
-        if (raw.Length == 0)
+        private static int ColumnIndex(string reference)
         {
-            return string.Empty;
+            var index = 0;
+            foreach (var c in reference)
+            {
+                if (!char.IsAsciiLetter(c))
+                {
+                    break;
+                }
+
+                index = (index * 26) + (char.ToUpperInvariant(c) - 'A' + 1);
+                if (index > MaxColumnNumber)
+                {
+                    return MaxColumnNumber + 1;
+                }
+            }
+
+            return index;
         }
 
-        var style = (int?)cell.StyleIndex?.Value ?? 0;
-        var format = style < formats.Count ? formats[style] : 0;
-        var number = double.Parse(raw, NumberStyles.Float, Invariant);
-        if (format is >= 14 and <= 17 or 22)
+        private static string ColumnName(int index)
         {
-            return DateTime.FromOADate(number).ToString("dd.MM.yyyy", Invariant);
+            var name = string.Empty;
+            while (index > 0)
+            {
+                var rem = (index - 1) % 26;
+                name = (char)('A' + rem) + name;
+                index = (index - 1) / 26;
+            }
+
+            return name;
         }
-
-        return decimal.TryParse(raw, NumberStyles.Float, Invariant, out var value)
-            ? value.ToString(Invariant)
-            : raw;
-    }
-
-    private static int ColumnIndex(string letters) =>
-        letters.Aggregate(0, (acc, c) => (acc * 26) + (c - 'A' + 1));
-
-    private static string ColumnName(int index)
-    {
-        var name = string.Empty;
-        while (index > 0)
-        {
-            var rem = (index - 1) % 26;
-            name = (char)('A' + rem) + name;
-            index = (index - 1) / 26;
-        }
-
-        return name;
     }
 }

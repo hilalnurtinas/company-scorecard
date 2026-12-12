@@ -43,6 +43,8 @@ public static class CustomerImportSheet
 
     public const string FormulaMessage = "Formül içeren hücre kabul edilmez.";
 
+    public const int MaxIgnoredColumns = 20;
+
     private static readonly CultureInfo Turkish = CultureInfo.GetCultureInfo("tr-TR");
 
     /// <summary>Başlık eşlemesi; dosya hatası varsa iletisi (Req 4), yoksa alan → sütun harfi.</summary>
@@ -74,6 +76,17 @@ public static class CustomerImportSheet
             {
                 return (null, [], $"Başlık satırında '{field}' iki kez geçiyor.");
             }
+        }
+
+        // Okunmayan sütun listesi sınırlı (review 1 L-6): ilk 20 ad ve kalan sayısı.
+        if (ignored.Count > MaxIgnoredColumns)
+        {
+            var rest = ignored.Count - MaxIgnoredColumns;
+            ignored =
+            [
+                .. ignored.Take(MaxIgnoredColumns),
+                $"ve {rest.ToString(CultureInfo.InvariantCulture)} sütun daha",
+            ];
         }
 
         return columns.ContainsKey(TitleHeader)

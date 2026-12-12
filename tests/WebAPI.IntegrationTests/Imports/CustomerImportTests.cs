@@ -385,4 +385,31 @@ public sealed class CustomerImportTests(ApiFactory factory)
         sample[1].GetProperty("title").GetString().ShouldBe("Satır İçi Dize");
         sample[1].GetProperty("email").GetString().ShouldBe("a@b.co");
     }
+
+    // Review 1 L-6: okunmayan sütun listesi ilk 20 ad ve kalan sayısıyla sınırlı.
+    [Fact]
+    public async Task Preview_ManyUnknownColumns_ListCapped()
+    {
+        using var client = factory.CreateClient();
+        var (_, owner) = await TenantAsync("Çok Sütun");
+        IReadOnlyList<object?> header =
+        [
+            "Unvan",
+            .. Enumerable.Range(1, 25).Select(i => (object?)$"Ek {i}"),
+        ];
+
+        var preview = await client.PreviewOkAsync(
+            owner,
+            XlsxBuilder.Build([header, ["Tek Satır"]])
+        );
+
+        var ignored = preview
+            .GetProperty("ignoredColumns")
+            .EnumerateArray()
+            .Select(c => c.GetString())
+            .ToList();
+        ignored.Count.ShouldBe(21);
+        ignored[0].ShouldBe("Ek 1");
+        ignored[^1].ShouldBe("ve 5 sütun daha");
+    }
 }

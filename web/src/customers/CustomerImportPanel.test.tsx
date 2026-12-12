@@ -1,9 +1,9 @@
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { deferred, json, mockFetch } from '../test/fetch';
 import { signIn } from '../test/render';
-import { CustomerImportPanel, NETWORK_MESSAGE } from './CustomerImportPanel';
+import { CustomerImportPanel, NETWORK_MESSAGE, SERVER_MESSAGE } from './CustomerImportPanel';
 
 // Spec 0021 — panel durumları (mockup 0021 #aktar-*): boş, denetleniyor, geçerli önizleme, hata listesi,
 // dosya reddedildi, aktarılıyor, aktarıldı, aktarım başarısız, ağ hatası.
@@ -216,5 +216,63 @@ describe('CustomerImportPanel', () => {
     await choose();
     await userEvent.click(await screen.findByRole('button', { name: 'Vazgeç' }));
     expect(onClose).toHaveBeenCalledTimes(2);
+  });
+
+  // Review 1 M-2: 5 MB'tan büyük dosya gönderilmeden reddedilir.
+  it("5 MB'tan büyük dosya seçildiğinde iken istek göndermeden boyut iletisini gösterir", async () => {
+    const spy = mockFetch(() => json(200, PREVIEW));
+    renderPanel();
+    const big = xlsx();
+    Object.defineProperty(big, 'size', { value: 5 * 1024 * 1024 + 1 });
+
+    await choose(big);
+
+    expect(await screen.findByRole('alert')).toHaveTextContent("Dosya 5 MB'tan büyük.");
+    expect(spy).not.toHaveBeenCalled();
+  });
+
+  // Review 1 L-1: 409 çakışmada sunucunun iletisi, 5xx'te genel ileti; ağ iletisi yalnız fetch hatasında.
+  it.each([
+    [
+      409,
+      {
+        code: 'customer.title_taken',
+        title:
+          'Aktarım sırasında bir unvan başka bir kartla çakıştı; hiçbir müşteri aktarılmadı. Yeniden deneyin.',
+        status: 409,
+      },
+      'Aktarım sırasında bir unvan başka bir kartla çakıştı; hiçbir müşteri aktarılmadı. Yeniden deneyin.',
+    ],
+    [
+      500,
+      { code: 'server.error', title: 'Beklenmeyen bir hata oluştu.', status: 500 },
+      SERVER_MESSAGE,
+    ],
+  ])(
+    'aktarım %i döndüğünde iken "Aktarım tamamlanamadı" ve doğru iletiyi gösterir',
+    async (status, body, message) => {
+      mockFetch((request) =>
+        path(request) === '/api/customer-imports/preview' ? json(200, PREVIEW) : json(status, body),
+      );
+      renderPanel();
+      await choose();
+      await userEvent.click(await screen.findByRole('button', { name: 'Aktar' }));
+
+      const alert = await screen.findByRole('alert');
+      expect(alert).toHaveTextContent('Aktarım tamamlanamadı');
+      expect(alert).toHaveTextContent(message);
+      expect(alert).not.toHaveTextContent(NETWORK_MESSAGE);
+    },
+  );
+
+  // Review 1 I-4: dosya bırakma alanına bırakılan dosya denetlenir (mockup #aktar-bos).
+  it('dosya bırakma alanına bırakıldığında iken önizlemeyi başlatır', async () => {
+    mockFetch(() => json(200, PREVIEW));
+    renderPanel();
+
+    const zone = screen.getByText('ya da dosyayı buraya bırakın').parentElement as HTMLElement;
+    fireEvent.drop(zone, { dataTransfer: { files: [xlsx()] } });
+
+    expect(await screen.findByText('312 müşteri aktarılmaya hazır.')).toBeInTheDocument();
   });
 });

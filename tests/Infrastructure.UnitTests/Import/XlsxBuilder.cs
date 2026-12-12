@@ -118,6 +118,116 @@ public static class XlsxBuilder
         return stream.ToArray();
     }
 
+    /// <summary>İlk sekmesi grafik sayfası olan çalışma kitabı (ChartsheetPart önce, sonra veri sayfası).</summary>
+    public static byte[] WithChartsheetFirst(byte[] xlsx)
+    {
+        using var stream = new MemoryStream();
+        stream.Write(xlsx);
+        using (var document = SpreadsheetDocument.Open(stream, true))
+        {
+            var workbook = document.WorkbookPart!;
+            var chart = workbook.AddNewPart<ChartsheetPart>();
+            chart.Chartsheet = new Chartsheet(
+                new ChartSheetViews(new ChartSheetView { WorkbookViewId = 0 })
+            );
+            var sheets = workbook.Workbook!.Sheets!;
+            sheets.InsertAt(
+                new Sheet
+                {
+                    Id = workbook.GetIdOfPart(chart),
+                    SheetId = 2,
+                    Name = "Grafik",
+                },
+                0
+            );
+            workbook.Workbook!.Save();
+        }
+
+        return stream.ToArray();
+    }
+
+    /// <summary>Bir zip girişinin içeriğini akışla yeniden yazar (kötü niyetli parça şekilleri için).</summary>
+    public static byte[] ReplaceEntry(byte[] xlsx, string path, Action<StreamWriter> write)
+    {
+        using var stream = new MemoryStream();
+        stream.Write(xlsx);
+        using (var zip = new ZipArchive(stream, ZipArchiveMode.Update, leaveOpen: true))
+        {
+            zip.GetEntry(path)?.Delete();
+            var entry = zip.CreateEntry(path, CompressionLevel.SmallestSize);
+            using var writer = new StreamWriter(entry.Open());
+            write(writer);
+        }
+
+        return stream.ToArray();
+    }
+
+    /// <summary>
+    /// Çalışma kitabının içerik türünü makrolu yapar (vbaProject.bin eklemeden): içerik türüyle makro tespiti.
+    /// </summary>
+    public static byte[] WithMacroContentType(byte[] xlsx)
+    {
+        using var stream = new MemoryStream();
+        stream.Write(xlsx);
+        using (var zip = new ZipArchive(stream, ZipArchiveMode.Update, leaveOpen: true))
+        {
+            var entry = zip.GetEntry("[Content_Types].xml")!;
+            string content;
+            using (var reader = new StreamReader(entry.Open()))
+            {
+                content = reader.ReadToEnd();
+            }
+
+            entry.Delete();
+            var replaced = zip.CreateEntry("[Content_Types].xml");
+            using var writer = new StreamWriter(replaced.Open());
+            writer.Write(
+                content.Replace(
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml",
+                    "application/vnd.ms-excel.sheet.macroEnabled.main+xml",
+                    StringComparison.Ordinal
+                )
+            );
+        }
+
+        return stream.ToArray();
+    }
+
+    /// <summary>
+    /// Bir girişin bildirdiği açılmış boyutu küçültür (yalan söyleyen bomba): yerel başlık ve merkez dizin
+    /// kayıtlarındaki "uncompressed size" alanı <paramref name="declared"/> yapılır.
+    /// </summary>
+    public static byte[] WithLyingSize(byte[] xlsx, string path, uint declared)
+    {
+        var bytes = (byte[])xlsx.Clone();
+        var name = System.Text.Encoding.UTF8.GetBytes(path);
+        for (var i = 0; i + 46 < bytes.Length; i++)
+        {
+            var signature = BitConverter.ToUInt32(bytes, i);
+            if (
+                signature == 0x04034b50
+                && Matches(bytes, i + 30, name, BitConverter.ToUInt16(bytes, i + 26))
+            )
+            {
+                BitConverter.GetBytes(declared).CopyTo(bytes, i + 22);
+            }
+            else if (
+                signature == 0x02014b50
+                && Matches(bytes, i + 46, name, BitConverter.ToUInt16(bytes, i + 28))
+            )
+            {
+                BitConverter.GetBytes(declared).CopyTo(bytes, i + 24);
+            }
+        }
+
+        return bytes;
+    }
+
+    private static bool Matches(byte[] bytes, int offset, byte[] name, int length) =>
+        length == name.Length
+        && offset + length <= bytes.Length
+        && bytes.AsSpan(offset, length).SequenceEqual(name);
+
     private static Cell? ToCell(
         object? value,
         SharedStringTable shared,

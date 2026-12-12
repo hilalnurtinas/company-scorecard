@@ -101,4 +101,74 @@ public sealed class CustomerImportAccessTests(ApiFactory factory)
             && !line.Contains($"bozuk{marker}")
         );
     }
+
+    // Review 1 M-3: dosya istek süresince geçici diske yazılmaz (ASP.NET form tamponu kullanılmaz).
+    [Fact]
+    public async Task Upload_NoTemporaryFileOnDisk()
+    {
+        using var client = factory.CreateClient();
+        var owner = await factory.AddTenantAsync(
+            $"Aktarım Disk {CustomerRequests.NewToken()}",
+            UserRole.Owner
+        );
+        var token = await client.TokenForAsync(factory, owner);
+        var directory = Environment.GetEnvironmentVariable("ASPNETCORE_TEMP") ?? Path.GetTempPath();
+        var created = new List<string>();
+        using var watcher = new FileSystemWatcher(directory, "ASPNETCORE_*");
+        watcher.Created += (_, e) =>
+        {
+            lock (created)
+            {
+                created.Add(e.Name ?? string.Empty);
+            }
+        };
+        watcher.EnableRaisingEvents = true;
+
+        // 1 MB'tan büyük geçerli dosya: tanınmayan sütunda uzun metin (form tamponu 64 KB'ta diske geçerdi).
+        var random = new Random(21);
+        string Filler() =>
+            new([.. Enumerable.Range(0, 30_000).Select(_ => (char)('a' + random.Next(26)))]);
+        var file = XlsxBuilder.Build([
+            ["Unvan", "Not"],
+            .. Enumerable
+                .Range(1, 60)
+                .Select(i => (IReadOnlyList<object?>)[$"Disk {i}", new XlsxInline(Filler())]),
+        ]);
+        file.Length.ShouldBeGreaterThan(64 * 1024);
+        using var response = await client.PreviewAsync(token, file);
+        response.StatusCode.ShouldBe(HttpStatusCode.OK, await response.Content.ReadAsStringAsync());
+        await Task.Delay(200);
+
+        lock (created)
+        {
+            created.ShouldBeEmpty();
+        }
+    }
+
+    // Review 1 M-2: 6 MB sınırını aşan gövde 400 "Dosya 5 MB'tan büyük."; yetkisiz rol önce 403 alır.
+    [Fact]
+    public async Task OversizedBody_RejectedAsTooLarge_ForbiddenRoleGets403()
+    {
+        using var client = factory.CreateClient();
+        var owner = await factory.AddTenantAsync(
+            $"Aktarım Büyük {CustomerRequests.NewToken()}",
+            UserRole.Owner
+        );
+        var ownerToken = await client.TokenForAsync(factory, owner);
+        var viewer = await factory.AddUserAsync(owner, "Aktarım Görüntüleyici", UserRole.Viewer);
+        var viewerToken = await client.TokenForAsync(factory, viewer);
+        var big = new byte[7 * 1024 * 1024];
+        Random.Shared.NextBytes(big);
+
+        using (var response = await client.PreviewAsync(ownerToken, big))
+        {
+            (await response.ShouldBeProblemAsync(HttpStatusCode.BadRequest, "import.file_rejected"))
+                .GetProperty("title")
+                .GetString()
+                .ShouldBe("Dosya 5 MB'tan büyük.");
+        }
+
+        using var forbidden = await client.ImportAsync(viewerToken, big);
+        await forbidden.ShouldBeProblemAsync(HttpStatusCode.Forbidden, "auth.forbidden");
+    }
 }

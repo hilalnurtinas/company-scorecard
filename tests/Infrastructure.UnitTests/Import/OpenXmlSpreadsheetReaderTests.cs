@@ -141,4 +141,177 @@ public sealed class OpenXmlSpreadsheetReaderTests
             .ShouldBe(["Unvan", "Yetkili kişi", "E-posta", "Telefon", "Etiketler"]);
         result.Rows.ShouldBeEmpty();
     }
+
+    // Review 1 H-1: küçük dosyanın bellekte çoğalması — akışla okunur, sınır aşılınca reddedilir; tahsis sınırlı.
+    private static (SpreadsheetReadResult Result, long Allocated) Measure(byte[] bytes)
+    {
+        var before = GC.GetAllocatedBytesForCurrentThread();
+        var result = Read(bytes);
+        return (result, GC.GetAllocatedBytesForCurrentThread() - before);
+    }
+
+    [Fact]
+    public void Read_HugeSharedStringTable_RejectedWithBoundedAllocation()
+    {
+        var bytes = XlsxBuilder.ReplaceEntry(
+            XlsxBuilder.Build([
+                ["Unvan"],
+                ["A"],
+            ]),
+            "xl/sharedStrings.xml",
+            w =>
+            {
+                w.Write(
+                    "<sst xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\">"
+                );
+                for (var i = 0; i < 1_000_000; i++)
+                {
+                    w.Write("<si><t>a</t></si>");
+                }
+
+                w.Write("</sst>");
+            }
+        );
+
+        bytes.Length.ShouldBeLessThan(1024 * 1024);
+        var (result, allocated) = Measure(bytes);
+        result.Rejection.ShouldBe(SpreadsheetRejection.TooLarge);
+        allocated.ShouldBeLessThan(300L * 1024 * 1024);
+    }
+
+    [Fact]
+    public void Read_RowWithTooManyCellsOrTooManyCellsInTotal_Rejected()
+    {
+        const string Sheet =
+            "<worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><sheetData>";
+        var wide = XlsxBuilder.ReplaceEntry(
+            XlsxBuilder.Build([
+                ["Unvan"],
+                ["A"],
+            ]),
+            "xl/worksheets/sheet1.xml",
+            w =>
+            {
+                w.Write(Sheet + "<row r=\"1\">");
+                for (var i = 0; i < 1_000_000; i++)
+                {
+                    w.Write("<c><v>1</v></c>");
+                }
+
+                w.Write("</row></sheetData></worksheet>");
+            }
+        );
+        var (wideResult, allocated) = Measure(wide);
+        wideResult.Rejection.ShouldBe(SpreadsheetRejection.TooLarge);
+        allocated.ShouldBeLessThan(300L * 1024 * 1024);
+
+        var limits = SpreadsheetLimits.Default with { MaxCells = 50 };
+        var many = XlsxBuilder.Build([
+            ["Unvan", "B"],
+            .. Enumerable.Range(1, 30).Select(i => (IReadOnlyList<object?>)[$"M{i}", 1L]),
+        ]);
+        Read(many, limits).Rejection.ShouldBe(SpreadsheetRejection.TooLarge);
+        Read(many).Rejection.ShouldBe(SpreadsheetRejection.None);
+    }
+
+    [Fact]
+    public void Read_RowsOrColumnsGoingBackwards_Rejected()
+    {
+        const string Sheet =
+            "<worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><sheetData>";
+        string[] bodies =
+        [
+            "<row r=\"2\"><c r=\"A2\" t=\"inlineStr\"><is><t>x</t></is></c></row><row r=\"2\"><c r=\"A2\"><v>1</v></c></row>",
+            "<row r=\"5\"><c r=\"A5\"><v>1</v></c></row><row r=\"3\"><c r=\"A3\"><v>1</v></c></row>",
+            "<row r=\"9999999999\"><c r=\"A1\"><v>1</v></c></row>",
+            "<row r=\"1\"><c r=\"B1\"><v>1</v></c><c r=\"A1\"><v>1</v></c></row>",
+            "<row r=\"1\"><c r=\"ZZZZ1\"><v>1</v></c></row>",
+        ];
+        foreach (var body in bodies)
+        {
+            var bytes = XlsxBuilder.ReplaceEntry(
+                XlsxBuilder.Build([
+                    ["Unvan"],
+                    ["A"],
+                ]),
+                "xl/worksheets/sheet1.xml",
+                w => w.Write(Sheet + body + "</sheetData></worksheet>")
+            );
+            Read(bytes).Rejection.ShouldBe(SpreadsheetRejection.NotXlsx, body);
+        }
+    }
+
+    [Fact]
+    public void Read_WhitespaceCellsAndOutOfRangeDates()
+    {
+        var bytes = XlsxBuilder.Build([
+            ["Unvan", "Telefon"],
+            ["   ", null],
+            ["Gerçek", new XlsxDate(new DateTime(2026, 1, 2))],
+        ]);
+        var result = Read(bytes);
+        result.Rows.Select(r => r.RowNumber).ShouldBe([3]);
+        result.Rows[0].Cells["B"].Text.ShouldBe("02.01.2026");
+
+        // Tarih biçimli hücrede aralık dışı sayı: sayı metni (dosya reddedilmez).
+        var outOfRange = XlsxBuilder.ReplaceEntry(
+            XlsxBuilder.Build([
+                ["Unvan", "Telefon"],
+                ["A", new XlsxDate(new DateTime(2026, 1, 2))],
+            ]),
+            "xl/worksheets/sheet1.xml",
+            w =>
+                w.Write(
+                    "<worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><sheetData>"
+                        + "<row r=\"1\"><c r=\"A1\" t=\"inlineStr\"><is><t>Unvan</t></is></c><c r=\"B1\" t=\"inlineStr\"><is><t>Telefon</t></is></c></row>"
+                        + "<row r=\"2\"><c r=\"A2\" t=\"inlineStr\"><is><t>A</t></is></c><c r=\"B2\" s=\"1\"><v>5321234567</v></c></row>"
+                        + "</sheetData></worksheet>"
+                )
+        );
+        var read = Read(outOfRange);
+        read.Rejection.ShouldBe(SpreadsheetRejection.None);
+        read.Rows[0].Cells["B"].Text.ShouldBe("5321234567");
+    }
+
+    [Fact]
+    public void Read_MacroContentTypeAndLyingSizeBomb_Rejected()
+    {
+        var valid = XlsxBuilder.Build([
+            ["Unvan"],
+            ["A"],
+        ]);
+        Read(XlsxBuilder.WithMacroContentType(valid))
+            .Rejection.ShouldBe(SpreadsheetRejection.MacroEnabled);
+
+        // Paylaşılan dize tablosu 30 MB açılır ama 1.000 bayt bildirir.
+        var bomb = XlsxBuilder.ReplaceEntry(valid, "xl/sharedStrings.xml", w =>
+        {
+            w.Write(
+                "<sst xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><si><t>"
+            );
+            w.Write(new string('a', 30 * 1024 * 1024));
+            w.Write("</t></si></sst>");
+        });
+        var lying = XlsxBuilder.WithLyingSize(bomb, "xl/sharedStrings.xml", 1_000);
+        var (result, allocated) = Measure(lying);
+        result.Rejection.ShouldNotBe(SpreadsheetRejection.None);
+        allocated.ShouldBeLessThan(300L * 1024 * 1024);
+    }
+
+    // Review 1 M-1: ilk sekme grafik sayfasıysa ilk çalışma sayfası okunur (500 yok).
+    [Fact]
+    public void Read_ChartsheetFirst_ReadsFirstWorksheet()
+    {
+        var bytes = XlsxBuilder.WithChartsheetFirst(
+            XlsxBuilder.Build([
+                ["Unvan"],
+                ["Grafikli Kitap"],
+            ])
+        );
+
+        var result = Read(bytes);
+
+        result.Rejection.ShouldBe(SpreadsheetRejection.None);
+        result.Rows.ShouldHaveSingleItem().Cells["A"].Text.ShouldBe("Grafikli Kitap");
+    }
 }

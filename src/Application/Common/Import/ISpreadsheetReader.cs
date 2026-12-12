@@ -10,11 +10,29 @@ public interface ISpreadsheetReader
     SpreadsheetReadResult Read(Stream file, SpreadsheetLimits limits);
 }
 
-/// <summary>Okuma sınırları: veri satırı (başlık hariç), açılmış içerik ve zip girişi sayısı.</summary>
-public sealed record SpreadsheetLimits(int MaxDataRows, long MaxUncompressedBytes, int MaxEntries)
+/// <summary>
+/// Okuma sınırları (spec 0021, review 1 H-1): veri satırı (başlık hariç), açılmış içerik, zip girişi, paylaşılan
+/// dize sayısı ve toplam karakteri, satır başına ve toplam hücre, hücre biçimi sayısı. Sınırlar küçük dosyanın
+/// bellekte çoğalmasını önler: okuyucu hiçbir parçayı DOM olarak yüklemez, akışla okur.
+/// </summary>
+public sealed record SpreadsheetLimits(
+    int MaxDataRows,
+    long MaxUncompressedBytes,
+    int MaxEntries,
+    int MaxSharedStrings,
+    long MaxSharedStringChars,
+    int MaxCellsPerRow,
+    int MaxCells,
+    int MaxCellFormats
+)
 {
-    /// <summary><c>docs/security.md</c>: en fazla 10.000 satır; açılmış içerik 50 MB, 2.000 giriş.</summary>
-    public static SpreadsheetLimits Default { get; } = new(10_000, 50L * 1024 * 1024, 2_000);
+    /// <summary>
+    /// <c>docs/security.md</c>: en fazla 10.000 satır. Açılmış içerik 20 MB (10.000 × 5 sütunluk dosya birkaç MB),
+    /// 2.000 zip girişi, 100.000 paylaşılan dize ve 5 milyon karakter, satırda 1.000 ve toplam 500.000 dolu hücre,
+    /// 10.000 hücre biçimi.
+    /// </summary>
+    public static SpreadsheetLimits Default { get; } =
+        new(10_000, 20L * 1024 * 1024, 2_000, 100_000, 5_000_000, 1_000, 500_000, 10_000);
 }
 
 /// <summary>Bir hücre: görüntülenecek metin ya da formül işareti.</summary>

@@ -11,6 +11,10 @@ import {
 
 export const NETWORK_MESSAGE = 'Bağlantınızı kontrol edip tekrar deneyin.';
 export const TOO_LARGE_MESSAGE = "Dosya 5 MB'tan büyük.";
+export const SERVER_MESSAGE =
+  'Sunucu isteği tamamlayamadı; hiçbir müşteri aktarılmadı. Yeniden deneyin.';
+/** Sunucu sınırıyla aynı (CustomerImportValidation.MaxFileBytes): büyük dosya gönderilmeden reddedilir. */
+const MAX_FILE_BYTES = 5 * 1024 * 1024;
 const ACCEPT = '.xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 const SAMPLE_COLUMNS = ['Unvan', 'Yetkili kişi', 'E-posta', 'Telefon', 'Etiketler'];
 
@@ -18,11 +22,18 @@ type State =
   | { kind: 'idle' }
   | { kind: 'checking'; file: File }
   | { kind: 'preview'; file: File; data: CustomerImportPreview }
-  | { kind: 'errors'; file: File; errors: ImportCellError[]; more: number; failedImport: boolean }
+  | { kind: 'errors'; file: File; errors: ImportCellError[]; more: number }
   | { kind: 'rejected'; message: string }
   | { kind: 'importing'; file: File; data: CustomerImportPreview }
   | { kind: 'done'; count: number }
-  | { kind: 'network'; file: File; retry: 'preview' | 'import'; data?: CustomerImportPreview };
+  | {
+      kind: 'network';
+      file: File;
+      retry: 'preview' | 'import';
+      data?: CustomerImportPreview;
+      /** Ağ hatası değilse sunucunun iletisi (409 çakışma, 5xx). */
+      message?: string;
+    };
 
 function formData(file: File): FormData {
   const form = new FormData();
@@ -35,6 +46,11 @@ function rejection(status: number, problem: ProblemDetails | undefined): string 
   if (status === 413) return TOO_LARGE_MESSAGE;
   if (status === 400 && problem?.code === 'import.file_rejected') return problem.title;
   return undefined;
+}
+
+/** Ağ dışı başarısızlık iletisi: 409 çakışmada sunucunun başlığı, diğerlerinde genel ileti (review 1 L-1). */
+function serverMessage(status: number, problem: ProblemDetails | undefined): string {
+  return status === 409 && problem?.title !== undefined ? problem.title : SERVER_MESSAGE;
 }
 
 interface CustomerImportPanelProps {
@@ -50,6 +66,10 @@ export function CustomerImportPanel({ onClose, onImported }: CustomerImportPanel
   const busy = state.kind === 'checking' || state.kind === 'importing';
 
   async function preview(file: File) {
+    if (file.size > MAX_FILE_BYTES) {
+      setState({ kind: 'rejected', message: TOO_LARGE_MESSAGE });
+      return;
+    }
     setState({ kind: 'checking', file });
     try {
       const { data, error, response } = await api.POST('/api/customer-imports/preview', {
@@ -60,20 +80,19 @@ export function CustomerImportPanel({ onClose, onImported }: CustomerImportPanel
         setState(
           data.valid
             ? { kind: 'preview', file, data }
-            : {
-                kind: 'errors',
-                file,
-                errors: data.errors,
-                more: data.moreErrorCount,
-                failedImport: false,
-              },
+            : { kind: 'errors', file, errors: data.errors, more: data.moreErrorCount },
         );
         return;
       }
       const message = rejection(response.status, error);
       setState(
         message === undefined
-          ? { kind: 'network', file, retry: 'preview' }
+          ? {
+              kind: 'network',
+              file,
+              retry: 'preview',
+              message: serverMessage(response.status, error),
+            }
           : { kind: 'rejected', message },
       );
     } catch {
@@ -102,14 +121,20 @@ export function CustomerImportPanel({ onClose, onImported }: CustomerImportPanel
           file,
           errors: body?.errors ?? [],
           more: body?.moreErrorCount ?? 0,
-          failedImport: true,
         });
         return;
       }
-      const message = rejection(result.response.status, result.error as ProblemDetails | undefined);
+      const problem = result.error as ProblemDetails | undefined;
+      const message = rejection(result.response.status, problem);
       setState(
         message === undefined
-          ? { kind: 'network', file, retry: 'import', data }
+          ? {
+              kind: 'network',
+              file,
+              retry: 'import',
+              data,
+              message: serverMessage(result.response.status, problem),
+            }
           : { kind: 'rejected', message },
       );
     } catch {
@@ -186,10 +211,21 @@ export function CustomerImportPanel({ onClose, onImported }: CustomerImportPanel
         </>
       )}
       {state.kind === 'idle' && (
-        <div className="ix-drop">
+        <div
+          className="ix-drop"
+          onDragOver={(event) => {
+            event.preventDefault();
+          }}
+          onDrop={(event) => {
+            event.preventDefault();
+            const file = event.dataTransfer.files[0];
+            if (file !== undefined) void preview(file);
+          }}
+        >
           <label className="sk-btn" htmlFor={inputId}>
             Dosya seç
           </label>
+          <p className="ix-note">ya da dosyayı buraya bırakın</p>
         </div>
       )}
       {state.kind === 'rejected' && (
@@ -287,8 +323,8 @@ export function CustomerImportPanel({ onClose, onImported }: CustomerImportPanel
       )}
       {state.kind === 'network' && (
         <div className="sk-state sk-state-error" role="alert">
-          <h3>Dosya gönderilemedi</h3>
-          <p>{NETWORK_MESSAGE}</p>
+          <h3>{state.message === undefined ? 'Dosya gönderilemedi' : 'Aktarım tamamlanamadı'}</h3>
+          <p>{state.message ?? NETWORK_MESSAGE}</p>
           <button
             className="sk-btn"
             type="button"

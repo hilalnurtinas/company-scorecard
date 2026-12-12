@@ -46,7 +46,7 @@ internal static class CustomerImporters
 }
 
 /// <summary>Önizleme (Req 8): dosyayı okur ve doğrular, <b>hiçbir şey yazmaz</b>.</summary>
-public sealed record PreviewCustomerImportCommand(Stream File, long Length)
+public sealed record PreviewCustomerImportCommand(ImportUploadReader Upload)
     : IRequest<CustomerImportPreviewResponse>,
         ISecuredRequest
 {
@@ -64,7 +64,13 @@ public sealed class PreviewCustomerImportCommandHandler(
     )
     {
         rules.EnsureSession();
-        var check = await validation.CheckAsync(request.File, request.Length, cancellationToken);
+        var upload = await request.Upload(cancellationToken);
+        CustomerImportCheck check;
+        await using (upload.File)
+        {
+            check = await validation.CheckAsync(upload.File, upload.Length, cancellationToken);
+        }
+
         return new CustomerImportPreviewResponse(
             check.IsValid,
             check.IsValid ? check.Rows.Count : 0,
@@ -90,7 +96,7 @@ public sealed class PreviewCustomerImportCommandHandler(
 /// olayını tek transaction'da yazar (hep-ya-hiç). Unvan arada alınmışsa hiçbir şey yazılmaz; dosya mevcut kartlara
 /// karşı yeniden doğrulanır ve çakışan satırlar döner.
 /// </summary>
-public sealed record ImportCustomersCommand(Stream File, long Length)
+public sealed record ImportCustomersCommand(ImportUploadReader Upload)
     : IRequest<CustomerImportResultResponse>,
         ISecuredRequest
 {
@@ -115,7 +121,13 @@ public sealed class ImportCustomersCommandHandler(
     {
         var organizationId = rules.EnsureSession();
         var userId = tenantContext.UserId!.Value;
-        var check = await validation.CheckAsync(request.File, request.Length, cancellationToken);
+        var upload = await request.Upload(cancellationToken);
+        CustomerImportCheck check;
+        await using (upload.File)
+        {
+            check = await validation.CheckAsync(upload.File, upload.Length, cancellationToken);
+        }
+
         if (!check.IsValid)
         {
             return new CustomerImportResultResponse(false, 0, check.Errors, check.MoreErrorCount);
