@@ -159,6 +159,26 @@ describe('CustomersPage', () => {
     expect(window.location.pathname).toBe(`${LIST_PATH}/yeni`);
   });
 
+  // Spec 0021 Req 1: "Excel'den aktar" yalnız Sahip ve Satış'ta; aktarım paneli sağda açılır.
+  it.each(['owner', 'sales'] as const)(
+    '%s rolünde iken "Excel\'den aktar" aktarım panelini açar, kapat kapatır',
+    async (role) => {
+      mockFetch(withOrganization(role, () => json(200, firstPage())));
+      renderAt(LIST_PATH);
+
+      const user = userEvent.setup();
+      await user.click(await screen.findByRole('button', { name: "Excel'den aktar" }));
+      const panel = screen.getByRole('region', { name: "Excel'den müşteri aktar" });
+      expect(within(panel).getByRole('button', { name: 'Şablonu indir' })).toBeInTheDocument();
+      expect(screen.getByRole('table', { name: 'Müşteriler' })).toBeInTheDocument();
+
+      await user.click(within(panel).getByRole('button', { name: 'Paneli kapat' }));
+      expect(
+        screen.queryByRole('region', { name: "Excel'den müşteri aktar" }),
+      ).not.toBeInTheDocument();
+    },
+  );
+
   it.each(['finance', 'viewer'] as const)(
     'kurumda müşteri yokken iken %s rolüne yalnız metin gösterir, düğme yok',
     async (role) => {

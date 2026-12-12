@@ -10,6 +10,7 @@ import {
   navigate,
   type CustomerPanelRoute,
 } from '../router';
+import { CustomerImportPanel } from './CustomerImportPanel';
 import { CustomerPanel } from './CustomerPanel';
 import { canWriteCustomers } from './permissions';
 import { useCustomers } from './useCustomers';
@@ -42,6 +43,8 @@ export function CustomersPage({ role, panel }: CustomersPageProps) {
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
   const [reloadKey, setReloadKey] = useState(0);
+  // Aktarım paneli yerel durumdur (adres yok): açıkken kart paneli kapanır (spec 0021 Req 1).
+  const [importing, setImporting] = useState(false);
   const { state, allTotal, retry } = useCustomers({ search, page, reloadKey });
 
   // Yazarken her tuşta istek atılmaz: son tuştan SEARCH_DEBOUNCE_MS sonra sunucuda aranır.
@@ -78,10 +81,23 @@ export function CustomersPage({ role, panel }: CustomersPageProps) {
       className="sk-btn sk-btn-primary"
       type="button"
       onClick={() => {
+        setImporting(false);
         navigate(NEW_CUSTOMER_PATH);
       }}
     >
       Yeni müşteri
+    </button>
+  ) : null;
+  const importButton = canWrite ? (
+    <button
+      className="sk-btn"
+      type="button"
+      onClick={() => {
+        if (panel.kind !== 'none') navigate(CUSTOMERS_PATH);
+        setImporting(true);
+      }}
+    >
+      Excel'den aktar
     </button>
   ) : null;
 
@@ -95,7 +111,12 @@ export function CustomersPage({ role, panel }: CustomersPageProps) {
             {state.status === 'ready' && allTotal !== undefined ? `${allTotal} müşteri` : '\u00a0'}
           </div>
         </div>
-        {newButton}
+        {canWrite && (
+          <span className="sk-row">
+            {importButton}
+            {newButton}
+          </span>
+        )}
       </div>
       <PipelineTabs active="customers" />
       <div className="cs-tools">
@@ -203,6 +224,23 @@ export function CustomersPage({ role, panel }: CustomersPageProps) {
     </>
   );
 
+  if (importing && panel.kind === 'none') {
+    return (
+      <main className="ct">
+        <div className="cs-split">
+          <div className="cs-left">{list}</div>
+          <CustomerImportPanel
+            onClose={() => {
+              setImporting(false);
+            }}
+            onImported={() => {
+              setReloadKey((n) => n + 1);
+            }}
+          />
+        </div>
+      </main>
+    );
+  }
   if (panel.kind === 'none') return <main className="ct">{list}</main>;
   return (
     <main className="ct">

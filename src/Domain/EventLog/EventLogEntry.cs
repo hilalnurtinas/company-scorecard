@@ -29,6 +29,9 @@ public sealed class EventLogEntry : ITenantOwned
     /// <summary>Tekrarlı gider kuralı olaylarının varlık türü (spec 0019).</summary>
     public const string ExpenseRecurrenceEntityType = "expense_recurrence";
 
+    /// <summary>Bir Excel aktarımı (spec 0021); varlık kimliği aktarımın kendi kimliğidir.</summary>
+    public const string CustomerImportEntityType = "customer_import";
+
     public const int EntityTypeMaxLength = 32;
 
     private EventLogEntry() { }
@@ -108,6 +111,9 @@ public sealed class EventLogEntry : ITenantOwned
 
     /// <summary>Gider kategorisi (spec 0019 Req 10): gider ve tekrar kuralı olaylarında (değişiklikte yeni).</summary>
     public Guid? CategoryId { get; private init; }
+
+    /// <summary>Aktarılan kayıt sayısı (spec 0021 Req 10): yalnız aktarım olayında.</summary>
+    public int? ItemCount { get; private init; }
 
     /// <summary>İşlemi yapan kullanıcı.</summary>
     public Guid UserId { get; private init; }
@@ -480,6 +486,47 @@ public sealed class EventLogEntry : ITenantOwned
                     ? recurrence.EndPeriod
                     : recurrence.StartPeriod,
             CategoryId = recurrence.CategoryId,
+            UserId = userId,
+            OccurredAt = now,
+        };
+    }
+
+    /// <summary>
+    /// Müşteriler Excel'den aktarıldı (spec 0021 Req 10): aktarılan müşteri sayısı, kullanıcı, zaman. Dosya adı,
+    /// hücre içeriği ve kişisel veri yazılmaz (KVKK).
+    /// </summary>
+    public static EventLogEntry CustomersImported(
+        Guid organizationId,
+        Guid importId,
+        int count,
+        Guid userId,
+        DateTimeOffset now
+    )
+    {
+        if (organizationId == Guid.Empty)
+        {
+            throw new ArgumentException("Kurum kimliği boş olamaz.", nameof(organizationId));
+        }
+
+        if (importId == Guid.Empty)
+        {
+            throw new ArgumentException("Aktarım kimliği boş olamaz.", nameof(importId));
+        }
+
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(count);
+        if (userId == Guid.Empty)
+        {
+            throw new ArgumentException("Kullanıcı kimliği boş olamaz.", nameof(userId));
+        }
+
+        return new EventLogEntry
+        {
+            Id = Guid.CreateVersion7(now),
+            OrganizationId = organizationId,
+            EntityType = CustomerImportEntityType,
+            EntityId = importId,
+            Type = EventLogType.CustomersImported,
+            ItemCount = count,
             UserId = userId,
             OccurredAt = now,
         };

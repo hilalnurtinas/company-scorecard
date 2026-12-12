@@ -54,6 +54,9 @@ export type ExpenseSuggestion = components['schemas']['ExpenseSuggestion'];
 export type ExpenseRecurrence = components['schemas']['ExpenseRecurrence'];
 export type ExpenseCategory = components['schemas']['ExpenseCategory'];
 export type ProblemDetails = components['schemas']['ProblemDetails'];
+export type CustomerImportPreview = components['schemas']['CustomerImportPreview'];
+export type CustomerImportResult = components['schemas']['CustomerImportResult'];
+export type ImportCellError = components['schemas']['ImportCellError'];
 
 const LOGIN_PATH = '/api/auth/login';
 

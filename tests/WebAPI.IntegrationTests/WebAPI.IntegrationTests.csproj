@@ -7,6 +7,13 @@
         <ProjectReference Include="..\..\src\WebAPI\WebAPI.csproj" />
     </ItemGroup>
     <ItemGroup>
+        <!-- Spec 0021: testte .xlsx üreten yardımcı, birim testleriyle ortak (repoya ikili dosya eklenmez). -->
+        <Compile
+            Include="..\Infrastructure.UnitTests\Import\XlsxBuilder.cs"
+            Link="Imports\XlsxBuilder.cs"
+        />
+    </ItemGroup>
+    <ItemGroup>
         <PackageReference Include="Microsoft.NET.Test.Sdk" />
         <PackageReference Include="xunit" />
         <PackageReference Include="xunit.runner.visualstudio">

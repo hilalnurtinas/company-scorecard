@@ -170,6 +170,24 @@ public sealed class ApiExceptionHandler(ILogger<ApiExceptionHandler> logger) : I
                     conflict.Message
                 );
                 break;
+            // Excel aktarımı (spec 0021 Req 3–5): dosya bütünüyle reddedildi; ileti kullanıcıya olduğu gibi.
+            case ImportFileRejectedException rejected:
+                await ApiProblemWriter.WriteAsync(
+                    httpContext,
+                    StatusCodes.Status400BadRequest,
+                    ErrorCodes.ImportFileRejected,
+                    rejected.Message
+                );
+                break;
+            // Aktarımda unvan çakıştı ve yeniden doğrulama çakışan satırı bulamadı (yarış): hiçbir şey yazılmadı.
+            case CustomerTitleTakenException:
+                await ApiProblemWriter.WriteAsync(
+                    httpContext,
+                    StatusCodes.Status409Conflict,
+                    ErrorCodes.CustomerTitleTaken,
+                    ProblemTitles.CustomerTitleTaken
+                );
+                break;
             case BusinessException business:
                 await ApiProblemWriter.WriteAsync(
                     httpContext,

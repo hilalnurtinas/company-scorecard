@@ -34,6 +34,15 @@ public interface ICustomerRepository
 
     Task AddAsync(Customer customer, CancellationToken cancellationToken);
 
+    /// <summary>Kurumun bütün unvan anahtarları (<c>CustomerText.TitleKey</c>; spec 0021 Req 7).</summary>
+    Task<IReadOnlySet<string>> ListTitleKeysAsync(CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Kartları tek <c>SaveChanges</c>'te ekler (spec 0021 Req 9; açık zincir transaction'ına katılır). Unvan
+    /// dizini çakışırsa hiçbir kart yazılmaz, eklenenler izlemeden çıkarılır ve <c>CustomerTitleTakenException</c>.
+    /// </summary>
+    Task AddRangeAsync(IReadOnlyList<Customer> customers, CancellationToken cancellationToken);
+
     /// <summary>
     /// Kartı, kullanıcının açtığı <paramref name="expectedVersion"/> sürümüne karşı kaydeder; arada
     /// başkası kaydetmişse hiçbir şey yazılmaz.

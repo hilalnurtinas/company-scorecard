@@ -37,4 +37,7 @@ public enum EventLogType
 
     /// <summary>Tekrarlı gider kuralı bitirildi (spec 0019).</summary>
     ExpenseRecurrenceEnded = 17,
+
+    /// <summary>Müşteriler Excel'den aktarıldı (spec 0021): yalnız sayı, kişisel veri yok.</summary>
+    CustomersImported = 18,
 }

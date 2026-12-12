@@ -1,4 +1,6 @@
+using CompanyScorecard.Application.Common.Import;
 using CompanyScorecard.Application.Common.Security;
+using CompanyScorecard.Infrastructure.Import;
 using CompanyScorecard.Infrastructure.Security;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -21,6 +23,8 @@ public static class InfrastructureServiceRegistration
         services.TryAddSingleton(TimeProvider.System);
         services.AddSingleton<IPasswordHashService, PasswordHashService>();
         services.AddSingleton<IAccessTokenService, JwtAccessTokenService>();
+        services.AddSingleton<ISpreadsheetReader, OpenXmlSpreadsheetReader>();
+        services.AddSingleton<ISpreadsheetWriter, OpenXmlSpreadsheetWriter>();
         return services;
     }
 }

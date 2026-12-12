@@ -1223,3 +1223,54 @@ body {
 .kpi-ghost.kc-kpi-negative .sk-kpi-value {
   color: var(--danger);
 }
+
+/* Excel'den müşteri aktarımı paneli — spec 0021, mockup 0021 #aktar-*. */
+.ix-drop {
+  border: 1px dashed var(--line);
+  border-radius: var(--radius-md, 8px);
+  padding: var(--space-4);
+  text-align: center;
+  margin: var(--space-3) 0;
+}
+.ix-sum {
+  font-weight: 600;
+  margin: var(--space-3) 0 var(--space-2);
+}
+.ix-err {
+  color: var(--danger);
+  margin: 0;
+  padding-left: 1.2em;
+}
+.ix-err li {
+  margin: 2px 0;
+}
+.ix-ok {
+  color: var(--success);
+  font-weight: 600;
+}
+.ix-note {
+  font-size: 12px;
+  color: var(--ink-muted);
+}
+.ix-actions {
+  display: flex;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+.ix-link {
+  background: none;
+  border: 0;
+  padding: 0;
+  color: var(--brand);
+  text-decoration: underline;
+  cursor: pointer;
+  font: inherit;
+}
+.cs-panel input.cs-sr:focus-visible ~ .ix-drop label {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+.ix-link:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}

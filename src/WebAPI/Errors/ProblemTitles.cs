@@ -5,6 +5,8 @@ namespace CompanyScorecard.WebAPI.Errors;
 /// <summary>Kullanıcıya gösterilen Türkçe hata başlıkları.</summary>
 public static class ProblemTitles
 {
+    public const string CustomerTitleTaken =
+        "Aktarım sırasında bir unvan başka bir kartla çakıştı; hiçbir müşteri aktarılmadı. Yeniden deneyin.";
     public const string Unauthenticated = "Oturum açmanız gerekiyor.";
     public const string Forbidden = "Bu işlem için yetkiniz yok.";
     public const string ValidationFailed = "İstek geçersiz.";

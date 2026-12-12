@@ -25,4 +25,6 @@ public static class ErrorCodes
     public const string ExpenseCategoryInUse = "expense_category.in_use";
     public const string ExpenseRecurrencePeriodTaken = "expense.recurrence_period_taken";
     public const string ExpenseSuggestionAlreadySkipped = "expense.suggestion_already_skipped";
+    public const string ImportFileRejected = "import.file_rejected";
+    public const string CustomerTitleTaken = "customer.title_taken";
 }

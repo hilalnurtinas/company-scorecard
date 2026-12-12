@@ -61,6 +61,38 @@ internal sealed class CustomerRepository(ScorecardDbContext dbContext) : ICustom
         await SaveAsync(customer, cancellationToken);
     }
 
+    public async Task<IReadOnlySet<string>> ListTitleKeysAsync(
+        CancellationToken cancellationToken
+    ) =>
+        (
+            await dbContext
+                .Customers.AsNoTracking()
+                .Select(c => c.TitleKey)
+                .ToListAsync(cancellationToken)
+        ).ToHashSet(StringComparer.Ordinal);
+
+    public async Task AddRangeAsync(
+        IReadOnlyList<Customer> customers,
+        CancellationToken cancellationToken
+    )
+    {
+        dbContext.Customers.AddRange(customers);
+        try
+        {
+            await dbContext.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateException exception)
+            when (PersistenceErrors.IsDuplicateCustomerTitle(exception))
+        {
+            foreach (var customer in customers)
+            {
+                dbContext.Entry(customer).State = EntityState.Detached;
+            }
+
+            throw new CustomerTitleTakenException();
+        }
+    }
+
     public async Task UpdateAsync(
         Customer customer,
         uint expectedVersion,

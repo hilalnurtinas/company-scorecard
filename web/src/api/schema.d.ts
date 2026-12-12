@@ -578,6 +578,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/customer-imports/template": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Müşteri aktarım şablonu (.xlsx; Sahip, Satış) */
+        get: operations["getCustomerImportTemplate"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/customer-imports/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Aktarım önizlemesi: dosyayı doğrular, hiçbir şey yazmaz (Sahip, Satış) */
+        post: operations["previewCustomerImport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/customer-imports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Müşterileri aktarır: yeniden doğrular, hep-ya-hiç yazar; geçersiz satırlar 422 (Sahip, Satış) */
+        post: operations["importCustomers"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1345,6 +1396,43 @@ export interface components {
              * @description Bu ayın gider toplamındaki pay, aşağı yuvarlanmış (Giderler ekranıyla aynı; spec 0019 Req 3)
              */
             sharePercent: number;
+        };
+        ImportCellError: {
+            /** @description Hücre adresi, ör. C14 */
+            cell: string;
+            /** @description Neden; hücre değerini içermez (KVKK, Req 11) */
+            message: string;
+        };
+        CustomerImportSampleRow: {
+            title: string;
+            contactName?: null | string;
+            email?: null | string;
+            phone?: null | string;
+            tags: string[];
+        };
+        CustomerImportPreview: {
+            valid: boolean;
+            /**
+             * Format: int32
+             * @description Aktarılacak müşteri sayısı; geçersizse 0
+             */
+            customerCount: number;
+            /** @description Tanınmayan başlıklı, okunmayan sütunlar */
+            ignoredColumns: string[];
+            /** @description İlk 10 satır (yalnız geçerli dosyada) */
+            sample: components["schemas"]["CustomerImportSampleRow"][];
+            /** @description Satır ve sütun sırasıyla en çok 200 hata */
+            errors: components["schemas"]["ImportCellError"][];
+            /** Format: int32 */
+            moreErrorCount: number;
+        };
+        CustomerImportResult: {
+            imported: boolean;
+            /** Format: int32 */
+            importedCount: number;
+            errors: components["schemas"]["ImportCellError"][];
+            /** Format: int32 */
+            moreErrorCount: number;
         };
     };
     responses: never;
@@ -3786,6 +3874,176 @@ export interface operations {
                 };
                 content: {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    getCustomerImportTemplate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description musteri-sablonu.xlsx: tek sayfa, beş başlık (spec 0021 Req 2) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": unknown;
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    previewCustomerImport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /**
+                     * Format: binary
+                     * @description .xlsx, en fazla 5 MB (spec 0021 Req 3)
+                     */
+                    file?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Doğrulama sonucu (spec 0021 Req 8) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerImportPreview"];
+                };
+            };
+            /** @description Dosya reddedildi: code import.file_rejected, title kullanıcı iletisi (Req 3–5) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    importCustomers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /**
+                     * Format: binary
+                     * @description .xlsx, en fazla 5 MB (spec 0021 Req 3)
+                     */
+                    file?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Aktarıldı (Req 9) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerImportResult"];
+                };
+            };
+            /** @description Dosya reddedildi: code import.file_rejected (Req 3–5) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Yarış: unvan çakıştı ve satır bulunamadı (customer.title_taken); hiçbir şey yazılmadı */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Geçersiz satır ya da çakışma: hiçbir müşteri yazılmadı */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerImportResult"];
                 };
             };
         };

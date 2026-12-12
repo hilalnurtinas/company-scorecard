@@ -70,6 +70,7 @@ builder.Services.AddOpenApi(o =>
 {
     o.AddDocumentTransformer<ContractDocumentTransformer>();
     o.AddOperationTransformer<BearerOperationTransformer>();
+    o.AddOperationTransformer<FileUploadOperationTransformer>();
     o.AddSchemaTransformer<ContractSchemaTransformer>();
 });
 

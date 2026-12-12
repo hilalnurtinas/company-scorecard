@@ -26,6 +26,8 @@
     <ItemGroup Label="Güvenlik: geçişli sabitleme">
         <!-- GHSA-jhxf-6qff-p2jg (CVE-2026-128145, .NET DoS): 10.0.0–10.0.15 etkilenir, 10.0.16 yamalı. -->
         <PackageVersion Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
+        <!-- Excel (.xlsx) okuma ve şablon yazma — spec 0021; MIT, Microsoft. Yalnız Infrastructure. -->
+        <PackageVersion Include="DocumentFormat.OpenXml" Version="3.5.1" />
     </ItemGroup>
     <ItemGroup Label="Test">
         <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.12.0" />
