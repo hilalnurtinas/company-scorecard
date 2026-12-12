@@ -112,6 +112,13 @@ public sealed class OpenXmlSpreadsheetReader : ISpreadsheetReader
             {
                 return SpreadsheetRejection.MacroEnabled;
             }
+
+            // OPC parça bölümleri (`[n].piece`) SDK'da tek akışa birleşir; zip girişi = ayrıştırılan akış eşitliği için
+            // reddedilir (Excel ve LibreOffice bölümlü parça yazmaz; review 4 R4-H-1).
+            if (entry.FullName.EndsWith(".piece", StringComparison.OrdinalIgnoreCase))
+            {
+                return SpreadsheetRejection.NotXlsx;
+            }
         }
 
         var types = zip.GetEntry("[Content_Types].xml");
@@ -136,35 +143,19 @@ public sealed class OpenXmlSpreadsheetReader : ISpreadsheetReader
             return SpreadsheetRejection.NotXlsx;
         }
 
-        // XML şekil denetimi açmadan önce, ada bakmadan her girişte (review 2 R2-H-1, review 3 R3-H-1, R3-M-1): SDK
-        // parçayı uzantısına değil içerik türüne göre ayrıştırır. Derinlik, öğe başına öznitelik sayısı ve öznitelik
-        // değeri uzunluğu sınırlıdır; XML olmayan giriş (resim, ikili) ilk baytta atlanır.
+        // XML şekil denetimi açmadan önce, **her girişte koşulsuz** (plan A-5, R-06): seçim sezgisi (ad, ilk bayt) yok —
+        // XML başta boşluk, BOM'suz UTF-16/32 ile başlayabilir; SDK parçayı uzantısına değil içerik türüne göre
+        // ayrıştırır. Derinlik, öğe başına öznitelik sayısı ve öznitelik değeri uzunluğu sınırlıdır. XML olmayan giriş
+        // (resim, ikili) ilk boşluk dışı baytta XmlException verir ve atlanır; aynı ayrıştırıcı aynı baytlarda durur.
         foreach (var entry in zip.Entries)
         {
-            if (entry.Length > 0 && LooksLikeXml(entry) && ExceedsXmlShape(entry, limits))
+            if (ExceedsXmlShape(entry, limits))
             {
                 return SpreadsheetRejection.TooLarge;
             }
         }
 
         return SpreadsheetRejection.None;
-    }
-
-    /// <summary>İlk bayt <c>&lt;</c>, UTF-8 ya da UTF-16 BOM ise XML sayılır (XML belgesi bunlardan biriyle başlar).</summary>
-    private static bool LooksLikeXml(ZipArchiveEntry entry)
-    {
-        Span<byte> head = stackalloc byte[3];
-        using var stream = entry.Open();
-        var read = stream.ReadAtLeast(head, 3, throwOnEndOfStream: false);
-        if (read == 0)
-        {
-            return false;
-        }
-
-        return head[0] == (byte)'<'
-            || (read >= 2 && head[0] == 0xFF && head[1] == 0xFE)
-            || (read >= 2 && head[0] == 0xFE && head[1] == 0xFF)
-            || (read == 3 && head[0] == 0xEF && head[1] == 0xBB && head[2] == 0xBF);
     }
 
     private static bool ExceedsXmlShape(ZipArchiveEntry entry, SpreadsheetLimits limits)

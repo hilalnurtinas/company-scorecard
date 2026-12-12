@@ -189,8 +189,43 @@ public static class XlsxBuilder
         return stream.ToArray();
     }
 
+    /// <summary>Bir parçayı iki OPC bölümüne ayırır (<c>[0].piece</c>, <c>[1].last.piece</c>; review 4 R4-H-1).</summary>
+    public static byte[] SplitIntoPieces(byte[] xlsx, string path)
+    {
+        using var stream = new MemoryStream();
+        stream.Write(xlsx);
+        using (var zip = new ZipArchive(stream, ZipArchiveMode.Update, leaveOpen: true))
+        {
+            var old = zip.GetEntry(path)!;
+            byte[] body;
+            using (var source = old.Open())
+            using (var copy = new MemoryStream())
+            {
+                source.CopyTo(copy);
+                body = copy.ToArray();
+            }
+
+            old.Delete();
+            var half = body.Length / 2;
+            using (var first = zip.CreateEntry($"{path}/[0].piece").Open())
+            {
+                first.Write(body, 0, half);
+            }
+
+            using var last = zip.CreateEntry($"{path}/[1].last.piece").Open();
+            last.Write(body, half, body.Length - half);
+        }
+
+        return stream.ToArray();
+    }
+
     /// <summary>Bir zip girişinin içeriğini akışla yeniden yazar (kötü niyetli parça şekilleri için).</summary>
-    public static byte[] ReplaceEntry(byte[] xlsx, string path, Action<StreamWriter> write)
+    public static byte[] ReplaceEntry(
+        byte[] xlsx,
+        string path,
+        Action<StreamWriter> write,
+        System.Text.Encoding? encoding = null
+    )
     {
         using var stream = new MemoryStream();
         stream.Write(xlsx);
@@ -198,7 +233,10 @@ public static class XlsxBuilder
         {
             zip.GetEntry(path)?.Delete();
             var entry = zip.CreateEntry(path, CompressionLevel.SmallestSize);
-            using var writer = new StreamWriter(entry.Open());
+            using var writer = new StreamWriter(
+                entry.Open(),
+                encoding ?? new System.Text.UTF8Encoding(false)
+            );
             write(writer);
         }
 

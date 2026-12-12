@@ -30,7 +30,7 @@ public sealed record SpreadsheetLimits(
 )
 {
     /// <summary>
-    /// <c>docs/security.md</c>: en fazla 10.000 satır. Açılmış içerik 20 MB (10.000 × 5 sütunluk dosya birkaç MB),
+    /// <c>docs/security.md</c>: en fazla 10.000 satır. Açılmış içerik 10 MB (10.000 × 5 sütunluk dosya birkaç MB; review 4 R4-L-1),
     /// 2.000 zip girişi, 100.000 paylaşılan dize ve 5 milyon karakter, satırda 1.000 ve toplam 500.000 dolu hücre,
     /// 10.000 hücre biçimi; XML iç içe derinliği en çok 64 (gerçek SpreadsheetML ~10–20; review 2 R2-H-1), öğe başına
     /// en çok 256 öznitelik ve öznitelik değeri en çok 32.767 karakter (Excel hücre metni sınırı; review 3 R3-M-1).
@@ -38,7 +38,7 @@ public sealed record SpreadsheetLimits(
     public static SpreadsheetLimits Default { get; } =
         new(
             10_000,
-            20L * 1024 * 1024,
+            10L * 1024 * 1024,
             2_000,
             100_000,
             5_000_000,

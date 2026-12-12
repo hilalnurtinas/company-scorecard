@@ -164,7 +164,7 @@ public sealed class OpenXmlSpreadsheetReaderTests
                 w.Write(
                     "<sst xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\">"
                 );
-                for (var i = 0; i < 1_000_000; i++)
+                for (var i = 0; i < 400_000; i++)
                 {
                     w.Write("<si><t>a</t></si>");
                 }
@@ -193,7 +193,7 @@ public sealed class OpenXmlSpreadsheetReaderTests
             w =>
             {
                 w.Write(Sheet + "<row r=\"1\">");
-                for (var i = 0; i < 1_000_000; i++)
+                for (var i = 0; i < 500_000; i++)
                 {
                     w.Write("<c><v>1</v></c>");
                 }
@@ -330,7 +330,7 @@ public sealed class OpenXmlSpreadsheetReaderTests
                 w.Write(
                     "<worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><sheetData><row r=\"1\"><c r=\"A1\" t=\"inlineStr\"><is><t>Unvan</t></is></c></row></sheetData>"
                 );
-                for (var i = 0; i < 6_900_000; i++)
+                for (var i = 0; i < 3_000_000; i++)
                 {
                     w.Write("<a>");
                 }
@@ -392,7 +392,7 @@ public sealed class OpenXmlSpreadsheetReaderTests
             w.Write(
                 "<worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><sheetData/>"
             );
-            for (var i = 0; i < 6_900_000; i++)
+            for (var i = 0; i < 3_000_000; i++)
             {
                 w.Write("<a>");
             }
@@ -417,7 +417,7 @@ public sealed class OpenXmlSpreadsheetReaderTests
             w =>
             {
                 w.Write(Root + "<row r=\"1\"><c r=\"A1\"");
-                for (var i = 0; i < 1_000_000; i++)
+                for (var i = 0; i < 500_000; i++)
                 {
                     w.Write($" a{i}=\"1\"");
                 }
@@ -438,12 +438,99 @@ public sealed class OpenXmlSpreadsheetReaderTests
             w =>
             {
                 w.Write(Root + "<row r=\"1\" x=\"");
-                w.Write(new string('a', 19_000_000));
+                w.Write(new string('a', 9_000_000));
                 w.Write("\"><c r=\"A1\"><v>1</v></c></row></sheetData></worksheet>");
             }
         );
         var (hugeResult, hugeAllocated) = Measure(huge);
         hugeResult.Rejection.ShouldBe(SpreadsheetRejection.TooLarge);
         hugeAllocated.ShouldBeLessThan(200L * 1024 * 1024);
+    }
+
+    // Review 4 R4-H-1: seçim sezgisi yok — baştaki boşluk, BOM'suz UTF-16BE ve parça bölümleri ön taramayı atlatamaz.
+    private static byte[] DeepSheet(string prefix, System.Text.Encoding encoding) =>
+        XlsxBuilder.ReplaceEntry(
+            XlsxBuilder.Build([
+                ["Unvan"],
+                ["A"],
+            ]),
+            "xl/worksheets/sheet1.xml",
+            w =>
+            {
+                w.Write(
+                    prefix
+                        + "<worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><sheetData/>"
+                );
+                for (var i = 0; i < 1_000_000; i++)
+                {
+                    w.Write("<a>");
+                }
+            },
+            encoding
+        );
+
+    [Fact]
+    public void Read_DeepSheetWithLeadingWhitespaceOrUtf16WithoutBom_Rejected()
+    {
+        var utf8 = new System.Text.UTF8Encoding(false);
+        var utf16be = new System.Text.UnicodeEncoding(bigEndian: true, byteOrderMark: false);
+        foreach (
+            var bytes in new[]
+            {
+                DeepSheet(" ", utf8),
+                DeepSheet("\r\n\t", utf8),
+                DeepSheet(string.Empty, utf16be),
+            }
+        )
+        {
+            var (result, allocated) = Measure(bytes);
+            result.Rejection.ShouldBe(SpreadsheetRejection.TooLarge);
+            allocated.ShouldBeLessThan(100L * 1024 * 1024);
+        }
+    }
+
+    [Fact]
+    public void Read_PieceSplitPart_Unreadable()
+    {
+        var bytes = XlsxBuilder.SplitIntoPieces(
+            XlsxBuilder.Build([
+                ["Unvan"],
+                ["A"],
+            ]),
+            "xl/worksheets/sheet1.xml"
+        );
+
+        var (result, allocated) = Measure(bytes);
+        result.Rejection.ShouldBe(SpreadsheetRejection.NotXlsx);
+        allocated.ShouldBeLessThan(50L * 1024 * 1024);
+    }
+
+    [Fact]
+    public void Read_DeepRelationshipsWithLeadingWhitespace_RejectedQuickly()
+    {
+        var bytes = XlsxBuilder.ReplaceEntry(
+            XlsxBuilder.Build([
+                ["Unvan"],
+                ["A"],
+            ]),
+            "xl/_rels/workbook.xml.rels",
+            w =>
+            {
+                w.Write(
+                    " <Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\">"
+                );
+                for (var i = 0; i < 100_000; i++)
+                {
+                    w.Write("<a>");
+                }
+            }
+        );
+
+        var watch = System.Diagnostics.Stopwatch.StartNew();
+        var result = Read(bytes);
+        watch.Stop();
+
+        result.Rejection.ShouldBe(SpreadsheetRejection.TooLarge);
+        watch.Elapsed.ShouldBeLessThan(TimeSpan.FromSeconds(1));
     }
 }
