@@ -286,13 +286,6 @@ public sealed partial class ForbiddenDependencyTests
     }
 
     /// <summary>
-    /// Yasak 5 (spec 0015 plan R2): Targets özellikleri yalnız kendi varlıklarını (<c>Target</c>,
-    /// <c>TargetChange</c>) ve olay kaydını yazar — gelir planı satırı deposuna (Collections), başka
-    /// modüllerin depolarına, varlık tiplerine ve komutlarına bağımlı değildir; gerçekleşmeyi kendi deposunun
-    /// okuma görünümünden alır. Persistence tarafında hedef deposu yalnız hedef ve tarihçe kümelerine yazar,
-    /// gelir planı satırlarını izlemeden okur. Denetimin çalıştığı Collections'ta sınanır.
-    /// </summary>
-    /// <summary>
     /// Spec 0019 (değişmez 1): Giderler gelir tarafına dokunmaz — gelir planı, iş, teklif, müşteri ve hedef
     /// varlıklarına ve onların depolarına bağımlı değildir; gider deposu yalnız kendi DbSet'lerine yazar.
     /// </summary>
@@ -344,6 +337,13 @@ public sealed partial class ForbiddenDependencyTests
         }
     }
 
+    /// <summary>
+    /// Yasak 5 (spec 0015 plan R2): Targets özellikleri yalnız kendi varlıklarını (<c>Target</c>,
+    /// <c>TargetChange</c>) ve olay kaydını yazar — gelir planı satırı deposuna (Collections), başka
+    /// modüllerin depolarına, varlık tiplerine ve komutlarına bağımlı değildir; gerçekleşmeyi kendi deposunun
+    /// okuma görünümünden alır. Persistence tarafında hedef deposu yalnız hedef ve tarihçe kümelerine yazar,
+    /// gelir planı satırlarını izlemeden okur. Denetimin çalıştığı Collections'ta sınanır.
+    /// </summary>
     [Fact]
     public void TargetsFeatures_WriteOnlyOwnEntitiesAndDoNotDependOnCollections()
     {

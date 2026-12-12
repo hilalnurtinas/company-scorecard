@@ -5,6 +5,7 @@ using CompanyScorecard.Domain.Expenses;
 using CompanyScorecard.WebAPI.IntegrationTests.Collections;
 using CompanyScorecard.WebAPI.IntegrationTests.Customers;
 using CompanyScorecard.WebAPI.IntegrationTests.Infrastructure;
+using Microsoft.EntityFrameworkCore;
 using Stopwatch = System.Diagnostics.Stopwatch;
 
 namespace CompanyScorecard.WebAPI.IntegrationTests.Expenses;
@@ -581,6 +582,99 @@ public sealed class ExpenseTests(ApiFactory factory)
             .GetProperty("recurrenceId")
             .GetGuid()
             .ShouldBe(first.GetProperty("recurrenceId").GetGuid());
+    }
+
+    /// <summary>Review round 1 L-5: taşıma çakışması kendi mesajıyla; eşzamanlı atlamalar 500/409 vermez, tek atlama kalır.</summary>
+    [Fact]
+    public async Task RecurringExpense_MovedToTakenMonth_And_ConcurrentSkips()
+    {
+        using var client = factory.CreateClient();
+        var (tenant, owner) = await client.ExpenseTenantAsync(factory, "Kural Taşı Atla");
+        var office = (await client.CategoryIdsAsync(owner))["Ofis ve operasyon"];
+        var first = await client.CreateOkAsync(
+            owner,
+            "2026-10-01",
+            office,
+            "46.000",
+            null,
+            repeat: true
+        );
+        var ruleId = first.GetProperty("recurrenceId").GetGuid();
+        using (var november = await client.ConfirmAsync(owner, ruleId, "2026-11"))
+        {
+            november.StatusCode.ShouldBe(HttpStatusCode.Created);
+        }
+
+        using (
+            var moved = await client.UpdateAsync(
+                owner,
+                first.Id(),
+                "2026-11-02",
+                office,
+                "46.000",
+                null,
+                first.Ver()
+            )
+        )
+        {
+            var problem = await moved.ShouldBeProblemAsync(
+                HttpStatusCode.Conflict,
+                "expense.recurrence_period_taken"
+            );
+            problem
+                .Str("title")
+                .ShouldBe("Bu tekrarın o ayda zaten gideri var. Değişiklik kaydedilmedi.");
+        }
+
+        var skips = await Task.WhenAll(
+            Enumerable.Range(0, 4).Select(_ => client.SkipAsync(owner, ruleId, December))
+        );
+        try
+        {
+            skips.ShouldAllBe(r =>
+                r.StatusCode == HttpStatusCode.NoContent || r.StatusCode == HttpStatusCode.NotFound
+            );
+            skips.Count(r => r.StatusCode == HttpStatusCode.NoContent).ShouldBeGreaterThan(0);
+        }
+        finally
+        {
+            foreach (var response in skips)
+            {
+                response.Dispose();
+            }
+        }
+
+        var skipped = 0;
+        await factory.WithTenantDbAsync(tenant, async db =>
+            skipped = await db.ExpenseRecurrenceSkips.CountAsync()
+        );
+        skipped.ShouldBe(1);
+        (await client.MonthOkAsync(owner, December)).Items("suggestions").ShouldBeEmpty();
+    }
+
+    /// <summary>Review round 1 L-6: sürümsüz silme 400 (alan hatası), gider değişmez.</summary>
+    [Fact]
+    public async Task DeleteExpense_WithoutVersion_BadRequest()
+    {
+        using var client = factory.CreateClient();
+        var (tenant, owner) = await client.ExpenseTenantAsync(factory, "Sürümsüz Sil");
+        var category = (await client.CategoryIdsAsync(owner))["Pazarlama"];
+        var created = await client.CreateOkAsync(owner, "2026-12-01", category, "1.000");
+        using var response = await client.SendAsync(
+            HttpMethod.Delete,
+            $"{ExpenseRequests.BasePath}/{created.Id()}",
+            owner
+        );
+        var problem = await response.ShouldBeProblemAsync(
+            HttpStatusCode.BadRequest,
+            "request.validation_failed"
+        );
+        problem
+            .GetProperty("errors")
+            .GetProperty("version")[0]
+            .GetString()
+            .ShouldBe("Sürüm gerekli.");
+        (await factory.ExpenseCountAsync(tenant)).ShouldBe(1);
     }
 
     [Fact]

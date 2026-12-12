@@ -123,6 +123,11 @@ public sealed class ExpenseAccessTests(ApiFactory factory)
 
         var attempts = new Func<Task<HttpResponseMessage>>[]
         {
+            // Review round 1 M-1: onay, kural düzenleme ve bitirme, başka kurumun kategorisiyle değiştirme.
+            () => client.ConfirmAsync(other, ruleId, "2027-01"),
+            () => client.ConfirmAsync(other, ruleId, "2026-12"),
+            () => client.UpdateRecurrenceAsync(other, ruleId, category, "2", null, null, 1),
+            () => client.EndRecurrenceAsync(other, ruleId, "2026-12", 1),
             () =>
                 client.UpdateAsync(
                     other,
@@ -143,6 +148,38 @@ public sealed class ExpenseAccessTests(ApiFactory factory)
         {
             using var response = await attempt();
             await response.ShouldBeProblemAsync(HttpStatusCode.NotFound, "resource.not_found");
+        }
+
+        // Kendi kaydını başka kurumun kategorisiyle değiştirmek de 404 (kategori kiracı filtresi altında).
+        var foreignCategory = (await client.CategoryIdsAsync(other))["Pazarlama"];
+        using (
+            var update = await client.UpdateAsync(
+                owner,
+                expense.Id(),
+                "2026-12-02",
+                foreignCategory,
+                "2",
+                null,
+                expense.Ver()
+            )
+        )
+        {
+            await update.ShouldBeProblemAsync(HttpStatusCode.NotFound, "resource.not_found");
+        }
+
+        using (var rule = await client.RecurrenceAsync(owner, ruleId))
+        {
+            var version = (await rule.ReadElementAsync()).Ver();
+            using var updateRule = await client.UpdateRecurrenceAsync(
+                owner,
+                ruleId,
+                foreignCategory,
+                "2",
+                null,
+                null,
+                version
+            );
+            await updateRule.ShouldBeProblemAsync(HttpStatusCode.NotFound, "resource.not_found");
         }
 
         (await client.MonthOkAsync(owner, December))
