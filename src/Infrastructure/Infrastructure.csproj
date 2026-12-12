@@ -7,5 +7,6 @@
     </ItemGroup>
     <ItemGroup>
         <PackageReference Include="Microsoft.IdentityModel.JsonWebTokens" />
+        <PackageReference Include="DocumentFormat.OpenXml" />
     </ItemGroup>
 </Project>

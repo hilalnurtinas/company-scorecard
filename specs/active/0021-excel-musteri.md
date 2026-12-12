@@ -1,6 +1,6 @@
 # Spec 0021 — Excel'den müşteri aktarımı
 
-- Status: Approved
+- Status: In progress
 - Mode: lite
 - Plan: `specs/plans/0021-plan.md`
 - Self-critique: done

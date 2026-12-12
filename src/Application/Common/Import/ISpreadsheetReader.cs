@@ -1,0 +1,47 @@
+namespace CompanyScorecard.Application.Common.Import;
+
+/// <summary>
+/// Güvenilmeyen bir <c>.xlsx</c> dosyasının ilk sayfasını hücre metni olarak okur (spec 0021, hassas alan 5).
+/// Excel kütüphanesi yalnız Infrastructure'dadır (mimari yasak 2); Application yalnız bu arayüzü görür.
+/// Formül çalıştırılmaz: formül içeren hücre <see cref="SpreadsheetCell.IsFormula"/> ile işaretlenir, metni boştur.
+/// </summary>
+public interface ISpreadsheetReader
+{
+    SpreadsheetReadResult Read(Stream file, SpreadsheetLimits limits);
+}
+
+/// <summary>Okuma sınırları: veri satırı (başlık hariç), açılmış içerik ve zip girişi sayısı.</summary>
+public sealed record SpreadsheetLimits(int MaxDataRows, long MaxUncompressedBytes, int MaxEntries)
+{
+    /// <summary><c>docs/security.md</c>: en fazla 10.000 satır; açılmış içerik 50 MB, 2.000 giriş.</summary>
+    public static SpreadsheetLimits Default { get; } = new(10_000, 50L * 1024 * 1024, 2_000);
+}
+
+/// <summary>Bir hücre: görüntülenecek metin ya da formül işareti.</summary>
+public sealed record SpreadsheetCell(string Text, bool IsFormula);
+
+/// <summary>Bir satır: 1 tabanlı satır numarası ve sütun harfine (<c>A</c>, <c>B</c>, …) göre dolu hücreleri.</summary>
+public sealed record SpreadsheetRow(
+    int RowNumber,
+    IReadOnlyDictionary<string, SpreadsheetCell> Cells
+);
+
+public enum SpreadsheetRejection
+{
+    None = 0,
+    NotXlsx,
+    MacroEnabled,
+    TooLarge,
+    TooManyRows,
+}
+
+/// <summary>Okuma sonucu: ret nedeni ya da başlık satırı (ilk satır) ve veri satırları.</summary>
+public sealed record SpreadsheetReadResult(
+    SpreadsheetRejection Rejection,
+    SpreadsheetRow? Header,
+    IReadOnlyList<SpreadsheetRow> Rows
+)
+{
+    public static SpreadsheetReadResult Rejected(SpreadsheetRejection rejection) =>
+        new(rejection, null, []);
+}
