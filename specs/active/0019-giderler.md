@@ -105,7 +105,7 @@ ekleme, KDV ayrımı (BR-15), ay kilidi (BR-12), gider onay akışı, bütçe.
     onayı.
   - Kategoriler paneli: liste · ekleme · yeniden adlandırma · ad hatası · silinemez kategori.
 - Design reference: Mockup: yayımlanmadı (insan kararı) · kaynak:
-  docs/design/mockups/0019/index.html (bu taslağın commit'i).
+  docs/design/mockups/0019/index.html @c5b29a1 (onaylı sürüm; ship galerisi yerel, VERIFY round 1 ve 2).
 - Accessibility: tablolar başlıklı (`caption`, `th scope`); satırlar klavyeyle seçilir; panel
   açılınca odak panel başlığına, Sahip ve Finans için ilk alana gider; Esc paneli kapatır, odak
   seçili satıra ya da "Gider ekle"ye döner; ay seçici düğmeleri etiketli ("Önceki ay", "Sonraki
@@ -141,55 +141,55 @@ ekleme, KDV ayrımı (BR-15), ay kilidi (BR-12), gider onay akışı, bütçe.
   düzeni.
 
 ## Acceptance criteria
-- [ ] AC-1 — Gider ekleme: Finans Aralık 2026'ya ₺85.000,50 "Personel" gideri ekler; liste,
+- [x] AC-1 — Gider ekleme: Finans Aralık 2026'ya ₺85.000,50 "Personel" gideri ekler; liste,
   ay toplamı ve kategori özeti hemen güncellenir; listede `₺85.001`, panelde `₺85.000,50`.
-- [ ] AC-2 — Değer sınırları: ₺0,01 ve ₺999.999.999.999,99 kabul (`12.500,50` ve `12500,5` aynı);
+- [x] AC-2 — Değer sınırları: ₺0,01 ve ₺999.999.999.999,99 kabul (`12.500,50` ve `12500,5` aynı);
   0, negatif, üç ondalıklı, sayı olmayan, boş ve üst sınır + 0,01; tarihsiz, kategorisiz ve 201
   karakterlik açıklama alan yanındaki mesajla reddedilir; reddedilen istekte gider ve olay kaydı
   değişmez.
-- [ ] AC-3 — Düzenleme ve silme: tarih, kategori, tutar ve açıklama değişir; tarih başka aya
+- [x] AC-3 — Düzenleme ve silme: tarih, kategori, tutar ve açıklama değişir; tarih başka aya
   taşınınca gider o ayın listesine geçer; silme onay ister ve onayla gider kalkar; toplamlar her
   işlemde güncellenir.
-- [ ] AC-4 — Kategori özeti ve toplamlar: kategori başına toplam ve pay doğru, büyükten küçüğe;
+- [x] AC-4 — Kategori özeti ve toplamlar: kategori başına toplam ve pay doğru, büyükten küçüğe;
   pay aşağı yuvarlanır; kuruşlu tutarların toplamı yuvarlanarak gösterilir; gideri olmayan
   kategori özette yok; toplamlar saklanmaz.
-- [ ] AC-5 — Kategoriler: yeni kurumda dört varsayılan kategori var; kategori eklenir ve yeniden
+- [x] AC-5 — Kategoriler: yeni kurumda dört varsayılan kategori var; kategori eklenir ve yeniden
   adlandırılır; aynı ad (büyük/küçük harf ve "I/ı/İ/i" farkıyla da) reddedilir; gideri ya da kuralı
   olan kategori silinemez, olmayan silinir.
-- [ ] AC-6 — Tekrarlı gider ve öneri: 31 Ocak 2026'da eklenen "Her ay tekrarla" kira gideri Şubat
+- [x] AC-6 — Tekrarlı gider ve öneri: 31 Ocak 2026'da eklenen "Her ay tekrarla" kira gideri Şubat
   için 28 Şubat, Mart için 31 Mart önerisi üretir; bitiş ayından sonra öneri yok; gelecek ayda öneri
   gösterilmez; öneri onaylanana kadar toplama girmez.
-- [ ] AC-7 — Onay ve atlama: "Onayla" önerideki değerlerle "Tekrarlı" rozetli gider ekler; "Bu ay
+- [x] AC-7 — Onay ve atlama: "Onayla" önerideki değerlerle "Tekrarlı" rozetli gider ekler; "Bu ay
   atla" öneriyi kaldırır ve o ay yeniden önerilmez; kuraldan gelen gider silinince o ayın önerisi
   yeniden görünür; aynı önerinin eşzamanlı iki onayından yalnız biri gider ekler.
-- [ ] AC-8 — Tekrarı yönetme: kural tutarı değişince yalnız onaylanmamış öneriler yeni tutarı
+- [x] AC-8 — Tekrarı yönetme: kural tutarı değişince yalnız onaylanmamış öneriler yeni tutarı
   gösterir, onaylanmış giderler değişmez; "Tekrarı bitir" sonraki aylarda öneriyi durdurur.
-- [ ] AC-9 — Geçmiş ay ve olay kaydı: Kasım tarihli gideri Aralık'ta eklemek, değiştirmek, silmek
+- [x] AC-9 — Geçmiş ay ve olay kaydı: Kasım tarihli gideri Aralık'ta eklemek, değiştirmek, silmek
   ve Kasım önerisini onaylamak uyarı verir ve olay kaydına geçmiş ay işaretiyle yazılır; Aralık
   gideri işaretlenmez; tarih Aralık'tan Kasım'a taşınırsa işaretlenir; ay sınırı İstanbul saatine
   göredir; olay kaydında açıklama yoktur.
-- [ ] AC-10 — Hep-ya-hiç ve eşzamanlılık: olay yazılamazsa gider değişmez; aynı gidere eşzamanlı
+- [x] AC-10 — Hep-ya-hiç ve eşzamanlılık: olay yazılamazsa gider değişmez; aynı gidere eşzamanlı
   iki değişiklikten yalnız biri uygulanır, diğeri çakışma mesajını alır; tek olay yazılır.
-- [ ] AC-11 — Ekran ve panel mockup'la aynı anlamda: ekranın beş durumu, panelin on iki durumu,
+- [x] AC-11 — Ekran ve panel mockup'la aynı anlamda: ekranın beş durumu, panelin on iki durumu,
   kategoriler panelinin beş durumu; ay seçici sınırları (geçen yıl Ocak – gelecek yıl Aralık);
   satırlar klavyeyle seçilir, odak ve Esc kuralları çalışır.
-- [ ] AC-12 — Yetki ve izolasyon: Satış ve Görüntüleyici ekranı, listeyi, özeti ve önerileri görür,
+- [x] AC-12 — Yetki ve izolasyon: Satış ve Görüntüleyici ekranı, listeyi, özeti ve önerileri görür,
   değiştiren düğmeleri görmez, değişiklik istekleri reddedilir; başka kurumun giderleri,
   kategorileri ve kuralları görünmez ve değiştirilemez; oturumsuz istek reddedilir; "Giderler"
   menüsü tüm rollerde etkindir.
 
 ## Definition of Done
-- [ ] Every acceptance criterion mapped to proof (test or reproducible observation)
-- [ ] `scripts/check` green
-- [ ] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
-- [ ] Docs / ADRs updated if behavior or architecture changed
-- [ ] Spec moved to `specs/done/` (it becomes immutable there)
+- [x] Every acceptance criterion mapped to proof (test or reproducible observation)
+- [x] `scripts/check` green
+- [x] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
+- [x] Docs / ADRs updated if behavior or architecture changed
+- [x] Spec moved to `specs/done/` (it becomes immutable there)
 
 ## Scorecard (fill at ship — honest numbers make the process improvable)
 | Metric | Value |
 |---|---|
-| Spec revisions | |
-| Fix rounds | |
-| Review findings: real / noise / deferred | |
-| Regressions introduced | |
-| Bugs escaped to production | |
+| Spec revisions | 1 (öz-eleştiri kararları, onaydan önce) |
+| Fix rounds | 3 |
+| Review findings: real / noise / deferred | 26 / 5 / 1 (review 1: 16/3/1 — L-5c → B-24; review 2: 4/1/0; VERIFY 1: 6/1/0; review 3, 4 ve VERIFY 2 temiz) |
+| Regressions introduced | 0 |
+| Bugs escaped to production | 0 |
