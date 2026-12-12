@@ -113,18 +113,11 @@ public sealed class CustomerImportAccessTests(ApiFactory factory)
         );
         var token = await client.TokenForAsync(factory, owner);
         var directory = Environment.GetEnvironmentVariable("ASPNETCORE_TEMP") ?? Path.GetTempPath();
-        var created = new List<string>();
-        using var watcher = new FileSystemWatcher(directory, "ASPNETCORE_*");
-        watcher.Created += (_, e) =>
-        {
-            lock (created)
-            {
-                created.Add(e.Name ?? string.Empty);
-            }
-        };
-        watcher.EnableRaisingEvents = true;
+        var before = Directory
+            .GetFiles(directory, "ASPNETCORE_*")
+            .ToHashSet(StringComparer.Ordinal);
 
-        // 1 MB'tan büyük geçerli dosya: tanınmayan sütunda uzun metin (form tamponu 64 KB'ta diske geçerdi).
+        // 64 KB'tan büyük geçerli dosya: tanınmayan sütunda uzun rastgele metin (form tamponu 64 KB'ta diske geçerdi).
         var random = new Random(21);
         string Filler() =>
             new([.. Enumerable.Range(0, 30_000).Select(_ => (char)('a' + random.Next(26)))]);
@@ -135,17 +128,26 @@ public sealed class CustomerImportAccessTests(ApiFactory factory)
                 .Select(i => (IReadOnlyList<object?>)[$"Disk {i}", new XlsxInline(Filler())]),
         ]);
         file.Length.ShouldBeGreaterThan(64 * 1024);
-        using var response = await client.PreviewAsync(token, file);
-        response.StatusCode.ShouldBe(HttpStatusCode.OK, await response.Content.ReadAsStringAsync());
-        await Task.Delay(200);
 
-        lock (created)
+        // İstek sürerken geçici dizin yoklanır (izleyici olayları macOS'ta gecikir; review 2 R2-I-2).
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        var request = client.PreviewAsync(token, file);
+        while (!request.IsCompleted)
         {
-            created.ShouldBeEmpty();
+            seen.UnionWith(
+                Directory.GetFiles(directory, "ASPNETCORE_*").Where(f => !before.Contains(f))
+            );
+            await Task.Delay(1);
         }
+
+        using var response = await request;
+        seen.ShouldBeEmpty();
+        response.StatusCode.ShouldBe(HttpStatusCode.OK, await response.Content.ReadAsStringAsync());
     }
 
-    // Review 1 M-2: 6 MB sınırını aşan gövde 400 "Dosya 5 MB'tan büyük."; yetkisiz rol önce 403 alır.
+    // Review 1 M-2: 5 MB'ı aşan dosya 400 "Dosya 5 MB'tan büyük."; yetkisiz rol önce 403 alır. Not (review 2 R2-I-1):
+    // TestHost gövde sınırını uygulamaz; bu test 5 MB okuma sınırını sınar. 6 MB üstündeki Kestrel 413 yolu
+    // (BadHttpRequestException → aynı ileti) test ortamında kurulamaz; denetleyicide eşleme kod incelemesiyle doğrulandı.
     [Fact]
     public async Task OversizedBody_RejectedAsTooLarge_ForbiddenRoleGets403()
     {

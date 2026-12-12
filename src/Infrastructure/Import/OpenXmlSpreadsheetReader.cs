@@ -131,9 +131,53 @@ public sealed class OpenXmlSpreadsheetReader : ISpreadsheetReader
             return SpreadsheetRejection.MacroEnabled;
         }
 
-        return content.Contains(WorkbookContentType, StringComparison.Ordinal)
-            ? SpreadsheetRejection.None
-            : SpreadsheetRejection.NotXlsx;
+        if (!content.Contains(WorkbookContentType, StringComparison.Ordinal))
+        {
+            return SpreadsheetRejection.NotXlsx;
+        }
+
+        // Derin iç içe XML küçük dosyayı bellekte ve .rels ayrıştırmasında karesel zamanda büyütür: açmadan önce
+        // her XML parçası tek geçişte, DTD'siz ve derinlik sınırıyla taranır (review 2 R2-H-1).
+        foreach (var entry in zip.Entries)
+        {
+            if (
+                !entry.FullName.EndsWith(".xml", StringComparison.OrdinalIgnoreCase)
+                && !entry.FullName.EndsWith(".rels", StringComparison.OrdinalIgnoreCase)
+            )
+            {
+                continue;
+            }
+
+            if (TooDeep(entry, limits))
+            {
+                return SpreadsheetRejection.TooLarge;
+            }
+        }
+
+        return SpreadsheetRejection.None;
+    }
+
+    private static bool TooDeep(ZipArchiveEntry entry, SpreadsheetLimits limits)
+    {
+        var settings = new XmlReaderSettings
+        {
+            DtdProcessing = DtdProcessing.Prohibit,
+            XmlResolver = null,
+            MaxCharactersInDocument = limits.MaxUncompressedBytes,
+            IgnoreComments = true,
+            IgnoreWhitespace = true,
+        };
+        using var stream = entry.Open();
+        using var reader = XmlReader.Create(stream, settings);
+        while (reader.Read())
+        {
+            if (reader.Depth > limits.MaxXmlDepth)
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private static SpreadsheetReadResult ReadWorkbook(Stream buffer, SpreadsheetLimits limits)

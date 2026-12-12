@@ -314,4 +314,61 @@ public sealed class OpenXmlSpreadsheetReaderTests
         result.Rejection.ShouldBe(SpreadsheetRejection.None);
         result.Rows.ShouldHaveSingleItem().Cells["A"].Text.ShouldBe("Grafikli Kitap");
     }
+
+    // Review 2 R2-H-1: derin iç içe XML açılmadan reddedilir — bellek ve süre sınırlı.
+    [Fact]
+    public void Read_DeeplyNestedWorksheet_RejectedWithBoundedAllocation()
+    {
+        var bytes = XlsxBuilder.ReplaceEntry(
+            XlsxBuilder.Build([
+                ["Unvan"],
+                ["A"],
+            ]),
+            "xl/worksheets/sheet1.xml",
+            w =>
+            {
+                w.Write(
+                    "<worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><sheetData><row r=\"1\"><c r=\"A1\" t=\"inlineStr\"><is><t>Unvan</t></is></c></row></sheetData>"
+                );
+                for (var i = 0; i < 6_900_000; i++)
+                {
+                    w.Write("<a>");
+                }
+            }
+        );
+
+        bytes.Length.ShouldBeLessThan(200 * 1024);
+        var (result, allocated) = Measure(bytes);
+        result.Rejection.ShouldBe(SpreadsheetRejection.TooLarge);
+        allocated.ShouldBeLessThan(100L * 1024 * 1024);
+    }
+
+    [Fact]
+    public void Read_DeeplyNestedRelationships_RejectedQuickly()
+    {
+        var bytes = XlsxBuilder.ReplaceEntry(
+            XlsxBuilder.Build([
+                ["Unvan"],
+                ["A"],
+            ]),
+            "xl/_rels/workbook.xml.rels",
+            w =>
+            {
+                w.Write(
+                    "<?xml version=\"1.0\" encoding=\"UTF-8\"?><Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\">"
+                );
+                for (var i = 0; i < 160_000; i++)
+                {
+                    w.Write("<a>");
+                }
+            }
+        );
+
+        var watch = System.Diagnostics.Stopwatch.StartNew();
+        var result = Read(bytes);
+        watch.Stop();
+
+        result.Rejection.ShouldBe(SpreadsheetRejection.TooLarge);
+        watch.Elapsed.ShouldBeLessThan(TimeSpan.FromSeconds(1));
+    }
 }

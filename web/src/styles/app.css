@@ -1266,7 +1266,7 @@ body {
   cursor: pointer;
   font: inherit;
 }
-.ix-drop:focus-within label {
+.cs-panel input.cs-sr:focus-visible ~ .ix-drop label {
   outline: 2px solid var(--brand);
   outline-offset: 2px;
 }
