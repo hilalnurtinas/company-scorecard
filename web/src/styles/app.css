@@ -192,8 +192,12 @@ body {
 .cs-tools {
   display: flex;
   flex-wrap: wrap;
-  justify-content: flex-end;
   gap: var(--space-2);
+}
+/* Başlık içindeki araçlar (Giderler) dar ekranda sağa yaslı alt satıra kayar; liste üstündeki araç satırı
+   (Müşteriler, Teklifler, Gelir planı) solda kalır. */
+.cs-head .cs-tools {
+  justify-content: flex-end;
 }
 .cs-search {
   font: inherit;
