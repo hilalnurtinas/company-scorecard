@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>0020 · Karne Mockup</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap">
+<style>
+/* Mockup 0016 (0015'in kabuğu) — tasarım sistemi satır içi: tokens.json → :root, ardından components/bundle.css (docs/design/mockups/README.md) */
+:root{--surface:#f1f4f9;--surface-raised:#ffffff;--line:#e3e8f0;--ink:#111827;--ink-muted:#5b6576;--nav:#121a2b;--on-nav:#e6ebf3;--on-nav-muted:#9aa6b8;--brand:#2f5bea;--on-brand:#ffffff;--brand-soft:#e3eafd;--target:#c9d1de;--success:#15803d;--success-soft:#dcfce7;--danger:#b42318;--danger-soft:#fde4e1;--warning:#a15c07;--warning-soft:#fef3c7;--info:#1d4ed8;--info-soft:#dbe7ff;--neutral-soft:#e8ecf2;--space-1:4px;--space-2:8px;--space-3:12px;--space-4:16px;--space-6:24px;--radius-sm:6px;--radius-md:8px;--radius-pill:999px;--font-sans:"Inter", system-ui, -apple-system, "Segoe UI", sans-serif;}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--surface:#0d1320;--surface-raised:#161e2e;--line:#273246;--ink:#e8edf5;--ink-muted:#9aa6b8;--nav:#0a0f1a;--on-nav:#e6ebf3;--on-nav-muted:#8b97aa;--brand:#6b8cff;--on-brand:#0d1320;--brand-soft:#1c2a52;--target:#3a4760;--success:#4ade80;--success-soft:#0f2e1c;--danger:#f87171;--danger-soft:#3a1513;--warning:#fbbf24;--warning-soft:#33240a;--info:#93b4ff;--info-soft:#18264a;--neutral-soft:#232d40;color-scheme:dark}}
+:root[data-theme="dark"]{--surface:#0d1320;--surface-raised:#161e2e;--line:#273246;--ink:#e8edf5;--ink-muted:#9aa6b8;--nav:#0a0f1a;--on-nav:#e6ebf3;--on-nav-muted:#8b97aa;--brand:#6b8cff;--on-brand:#0d1320;--brand-soft:#1c2a52;--target:#3a4760;--success:#4ade80;--success-soft:#0f2e1c;--danger:#f87171;--danger-soft:#3a1513;--warning:#fbbf24;--warning-soft:#33240a;--info:#93b4ff;--info-soft:#18264a;--neutral-soft:#232d40;color-scheme:dark}
+
+body { margin: 0; font-family: var(--font-sans); font-size: 14px; line-height: 20px; background: var(--surface); color: var(--ink); font-variant-numeric: tabular-nums; }
+.sk-pad { padding: var(--space-4); }
+.sk-row { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; }
+
+/* Badge — durum rozeti */
+.sk-badge { display: inline-block; font-size: 11px; line-height: 16px; font-weight: 600; letter-spacing: .04em; padding: 2px var(--space-2); border-radius: var(--radius-sm); background: var(--neutral-soft); color: var(--ink-muted); white-space: nowrap; }
+.sk-badge-success { background: var(--success-soft); color: var(--success); }
+.sk-badge-danger { background: var(--danger-soft); color: var(--danger); }
+.sk-badge-warning { background: var(--warning-soft); color: var(--warning); }
+.sk-badge-info { background: var(--info-soft); color: var(--info); }
+
+/* KpiCard — kahraman sayı kartı */
+.sk-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-4); }
+@media (max-width: 560px) { .sk-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.sk-kpi { background: var(--surface-raised); border: 1px solid var(--line); border-radius: var(--radius-md); padding: var(--space-4); min-width: 0; }
+.sk-kpi-eyebrow { font-size: 11px; line-height: 16px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-muted); }
+.sk-kpi-value { font-size: 28px; line-height: 34px; font-weight: 700; margin-top: var(--space-1); }
+.sk-kpi-meta { font-size: 12px; line-height: 16px; color: var(--brand); font-weight: 600; margin-top: var(--space-1); }
+.sk-kpi-hero { background: var(--nav); border-color: var(--line); color: var(--on-nav); }
+.sk-kpi-hero .sk-kpi-eyebrow { color: var(--on-nav-muted); }
+.sk-kpi-hero .sk-kpi-meta { color: var(--on-nav); }
+.sk-kpi-danger .sk-kpi-value { color: var(--danger); }
+.sk-kpi-danger .sk-kpi-meta { color: var(--danger); }
+.sk-progress { height: 6px; border-radius: var(--radius-pill); background: color-mix(in srgb, var(--on-nav) 18%, transparent); margin-top: var(--space-3); overflow: hidden; }
+.sk-progress > span { display: block; height: 100%; border-radius: var(--radius-pill); background: var(--brand); }
+
+/* DataTable */
+.sk-table-wrap { background: var(--surface-raised); border: 1px solid var(--line); border-radius: var(--radius-md); overflow-x: auto; }
+.sk-table { width: 100%; border-collapse: collapse; }
+.sk-table th { text-align: left; font-size: 11px; line-height: 16px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-muted); padding: var(--space-3) var(--space-4); border-bottom: 1px solid var(--line); }
+.sk-table td { padding: var(--space-3) var(--space-4); border-bottom: 1px solid var(--line); vertical-align: middle; }
+.sk-table tr:last-child td { border-bottom: 0; }
+.sk-table tr.is-selected td { background: var(--brand-soft); }
+.sk-cell-title { font-weight: 600; }
+.sk-cell-id { display: block; font-size: 12px; line-height: 16px; color: var(--ink-muted); }
+.sk-amount { font-weight: 600; white-space: nowrap; }
+.sk-table tfoot td { font-weight: 600; background: var(--surface); }
+
+/* Sidebar */
+.sk-shell { display: grid; grid-template-columns: 220px minmax(0, 1fr); min-height: 100%; }
+.sk-nav { background: var(--nav); color: var(--on-nav-muted); padding: var(--space-4) 0; display: flex; flex-direction: column; gap: 2px; }
+.sk-nav-brand { color: var(--on-nav); font-weight: 700; letter-spacing: .02em; padding: var(--space-2) var(--space-4) var(--space-4); }
+.sk-nav-brand b { color: var(--on-nav); font-weight: 800; }
+.sk-nav a { color: var(--on-nav-muted); text-decoration: none; padding: var(--space-2) var(--space-4); font-size: 13px; }
+.sk-nav a[aria-current="page"] { background: var(--brand); color: var(--on-brand); font-weight: 600; }
+@media (max-width: 560px) {
+  .sk-shell { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; }
+  .sk-nav { flex-direction: row; align-items: center; overflow-x: auto; padding: 0 var(--space-2); gap: 0; }
+  .sk-nav-brand { padding: var(--space-3) var(--space-2); white-space: nowrap; }
+  .sk-nav a { white-space: nowrap; padding: var(--space-3) var(--space-2); }
+}
+.sk-topbar { display: flex; justify-content: space-between; align-items: center; padding: var(--space-3) var(--space-6); background: var(--surface-raised); border-bottom: 1px solid var(--line); font-weight: 600; }
+.sk-user { display: flex; align-items: center; gap: var(--space-2); font-weight: 400; font-size: 12px; color: var(--ink-muted); }
+.sk-avatar { width: 24px; height: 24px; border-radius: var(--radius-pill); background: var(--brand); color: var(--on-brand); display: grid; place-items: center; font-size: 10px; font-weight: 700; }
+
+/* States */
+.sk-state { background: var(--surface-raised); border: 1px solid var(--line); border-radius: var(--radius-md); padding: var(--space-6); text-align: center; }
+.sk-state h3 { margin: 0 0 var(--space-1); font-size: 15px; line-height: 22px; }
+.sk-state p { margin: 0 0 var(--space-3); color: var(--ink-muted); }
+.sk-state-error h3 { color: var(--danger); }
+.sk-btn { font: inherit; font-weight: 600; font-size: 13px; height: 32px; padding: 0 var(--space-4); border-radius: var(--radius-md); border: 1px solid var(--line); background: var(--surface-raised); color: var(--ink); cursor: pointer; }
+.sk-btn-primary { background: var(--brand); border-color: var(--brand); color: var(--on-brand); }
+.sk-btn:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+.sk-skeleton { height: 12px; border-radius: var(--radius-sm); background: var(--neutral-soft); margin: var(--space-3) 0; }
+
+html, body { height: 100%; }
+.mk-bar { display: flex; flex-wrap: wrap; gap: var(--space-1); padding: var(--space-2) max(16px, env(safe-area-inset-right, 0px)) var(--space-2) max(16px, env(safe-area-inset-left, 0px)); background: var(--surface-raised); border-bottom: 1px dashed var(--line); font-size: 12px; }
+.mk-bar span { color: var(--ink-muted); margin-right: var(--space-2); align-self: center; }
+.mk-bar a { color: var(--ink-muted); text-decoration: none; padding: 2px var(--space-2); border-radius: var(--radius-sm); border: 1px solid var(--line); }
+.mk-bar a[aria-current="true"] { background: var(--brand); border-color: var(--brand); color: var(--on-brand); }
+.mk-view { min-height: calc(100% - 41px); }
+.mk-view[hidden] { display: none !important; }
+
+.ct { padding: var(--space-6) max(var(--space-6), env(safe-area-inset-right, 0px)) var(--space-6) max(var(--space-6), env(safe-area-inset-left, 0px)); display: flex; flex-direction: column; gap: var(--space-4); }
+.ct h2 { margin: 0; font-size: 20px; line-height: 28px; }
+.ct h3 { margin: 0; font-size: 15px; line-height: 22px; }
+.sk-shell { min-height: calc(100vh - 41px); }
+.mk-sr { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
+.mk-muted { color: var(--ink-muted); }
+.kpi-ghost .sk-kpi-value { color: var(--ink-muted); }
+.kc-sub { font-size: 12px; line-height: 16px; color: var(--ink-muted); margin-top: var(--space-1); }
+.sk-kpi-hero .kc-sub { color: var(--on-nav-muted); }
+.kc-link { color: inherit; font-weight: 600; }
+.sk-kpi-hero .kc-link { color: var(--on-nav); }
+.kc-grid { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: var(--space-4); }
+.kc-box { background: var(--surface-raised); border: 1px solid var(--line); border-radius: var(--radius-md); padding: var(--space-4); display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; }
+.kc-box-head { display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-2); }
+.kc-chart { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: var(--space-2); align-items: end; height: 180px; border-bottom: 1px solid var(--line); padding: 0 var(--space-1); }
+.kc-col { display: flex; justify-content: center; align-items: flex-end; gap: 3px; height: 100%; }
+.kc-bar { width: 40%; max-width: 22px; border-radius: 3px 3px 0 0; }
+.kc-bar-t { background: var(--target); }
+.kc-bar-a { background: var(--brand); }
+.kc-bar-none { height: 2px; background: var(--line); }
+.kc-xs { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: var(--space-2); padding: 0 var(--space-1); font-size: 12px; text-align: center; color: var(--ink-muted); }
+.kc-xs .is-now { color: var(--ink); font-weight: 700; }
+.kc-flag { display: inline-block; margin-top: 2px; font-size: 10px; line-height: 14px; font-weight: 600; padding: 0 5px; border-radius: 999px; background: var(--warning-soft); color: var(--warning); white-space: nowrap; }
+.kc-legend { display: flex; flex-wrap: wrap; gap: var(--space-4); font-size: 12px; color: var(--ink-muted); }
+.kc-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; }
+.kc-note { font-size: 12px; line-height: 16px; color: var(--ink-muted); margin: 0; }
+.sk-table th.num, .sk-table td.num { text-align: right; }
+.sk-table td:first-child, .kc-short, .kc-over { white-space: nowrap; }
+.kc-box { position: relative; }
+.kc-short { color: var(--warning); font-weight: 600; font-size: 12px; display: block; }
+.kc-over { color: var(--success); font-weight: 600; font-size: 12px; display: block; }
+.kc-frame { border: 1px solid var(--line); border-radius: 24px; width: 390px; height: 844px; overflow: hidden; background: var(--surface); margin: var(--space-6) auto; box-shadow: 0 2px 12px rgba(0,0,0,.08); }
+.kc-frame iframe { border: 0; width: 390px; height: 844px; }
+@media (max-width: 900px) { .kc-grid { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 560px) {
+  .ct { padding: var(--space-4) max(16px, env(safe-area-inset-right, 0px)) var(--space-4) max(16px, env(safe-area-inset-left, 0px)); }
+  .sk-topbar { padding: var(--space-3) max(16px, env(safe-area-inset-right, 0px)) var(--space-3) max(16px, env(safe-area-inset-left, 0px)); }
+  .sk-kpi { padding: var(--space-3); }
+  .sk-kpi-value { font-size: 22px; line-height: 28px; }
+  .kc-chart { height: 140px; }
+  .sk-table td, .sk-table th { padding: var(--space-2) var(--space-3); }
+  body.mk-embed .mk-bar { display: none; }
+}
+@media (prefers-reduced-motion: no-preference) { .sk-skeleton { animation: pulse 1.4s ease-in-out infinite; } @keyframes pulse { 50% { opacity: .5; } } }
+</style>
+<style>
+.kc-box-wide { grid-column: 1 / -1; }
+.sk-kpi-danger-net .sk-kpi-value { color: var(--danger); }
+.kc-dist td.num { text-align: right; }
+</style>
+</head>
+<body>
+<nav class="mk-bar" aria-label="Mockup durumları">
+  <span>Mockup 0020 · bugün 06.12.2026 · değişiklik 0016 üzerine ·</span>
+  <a href="#karne-dolu">Karne · dolu (gider gelirden fazla)</a>
+  <a href="#karne-gider-yok">Karne · bu ay gider yok</a>
+  <a href="#karne-bos">Karne · boş (yeni kurum)</a>
+</nav>
+
+<section class="mk-view" id="v-karne-dolu" hidden>
+<div class="sk-shell">
+  <nav class="sk-nav" aria-label="Ana menü"><div class="sk-nav-brand">ŞİRKET <b>KARNESİ</b></div><a href="#karne-dolu" aria-current="page">Karne</a><a href="#karne-dolu">Teklif Hattı</a><a href="#karne-dolu">İş ve Gelir Planı</a><a href="#karne-dolu">Giderler</a><a href="#karne-dolu">Hedefler</a><a href="#karne-dolu" aria-disabled="true">Ayarlar</a></nav>
+  <div>
+    <div class="sk-topbar"><span>Boreas Mühendislik A.Ş.</span><span class="sk-user">Selim Boreas (Sahip) <span class="sk-avatar">SB</span></span></div>
+    <main class="ct">
+<div><h2>Karne</h2><div class="sk-cell-id">Aralık 2026 · Tüm tutarlar KDV hariç</div></div><div class="sk-kpis"><div class="sk-kpi sk-kpi-hero" role="region" aria-label="Hedef → gerçekleşme"><div class="sk-kpi-eyebrow">Hedef → gerçekleşme · Aralık</div><div class="sk-kpi-value">₺135 B</div><div class="kc-sub">/ ₺450 B hedef</div><div class="sk-progress" role="progressbar" aria-label="Bu ayın hedefine ilerleme" aria-valuemin="0" aria-valuemax="100" aria-valuenow="30"><span style="width:30%"></span></div><div class="sk-kpi-meta">%30 · kalan ₺315 B</div></div><div class="sk-kpi" role="region" aria-label="Açık teklif hattı"><div class="sk-kpi-eyebrow">Açık teklif hattı</div><div class="sk-kpi-value">₺4,5 Mn</div><div class="sk-kpi-meta">12 teklif · ort. 18 gün</div></div><div class="sk-kpi sk-kpi-danger-net" role="region" aria-label="Bu ay gelir − gider"><div class="sk-kpi-eyebrow">Bu ay gelir − gider</div><div class="sk-kpi-value">−₺343 B</div><div class="sk-kpi-meta">Gelir ₺135 B · Gider ₺478 B</div></div><div class="sk-kpi sk-kpi-danger" role="region" aria-label="Geciken tahsilat"><div class="sk-kpi-eyebrow">Geciken tahsilat</div><div class="sk-kpi-value">₺612 B</div><div class="sk-kpi-meta">7 satır gecikti</div><div class="kc-sub"><a class="kc-link" href="#karne-dolu">Gelir planında gör</a></div></div></div><div class="kc-grid"><figure class="kc-box kc-box-wide" style="margin:0" aria-labelledby="ch-t"><div class="kc-box-head"><h3 id="ch-t">Son 6 ay · hedef ve gerçekleşme</h3><span class="mk-muted" style="font-size:12px">Tahsil edilen gelir</span></div><div class="kc-chart"><div class="kc-col" aria-hidden="true"><span class="kc-bar kc-bar-t" style="height:67%" title="Hedef ₺300.000"></span><span class="kc-bar kc-bar-a" style="height:1%" title="Gerçekleşme ₺0"></span></div><div class="kc-col" aria-hidden="true"><span class="kc-bar kc-bar-t" style="height:67%" title="Hedef ₺300.000"></span><span class="kc-bar kc-bar-a" style="height:9%" title="Gerçekleşme ₺40.000"></span></div><div class="kc-col" aria-hidden="true"><span class="kc-bar kc-bar-t" style="height:78%" title="Hedef ₺350.000"></span><span class="kc-bar kc-bar-a" style="height:40%" title="Gerçekleşme ₺180.000"></span></div><div class="kc-col" aria-hidden="true"><span class="kc-bar kc-bar-t" style="height:78%" title="Hedef ₺350.000"></span><span class="kc-bar kc-bar-a" style="height:1%" title="Gerçekleşme ₺0"></span></div><div class="kc-col" aria-hidden="true"><span class="kc-bar kc-bar-t" style="height:89%" title="Hedef ₺400.000"></span><span class="kc-bar kc-bar-a" style="height:56%" title="Gerçekleşme ₺250.000"></span></div><div class="kc-col" aria-hidden="true"><span class="kc-bar kc-bar-t" style="height:100%" title="Hedef ₺450.000"></span><span class="kc-bar kc-bar-a" style="height:30%" title="Gerçekleşme ₺135.000"></span></div></div><div class="kc-xs" aria-hidden="true"><div>Tem</div><div>Ağu</div><div>Eyl</div><div>Eki</div><div>Kas<br><span class="kc-flag">Geçmiş ay değişti</span></div><div class="is-now">Ara</div></div><figcaption class="kc-legend"><span><i style="background:var(--target)"></i>Hedef</span><span><i style="background:var(--brand)"></i>Gerçekleşme</span></figcaption><p class="kc-note">Kasım: geçmiş ay düzeltmesi yapıldı (tahsilat, hedef ya da gider). Ayrıntı olay kaydında.</p><div class="mk-sr"><table><caption>Son 6 ay hedef ve gerçekleşme</caption><thead><tr><th scope="col">Dönem</th><th scope="col">Hedef</th><th scope="col">Gerçekleşme</th><th scope="col">Not</th></tr></thead><tbody><tr><th scope="row">Temmuz 2026</th><td>₺300.000</td><td>₺0</td><td></td></tr><tr><th scope="row">Ağustos 2026</th><td>₺300.000</td><td>₺40.000</td><td></td></tr><tr><th scope="row">Eylül 2026</th><td>₺350.000</td><td>₺180.000</td><td></td></tr><tr><th scope="row">Ekim 2026</th><td>₺350.000</td><td>₺0</td><td></td></tr><tr><th scope="row">Kasım 2026</th><td>₺400.000</td><td>₺250.000</td><td>Geçmiş ay değişti</td></tr><tr><th scope="row">Aralık 2026</th><td>₺450.000</td><td>₺135.000</td><td></td></tr></tbody></table></div></figure><section class="kc-box kc-box-wide" aria-labelledby="pr-t"><div class="kc-box-head"><h3 id="pr-t">İleri 3 ay · projeksiyon</h3></div><div class="sk-table-wrap"><table class="sk-table"><caption class="mk-sr">İleri 3 ay: hedef, planlı gelir ve planlı gider</caption><thead><tr><th scope="col">Dönem</th><th scope="col" class="num">Hedef</th><th scope="col" class="num">Planlı gelir</th><th scope="col" class="num">Fark</th><th scope="col" class="num">Planlı gider</th><th scope="col" class="num">Net</th></tr></thead><tbody><tr><td>Ocak 2027</td><td class="num">₺500.000</td><td class="num"><span class="sk-amount">₺420.000</span></td><td class="num"><span class="kc-short">₺80.000 eksik</span></td><td class="num"><span class="sk-amount">₺372.500</span></td><td class="num"><span class="sk-amount">₺47.500</span></td></tr><tr><td>Şubat 2027</td><td class="num">₺500.000</td><td class="num"><span class="sk-amount">₺385.500</span></td><td class="num"><span class="kc-short">₺114.500 eksik</span></td><td class="num"><span class="sk-amount">₺372.500</span></td><td class="num"><span class="sk-amount">₺13.000</span></td></tr><tr><td>Mart 2027</td><td class="num"><span class="mk-muted">—</span></td><td class="num"><span class="sk-amount">₺210.000</span></td><td class="num"><span class="mk-muted">—</span></td><td class="num"><span class="sk-amount">₺372.500</span></td><td class="num"><span class="sk-amount">−₺162.500</span></td></tr></tbody></table></div><p class="kc-note">Planlı gelir: dönemi o ay olan, henüz tahsil edilmemiş gelir planı satırları. Planlı gider: o aya girilmiş giderler ve tekrarlı giderler.</p></section><section class="kc-box kc-box-wide" aria-labelledby="gd-t"><div class="kc-box-head"><h3 id="gd-t">Gider dağılımı · Aralık</h3><span class="mk-muted" style="font-size:12px">Tüm tutarlar KDV hariç</span></div><div class="sk-table-wrap"><table class="sk-table kc-dist"><caption class="mk-sr">Aralık 2026 gider dağılımı</caption><thead><tr><th scope="col">Kategori</th><th scope="col" class="num">Tutar</th><th scope="col" class="num">Pay</th></tr></thead><tbody><tr><td>Personel</td><td class="num"><span class="sk-amount">₺310.000</span></td><td class="num">%64</td></tr><tr><td>Taşeron / dış hizmet</td><td class="num"><span class="sk-amount">₺92.000</span></td><td class="num">%19</td></tr><tr><td>Ofis ve operasyon</td><td class="num"><span class="sk-amount">₺46.000</span></td><td class="num">%9</td></tr><tr><td>Pazarlama</td><td class="num"><span class="sk-amount">₺30.000</span></td><td class="num">%6</td></tr></tbody></table></div></section></div>
+    </main>
+  </div>
+</div>
+</section>
+<section class="mk-view" id="v-karne-gider-yok" hidden>
+<div class="sk-shell">
+  <nav class="sk-nav" aria-label="Ana menü"><div class="sk-nav-brand">ŞİRKET <b>KARNESİ</b></div><a href="#karne-gider-yok" aria-current="page">Karne</a><a href="#karne-gider-yok">Teklif Hattı</a><a href="#karne-gider-yok">İş ve Gelir Planı</a><a href="#karne-gider-yok" >Giderler</a><a href="#karne-gider-yok">Hedefler</a><a href="#karne-gider-yok" aria-disabled="true">Ayarlar</a></nav>
+  <div>
+    <div class="sk-topbar"><span>Boreas Mühendislik A.Ş.</span><span class="sk-user">Selim Boreas (Sahip) <span class="sk-avatar">SB</span></span></div>
+    <main class="ct">
+<div><h2>Karne</h2><div class="sk-cell-id">Aralık 2026 · Tüm tutarlar KDV hariç</div></div><div class="sk-kpis"><div class="sk-kpi sk-kpi-hero" role="region" aria-label="Hedef → gerçekleşme"><div class="sk-kpi-eyebrow">Hedef → gerçekleşme · Aralık</div><div class="sk-kpi-value">₺135 B</div><div class="kc-sub">/ ₺450 B hedef</div><div class="sk-progress" role="progressbar" aria-label="Bu ayın hedefine ilerleme" aria-valuemin="0" aria-valuemax="100" aria-valuenow="30"><span style="width:30%"></span></div><div class="sk-kpi-meta">%30 · kalan ₺315 B</div></div><div class="sk-kpi" role="region" aria-label="Açık teklif hattı"><div class="sk-kpi-eyebrow">Açık teklif hattı</div><div class="sk-kpi-value">₺4,5 Mn</div><div class="sk-kpi-meta">12 teklif · ort. 18 gün</div></div><div class="sk-kpi" role="region" aria-label="Bu ay gelir − gider"><div class="sk-kpi-eyebrow">Bu ay gelir − gider</div><div class="sk-kpi-value">₺135 B</div><div class="sk-kpi-meta">Gelir ₺135 B · Gider ₺0</div><div class="kc-sub">Bu ay gider girilmedi.</div></div><div class="sk-kpi sk-kpi-danger" role="region" aria-label="Geciken tahsilat"><div class="sk-kpi-eyebrow">Geciken tahsilat</div><div class="sk-kpi-value">₺612 B</div><div class="sk-kpi-meta">7 satır gecikti</div><div class="kc-sub"><a class="kc-link" href="#karne-gider-yok">Gelir planında gör</a></div></div></div><div class="kc-grid"><figure class="kc-box kc-box-wide" style="margin:0" aria-labelledby="ch-t"><div class="kc-box-head"><h3 id="ch-t">Son 6 ay · hedef ve gerçekleşme</h3><span class="mk-muted" style="font-size:12px">Tahsil edilen gelir</span></div><div class="kc-chart"><div class="kc-col" aria-hidden="true"><span class="kc-bar kc-bar-t" style="height:67%" title="Hedef ₺300.000"></span><span class="kc-bar kc-bar-a" style="height:1%" title="Gerçekleşme ₺0"></span></div><div class="kc-col" aria-hidden="true"><span class="kc-bar kc-bar-t" style="height:67%" title="Hedef ₺300.000"></span><span class="kc-bar kc-bar-a" style="height:9%" title="Gerçekleşme ₺40.000"></span></div><div class="kc-col" aria-hidden="true"><span class="kc-bar kc-bar-t" style="height:78%" title="Hedef ₺350.000"></span><span class="kc-bar kc-bar-a" style="height:40%" title="Gerçekleşme ₺180.000"></span></div><div class="kc-col" aria-hidden="true"><span class="kc-bar kc-bar-t" style="height:78%" title="Hedef ₺350.000"></span><span class="kc-bar kc-bar-a" style="height:1%" title="Gerçekleşme ₺0"></span></div><div class="kc-col" aria-hidden="true"><span class="kc-bar kc-bar-t" style="height:89%" title="Hedef ₺400.000"></span><span class="kc-bar kc-bar-a" style="height:56%" title="Gerçekleşme ₺250.000"></span></div><div class="kc-col" aria-hidden="true"><span class="kc-bar kc-bar-t" style="height:100%" title="Hedef ₺450.000"></span><span class="kc-bar kc-bar-a" style="height:30%" title="Gerçekleşme ₺135.000"></span></div></div><div class="kc-xs" aria-hidden="true"><div>Tem</div><div>Ağu</div><div>Eyl</div><div>Eki</div><div>Kas<br><span class="kc-flag">Geçmiş ay değişti</span></div><div class="is-now">Ara</div></div><figcaption class="kc-legend"><span><i style="background:var(--target)"></i>Hedef</span><span><i style="background:var(--brand)"></i>Gerçekleşme</span></figcaption><p class="kc-note">Kasım: geçmiş ay düzeltmesi yapıldı (tahsilat, hedef ya da gider). Ayrıntı olay kaydında.</p><div class="mk-sr"><table><caption>Son 6 ay hedef ve gerçekleşme</caption><thead><tr><th scope="col">Dönem</th><th scope="col">Hedef</th><th scope="col">Gerçekleşme</th><th scope="col">Not</th></tr></thead><tbody><tr><th scope="row">Temmuz 2026</th><td>₺300.000</td><td>₺0</td><td></td></tr><tr><th scope="row">Ağustos 2026</th><td>₺300.000</td><td>₺40.000</td><td></td></tr><tr><th scope="row">Eylül 2026</th><td>₺350.000</td><td>₺180.000</td><td></td></tr><tr><th scope="row">Ekim 2026</th><td>₺350.000</td><td>₺0</td><td></td></tr><tr><th scope="row">Kasım 2026</th><td>₺400.000</td><td>₺250.000</td><td>Geçmiş ay değişti</td></tr><tr><th scope="row">Aralık 2026</th><td>₺450.000</td><td>₺135.000</td><td></td></tr></tbody></table></div></figure><section class="kc-box kc-box-wide" aria-labelledby="pr-t"><div class="kc-box-head"><h3 id="pr-t">İleri 3 ay · projeksiyon</h3></div><div class="sk-table-wrap"><table class="sk-table"><caption class="mk-sr">İleri 3 ay: hedef, planlı gelir ve planlı gider</caption><thead><tr><th scope="col">Dönem</th><th scope="col" class="num">Hedef</th><th scope="col" class="num">Planlı gelir</th><th scope="col" class="num">Fark</th><th scope="col" class="num">Planlı gider</th><th scope="col" class="num">Net</th></tr></thead><tbody><tr><td>Ocak 2027</td><td class="num">₺500.000</td><td class="num"><span class="sk-amount">₺420.000</span></td><td class="num"><span class="kc-short">₺80.000 eksik</span></td><td class="num"><span class="sk-amount">₺0</span></td><td class="num"><span class="sk-amount">₺420.000</span></td></tr><tr><td>Şubat 2027</td><td class="num">₺500.000</td><td class="num"><span class="sk-amount">₺385.500</span></td><td class="num"><span class="kc-short">₺114.500 eksik</span></td><td class="num"><span class="sk-amount">₺0</span></td><td class="num"><span class="sk-amount">₺385.500</span></td></tr><tr><td>Mart 2027</td><td class="num"><span class="mk-muted">—</span></td><td class="num"><span class="sk-amount">₺210.000</span></td><td class="num"><span class="mk-muted">—</span></td><td class="num"><span class="sk-amount">₺0</span></td><td class="num"><span class="sk-amount">₺210.000</span></td></tr></tbody></table></div><p class="kc-note">Planlı gelir: dönemi o ay olan, henüz tahsil edilmemiş gelir planı satırları. Planlı gider: o aya girilmiş giderler ve tekrarlı giderler.</p></section><section class="kc-box kc-box-wide" aria-labelledby="gd-t"><div class="kc-box-head"><h3 id="gd-t">Gider dağılımı · Aralık</h3><span class="mk-muted" style="font-size:12px">Tüm tutarlar KDV hariç</span></div><p class="kc-note">Bu ay gider yok.</p><p><a class="kc-link" href="#karne-gider-yok">Giderlere git</a></p></section></div>
+    </main>
+  </div>
+</div>
+</section>
+<section class="mk-view" id="v-karne-bos" hidden>
+<div class="sk-shell">
+  <nav class="sk-nav" aria-label="Ana menü"><div class="sk-nav-brand">ŞİRKET <b>KARNESİ</b></div><a href="#karne-bos" aria-current="page">Karne</a><a href="#karne-bos">Teklif Hattı</a><a href="#karne-bos">İş ve Gelir Planı</a><a href="#karne-bos" >Giderler</a><a href="#karne-bos">Hedefler</a><a href="#karne-bos" aria-disabled="true">Ayarlar</a></nav>
+  <div>
+    <div class="sk-topbar"><span>Boreas Mühendislik A.Ş.</span><span class="sk-user">Selim Boreas (Sahip) <span class="sk-avatar">SB</span></span></div>
+    <main class="ct">
+<div><h2>Karne</h2><div class="sk-cell-id">Aralık 2026 · Tüm tutarlar KDV hariç</div></div><div class="sk-kpis"><div class="sk-kpi sk-kpi-hero kpi-ghost" role="region" aria-label="Hedef → gerçekleşme"><div class="sk-kpi-eyebrow">Hedef → gerçekleşme · Aralık</div><div class="sk-kpi-value">₺0</div><div class="kc-sub">Bu ay için hedef yok</div><div class="kc-sub"><a class="kc-link" href="#karne-bos">Hedeflere git</a></div></div><div class="sk-kpi kpi-ghost" role="region" aria-label="Açık teklif hattı"><div class="sk-kpi-eyebrow">Açık teklif hattı</div><div class="sk-kpi-value">₺0</div><div class="sk-kpi-meta">Açık teklif yok</div></div><div class="sk-kpi" role="region" aria-label="Bu ay gelir − gider"><div class="sk-kpi-eyebrow">Bu ay gelir − gider</div><div class="sk-kpi-value">₺0</div><div class="sk-kpi-meta">Gelir ₺0 · Gider ₺0</div><div class="kc-sub">Bu ay gider girilmedi.</div></div><div class="sk-kpi kpi-ghost" role="region" aria-label="Geciken tahsilat"><div class="sk-kpi-eyebrow">Geciken tahsilat</div><div class="sk-kpi-value">₺0</div><div class="sk-kpi-meta">Geciken tahsilat yok</div></div></div><div class="sk-state"><h3>Karne henüz boş</h3><p>Teklifler, işler, tahsilatlar ve hedefler girildikçe karne kendiliğinden dolar.</p></div><div class="kc-grid"><figure class="kc-box kc-box-wide" style="margin:0" aria-labelledby="ch-t"><div class="kc-box-head"><h3 id="ch-t">Son 6 ay · hedef ve gerçekleşme</h3><span class="mk-muted" style="font-size:12px">Tahsil edilen gelir</span></div><div class="kc-chart"><div class="kc-col" aria-hidden="true"><span class="kc-bar kc-bar-none" title="Hedef yok"></span><span class="kc-bar kc-bar-a" style="height:1%" title="Gerçekleşme ₺0"></span></div><div class="kc-col" aria-hidden="true"><span class="kc-bar kc-bar-none" title="Hedef yok"></span><span class="kc-bar kc-bar-a" style="height:1%" title="Gerçekleşme ₺0"></span></div><div class="kc-col" aria-hidden="true"><span class="kc-bar kc-bar-none" title="Hedef yok"></span><span class="kc-bar kc-bar-a" style="height:1%" title="Gerçekleşme ₺0"></span></div><div class="kc-col" aria-hidden="true"><span class="kc-bar kc-bar-none" title="Hedef yok"></span><span class="kc-bar kc-bar-a" style="height:1%" title="Gerçekleşme ₺0"></span></div><div class="kc-col" aria-hidden="true"><span class="kc-bar kc-bar-none" title="Hedef yok"></span><span class="kc-bar kc-bar-a" style="height:1%" title="Gerçekleşme ₺0"></span></div><div class="kc-col" aria-hidden="true"><span class="kc-bar kc-bar-none" title="Hedef yok"></span><span class="kc-bar kc-bar-a" style="height:1%" title="Gerçekleşme ₺0"></span></div></div><div class="kc-xs" aria-hidden="true"><div>Tem</div><div>Ağu</div><div>Eyl</div><div>Eki</div><div>Kas</div><div class="is-now">Ara</div></div><figcaption class="kc-legend"><span><i style="background:var(--target)"></i>Hedef</span><span><i style="background:var(--brand)"></i>Gerçekleşme</span></figcaption><div class="mk-sr"><table><caption>Son 6 ay hedef ve gerçekleşme</caption><thead><tr><th scope="col">Dönem</th><th scope="col">Hedef</th><th scope="col">Gerçekleşme</th><th scope="col">Not</th></tr></thead><tbody><tr><th scope="row">Temmuz 2026</th><td>—</td><td>₺0</td><td></td></tr><tr><th scope="row">Ağustos 2026</th><td>—</td><td>₺0</td><td></td></tr><tr><th scope="row">Eylül 2026</th><td>—</td><td>₺0</td><td></td></tr><tr><th scope="row">Ekim 2026</th><td>—</td><td>₺0</td><td></td></tr><tr><th scope="row">Kasım 2026</th><td>—</td><td>₺0</td><td></td></tr><tr><th scope="row">Aralık 2026</th><td>—</td><td>₺0</td><td></td></tr></tbody></table></div></figure><section class="kc-box kc-box-wide" aria-labelledby="pr-t"><div class="kc-box-head"><h3 id="pr-t">İleri 3 ay · projeksiyon</h3></div><div class="sk-table-wrap"><table class="sk-table"><caption class="mk-sr">İleri 3 ay: hedef, planlı gelir ve planlı gider</caption><thead><tr><th scope="col">Dönem</th><th scope="col" class="num">Hedef</th><th scope="col" class="num">Planlı gelir</th><th scope="col" class="num">Fark</th><th scope="col" class="num">Planlı gider</th><th scope="col" class="num">Net</th></tr></thead><tbody><tr><td>Ocak 2027</td><td class="num"><span class="mk-muted">—</span></td><td class="num"><span class="sk-amount">₺0</span></td><td class="num"><span class="mk-muted">—</span></td><td class="num"><span class="sk-amount">₺0</span></td><td class="num"><span class="sk-amount">₺0</span></td></tr><tr><td>Şubat 2027</td><td class="num"><span class="mk-muted">—</span></td><td class="num"><span class="sk-amount">₺0</span></td><td class="num"><span class="mk-muted">—</span></td><td class="num"><span class="sk-amount">₺0</span></td><td class="num"><span class="sk-amount">₺0</span></td></tr><tr><td>Mart 2027</td><td class="num"><span class="mk-muted">—</span></td><td class="num"><span class="sk-amount">₺0</span></td><td class="num"><span class="mk-muted">—</span></td><td class="num"><span class="sk-amount">₺0</span></td><td class="num"><span class="sk-amount">₺0</span></td></tr></tbody></table></div><p class="kc-note">Planlı gelir: dönemi o ay olan, henüz tahsil edilmemiş gelir planı satırları. Planlı gider: o aya girilmiş giderler ve tekrarlı giderler.</p></section><section class="kc-box kc-box-wide" aria-labelledby="gd-t"><div class="kc-box-head"><h3 id="gd-t">Gider dağılımı · Aralık</h3><span class="mk-muted" style="font-size:12px">Tüm tutarlar KDV hariç</span></div><p class="kc-note">Bu ay gider yok.</p><p><a class="kc-link" href="#karne-bos">Giderlere git</a></p></section></div>
+    </main>
+  </div>
+</div>
+</section>
+<script>
+(function () {
+  if (location.search.indexOf('embed') >= 0) document.body.classList.add('mk-embed');
+  var names = ["karne-dolu", "karne-gider-yok", "karne-bos"];
+  function show() {
+    var h = location.hash.replace('#', '');
+    if (names.indexOf(h) < 0) h = names[0];
+    names.forEach(function (n) { document.getElementById('v-' + n).hidden = (n !== h); });
+    document.querySelectorAll('.mk-bar a').forEach(function (a) { a.setAttribute('aria-current', a.getAttribute('href') === '#' + h ? 'true' : 'false'); });
+  }
+  window.addEventListener('hashchange', show);
+  show();
+})();
+</script>
+</body>
+</html>
