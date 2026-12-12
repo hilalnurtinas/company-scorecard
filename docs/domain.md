@@ -118,11 +118,15 @@ Kodda İngilizce karşılık, arayüzde ve belgelerde Türkçe terim kullanılı
 - **BR-17** Karne açılış ekranıdır. Dört kahraman sayı: hedef→gerçekleşme (ilerleme çubuklu), açık
   teklif hattı, bu ay gelir−gider, geciken tahsilat; altında 6 aylık hedef/gerçekleşme grafiği ve
   ileri 3 ay projeksiyonu. Hedef kartı **bu ayın** ay hedefi içindir (elle çeyrek hedefi etkilemez);
-  oran aşağı yuvarlanır. Gelir nakit esasıdır (bu ayın gerçekleşmesi); gider tarafı Giderler gelene
-  kadar "—" gösterilir, 0 sayılmaz. Projeksiyon v1'de ay hedefi ve planlı gelirdir (dönemi o ay olan
-  BEKLİYOR satırlar); gider projeksiyonu (BR-13) Giderler'le gelir. Grafikteki "geçmiş ay değişti"
-  işareti geçmiş ay düzeltmesi işaretli tahsilat, tahsilatı geri alma ve ay hedefi değişikliği
-  olaylarından gelir (ay: tahsilat tarihinin ayı ya da hedefin dönemi; spec 0016).
+  oran aşağı yuvarlanır. Gelir nakit esasıdır (bu ayın gerçekleşmesi); gelir − gider kartında gider,
+  tarihi bu ayda olan girilmiş giderlerin toplamıdır (öneriler girmez; gider yoksa ₺0), net negatif
+  olabilir. Karne bu ayın gider dağılımını Giderler ekranının kategori özetiyle aynı hesapla gösterir.
+  Projeksiyon ay hedefi, planlı gelir (dönemi o ay olan BEKLİYOR satırlar) ve planlı giderdir: o aya
+  girilmiş giderler + o ay etkin, o ay için gideri olmayan ve atlanmamış tekrar kurallarının tutarı
+  (BR-13); net = planlı gelir − planlı gider. Grafikteki "geçmiş ay değişti" işareti geçmiş ay
+  düzeltmesi işaretli tahsilat, tahsilatı geri alma, ay hedefi değişikliği ve gider ekleme, değiştirme,
+  silme olaylarından gelir (ay: tahsilat tarihinin ayı, hedefin dönemi ya da giderin ayı —
+  değiştirmede eski ve yeni ay, yalnız bu aydan öncekiler; spec 0016, 0020).
 
 ## Key domain invariants
 1. Gerçekleşme yalnız tahsilattan oluşur; hiçbir ekran veya uç nokta onu elle yazamaz (BR-9).
