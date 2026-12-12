@@ -20,7 +20,7 @@ public sealed record SentQuoteDraft(
 /// <summary>
 /// Toplu açık teklif (spec 0022 Req 6; Sahip, Satış). Yalnız Excel aktarımının zinciri içinden gönderilir: alanlar
 /// aktarımda doğrulanmıştır. Numaralar dosya sırasıyla tek seferde ayrılır; her teklif TASLAK açılıp aynı işlemde
-/// gönderilir. Oluşturma olayları ilk kayıtta, gönderim geçişi ve olayları ikinci kayıtta yazılır (aynı kayıttaki
+/// gönderilir (teklif eklenmeden bellekte). Oluşturma olayları ilk kayıtta, gönderim olayları ikinci kayıtta yalnız eklenir (aynı kayıttaki
 /// olayların ekleme sırası belirsizdir — Known traps). Teklif tablosuna yalnız Quotes modülü yazar.
 /// </summary>
 public sealed record CreateSentQuotesCommand(IReadOnlyList<SentQuoteDraft> Quotes)
@@ -62,7 +62,11 @@ public sealed class CreateSentQuotesCommandHandler(
                                 drafts[i].Content,
                                 now
                             );
+                            // Oluşturma olayı teklif TASLAK'ken yaratılır (olay durumu kopyalar); teklif eklenmeden
+                            // bellekte gönderilir: R0 gönderilmiş olarak eklenir, sonradan güncellenmez (spec 0022
+                            // PR CI: ikinci kayıttaki 20.000 güncelleme kaldırıldı).
                             eventLog.Append(EventLogEntry.QuoteCreated(quote, userId, now));
+                            quote.Send(drafts[i].SentDate, now);
                             return quote;
                         }
                     ),
@@ -70,12 +74,11 @@ public sealed class CreateSentQuotesCommandHandler(
             cancellationToken
         );
 
-        for (var i = 0; i < created.Count; i++)
+        // Gönderim olayları ikinci kayıtta (aynı kayıttaki olayların ekleme sırası belirsiz; Known traps): ikinci
+        // kayıt yalnız olay ekler, teklif ve sürüm güncellemez.
+        foreach (var quote in created)
         {
-            created[i].Send(drafts[i].SentDate, now);
-            eventLog.Append(
-                EventLogEntry.QuoteTransitioned(created[i], QuoteStatus.Draft, userId, now)
-            );
+            eventLog.Append(EventLogEntry.QuoteTransitioned(quote, QuoteStatus.Draft, userId, now));
         }
 
         await quotes.SaveTrackedAsync(cancellationToken);
