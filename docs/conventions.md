@@ -96,6 +96,7 @@ Sürümler `global.json`, `Directory.Packages.props` (merkezi paket yönetimi), 
 - Paylaşılan yerleşim sınıfı (`.cs-tools`) birden çok bağlamda kullanılır (başlık içi araçlar, liste üstü araç satırı) — hizalama gibi davranış değişikliği bağlam seçicisiyle (`.cs-head .cs-tools`) daraltılır; jsdom yerleşimi ölçmez, ekran görüntüsüyle doğrulanır — from spec 0023 review 3 M-1
 - Mevcut tabloya `IsRowVersion()` eklenince EF migration `AddColumn xmin` üretir; Npgsql `xmin` sistem sütununu atlar, migration gerçek veritabanında çalıştırılarak doğrulanır (elle silinmez) — from spec 0024
 - JwtBearer `OnTokenValidated` içinde kiracı sorgusu için `HttpContext.User` geçici atanırsa, `context.Fail` öncesi anonim kimliğe geri alınır: aksi hâlde reddedilen token'ın kimliği istekte kalır ve yetkilendirme onu doğrulanmış sayar — from spec 0024
+- Bir kuralı (ör. "en az bir sahip") korumak için iyimser kilit konan bekçi satır (kurum `xmin`'i), korunan sayım/okumadan ÖNCE okunur; sonra okunursa READ COMMITTED'da arada commit olan yarış ne sayımda ne sürüm denetiminde görünür. Yarış testi belirlenimli kurulur (sayımdan sonra çalışan kanca: `HookedUserRepository`) — from spec 0024, review round 1 H-1
 
 ## Enforced by tooling
 <!-- Filled by the walking skeleton as these become real check steps. -->
