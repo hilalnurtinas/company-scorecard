@@ -132,13 +132,17 @@ public sealed class CustomerImportAccessTests(ApiFactory factory)
         // İstek sürerken geçici dizin yoklanır (izleyici olayları macOS'ta gecikir; review 2 R2-I-2).
         var seen = new HashSet<string>(StringComparer.Ordinal);
         var request = client.PreviewAsync(token, file);
-        while (!request.IsCompleted)
+        var polls = 0;
+        do
         {
             seen.UnionWith(
                 Directory.GetFiles(directory, "ASPNETCORE_*").Where(f => !before.Contains(f))
             );
+            polls++;
             await Task.Delay(1);
-        }
+        } while (!request.IsCompleted);
+
+        polls.ShouldBeGreaterThan(0);
 
         using var response = await request;
         seen.ShouldBeEmpty();

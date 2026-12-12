@@ -146,6 +146,49 @@ public static class XlsxBuilder
         return stream.ToArray();
     }
 
+    /// <summary>
+    /// Bir parçayı başka adla taşır (içerik türü ve ilişki hedefi de güncellenir): SDK parçayı uzantısına değil
+    /// içerik türüne göre açar (review 3 R3-H-1).
+    /// </summary>
+    public static byte[] RenamePart(byte[] xlsx, string path, string newPath)
+    {
+        using var stream = new MemoryStream();
+        stream.Write(xlsx);
+        using (var zip = new ZipArchive(stream, ZipArchiveMode.Update, leaveOpen: true))
+        {
+            var fileName = Path.GetFileName(path);
+            var newFileName = Path.GetFileName(newPath);
+            foreach (var name in new[] { "[Content_Types].xml", "xl/_rels/workbook.xml.rels" })
+            {
+                var entry = zip.GetEntry(name)!;
+                string content;
+                using (var reader = new StreamReader(entry.Open()))
+                {
+                    content = reader.ReadToEnd();
+                }
+
+                entry.Delete();
+                using var writer = new StreamWriter(zip.CreateEntry(name).Open());
+                writer.Write(content.Replace(fileName, newFileName, StringComparison.Ordinal));
+            }
+
+            var old = zip.GetEntry(path)!;
+            byte[] body;
+            using (var source = old.Open())
+            using (var copy = new MemoryStream())
+            {
+                source.CopyTo(copy);
+                body = copy.ToArray();
+            }
+
+            old.Delete();
+            using var target = zip.CreateEntry(newPath).Open();
+            target.Write(body);
+        }
+
+        return stream.ToArray();
+    }
+
     /// <summary>Bir zip girişinin içeriğini akışla yeniden yazar (kötü niyetli parça şekilleri için).</summary>
     public static byte[] ReplaceEntry(byte[] xlsx, string path, Action<StreamWriter> write)
     {

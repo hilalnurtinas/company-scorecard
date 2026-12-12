@@ -136,19 +136,12 @@ public sealed class OpenXmlSpreadsheetReader : ISpreadsheetReader
             return SpreadsheetRejection.NotXlsx;
         }
 
-        // Derin iç içe XML küçük dosyayı bellekte ve .rels ayrıştırmasında karesel zamanda büyütür: açmadan önce
-        // her XML parçası tek geçişte, DTD'siz ve derinlik sınırıyla taranır (review 2 R2-H-1).
+        // XML şekil denetimi açmadan önce, ada bakmadan her girişte (review 2 R2-H-1, review 3 R3-H-1, R3-M-1): SDK
+        // parçayı uzantısına değil içerik türüne göre ayrıştırır. Derinlik, öğe başına öznitelik sayısı ve öznitelik
+        // değeri uzunluğu sınırlıdır; XML olmayan giriş (resim, ikili) ilk baytta atlanır.
         foreach (var entry in zip.Entries)
         {
-            if (
-                !entry.FullName.EndsWith(".xml", StringComparison.OrdinalIgnoreCase)
-                && !entry.FullName.EndsWith(".rels", StringComparison.OrdinalIgnoreCase)
-            )
-            {
-                continue;
-            }
-
-            if (TooDeep(entry, limits))
+            if (entry.Length > 0 && LooksLikeXml(entry) && ExceedsXmlShape(entry, limits))
             {
                 return SpreadsheetRejection.TooLarge;
             }
@@ -157,7 +150,24 @@ public sealed class OpenXmlSpreadsheetReader : ISpreadsheetReader
         return SpreadsheetRejection.None;
     }
 
-    private static bool TooDeep(ZipArchiveEntry entry, SpreadsheetLimits limits)
+    /// <summary>İlk bayt <c>&lt;</c>, UTF-8 ya da UTF-16 BOM ise XML sayılır (XML belgesi bunlardan biriyle başlar).</summary>
+    private static bool LooksLikeXml(ZipArchiveEntry entry)
+    {
+        Span<byte> head = stackalloc byte[3];
+        using var stream = entry.Open();
+        var read = stream.ReadAtLeast(head, 3, throwOnEndOfStream: false);
+        if (read == 0)
+        {
+            return false;
+        }
+
+        return head[0] == (byte)'<'
+            || (read >= 2 && head[0] == 0xFF && head[1] == 0xFE)
+            || (read >= 2 && head[0] == 0xFE && head[1] == 0xFF)
+            || (read == 3 && head[0] == 0xEF && head[1] == 0xBB && head[2] == 0xBF);
+    }
+
+    private static bool ExceedsXmlShape(ZipArchiveEntry entry, SpreadsheetLimits limits)
     {
         var settings = new XmlReaderSettings
         {
@@ -167,14 +177,39 @@ public sealed class OpenXmlSpreadsheetReader : ISpreadsheetReader
             IgnoreComments = true,
             IgnoreWhitespace = true,
         };
-        using var stream = entry.Open();
-        using var reader = XmlReader.Create(stream, settings);
-        while (reader.Read())
+        try
         {
-            if (reader.Depth > limits.MaxXmlDepth)
+            using var stream = entry.Open();
+            using var reader = XmlReader.Create(stream, settings);
+            while (reader.Read())
             {
-                return true;
+                if (reader.Depth > limits.MaxXmlDepth)
+                {
+                    return true;
+                }
+
+                if (reader.NodeType != XmlNodeType.Element || !reader.HasAttributes)
+                {
+                    continue;
+                }
+
+                if (reader.AttributeCount > limits.MaxXmlAttributes)
+                {
+                    return true;
+                }
+
+                while (reader.MoveToNextAttribute())
+                {
+                    if (reader.Value.Length > limits.MaxXmlAttributeChars)
+                    {
+                        return true;
+                    }
+                }
             }
+        }
+        catch (XmlException)
+        {
+            // İyi biçimli olmayan yan parça burada reddedilmez; okuyucunun açtığı parçaysa SDK reddeder (NotXlsx).
         }
 
         return false;
@@ -215,6 +250,17 @@ public sealed class OpenXmlSpreadsheetReader : ISpreadsheetReader
             return SpreadsheetReadResult.Rejected(SpreadsheetRejection.NotXlsx);
         }
 
+        // Okunan parçaların adı .xml ile bitmeli (Excel ve LibreOffice hep böyle yazar; review 3 R3-H-1, ek savunma).
+        if (
+            !IsXmlPart(workbook)
+            || !IsXmlPart(worksheet)
+            || (workbook.SharedStringTablePart is { } sst && !IsXmlPart(sst))
+            || (workbook.WorkbookStylesPart is { } styles && !IsXmlPart(styles))
+        )
+        {
+            return SpreadsheetReadResult.Rejected(SpreadsheetRejection.NotXlsx);
+        }
+
         var shared = SharedStrings(workbook, limits);
         if (shared is null)
         {
@@ -229,6 +275,9 @@ public sealed class OpenXmlSpreadsheetReader : ISpreadsheetReader
 
         return new SheetReader(shared, formats, limits).Read(worksheet);
     }
+
+    private static bool IsXmlPart(OpenXmlPart part) =>
+        part.Uri.OriginalString.EndsWith(".xml", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>Çalışma kitabındaki sayfaların ilişki kimlikleri, sekme sırasıyla (akışla).</summary>
     private static List<string> SheetRelationshipIds(WorkbookPart workbook)

@@ -24,16 +24,31 @@ public sealed record SpreadsheetLimits(
     int MaxCellsPerRow,
     int MaxCells,
     int MaxCellFormats,
-    int MaxXmlDepth
+    int MaxXmlDepth,
+    int MaxXmlAttributes,
+    int MaxXmlAttributeChars
 )
 {
     /// <summary>
     /// <c>docs/security.md</c>: en fazla 10.000 satır. Açılmış içerik 20 MB (10.000 × 5 sütunluk dosya birkaç MB),
     /// 2.000 zip girişi, 100.000 paylaşılan dize ve 5 milyon karakter, satırda 1.000 ve toplam 500.000 dolu hücre,
-    /// 10.000 hücre biçimi; XML iç içe derinliği en çok 64 (gerçek SpreadsheetML ~10–15; review 2 R2-H-1).
+    /// 10.000 hücre biçimi; XML iç içe derinliği en çok 64 (gerçek SpreadsheetML ~10–20; review 2 R2-H-1), öğe başına
+    /// en çok 256 öznitelik ve öznitelik değeri en çok 32.767 karakter (Excel hücre metni sınırı; review 3 R3-M-1).
     /// </summary>
     public static SpreadsheetLimits Default { get; } =
-        new(10_000, 20L * 1024 * 1024, 2_000, 100_000, 5_000_000, 1_000, 500_000, 10_000, 64);
+        new(
+            10_000,
+            20L * 1024 * 1024,
+            2_000,
+            100_000,
+            5_000_000,
+            1_000,
+            500_000,
+            10_000,
+            64,
+            256,
+            32_767
+        );
 }
 
 /// <summary>Bir hücre: görüntülenecek metin ya da formül işareti.</summary>

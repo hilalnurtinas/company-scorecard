@@ -371,4 +371,79 @@ public sealed class OpenXmlSpreadsheetReaderTests
         result.Rejection.ShouldBe(SpreadsheetRejection.TooLarge);
         watch.Elapsed.ShouldBeLessThan(TimeSpan.FromSeconds(1));
     }
+
+    // Review 3 R3-H-1: şekil denetimi parça adına bakmaz — .dat adlı derin sayfa da reddedilir; .xml olmayan adlı
+    // okunan parça (derin olmasa da) okunamaz dosyadır.
+    [Fact]
+    public void Read_NonXmlNamedParts_DeepRejectedAndShallowUnreadable()
+    {
+        var renamed = XlsxBuilder.RenamePart(
+            XlsxBuilder.Build([
+                ["Unvan"],
+                ["A"],
+            ]),
+            "xl/worksheets/sheet1.xml",
+            "xl/worksheets/sheet1.dat"
+        );
+        Read(renamed).Rejection.ShouldBe(SpreadsheetRejection.NotXlsx);
+
+        var deep = XlsxBuilder.ReplaceEntry(renamed, "xl/worksheets/sheet1.dat", w =>
+        {
+            w.Write(
+                "<worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><sheetData/>"
+            );
+            for (var i = 0; i < 6_900_000; i++)
+            {
+                w.Write("<a>");
+            }
+        });
+        var (result, allocated) = Measure(deep);
+        result.Rejection.ShouldBe(SpreadsheetRejection.TooLarge);
+        allocated.ShouldBeLessThan(100L * 1024 * 1024);
+    }
+
+    // Review 3 R3-M-1: öğe başına öznitelik sayısı ve öznitelik değeri uzunluğu sınırlı.
+    [Fact]
+    public void Read_ManyAttributesOrHugeAttributeValue_Rejected()
+    {
+        const string Root =
+            "<worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><sheetData>";
+        var many = XlsxBuilder.ReplaceEntry(
+            XlsxBuilder.Build([
+                ["Unvan"],
+                ["A"],
+            ]),
+            "xl/worksheets/sheet1.xml",
+            w =>
+            {
+                w.Write(Root + "<row r=\"1\"><c r=\"A1\"");
+                for (var i = 0; i < 1_000_000; i++)
+                {
+                    w.Write($" a{i}=\"1\"");
+                }
+
+                w.Write("><v>1</v></c></row></sheetData></worksheet>");
+            }
+        );
+        var (manyResult, manyAllocated) = Measure(many);
+        manyResult.Rejection.ShouldBe(SpreadsheetRejection.TooLarge);
+        manyAllocated.ShouldBeLessThan(400L * 1024 * 1024);
+
+        var huge = XlsxBuilder.ReplaceEntry(
+            XlsxBuilder.Build([
+                ["Unvan"],
+                ["A"],
+            ]),
+            "xl/worksheets/sheet1.xml",
+            w =>
+            {
+                w.Write(Root + "<row r=\"1\" x=\"");
+                w.Write(new string('a', 19_000_000));
+                w.Write("\"><c r=\"A1\"><v>1</v></c></row></sheetData></worksheet>");
+            }
+        );
+        var (hugeResult, hugeAllocated) = Measure(huge);
+        hugeResult.Rejection.ShouldBe(SpreadsheetRejection.TooLarge);
+        hugeAllocated.ShouldBeLessThan(200L * 1024 * 1024);
+    }
 }

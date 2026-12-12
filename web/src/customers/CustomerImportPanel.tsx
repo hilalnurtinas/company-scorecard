@@ -164,6 +164,10 @@ export function CustomerImportPanel({ onClose, onImported }: CustomerImportPanel
       className="cs-sr"
       type="file"
       accept={ACCEPT}
+      // Etiketi ("Dosya seç") yalnız boş panelde; başka durumda "Başka dosya seç" düğmesi seçiciyi açar ve gizli
+      // giriş sekme sırasından çıkar (review 3 R3-L-1).
+      tabIndex={state.kind === 'idle' ? undefined : -1}
+      aria-hidden={state.kind === 'idle' ? undefined : true}
       onChange={(event) => {
         const file = event.target.files?.[0];
         event.target.value = '';
