@@ -104,44 +104,44 @@ teklifi güncelleme, aktarımı geri alma (teklif silinmez; 0006 Req 5).
 - Mockup Artifacts'a yayımlanmaz (0007'den beri insan kararı).
 
 ## Acceptance criteria
-- [ ] AC-1 — Şablon: "Şablonu indir" sekiz başlıklı tek sayfalı `.xlsx` verir; doldurulup yüklenince başlıklar
+- [x] AC-1 — Şablon: "Şablonu indir" sekiz başlıklı tek sayfalı `.xlsx` verir; doldurulup yüklenince başlıklar
   tanınır.
-- [ ] AC-2 — Geçerli dosya: 3 satırlı dosya önizlemede sayıyı, toplamı ve satırları gösterir, hiçbir şey yazmaz;
+- [x] AC-2 — Geçerli dosya: 3 satırlı dosya önizlemede sayıyı, toplamı ve satırları gösterir, hiçbir şey yazmaz;
   "Aktar" sonrası 3 teklif GÖNDERİLDİ, R0 gönderim tarihinde gönderilmiş, dosya sırasıyla ardışık numaralı; her biri
   için oluşturma ve gönderim olayı ve tek bir aktarım olayı yazılmıştır.
-- [ ] AC-3 — Hep-ya-hiç: 100 satırdan biri geçersizken hiçbir teklif ve olay yazılmaz, numara sayacı ilerlemez;
+- [x] AC-3 — Hep-ya-hiç: 100 satırdan biri geçersizken hiçbir teklif ve olay yazılmaz, numara sayacı ilerlemez;
   önizlemeden sonra bir satırın sorumlusu rol değiştirirse (Satış → Finans) aktarım hiçbir şey yazmadan hatayı
   satırıyla bildirir.
-- [ ] AC-4 — Alan kuralları: mevcut olmayan müşteri, Türkçe harf farkıyla eşleşen müşteri (kabul), boş ve 201
+- [x] AC-4 — Alan kuralları: mevcut olmayan müşteri, Türkçe harf farkıyla eşleşen müşteri (kabul), boş ve 201
   karakterlik konu, sıfır/negatif/üç ondalıklı/İngilizce biçimli tutar, sayı hücresindeki tutar (kabul), gelecek
   teklif tarihi, teklif tarihinden önceki gönderim ve geçerlilik tarihi, Finans rolündeki ve başka kurumdaki
   sorumlu e-postası, 2.001 karakterlik not her biri doğru hücre adresi ve iletiyle raporlanır.
-- [ ] AC-5 — Olası tekrar: kurumda aynı müşteri, konu, tutar ve teklif tarihli teklif varken satır uyarıyı mevcut
+- [x] AC-5 — Olası tekrar: kurumda aynı müşteri, konu, tutar ve teklif tarihli teklif varken satır uyarıyı mevcut
   numarayla alır; onay kutusu işaretlenmeden aktarım reddedilir (hiçbir şey yazılmaz), işaretliyken aktarılır;
   aynı dosya ikinci kez yüklendiğinde bütün satırlar olası tekrar olarak görünür.
-- [ ] AC-6 — Görünürlük: aktarılan teklifler Teklif Hattı listesinde, özetinde (ortalama yaş gönderim tarihinden),
+- [x] AC-6 — Görünürlük: aktarılan teklifler Teklif Hattı listesinde, özetinde (ortalama yaş gönderim tarihinden),
   karnenin açık teklif kartında ve müşteri kartında görünür; aktarılan bir teklif kazanılabilir ve revize edilebilir.
-- [ ] AC-7 — Dosya kuralları ve güvenlik 0021 ile aynı: makrolu/bozuk dosya, formül hücresi ve sınır aşımları aynı
+- [x] AC-7 — Dosya kuralları ve güvenlik 0021 ile aynı: makrolu/bozuk dosya, formül hücresi ve sınır aşımları aynı
   iletilerle reddedilir (okuyucu testleri ortak; teklif ucunda örnek ret testleri).
-- [ ] AC-8 — Yetki, izolasyon, KVKK: Finans ve Görüntüleyici 403, oturumsuz 401; başka kurumun müşterisi ve
+- [x] AC-8 — Yetki, izolasyon, KVKK: Finans ve Görüntüleyici 403, oturumsuz 401; başka kurumun müşterisi ve
   kullanıcısı eşleşmez ve sızdırılmaz; konu, not, sorumlu e-postası ve dosya adı loglarda, olay kaydında ve hata
   iletilerinde geçmez.
-- [ ] AC-9 — Hız: 10.000 satırlık geçerli dosyanın önizlemesi ve aktarımı ayrı ayrı < 15 sn.
-- [ ] AC-10 — Ekran mockup'la aynı anlamda (1440×900 ve 390×844; `docs/process.md` yapısal kontrol listesi):
+- [x] AC-9 — Hız: 10.000 satırlık geçerli dosyanın önizlemesi ve aktarımı ayrı ayrı < 15 sn.
+- [x] AC-10 — Ekran mockup'la aynı anlamda (1440×900 ve 390×844; `docs/process.md` yapısal kontrol listesi):
   panelin tüm durumları, olası tekrar dahil.
 
 ## Definition of Done
-- [ ] Every acceptance criterion mapped to proof (test or reproducible observation)
-- [ ] `scripts/check` green
-- [ ] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
-- [ ] Docs / ADRs updated if behavior or architecture changed
-- [ ] Spec moved to `specs/done/` (it becomes immutable there)
+- [x] Every acceptance criterion mapped to proof (test or reproducible observation)
+- [x] `scripts/check` green
+- [x] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
+- [x] Docs / ADRs updated if behavior or architecture changed
+- [x] Spec moved to `specs/done/` (it becomes immutable there)
 
 ## Scorecard (fill at ship — honest numbers make the process improvable)
 | Metric | Value |
 |---|---|
-| Spec revisions | |
-| Fix rounds | |
-| Review findings: real / noise / deferred | |
-| Regressions introduced | |
-| Bugs escaped to production | |
+| Spec revisions | 1 (öz-eleştiri kararları, onaydan önce) |
+| Fix rounds | 1 |
+| Review findings: real / noise / deferred | 7 / 3 / 5 (review 1: 6/2/1 → B-29; review 2: 0/0/3 → B-30; VERIFY 1: 0/1/1 → B-28) |
+| Regressions introduced | 0 |
+| Bugs escaped to production | 0 |
