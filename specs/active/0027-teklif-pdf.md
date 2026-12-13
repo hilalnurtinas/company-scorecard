@@ -1,6 +1,6 @@
 # Spec 0027 — Teklif PDF'i
 
-- Status: Approved
+- Status: In progress
 - Mode: lite
 - Plan: `specs/plans/0027-plan.md`
 - Self-critique: done
