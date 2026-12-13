@@ -350,7 +350,10 @@ describe('QuotesPage', () => {
       expect(heading.parentElement).toHaveTextContent(
         'İlk teklifinizi bir müşteri kartına bağlayarak oluşturun.',
       );
-      expect(screen.queryByRole('button')).not.toBeInTheDocument();
+      // Üst şeridin düğmeleri (tema, çıkış) rol yetkisinden bağımsızdır; sayfanın kendi düğmeleri olmamalı.
+      expect(
+        screen.queryAllByRole('button').filter((b) => b.closest('.sk-topbar') === null),
+      ).toHaveLength(0);
     },
   );
 

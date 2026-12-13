@@ -1593,3 +1593,43 @@ body {
     padding: var(--space-4);
   }
 }
+
+/* Gece / gündüz tema düğmesi (üst şerit) */
+.theme-toggle {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  margin-right: var(--space-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  color: var(--ink-muted);
+  cursor: pointer;
+  transition:
+    color 0.15s,
+    border-color 0.15s;
+}
+.theme-toggle:hover {
+  color: var(--brand);
+  border-color: var(--brand);
+}
+
+/* Çıkış düğmesi (üst şerit) */
+.logout-button {
+  margin-left: var(--space-2);
+  padding: 4px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  color: var(--ink-muted);
+  font: inherit;
+  cursor: pointer;
+  transition:
+    color 0.15s,
+    border-color 0.15s;
+}
+.logout-button:hover {
+  color: var(--brand);
+  border-color: var(--brand);
+}
