@@ -879,6 +879,39 @@ public sealed class SharedQuoteDecisionTests(ApiFactory factory)
         JsonSerializer.Serialize(entry).ShouldNotContain("Gizli");
     }
 
+    // Spec 0030 Req 1 (review 1 I-5): teklifin geçerlilik tarihi geçmiş olsa da karar alınır.
+    [Fact]
+    public async Task Decision_accepted_after_quote_validity_date()
+    {
+        var client = factory.CreateClient();
+        using var disposeClient = client;
+        var owner = await factory.AddTenantAsync(
+            $"Karar Geçerlilik {CustomerRequests.NewToken()}",
+            UserRole.Owner
+        );
+        var session = await client.TokenForAsync(factory, owner);
+        var customer = (
+            await client.CreateCustomerOkAsync(session, new { title = "Geç Onay Ltd." })
+        ).Id();
+        var today = factory.Today();
+        var draft = await client.CreateQuoteOkAsync(
+            session,
+            QuoteRequests
+                .RequiredBody(customer, "Süresi geçmiş teklif", "10.000")
+                .With("quoteDate", today.AddDays(-40).Iso())
+                .With("validUntil", today.AddDays(-10).Iso())
+        );
+        var sent = await client.TransitionOkAsync(session, draft, "sent", today.AddDays(-39));
+        var token = (await QuoteShareLinkTests.CreateLinkOkAsync(client, session, sent.Id())).Text(
+            "token"
+        );
+
+        var result = await DecideOkAsync(factory.CreateClient(), Approve(token));
+
+        result.Text("outcome").ShouldBe("recorded");
+        result.GetProperty("page").GetProperty("decision").Text("kind").ShouldBe("approved");
+    }
+
     [Fact]
     public async Task Decision_responds_under_two_seconds()
     {
