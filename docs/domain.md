@@ -17,7 +17,8 @@ yaptıran her tasarım kararı ürünü Excel kopyasına çevirir ve **reddedili
 **v1 kapsamı:** 5 ekran (Karne, Teklif Hattı, İş ve Gelir Planı, Giderler, Hedefler); zincirin
 tamamı; Excel içe aktarım (müşteri, açık teklif, gider — **zorunlu**); 4 rol; haftalık karne
 e-posta özeti; karne ekranı telefonda okunur (responsive), giriş ekranları masaüstü; teklif PDF'i
-(spec 0027; 2026-12-13'te kapsam dışından alındı).
+(spec 0027; 2026-12-13'te kapsam dışından alındı); müşteri teklif bağlantısı (spec 0029; hesapsız, süreli
+bağlantıyla salt okunur teklif sayfası — müşteri kullanıcı ya da rol değildir).
 **v1 kapsam dışı:** muhasebe entegrasyonu, çoklu para birimi, aktivite/görev
 takibi, API, SSO, bildirimler, senaryo/projeksiyon simülasyonu.
 
@@ -34,7 +35,7 @@ Kodda İngilizce karşılık, arayüzde ve belgelerde Türkçe terim kullanılı
 | Term (TR) | Code (EN) | Meaning | Notes / not to be confused with |
 |---|---|---|---|
 | Kurum | `Organization` | Kiracı; tüm verinin sahibi | Müşteri değildir |
-| Kullanıcı / Rol | `User` / `Role` | sahip · satış · finans · görüntüleyici | Roller sabit dört değer |
+| Kullanıcı / Rol | `User` / `Role` | sahip · satış · finans · görüntüleyici | Roller sabit dört değer; müşteri teklif bağlantısı (spec 0029) kullanıcı değildir |
 | Müşteri | `Customer` | Hafif kart: unvan, iletişim, etiketler | CRM derinliği bilinçli olarak yok |
 | Teklif | `Quote` | `TKF-YYYY-NNN`; sürümlü teklif | Revizyon ayrı teklif değildir |
 | Revizyon | `QuoteRevision` | Teklifin sürümü (R0, R1, …) | Salt ekleme; son sürüm = geçerli |
@@ -52,7 +53,7 @@ Kodda İngilizce karşılık, arayüzde ve belgelerde Türkçe terim kullanılı
 | Gerçekleşme | `Actual` | Dönemde tahsil edilen tutar (nakit esası) | Elle girilmez |
 | Karne | `Scorecard` | Hesaplanan görünüm: hedef vs gerçekleşme, açık hat, gelir−gider, geciken tahsilat, projeksiyon | **Varlık değildir, tablo yoktur** |
 | Kazanma oranı | `WinRate` | Kazanılan / sonuçlanan teklifler | |
-| Olay kaydı | `EventLog` | Teklif oluşturma, durum geçişi, revizyon açma ve gönderme, kazanma (iş numarası, şablon, taksit sayısıyla), tahsilat ve satır bölme (spec 0012), tahsilatı geri alma (spec 0013; gerekçe olayda değil geri alma kaydında), hedef değişikliği, gider ekleme/değiştirme/silme ve tekrar kuralı ekleme/değiştirme/bitirme (spec 0019; açıklama olayda yok), Excel'den müşteri ve açık teklif aktarımı (spec 0021, 0022; yalnız sayı, dosya adı ve hücre içeriği yok — aktarılan her teklifin kendi oluşturma ve gönderim olayları ayrıca yazılır), Excel'den gider aktarımı (spec 0023; yalnız sayı — aktarılan her giderin kendi "gider eklendi" olayı, geçmiş ay işaretiyle, ayrıca yazılır), kullanıcı yönetimi (spec 0024: davet, bağlantı yenileme ve geri alma, kabul, rol değişikliği eski → yeni, erişimi kapatma/açma; e-posta, ad ve bağlantı yok), geçmiş ay düzeltmesi | Salt ekleme |
+| Olay kaydı | `EventLog` | Teklif oluşturma, durum geçişi, revizyon açma ve gönderme, kazanma (iş numarası, şablon, taksit sayısıyla), tahsilat ve satır bölme (spec 0012), tahsilatı geri alma (spec 0013; gerekçe olayda değil geri alma kaydında), hedef değişikliği, gider ekleme/değiştirme/silme ve tekrar kuralı ekleme/değiştirme/bitirme (spec 0019; açıklama olayda yok), Excel'den müşteri ve açık teklif aktarımı (spec 0021, 0022; yalnız sayı, dosya adı ve hücre içeriği yok — aktarılan her teklifin kendi oluşturma ve gönderim olayları ayrıca yazılır), Excel'den gider aktarımı (spec 0023; yalnız sayı — aktarılan her giderin kendi "gider eklendi" olayı, geçmiş ay işaretiyle, ayrıca yazılır), kullanıcı yönetimi (spec 0024: davet, bağlantı yenileme ve geri alma, kabul, rol değişikliği eski → yeni, erişimi kapatma/açma; e-posta, ad ve bağlantı yok), müşteri teklif bağlantısı oluşturma, yenileme ve geri alma (spec 0029; teklif ve sürüm, bağlantı yok; müşteri açılışı yazılmaz), geçmiş ay düzeltmesi | Salt ekleme |
 
 ## Business rules
 - **BR-1** Teklif durumları: TASLAK → GÖNDERİLDİ ⇄ REVİZYONDA → KAZANILDI | KAYBEDİLDİ | VAZGEÇİLDİ.
