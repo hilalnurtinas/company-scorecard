@@ -866,7 +866,9 @@ public sealed class SharedQuoteDecisionTests(ApiFactory factory)
                 s.Token,
                 QuoteShareLink.Hash(s.Token),
                 conflict.Token,
+                QuoteShareLink.Hash(conflict.Token),
                 racing.Token,
+                QuoteShareLink.Hash(racing.Token),
             }
         )
         {
