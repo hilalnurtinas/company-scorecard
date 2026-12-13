@@ -59,23 +59,23 @@ public sealed class MigraDocQuoteDocumentRenderer : IQuoteDocumentRenderer
         var width = Unit.FromCentimeter(21 - 4);
 
         var org = section.AddParagraph();
-        AddWrapped(org, d.OrganizationName.ToUpper(TurkishCulture), 10, true, width.Point);
-        org.Format.Font.Size = 10;
+        AddWrapped(org, d.OrganizationName.ToUpper(TurkishCulture), 9, true, width.Point);
+        org.Format.Font.Size = 9;
         org.Format.Font.Bold = true;
         org.Format.Font.Color = Muted;
 
         var title = section.AddParagraph("TEKLİF");
         title.Format.Font.Size = 22;
         title.Format.Font.Bold = true;
-        title.Format.SpaceBefore = Unit.FromPoint(22);
+        title.Format.SpaceBefore = Unit.FromPoint(12);
 
         var number = section.AddParagraph($"{d.QuoteNumber} · {d.RevisionLabel}");
         number.Format.Font.Size = 10;
         number.Format.Font.Color = Muted;
-        number.Format.SpaceAfter = Unit.FromPoint(12);
+        number.Format.SpaceAfter = Unit.FromPoint(8);
         number.Format.Borders.Bottom.Color = Rule;
         number.Format.Borders.Bottom.Width = Unit.FromPoint(0.75);
-        number.Format.Borders.DistanceFromBottom = Unit.FromPoint(12);
+        number.Format.Borders.DistanceFromBottom = Unit.FromPoint(8);
 
         var fields = section.AddTable();
         fields.AddColumn(Unit.FromCentimeter(3.6));
@@ -91,8 +91,8 @@ public sealed class MigraDocQuoteDocumentRenderer : IQuoteDocumentRenderer
         amount.AddColumn(width - Unit.FromCentimeter(3.6));
         var row = amount.AddRow();
         amount.SetEdge(0, 0, 2, 1, Edge.Box, BorderStyle.Single, Unit.FromPoint(0.75), Rule);
-        row.TopPadding = Unit.FromPoint(10);
-        row.BottomPadding = Unit.FromPoint(10);
+        row.TopPadding = Unit.FromPoint(6);
+        row.BottomPadding = Unit.FromPoint(6);
         row.VerticalAlignment = VerticalAlignment.Center;
         var label = row.Cells[0].AddParagraph("Tutar");
         label.Format.Font.Color = Muted;
@@ -102,8 +102,6 @@ public sealed class MigraDocQuoteDocumentRenderer : IQuoteDocumentRenderer
         value.Format.RightIndent = Unit.FromPoint(8);
         value.AddFormattedText(d.Amount, new Font { Size = 16, Bold = true });
         value.AddFormattedText("  KDV hariç", new Font { Size = 9, Color = Muted });
-        var spacer = section.AddParagraph();
-        spacer.Format.SpaceAfter = Unit.FromPoint(4);
 
         if (d.Note is not null)
         {
@@ -112,7 +110,7 @@ public sealed class MigraDocQuoteDocumentRenderer : IQuoteDocumentRenderer
             heading.Format.Font.Size = 8.5;
             heading.Format.Font.Bold = true;
             heading.Format.Font.Color = Muted;
-            heading.Format.SpaceBefore = Unit.FromPoint(14);
+            heading.Format.SpaceBefore = Unit.FromPoint(10);
             heading.Format.SpaceAfter = Unit.FromPoint(4);
             foreach (var line in NoteLines(d.Note))
             {
@@ -143,15 +141,19 @@ public sealed class MigraDocQuoteDocumentRenderer : IQuoteDocumentRenderer
     private static void AddField(Table table, string label, string value)
     {
         var row = table.AddRow();
-        row.TopPadding = Unit.FromPoint(3);
-        row.BottomPadding = Unit.FromPoint(3);
+        row.TopPadding = Unit.FromPoint(2);
+        row.BottomPadding = Unit.FromPoint(2);
         var dt = row.Cells[0].AddParagraph(label);
         dt.Format.Font.Color = Muted;
-        AddWrapped(row.Cells[1].AddParagraph(), value, 10, false, FieldValueWidth);
+        dt.Format.Font.Size = FieldFontSize;
+        var dd = row.Cells[1].AddParagraph();
+        dd.Format.Font.Size = FieldFontSize;
+        AddWrapped(dd, value, FieldFontSize, false, FieldValueWidth);
     }
 
+    private const double FieldFontSize = 9.5;
     private const double NoteFontSize = 8;
-    private const double NoteLeading = 9.5;
+    private const double NoteLeading = 9.2;
 
     /// <summary>Alan değeri sütununun yazı genişliği: 17 − 3,6 cm, hücre iç boşlukları düşülmüş.</summary>
     private static readonly double FieldValueWidth =

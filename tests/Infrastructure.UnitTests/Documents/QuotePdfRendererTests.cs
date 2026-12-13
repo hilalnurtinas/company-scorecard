@@ -80,15 +80,20 @@ public sealed class QuotePdfRendererTests
     private static string Squash(string text) =>
         text.Replace(" ", "", StringComparison.Ordinal).Replace("\n", "", StringComparison.Ordinal);
 
-    // Spec 0027 Req 7: en kötü başlık (200 karakterlik unvan ve konu, en büyük tutar).
-    private static QuoteDocument Worst(string note, bool draft = true) =>
+    // Spec 0027 Req 7: en kötü başlık — kurum adı, konu ve unvan 200 karakter (alan sınırları), en büyük tutar.
+    // Varsayılan harf 'W': gömülü Inter'de en geniş Latin/Türkçe harf (Ğ, Ş, M'den geniş; review 2 M-1). ‰, ‱, Ǳ
+    // gibi simgeler daha geniştir; tek sayfa garantisi Latin/Türkçe harflerle ölçülür.
+    private static QuoteDocument Worst(string note, bool draft = true, char letter = 'W') =>
         Sample(
-            subject: new string('Ş', 200),
+            subject: new string(letter, 200),
             note: note,
             amount: "₺999.999.999.999,99",
-            customer: new string('Ç', 200),
+            customer: new string(letter, 200),
             draft: draft
-        );
+        ) with
+        {
+            OrganizationName = new string(letter, 200),
+        };
 
     [Fact]
     public void Renders_fields_in_order()
@@ -174,8 +179,11 @@ public sealed class QuotePdfRendererTests
         Squash(text).ShouldContain(Squash(note));
     }
 
-    [Fact]
-    public void Forty_line_note_fits_one_page_under_the_longest_header()
+    [Theory]
+    [InlineData('W')]
+    [InlineData('Ğ')]
+    [InlineData('Ş')]
+    public void Forty_line_note_fits_one_page_under_the_longest_header(char letter)
     {
         // Belgede 40 görünen satır (kaymayan 48 karakterlik satırlar; spec Req 7 netleştirmesi), ≈2.000 karakter.
         var note = string.Join(
@@ -185,7 +193,7 @@ public sealed class QuotePdfRendererTests
                 .Select(i => $"{i}. madde ödeme koşulu teslim süresi garanti şartı montaj"[..48])
         );
 
-        var (pages, text, pdf) = Open(Worst(note));
+        var (pages, text, pdf) = Open(Worst(note, letter: letter));
         using var _ = pdf;
         pages.ShouldBe(1);
         LettersInsidePage(pdf);
