@@ -24,29 +24,29 @@ Eyl 350.000 / 0 · Eki 350.000 / 0 · Kas 400.000 / 416.667 · Ara 450.000 / 250
 Aşağıda "demo kurumu" Boreas'tır; aylar tohumun hedef koyduğu bu yılın Temmuz–Aralık aylarıdır, tarihler
 tohumun çalıştığı güne göre ve bugünden ileri değil.
 
-- [ ] CB-1 — Karnede Temmuz–Ekim her ayın gerçekleşeni > ₺0 ve yalnız o ayın tahsilat kayıtlarından gelir.
+- [x] CB-1 — Karnede Temmuz–Ekim her ayın gerçekleşeni > ₺0 ve yalnız o ayın tahsilat kayıtlarından gelir.
   Hedefe oran: Temmuz %90–95 (altında), Ağustos %105–115 (üstünde), Eylül %85–95 (altında), Ekim %105–115
   (üstünde). Yeni tahsilatlar yalnız Temmuz–Ekim'e yazılır; Kasım (₺416.667) ve Aralık (₺250.000) gerçekleşeni
   aynen korunur (PB-2).
-- [ ] CB-2 — CB-1'deki her tahsilat, kazanılmış bir teklifin açtığı işin gelir satırına yapılmıştır; tahsilat
+- [x] CB-2 — CB-1'deki her tahsilat, kazanılmış bir teklifin açtığı işin gelir satırına yapılmıştır; tahsilat
   tarihi işin kazanma tarihinden önce değildir. İş ve Gelir Planı ekranında bu işler ve satırları (tahsil
   edildi / bekliyor) görünür.
-- [ ] CB-3 — Karnenin projeksiyonunda önümüzdeki 3 ayın her birinde bekleyen gelir > ₺0 (kazanılmış işlerin
+- [x] CB-3 — Karnenin projeksiyonunda önümüzdeki 3 ayın her birinde bekleyen gelir > ₺0 (kazanılmış işlerin
   henüz tahsil edilmemiş taksitleri).
-- [ ] CB-4 — Teklif Hattı'nda en az 5 açık (gönderilmiş, sonuçlanmamış) teklif, toplamı ≥ ₺1.000.000; geçmiş
+- [x] CB-4 — Teklif Hattı'nda en az 5 açık (gönderilmiş, sonuçlanmamış) teklif, toplamı ≥ ₺1.000.000; geçmiş
   aylarda en az 4 kazanılmış ve en az 2 kaybedilmiş teklif bulunur.
-- [ ] CB-5 — Gider/kâr: Temmuz–Kasım aylarının en az 3'ünde gerçekleşen gelir o ayın giderinden büyüktür. Bunun
+- [x] CB-5 — Gider/kâr: Temmuz–Kasım aylarının en az 3'ünde gerçekleşen gelir o ayın giderinden büyüktür. Bunun
   için örnek aylık maaş gideri ₺310.000'den ₺190.000'e iner (hilalnurtinas, 2026-12-13).
-- [ ] CB-6 — Tohumun yazdığı teklif oluşturma, gönderme, kazanma ve tahsilat olayları kendi gününe tarihlidir ve geçmiş ay
+- [x] CB-6 — Tohumun yazdığı teklif oluşturma, gönderme, kazanma ve tahsilat olayları kendi gününe tarihlidir ve geçmiş ay
   işaretsizdir; karnede yalnız Kasım "Geçmiş ay değişti" gösterir (tohumun kasıtlı Kasım hedef düzeltmesi).
 
 ## Preserved behavior
-- [ ] PB-1 — Tohum yeniden çalıştırıldığında hiçbir şey eklemez (mevcut "kurumda varsa yazma" korumaları).
-- [ ] PB-2 — Diğer demo kurumlarının verisi ve Boreas'ın mevcut örnekleri değişmez: müşteriler, mevcut
+- [x] PB-1 — Tohum yeniden çalıştırıldığında hiçbir şey eklemez (mevcut "kurumda varsa yazma" korumaları).
+- [x] PB-2 — Diğer demo kurumlarının verisi ve Boreas'ın mevcut örnekleri değişmez: müşteriler, mevcut
   teklifler ve geçişleri, Öykü ERP işinin tahsilatları (Kasım ve Aralık), hedefler ve Kasım hedef düzeltmesi,
   B-25'teki gider olayları (maaş tutarı CB-5 kararı dışında).
-- [ ] PB-3 — Bugünden ileri tarihli kayıt ya da olay yazılmaz; zaman damgaları yalnız UTC (Known trap 1).
-- [ ] PB-4 — Ürün kodu değişmez: domain, karne sorgusu, API ve önyüz aynı; tohum yalnız geliştirme ortamında
+- [x] PB-3 — Bugünden ileri tarihli kayıt ya da olay yazılmaz; zaman damgaları yalnız UTC (Known trap 1).
+- [x] PB-4 — Ürün kodu değişmez: domain, karne sorgusu, API ve önyüz aynı; tohum yalnız geliştirme ortamında
   çalışır.
 
 ## Out of scope
@@ -60,7 +60,7 @@ tohumun çalıştığı güne göre ve bugünden ileri değil.
 - Tohum testindeki satır sayısı iddiaları yeni veriye göre güncellenebilir (yeni beklenti; zayıflatma değil).
 
 ## Definition of Done
-- [ ] `scripts/check` green
-- [ ] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
-- [ ] Criterion ↔ evidence table complete for CB-* **and** PB-* (UI: before/after screenshots, agent-captured, judged at SHIP)
+- [x] `scripts/check` green
+- [x] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
+- [x] Criterion ↔ evidence table complete for CB-* **and** PB-* (UI: before/after screenshots, agent-captured, judged at SHIP)
 - [ ] Spec moved to `specs/done/` (immutable there)
