@@ -1353,7 +1353,7 @@ body {
     var(--surface);
 }
 .ct {
-  animation: sk-enter 0.28s ease-out both;
+  animation: sk-enter 0.28s ease-out backwards;
 }
 @keyframes sk-enter {
   from {
@@ -1394,6 +1394,7 @@ body {
   box-shadow: var(--shadow-lg);
 }
 .qt-dialog-back {
+  z-index: 50;
   backdrop-filter: blur(3px);
   -webkit-backdrop-filter: blur(3px);
 }
@@ -1446,9 +1447,12 @@ body {
 .fld select:focus-visible,
 .fld textarea:focus-visible,
 .cs-search:focus-visible {
-  outline: none;
-  border-color: var(--brand);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand) 22%, transparent);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--brand) 18%, transparent);
+}
+/* Odaktaki hatalı alan kırmızı kenarını korur (review 0026 F-3; VERIFY 0019 F-6). */
+.fld [aria-invalid='true']:focus-visible,
+.fld .is-invalid:focus-visible {
+  border-color: var(--danger);
 }
 
 /* Sekmeler ve süzgeç çipleri */
@@ -1470,7 +1474,8 @@ body {
 
 /* Tablolar: kimlik (TKF-…, İŞ-…) tek satırda */
 @media (min-width: 900px) {
-  .sk-table td:first-child > .sk-cell-title {
+  /* Yalnız altında kimlik satırı olan başlık (teklif no, iş no); serbest unvan sarar (review 0026 F-4). */
+  .sk-table td:first-child > .sk-cell-title:has(+ .sk-cell-id) {
     white-space: nowrap;
   }
 }
@@ -1499,7 +1504,7 @@ body {
   border-radius: var(--radius-lg);
   padding: 32px;
   box-shadow: var(--shadow-lg);
-  animation: sk-enter 0.3s ease-out both;
+  animation: sk-enter 0.3s ease-out backwards;
 }
 .lg-brand {
   display: flex;
@@ -1514,8 +1519,7 @@ body {
 .lg .sk-btn {
   height: 40px;
 }
-.fld input,
-.fld select {
+.lg .fld input {
   height: 38px;
 }
 
@@ -1523,6 +1527,15 @@ body {
   .ct,
   .lg-card {
     animation: none;
+  }
+  .kc-bar,
+  .fld input,
+  .fld select,
+  .fld textarea,
+  .cs-search,
+  .pl-tabs a,
+  .qt-filters button {
+    transition: none;
   }
 }
 @media (max-width: 560px) {
