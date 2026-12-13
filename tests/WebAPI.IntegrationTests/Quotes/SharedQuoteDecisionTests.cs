@@ -419,6 +419,68 @@ public sealed class SharedQuoteDecisionTests(ApiFactory factory)
         (await DecisionEventsAsync(concurrent.Owner, concurrent.Quote.Id())).Count.ShouldBe(1);
     }
 
+    /// <summary>
+    /// AC-4 (VERIFY 1 F-1): uygulama denetimini aynı anda geçen ikinci karar veritabanındaki tekil
+    /// <c>(quote_id, revision_no)</c> indeksine takılır. Belirlenimli: ilk karar açık bir işlemde eklenir (henüz
+    /// görünmez), API isteği indeks beklemesinde durur; ilk işlem tamamlanınca istek <c>already_decided</c> döner ve
+    /// tek kayıt kalır.
+    /// </summary>
+    [Fact]
+    public async Task Concurrent_second_decision_hits_unique_index_and_is_already_decided()
+    {
+        var s = await SentWithLinkAsync("Eşzamanlı İndeks");
+        using var disposeClient = s.Client;
+        var linkId = Guid.Empty;
+        await factory.WithTenantDbAsync(s.Owner, async ctx =>
+            linkId = await ctx
+                .QuoteShareLinks.Where(l => l.QuoteId == s.Quote.Id())
+                .Select(l => l.Id)
+                .SingleAsync()
+        );
+        await using (var connection = await OpenAsync(s.Owner))
+        {
+            await using var transaction = await connection.BeginTransactionAsync();
+            await using (
+                var insert = new NpgsqlCommand(
+                    """
+                    INSERT INTO customer_decisions
+                        (id, organization_id, quote_id, revision_no, share_link_id, kind, name, decided_at)
+                    VALUES (@id, @org, @quote, 0, @link, 'Approved', 'İlk Karar', now())
+                    """,
+                    connection,
+                    transaction
+                )
+            )
+            {
+                insert.Parameters.AddWithValue("id", Guid.CreateVersion7());
+                insert.Parameters.AddWithValue("org", s.Owner.OrganizationId);
+                insert.Parameters.AddWithValue("quote", s.Quote.Id());
+                insert.Parameters.AddWithValue("link", linkId);
+                (await insert.ExecuteNonQueryAsync()).ShouldBe(1);
+            }
+
+            var pending = DecideAsync(
+                factory.CreateClient(),
+                Reject(s.Token, "ikinci", "İkinci Kişi")
+            );
+            await Task.Delay(TimeSpan.FromMilliseconds(500));
+            pending.IsCompleted.ShouldBeFalse("ikinci karar tekil indekste ilk kararı beklemeli");
+            await transaction.CommitAsync();
+            using var response = await pending;
+            response.StatusCode.ShouldBe(
+                HttpStatusCode.OK,
+                await response.Content.ReadAsStringAsync()
+            );
+            var result = await response.ReadElementAsync();
+            result.Text("outcome").ShouldBe("already_decided");
+            result.GetProperty("page").GetProperty("decision").Text("name").ShouldBe("İlk Karar");
+        }
+
+        var stored = (await DecisionsInDbAsync(s.Owner, s.Quote.Id())).ShouldHaveSingleItem();
+        stored.Name.ShouldBe("İlk Karar");
+        (await DecisionEventsAsync(s.Owner, s.Quote.Id())).ShouldBeEmpty();
+    }
+
     [Fact]
     public async Task Renewed_link_shows_same_decision()
     {
