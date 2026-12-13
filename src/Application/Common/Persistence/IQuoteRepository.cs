@@ -153,6 +153,7 @@ public sealed record QuoteRevisionView(
     int RevisionNo,
     string Subject,
     decimal Amount,
+    DateOnly QuoteDate,
     DateOnly? ValidUntil,
     string? Note,
     DateOnly? SentDate

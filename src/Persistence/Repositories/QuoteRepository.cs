@@ -113,6 +113,7 @@ internal sealed class QuoteRepository(ScorecardDbContext dbContext) : IQuoteRepo
                 r.RevisionNo,
                 r.Subject,
                 r.Amount,
+                r.QuoteDate,
                 r.ValidUntil,
                 r.Note,
                 r.SentDate
