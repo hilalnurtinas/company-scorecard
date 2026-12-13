@@ -124,9 +124,14 @@ public sealed class QuotePdfTests(ApiFactory factory)
             owner.OrganizationName.ToUpper(new System.Globalization.CultureInfo("tr-TR"))
         );
         pdf.Text.ShouldContain($"{sent.Text("number")} · R1");
-        pdf.Text.ShouldContain("Güneş paneli R1");
+        pdf.Text.ShouldContain("Güneş paneli R1", Case.Sensitive);
+        // VERIFY 1 F-1: tutar R1'in, R0'ın değil (para, hassas alan 2).
+        pdf.Text.ShouldContain("₺1.250.000,50 KDV hariç", Case.Sensitive);
+        pdf.Text.ShouldNotContain("90.000");
+        // Teklif tarihi teklif düzeyindedir: R1, R0'ın tarihini taşır ve revizyonda değişmez (spec 0008).
+        pdf.Text.ShouldContain($"Teklif tarihi {Date(today.AddDays(-9))}", Case.Sensitive);
         pdf.Text.ShouldContain(Date(today.AddDays(30)));
-        pdf.Text.ShouldContain("R1 notu: montaj dahil");
+        pdf.Text.ShouldContain("R1 notu: montaj dahil", Case.Sensitive);
         pdf.Text.ShouldNotContain("R0");
         pdf.Text.ShouldContain($"Oluşturulma: {Date(today)}");
     }
@@ -254,8 +259,8 @@ public sealed class QuotePdfTests(ApiFactory factory)
 
         var pdf = await PdfOkAsync(client, session, quote.Id(), 0);
 
-        pdf.Text.ShouldContain("₺1.250.000,50 KDV hariç");
-        pdf.Text.ShouldContain("Çağrı Işıklı İnşaat Ürün Şti.");
+        pdf.Text.ShouldContain("₺1.250.000,50 KDV hariç", Case.Sensitive);
+        pdf.Text.ShouldContain("Çağrı Işıklı İnşaat Ürün Şti.", Case.Sensitive);
     }
 
     [Fact]

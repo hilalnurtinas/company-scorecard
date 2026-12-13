@@ -316,8 +316,8 @@ public sealed class QuotePdfRendererTests
             )
         );
         using var _ = pdf;
-        text.ShouldContain("Çağrı Işıklı İnşaat Ürün Şti.");
-        text.ShouldContain("Güneş paneli değişimi — ÇĞIİÖŞÜ çğıiöşü");
-        text.ShouldContain("BOREAS MÜHENDİSLİK A.Ş.");
+        text.ShouldContain("Çağrı Işıklı İnşaat Ürün Şti.", Case.Sensitive);
+        text.ShouldContain("Güneş paneli değişimi — ÇĞIİÖŞÜ çğıiöşü", Case.Sensitive);
+        text.ShouldContain("BOREAS MÜHENDİSLİK A.Ş.", Case.Sensitive);
     }
 }
