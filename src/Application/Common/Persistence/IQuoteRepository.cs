@@ -54,6 +54,15 @@ public interface IQuoteRepository
     Task<QuoteRevisionsView?> ListRevisionsAsync(Guid quoteId, CancellationToken cancellationToken);
 
     /// <summary>
+    /// Teklifin müşteri kararları, sürüm sırasıyla (spec 0030 Req 6): sürüm başına en çok bir. Ad soyad ve gerekçe
+    /// yalnız panel ve müşteri sayfası içindir (Req 10).
+    /// </summary>
+    Task<IReadOnlyList<CustomerDecisionView>> ListDecisionsAsync(
+        Guid quoteId,
+        CancellationToken cancellationToken
+    );
+
+    /// <summary>
     /// Kurumun <paramref name="year"/> sayacını tek transaction içinde atomik artırır, yeni numarayla
     /// <paramref name="create"/>'i çağırır ve teklifi ekler. Ekleme düşerse artırma da geri alınır
     /// (numara atlanmaz).
@@ -109,7 +118,8 @@ public sealed record QuoteDuplicateKey(
 /// Teklifin geçerli sürümüyle okuma görünümü (spec 0008 Req 7): konu, tutar, geçerlilik, not ve
 /// <see cref="SentDate"/> geçerli (son gönderilmiş; TASLAK'ta R0) sürümdendir. <see cref="FirstSentDate"/>
 /// ilk gönderim (yaş). REVİZYONDA'da taslak sürümün numarası ve tutarı ayrıca verilir. Spec 0011:
-/// kazanılmış teklifte işin numarası (<see cref="JobNumber"/>; Jobs'tan yalnız okunur).
+/// kazanılmış teklifte işin numarası (<see cref="JobNumber"/>; Jobs'tan yalnız okunur). Spec 0030: teklif GÖNDERİLDİ
+/// iken geçerli sürümün müşteri kararı (<see cref="CustomerDecision"/>; yalnız tür, ad yok).
 /// </summary>
 public sealed record QuoteView(
     Guid Id,
@@ -134,7 +144,8 @@ public sealed record QuoteView(
     string? ClosingNote,
     int? DraftRevisionNo,
     decimal? DraftAmount,
-    string? JobNumber
+    string? JobNumber,
+    CustomerDecisionKind? CustomerDecision = null
 );
 
 public sealed record QuotePageResult(IReadOnlyList<QuoteView> Items, int Total);
@@ -146,6 +157,15 @@ public sealed record OpenQuote(decimal Amount, DateOnly SentDate);
 public sealed record QuoteRevisionsView(
     QuoteStatus Status,
     IReadOnlyList<QuoteRevisionView> Revisions
+);
+
+/// <summary>Müşteri kararının görünümü (spec 0030): tür, sürüm, ad soyad, gerekçe (yalnız red, varsa), zaman.</summary>
+public sealed record CustomerDecisionView(
+    CustomerDecisionKind Kind,
+    int RevisionNo,
+    string Name,
+    string? Reason,
+    DateTimeOffset DecidedAt
 );
 
 /// <summary>Sürümün salt okunur görünümü.</summary>

@@ -1,5 +1,6 @@
 using CompanyScorecard.Application.Common.Persistence;
 using CompanyScorecard.Domain.EventLog;
+using CompanyScorecard.Domain.Quotes;
 using CompanyScorecard.Persistence.Contexts;
 using Microsoft.EntityFrameworkCore;
 
@@ -17,8 +18,9 @@ internal sealed class EventLog(ScorecardDbContext dbContext) : IEventLog
     public async Task<IReadOnlyList<EventLogView>> ListForQuoteAsync(
         Guid quoteId,
         CancellationToken cancellationToken
-    ) =>
-        await (
+    )
+    {
+        var quoteEvents = await (
             from entry in dbContext.EventLog.AsNoTracking()
             join user in dbContext.Users.AsNoTracking() on entry.UserId equals user.Id
             where entry.EntityType == EventLogEntry.QuoteEntityType && entry.EntityId == quoteId
@@ -37,4 +39,51 @@ internal sealed class EventLog(ScorecardDbContext dbContext) : IEventLog
                 entry.Installments
             )
         ).ToListAsync(cancellationToken);
+
+        // Spec 0030 (plan A-3): müşteri kararı olayları kullanıcısızdır; aktör "Müşteri bağlantısı", durum GÖNDERİLDİ
+        // (karar yalnız GÖNDERİLDİ teklife verilir). Ad ve gerekçe olayda yoktur.
+        var decisionEvents = await dbContext
+            .EventLog.AsNoTracking()
+            .Where(e =>
+                e.EntityType == EventLogEntry.CustomerDecisionEntityType
+                && e.RelatedEntityId == quoteId
+            )
+            .Select(e => new
+            {
+                e.Type,
+                e.RevisionNo,
+                e.OccurredAt,
+            })
+            .OrderBy(e => e.OccurredAt)
+            .ToListAsync(cancellationToken);
+        if (decisionEvents.Count == 0)
+        {
+            return quoteEvents;
+        }
+
+        // Kararlı sıralama: aynı andaki teklif olaylarının kendi sırası korunur.
+        return
+        [
+            .. quoteEvents
+                .Concat(
+                    decisionEvents.Select(e => new EventLogView(
+                        e.Type,
+                        QuoteStatus.Sent,
+                        QuoteStatus.Sent,
+                        null,
+                        null,
+                        e.RevisionNo,
+                        e.OccurredAt,
+                        CustomerDecisionActorName,
+                        null,
+                        null,
+                        null
+                    ))
+                )
+                .OrderBy(view => view.OccurredAt),
+        ];
+    }
+
+    /// <summary>Müşteri kararı olayının aktörü (spec 0030 Req 6): kullanıcı adı yerine.</summary>
+    public const string CustomerDecisionActorName = "Müşteri bağlantısı";
 }

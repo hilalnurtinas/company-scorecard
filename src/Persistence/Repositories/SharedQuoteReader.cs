@@ -8,7 +8,7 @@ namespace CompanyScorecard.Persistence.Repositories;
 /// <summary>
 /// ADR-0010: müşteri sayfasının içeriği filtre atlamadan okunur — bağlantının kurumuna bağlı ayrı bir bağlam açılır
 /// (davet kabulünün deseni, <see cref="InvitationAcceptance"/>); teklif okumaları teklif deposunun kendisiyledir.
-/// Salt okunur: hiçbir şey yazılmaz.
+/// Salt okunur: hiçbir şey yazılmaz (müşteri kararı <see cref="SharedQuoteDecisionWriter"/> ile ayrı yazılır).
 /// </summary>
 internal sealed class SharedQuoteReader(DbContextOptions<ScorecardDbContext> options)
     : ISharedQuoteReader
@@ -36,9 +36,13 @@ internal sealed class SharedQuoteReader(DbContextOptions<ScorecardDbContext> opt
         var quotes = new QuoteRepository(db);
         var quote = await quotes.GetViewAsync(quoteId, cancellationToken);
         var revisions = await quotes.ListRevisionsAsync(quoteId, cancellationToken);
-        return quote is null || revisions is null
-            ? null
-            : new SharedQuoteData(organizationName, quote, revisions);
+        if (quote is null || revisions is null)
+        {
+            return null;
+        }
+
+        var decisions = await quotes.ListDecisionsAsync(quoteId, cancellationToken);
+        return new SharedQuoteData(organizationName, quote, revisions, decisions);
     }
 
     /// <summary>Yalnız bağlantının kurumunun kiracı bağlamı (oturum yok, kullanıcı yok).</summary>

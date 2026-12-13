@@ -19,14 +19,23 @@ internal sealed class EventLogEntryConfiguration : IEntityTypeConfiguration<Even
 
     public const string QuoteToStatusCheckName = "ck_event_log_quote_to_status";
 
+    /// <summary>Kullanıcısız olay yalnız müşteri kararıdır; müşteri kararı her zaman kullanıcısızdır (spec 0030 R3).</summary>
+    public const string UserOnlyOutsideCustomerDecisionCheckName =
+        "ck_event_log_user_unless_customer_decision";
+
     public void Configure(EntityTypeBuilder<EventLogEntry> builder)
     {
         builder.ToTable(TableName, table =>
+        {
             table.HasCheckConstraint(
                 QuoteToStatusCheckName,
                 $"entity_type <> '{EventLogEntry.QuoteEntityType}' OR to_status IS NOT NULL"
-            )
-        );
+            );
+            table.HasCheckConstraint(
+                UserOnlyOutsideCustomerDecisionCheckName,
+                $"(user_id IS NULL) = (entity_type = '{EventLogEntry.CustomerDecisionEntityType}')"
+            );
+        });
         builder.HasKey(e => e.Id);
         builder.Property(e => e.Id).ValueGeneratedNever();
         builder.Property(e => e.Sequence).UseIdentityAlwaysColumn();

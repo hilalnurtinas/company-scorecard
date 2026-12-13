@@ -35,9 +35,10 @@ public interface ISharedQuoteReader
     );
 }
 
-/// <summary>Kurum adı, teklifin okuma görünümü ve sürümleri.</summary>
+/// <summary>Kurum adı, teklifin okuma görünümü, sürümleri ve müşteri kararları (spec 0030).</summary>
 public sealed record SharedQuoteData(
     string OrganizationName,
     QuoteView Quote,
-    QuoteRevisionsView Revisions
+    QuoteRevisionsView Revisions,
+    IReadOnlyList<CustomerDecisionView> Decisions
 );
