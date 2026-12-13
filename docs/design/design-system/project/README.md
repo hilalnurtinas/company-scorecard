@@ -36,6 +36,8 @@ bakışta okutan, sakin ve sayı odaklı bir arayüz. Kaynak: domain brief v1.0 
 - **Grafik:** hedef çubukları `target`, gerçekleşme `brand`; açıklama altta.
 - **Renk anlamı:** başarı `success`, gecikme/kayıp `danger`, revizyon `warning`, süreçte `info`,
   pasif `neutral-soft` — durum bazında eşleme `Badge` tablosunda. Vurgu rengi (`brand`) durum anlatmaz.
+- **Düğmeler:** `.sk-btn` (ikincil) ve `.sk-btn-primary`; pasif (`disabled`) düğme %55 görünürlükte, gölgesiz ve
+  ok imleçli — birincil dahil (spec 0028). Meşgul bir eylem `aria-disabled` taşır ve kendi görünümünü kullanır.
 - **Tipografi:** Inter (Google Fonts), tek aile; sayılar `tabular-nums`.
 
 ## Durumlar
