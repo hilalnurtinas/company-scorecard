@@ -198,6 +198,38 @@ public sealed class SharedQuoteTests(ApiFactory factory)
         (await nullToken.NotFoundBodyAsync()).ShouldBe(expected);
     }
 
+    // VERIFY 1 F-1: oturumsuz uçta süre sınırı tam anında kapanır (ExpiresAt == şimdi → geçersiz); bir saniye
+    // öncesinde açıktır. Sahte saat donuk ve tam saniyede olduğu için sınır belirlenimli (mikrosaniye kaybı yok).
+    [Fact]
+    public async Task Link_expires_exactly_at_its_expiry_instant()
+    {
+        var (client, owner, session, customer, today) = await TenantAsync("Müşteri Sınır");
+        using var disposeClient = client;
+        var sent = await client.SentAsync(session, customer, "Sınır", today, today);
+        var token = (await QuoteShareLinkTests.CreateLinkOkAsync(client, session, sent.Id())).Text(
+            "token"
+        );
+        var now = factory.Clock.GetUtcNow();
+        now.Ticks.ShouldBe(
+            now.Ticks - (now.Ticks % 10),
+            "sahte saat mikrosaniye hassasiyetinde olmalı"
+        );
+        var anonymous = factory.CreateClient();
+
+        Task SetExpiryAsync(DateTimeOffset expiresAt) =>
+            factory.WithTenantDbAsync(owner, db =>
+                db.QuoteShareLinks.Where(l => l.QuoteId == sent.Id())
+                    .ExecuteUpdateAsync(set => set.SetProperty(l => l.ExpiresAt, expiresAt))
+            );
+
+        await SetExpiryAsync(now.AddSeconds(1));
+        (await ViewAsync(anonymous, token)).StatusCode.ShouldBe(HttpStatusCode.OK);
+
+        await SetExpiryAsync(now);
+        (await ViewAsync(anonymous, token)).StatusCode.ShouldBe(HttpStatusCode.NotFound);
+        (await PdfAsync(anonymous, token)).StatusCode.ShouldBe(HttpStatusCode.NotFound);
+    }
+
     [Fact]
     public async Task Revision_or_new_send_shows_updated_and_closed_shows_closed_without_details()
     {
