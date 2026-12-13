@@ -8,13 +8,19 @@ import {
   GIZEM,
   QUOTE_040,
   QUOTE_041,
+  QUOTE_041_SENT,
   quotePage,
   SELIM,
   SUMMARY_NONE,
 } from '../test/quotes';
 import { freezeClock, NOW, renderAt, signIn } from '../test/render';
 import { PICKER_DEBOUNCE_MS } from './CustomerPicker';
-import { CONFLICT_MESSAGE, NOT_FOUND_MESSAGE, SAVE_ERROR_MESSAGE } from './QuotePanel';
+import {
+  CONFLICT_MESSAGE,
+  NOT_FOUND_MESSAGE,
+  SAVE_ERROR_MESSAGE,
+  UNSAVED_CHANGES_HINT,
+} from './QuotePanel';
 
 type Role = 'owner' | 'sales' | 'finance' | 'viewer';
 
@@ -303,6 +309,60 @@ describe('QuotePanel', () => {
       ],
     ]);
   });
+
+  // Spec 0027 — AC-3, AC-4, AC-9 (mockup 0027 #teklif-panel-kaydedilmemis, #teklif-panel-goruntuleyici).
+  it('TASLAK teklif formunda iken "PDF indir" taslak notuyla etkin; değişiklik kaydedilmeden pasif ve ipucu bağlı, kayıttan sonra yeniden etkin', async () => {
+    const saved = { ...QUOTE_041, amount: '1240000.00', amountWhole: '1240000', version: 5 };
+    const { form } = await openQuoteAs('owner', () => json(200, saved));
+    const pdf = () =>
+      within(form).getByRole('button', { name: "Teklif PDF'ini indir (TKF-2026-041 R0)" });
+
+    expect(pdf()).toBeEnabled();
+    expect(form).toHaveTextContent('Taslak filigranlı iner.');
+
+    const user = userEvent.setup();
+    await user.clear(formValues(form).amount);
+    await user.type(formValues(form).amount, '1.240.000');
+
+    expect(pdf()).toBeDisabled();
+    expect(pdf()).toHaveAccessibleDescription(UNSAVED_CHANGES_HINT);
+
+    await user.click(within(form).getByRole('button', { name: 'Kaydet' }));
+
+    expect(await screen.findByDisplayValue('1.240.000,00')).toBeEnabled();
+    // Kayıttan sonra form yeni sürümle yeniden kurulur: düğme güncel formda aranır.
+    const savedForm = screen.getByRole('form', { name: QUOTE_041.subject });
+    expect(
+      within(savedForm).getByRole('button', { name: "Teklif PDF'ini indir (TKF-2026-041 R0)" }),
+    ).toBeEnabled();
+  });
+
+  it('yeni teklif formunda iken "PDF indir" yoktur', async () => {
+    mockFetch(quoteApi('sales').handler);
+    renderAt(NEW_PATH);
+
+    const form = await screen.findByRole('form', { name: 'Yeni teklif' });
+    expect(within(form).queryByRole('button', { name: /PDF/ })).not.toBeInTheDocument();
+  });
+
+  it.each(['finance', 'viewer'] as const)(
+    '%s rolünde iken salt okunur panelde "PDF indir" vardır, yazma isteği yoktur',
+    async (role) => {
+      const fake = quoteApi(role, { quotes: { [QUOTE_041_SENT.id]: QUOTE_041_SENT } });
+      mockFetch(fake.handler);
+      renderAt(QUOTE_PATH);
+
+      await screen.findByRole('heading', { name: QUOTE_041.subject });
+      const panel = screen.getByRole('region', { name: 'Teklif' });
+      const pdf = await within(panel).findByRole('button', {
+        name: "Teklif PDF'ini indir (TKF-2026-041 R0)",
+      });
+      expect(pdf).toBeEnabled();
+      expect(panel).not.toHaveTextContent('Taslak filigranlı iner.');
+      expect(panel).toHaveTextContent('Bu teklifi yalnız görüntüleyebilirsiniz.');
+      expect(writes(fake.requests)).toHaveLength(0);
+    },
+  );
 
   it('kayıtlı sorumlu artık Satış değilken iken seçenek korunur ve sorumlu değiştirilmeden kaydedilir', async () => {
     const former = { id: 'dddddddd-dddd-4ddd-8ddd-dddddddddddd', name: 'Eski Satışçı' };

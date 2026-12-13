@@ -153,7 +153,7 @@ describe('QuoteVersions', () => {
       within(view)
         .getAllByRole('button')
         .map((button) => button.textContent),
-    ).toEqual(['×', '← Sürümlere dön']);
+    ).toEqual(['×', '← Sürümlere dön', 'Bu sürümü PDF indir']);
     // Teklif paneli görünümden çıkar; sürüm görünümü ayrı istek atmaz (liste verisi).
     expect(screen.queryByRole('region', { name: 'Teklif' })).not.toBeInTheDocument();
     expect(requests.filter((r) => r.path.startsWith(`${REVISIONS_PATH}/`))).toHaveLength(0);
@@ -165,6 +165,45 @@ describe('QuoteVersions', () => {
     expect(
       within(screen.getByRole('list', { name: 'Sürümler' })).getByRole('button', { name: /^R0/ }),
     ).toHaveFocus();
+  });
+
+  // Spec 0027 — AC-2, AC-3 (mockup 0027 #teklif-eski-surum).
+  it('sürüm görünümünde iken "Bu sürümü PDF indir" o sürümün belgesini ister; gönderilmiş sürümde taslak notu yok, gönderilmemişte var', async () => {
+    const pdfRequests: string[] = [];
+    const fake = versionsApi('viewer', LOST_WITH_UNSENT, () =>
+      json(200, [REVISION_040_R0, REVISION_040_R1, UNSENT_R2]),
+    );
+    mockFetch((request) => {
+      const path = new URL(request.url).pathname;
+      if (path.endsWith('/pdf')) {
+        pdfRequests.push(path);
+        return new Response(new Blob(['%PDF']), {
+          status: 200,
+          headers: { 'Content-Type': 'application/pdf' },
+        });
+      }
+      return fake.handler(request);
+    });
+    renderAt(QUOTE_PATH);
+    const user = userEvent.setup();
+    const list = await screen.findByRole('list', { name: 'Sürümler' });
+
+    await user.click(within(list).getByRole('button', { name: /^R0/ }));
+    const r0 = screen.getByRole('region', { name: 'Sürüm R0' });
+    expect(r0).not.toHaveTextContent('Taslak filigranlı iner.');
+    await user.click(
+      within(r0).getByRole('button', { name: "Teklif PDF'ini indir (TKF-2026-040 R0)" }),
+    );
+    await waitFor(() => {
+      expect(pdfRequests).toEqual([`/api/quotes/${QUOTE_040_REVISED.id}/revisions/0/pdf`]);
+    });
+
+    await user.click(within(r0).getByRole('button', { name: '← Sürümlere dön' }));
+    await user.click(
+      within(screen.getByRole('list', { name: 'Sürümler' })).getByRole('button', { name: /^R2/ }),
+    );
+    const r2 = screen.getByRole('region', { name: 'Sürüm R2' });
+    expect(r2).toHaveTextContent('Taslak filigranlı iner.');
   });
 
   it('klavyeyle iken sürüm Enter ile açılır, "Sürümlere dön" Enter ile listeye döner', async () => {

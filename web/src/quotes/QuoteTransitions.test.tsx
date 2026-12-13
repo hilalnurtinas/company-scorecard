@@ -267,6 +267,7 @@ describe('QuoteTransitions', () => {
         .map((button) => button.textContent),
     ).toEqual([
       '×',
+      'PDF indir',
       'Kazanıldı',
       'Revize et',
       'Kaybedildi',
@@ -343,7 +344,7 @@ describe('QuoteTransitions', () => {
       within(panel)
         .getAllByRole('button')
         .map((button) => button.textContent),
-    ).toEqual(['×', 'R0₺148.750,00 · gönderim 20.11.2026gönderildi']);
+    ).toEqual(['×', 'PDF indir', 'R0₺148.750,00 · gönderim 20.11.2026gönderildi']);
   });
 
   it('taslaktan vazgeçilmiş teklifte iken gönderim tarihi ve açıklama satırı yoktur', async () => {

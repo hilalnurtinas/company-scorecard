@@ -30,6 +30,7 @@ import { formatAmountFull, formatDate, toAmountInput, todayInOrganization } from
 import { canWinQuotes, canWriteQuotes } from './permissions';
 import { JobSection } from './JobSection';
 import { QuoteHistory } from './QuoteHistory';
+import { currentPdfRevision, QuotePdfButton } from './QuotePdfButton';
 import { lossReasonLabel, QuoteTransitions, TRANSITION_CONFLICT_MESSAGE } from './QuoteTransitions';
 import { QuoteVersions, useVersionView, VersionView } from './QuoteVersions';
 import { QuoteStatusBadge } from './QuoteStatusBadge';
@@ -532,6 +533,7 @@ function ReadOnlyQuote({ quote, onClose }: { quote: Quote; onClose: () => void }
         <dt>Not</dt>
         <dd>{quote.note !== undefined && quote.note !== '' ? quote.note : missing}</dd>
       </dl>
+      <QuotePdfButton quote={quote} {...currentPdfRevision(quote)} />
       <p className="cs-note">Bu teklifi yalnız görüntüleyebilirsiniz.</p>
       <QuoteHistory quoteId={quote.id} version={quote.version} />
     </section>
@@ -722,6 +724,7 @@ function QuoteDetails({
             <dd>{quote.assigneeName}</dd>
           </dl>
         )}
+        <QuotePdfButton quote={quote} {...currentPdfRevision(quote)} />
         {readOnlyRole && <p className="cs-note">Bu teklifi yalnız görüntüleyebilirsiniz.</p>}
         {!readOnlyRole &&
           quote.status === 'sent' &&
@@ -1080,6 +1083,7 @@ function RevisionForm({
           />
           {note.note}
         </div>
+        <QuotePdfButton quote={quote} {...currentPdfRevision(quote)} unsaved={dirty} />
         <div className="cs-actions">
           <button className="sk-btn sk-btn-primary" type="submit" disabled={saving}>
             {saving ? 'Kaydediliyor…' : 'Kaydet'}
@@ -1462,6 +1466,9 @@ function QuoteForm({
         />
         {note.note}
       </div>
+      {quote !== undefined && (
+        <QuotePdfButton quote={quote} {...currentPdfRevision(quote)} unsaved={dirty} />
+      )}
       <div className="cs-actions">
         <button className="sk-btn sk-btn-primary" type="submit" disabled={saving}>
           {saving ? 'Kaydediliyor…' : 'Kaydet'}
