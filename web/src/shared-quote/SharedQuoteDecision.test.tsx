@@ -14,6 +14,7 @@ import {
   DECISION_CONFIRM_REQUIRED,
   DECISION_INTRO,
   DECISION_NAME_REQUIRED,
+  DECISION_REASON_INVALID,
   DECISION_SEND_ERROR,
 } from './SharedQuoteDecision';
 import { SHARED_INVALID_TITLE, SHARED_UPDATED_TITLE } from './SharedQuotePage';
@@ -233,6 +234,21 @@ describe('SharedQuoteDecision', () => {
       await screen.findByText('Ad soyad en çok 100 karakter olabilir ve satır sonu içeremez.'),
     ).toBeVisible();
     expect(screen.getByLabelText('Ad soyad')).toHaveAttribute('aria-invalid', 'true');
+  });
+
+  it('gerekçede kontrol karakteri varken iken ileti alanın altında görünür ve istek gitmez', async () => {
+    const bodies = decisionApi(() => json(200, {}));
+    const user = await openForm('Reddet');
+    await user.type(screen.getByLabelText('Ad soyad'), 'Can');
+    // Klavyeden yazılamayan karakter: yapıştırma ile gelir.
+    await user.click(screen.getByLabelText('Gerekçe (isteğe bağlı)'));
+    await user.paste('a\u0000b');
+    await user.click(screen.getByRole('checkbox'));
+    await user.click(screen.getByRole('button', { name: 'Reddi gönder' }));
+
+    expect(screen.getByText(DECISION_REASON_INVALID)).toBeVisible();
+    expect(screen.getByLabelText('Gerekçe (isteğe bağlı)')).toHaveAttribute('aria-invalid', 'true');
+    expect(bodies).toHaveLength(0);
   });
 
   it('"Vazgeç" seçilince iken seçim adımına döner, odak "Onayla"ya gelir ve istek gitmez', async () => {

@@ -50,9 +50,16 @@ public sealed class CustomerDecision : ITenantOwned
             && !trimmed.Any(char.IsControl);
     }
 
-    /// <summary>Gerekçe kuralı (Req 2): isteğe bağlı; kırpılmış hali en çok 500 karakter.</summary>
+    /// <summary>
+    /// Gerekçe kuralı (Req 2): isteğe bağlı; kırpılmış hali en çok 500 karakter. Satır sonu ve sekme dışındaki kontrol
+    /// karakterleri (ör. NUL; veritabanı metni kabul etmez) reddedilir (review 1 L-2).
+    /// </summary>
     public static bool IsValidReason(string? reason) =>
-        reason is null || reason.Trim().Length <= ReasonMaxLength;
+        reason is null
+        || (reason.Trim().Length <= ReasonMaxLength && !reason.Any(IsForbiddenInReason));
+
+    private static bool IsForbiddenInReason(char c) =>
+        char.IsControl(c) && c is not ('\n' or '\r' or '\t');
 
     /// <summary>Gerekçe: kırpılır; yalnız boşluktan oluşan gerekçe yok sayılır.</summary>
     public static string? NormalizeReason(string? reason) =>
@@ -106,7 +113,7 @@ public sealed class CustomerDecision : ITenantOwned
 
         if (!IsValidReason(reason))
         {
-            throw new ArgumentException("Gerekçe çok uzun.", nameof(reason));
+            throw new ArgumentException("Gerekçe geçersiz.", nameof(reason));
         }
 
         return new CustomerDecision

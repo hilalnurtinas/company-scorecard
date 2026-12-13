@@ -299,6 +299,17 @@ public sealed class SharedQuoteDecisionTests(ApiFactory factory)
                 new
                 {
                     token = s.Token,
+                    decision = "reject",
+                    name = "Can",
+                    reason = "a\u0000b",
+                    confirmed = true,
+                },
+                "reason"
+            ),
+            (
+                new
+                {
+                    token = s.Token,
                     decision = "maybe",
                     name = "Can",
                     confirmed = true,

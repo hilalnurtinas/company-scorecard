@@ -49,6 +49,7 @@ public sealed class DecideSharedQuoteCommandHandler(
     public const string NameInvalidMessage =
         "Ad soyad en çok 100 karakter olabilir ve satır sonu içeremez.";
     public const string ReasonLengthMessage = "Gerekçe en çok 500 karakter olabilir.";
+    public const string ReasonCharactersMessage = "Gerekçe izin verilmeyen karakter içeriyor.";
     public const string ReasonOnApproveMessage = "Onayda gerekçe alınmaz.";
     public const string ConfirmedMessage = "Göndermeden önce kutuyu işaretleyin.";
 
@@ -121,7 +122,14 @@ public sealed class DecideSharedQuoteCommandHandler(
         }
         else if (!CustomerDecision.IsValidReason(request.Reason))
         {
-            errors.Add(new() { Property = ReasonField, Errors = [ReasonLengthMessage] });
+            var tooLong = request.Reason!.Trim().Length > CustomerDecision.ReasonMaxLength;
+            errors.Add(
+                new()
+                {
+                    Property = ReasonField,
+                    Errors = [tooLong ? ReasonLengthMessage : ReasonCharactersMessage],
+                }
+            );
         }
 
         if (!request.Confirmed)

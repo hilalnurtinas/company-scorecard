@@ -17,6 +17,7 @@ export const DECISION_NAME_INVALID =
   'Ad soyad en çok 100 karakter olabilir ve satır sonu içeremez.';
 export const DECISION_CONFIRM_REQUIRED = 'Göndermeden önce kutuyu işaretleyin.';
 export const DECISION_REASON_TOO_LONG = 'Gerekçe en çok 500 karakter olabilir.';
+export const DECISION_REASON_INVALID = 'Gerekçe izin verilmeyen karakter içeriyor.';
 export const DECISION_SEND_ERROR = 'Kararınız gönderilemedi. Tekrar deneyin.';
 export const DECISION_ALREADY = 'Bu teklif için karar zaten verilmiş.';
 export const DECISION_AFTER =
@@ -27,6 +28,9 @@ const REASON_MAX = 500;
 // Kontrol karakterleri (satır sonu dahil) adda kabul edilmez (Req 2; sunucu da denetler).
 // eslint-disable-next-line no-control-regex
 const CONTROL = /[\u0000-\u001f\u007f-\u009f]/;
+// Gerekçede satır sonu ve sekme serbest, diğer kontrol karakterleri (ör. NUL) değil (review 1 L-2).
+// eslint-disable-next-line no-control-regex
+const REASON_CONTROL = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f]/;
 
 interface Errors {
   name?: string | undefined;
@@ -39,8 +43,9 @@ function validate(kind: Kind, name: string, reason: string, confirmed: boolean):
   const trimmed = name.trim();
   if (trimmed === '') errors.name = DECISION_NAME_REQUIRED;
   else if (trimmed.length > NAME_MAX || CONTROL.test(trimmed)) errors.name = DECISION_NAME_INVALID;
-  if (kind === 'reject' && reason.trim().length > REASON_MAX) {
-    errors.reason = DECISION_REASON_TOO_LONG;
+  if (kind === 'reject') {
+    if (reason.trim().length > REASON_MAX) errors.reason = DECISION_REASON_TOO_LONG;
+    else if (REASON_CONTROL.test(reason)) errors.reason = DECISION_REASON_INVALID;
   }
   if (!confirmed) errors.confirmed = DECISION_CONFIRM_REQUIRED;
   return errors;

@@ -94,6 +94,24 @@ public sealed class CustomerDecisionTests
             .Reason.ShouldBe("Bütçe\nyetmiyor");
     }
 
+    // Review 1 L-2: satır sonu ve sekme serbest; NUL ve diğer kontrol karakterleri reddedilir.
+    [Theory]
+    [InlineData("a\u0000b")]
+    [InlineData("a\u0007b")]
+    [InlineData("a\u001bb")]
+    [InlineData("a\u0085b")]
+    public void Reason_with_control_characters_is_rejected(string reason)
+    {
+        CustomerDecision.IsValidReason(reason).ShouldBeFalse();
+        Should.Throw<ArgumentException>(() => Decide(CustomerDecisionKind.Rejected, "Can", reason));
+    }
+
+    [Fact]
+    public void Reason_allows_line_breaks_and_tabs()
+    {
+        CustomerDecision.IsValidReason("satır\r\nikinci\tsekme").ShouldBeTrue();
+    }
+
     [Fact]
     public void Approve_takes_no_reason()
     {
