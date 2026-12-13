@@ -67,4 +67,13 @@ public enum EventLogType
 
     /// <summary>Kullanıcının erişimi açıldı (spec 0024).</summary>
     UserReactivated = 27,
+
+    /// <summary>Müşteri teklif bağlantısı oluşturuldu (spec 0029): teklif ve sürüm; bağlantı yok.</summary>
+    QuoteShareLinkCreated = 28,
+
+    /// <summary>Müşteri teklif bağlantısı yenilendi (spec 0029): eskisi geri alındı, yenisi oluştu.</summary>
+    QuoteShareLinkRenewed = 29,
+
+    /// <summary>Müşteri teklif bağlantısı geri alındı (spec 0029).</summary>
+    QuoteShareLinkRevoked = 30,
 }
