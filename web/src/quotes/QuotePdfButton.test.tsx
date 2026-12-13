@@ -123,13 +123,18 @@ describe('QuotePdfButton', () => {
     expect(alert).not.toHaveTextContent('NullReference');
     expect(downloads).toHaveLength(0);
 
-    await user.click(screen.getByRole('button', { name: 'Tekrar dene' }));
+    const retry = screen.getByRole('button', { name: 'Tekrar dene' });
+    retry.focus();
+    await user.keyboard('{Enter}');
+    const main = screen.getByRole('button', { name: "Teklif PDF'ini indir (TKF-2026-041 R1)" });
+    expect(main).toHaveFocus();
 
     await waitFor(() => {
       expect(downloads).toEqual(['TKF-2026-041-R1.pdf']);
     });
     expect(fetchSpy).toHaveBeenCalledTimes(2);
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(main).toHaveFocus();
   });
 
   it('ağ hatasında iken aynı hata iletisini gösterir', async () => {

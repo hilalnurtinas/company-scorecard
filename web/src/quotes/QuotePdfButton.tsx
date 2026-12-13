@@ -59,6 +59,7 @@ export function QuotePdfButton({
 }: QuotePdfButtonProps) {
   const [status, setStatus] = useState<Status>('idle');
   const pending = useRef(false);
+  const buttonRef = useRef<HTMLButtonElement>(null);
   const ownHintId = useId();
   const hintId = unsavedHintId ?? ownHintId;
   const busy = status === 'busy';
@@ -97,6 +98,7 @@ export function QuotePdfButton({
     <>
       <div className="qt-doc">
         <button
+          ref={buttonRef}
           className="sk-btn"
           type="button"
           aria-label={`Teklif PDF'ini indir (${quote.number} ${revision})`}
@@ -132,7 +134,15 @@ export function QuotePdfButton({
       {status === 'error' && (
         <div className="qt-doc-error" role="alert">
           <span>PDF oluşturulamadı. Tekrar deneyin.</span>
-          <button className="sk-btn" type="button" onClick={() => void download()}>
+          <button
+            className="sk-btn"
+            type="button"
+            onClick={() => {
+              // "Tekrar dene" hata kutusuyla kaybolur: odak ana düğmeye taşınır (review 1 L-1).
+              buttonRef.current?.focus();
+              void download();
+            }}
+          >
             Tekrar dene
           </button>
         </div>
