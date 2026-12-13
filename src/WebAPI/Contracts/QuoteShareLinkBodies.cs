@@ -80,6 +80,13 @@ public sealed class SharedQuoteBody
 
     public string? Note { get; init; }
 
+    /// <summary>
+    /// Bağlı sürümün müşteri kararı (spec 0030 Req 4); yoksa ya da teklif açık değilse yazılmaz. Tip bilerek null
+    /// olamaz bildirilir (<see cref="QuoteBody.DraftRevision"/> ile aynı tuzak).
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public SharedQuoteDecisionBody Decision { get; init; } = null!;
+
     public static SharedQuoteBody From(SharedQuoteResponse response) =>
         new()
         {
@@ -99,6 +106,9 @@ public sealed class SharedQuoteBody
             Subject = response.Content?.Subject,
             Amount = response.Content?.Amount,
             Note = response.Content?.Note,
+            Decision = response.Decision is { } decision
+                ? SharedQuoteDecisionBody.From(decision)
+                : null!,
         };
 }
 

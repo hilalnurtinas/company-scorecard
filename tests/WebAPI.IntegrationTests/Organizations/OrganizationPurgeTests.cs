@@ -20,8 +20,8 @@ namespace CompanyScorecard.WebAPI.IntegrationTests.Organizations;
 
 /// <summary>
 /// Spec 0018 (ADR-0007): kurum silme kapısı. Kurum yalnız <c>purge_organization</c> yoluyla bütün verisiyle
-/// silinir; bu yolun dışında dört salt ekleme kaydında (olay kaydı, teklif sürümü, tahsilat geri alma, hedef
-/// tarihçesi) silme reddedilir; her silme kurumun dışında salt ekleme bir silme kaydı bırakır. Kapı bir niyet
+/// silinir; bu yolun dışında salt ekleme kayıtlarında (olay kaydı, teklif sürümü, tahsilat geri alma, hedef
+/// tarihçesi, müşteri kararı — spec 0030) silme reddedilir; her silme kurumun dışında salt ekleme bir silme kaydı bırakır. Kapı bir niyet
 /// işaretidir, güvenlik sınırı değildir (ADR-0007): uygulama rolü ayarı kendisi de yazabilir — testler bunun
 /// aksini iddia etmez. Kendi PostgreSQL 17 konteyneri; kayıtlar domain fabrikalarıyla yazılır.
 /// </summary>
@@ -40,6 +40,7 @@ public sealed class OrganizationPurgeTests : IAsyncLifetime
         "quote_revisions",
         "collection_reversals",
         "target_changes",
+        "customer_decisions",
     ];
 
     private readonly PostgreSqlContainer _database = new PostgreSqlBuilder("postgres:17")
@@ -472,7 +473,9 @@ public sealed class OrganizationPurgeTests : IAsyncLifetime
                     "UPDATE event_log SET occurred_at = occurred_at WHERE organization_id = @id",
                     "UPDATE collection_reversals SET reason = 'Değişti' WHERE organization_id = @id",
                     "UPDATE target_changes SET amount = amount WHERE organization_id = @id",
+                    "UPDATE customer_decisions SET name = 'Değişti' WHERE organization_id = @id",
                     "TRUNCATE event_log CASCADE",
+                    "TRUNCATE customer_decisions",
                     "TRUNCATE quote_revisions CASCADE",
                     "TRUNCATE collection_reversals",
                     "TRUNCATE target_changes",
@@ -502,13 +505,13 @@ public sealed class OrganizationPurgeTests : IAsyncLifetime
         (
             await ExecuteAsync(
                 connection,
-                "UPDATE quote_revisions SET note = 'Taslak notu' WHERE organization_id = @id",
+                "UPDATE quote_revisions SET note = 'Taslak notu' WHERE organization_id = @id AND sent_date IS NULL",
                 ("id", organizationId)
             )
         ).ShouldBe(1);
         await ExecuteAsync(
             connection,
-            "UPDATE quote_revisions SET sent_date = DATE '2026-12-10' WHERE organization_id = @id",
+            "UPDATE quote_revisions SET sent_date = DATE '2026-12-10' WHERE organization_id = @id AND sent_date IS NULL",
             ("id", organizationId)
         );
         var sent = await Should.ThrowAsync<PostgresException>(() =>
@@ -552,10 +555,29 @@ public sealed class OrganizationPurgeTests : IAsyncLifetime
         }
     }
 
+    /// <summary>Spec 0030: müşteri kararı olayı varken <c>AddCustomerDecisions</c> geri alınamaz, hiçbir şey değişmez.</summary>
+    [Fact]
+    public async Task Down_GuardedWhenCustomerDecisionsExist()
+    {
+        var organizationId = await SeedChainAsync("Göç Karar A.Ş.");
+        await using var db = CreateContext(null);
+        var error = await Should.ThrowAsync<PostgresException>(() =>
+            db.GetService<IMigrator>().MigrateAsync("20261213160511_AddQuoteShareLinks")
+        );
+
+        error.MessageText.ShouldBe(AddCustomerDecisions.DownGuardMessage);
+        (await db.Database.GetAppliedMigrationsAsync())
+            .Last()
+            .ShouldEndWith("_AddCustomerDecisions");
+        await using var connection = await OpenAsync();
+        (await CountRowsAsync(connection, organizationId))["customer_decisions"].ShouldBe(1);
+    }
+
     [Fact]
     public async Task Down_WithoutPurgeRecord_RestoresPreviousTriggers()
     {
-        var organizationId = await SeedChainAsync("Göç Geri A.Ş.");
+        // Müşteri kararı olayı varken AddCustomerDecisions geri alınamaz (Down_GuardedWhenCustomerDecisionsExist).
+        var organizationId = await SeedChainAsync("Göç Geri A.Ş.", withCustomerDecision: false);
         await using (var db = CreateContext(null))
         {
             await db.GetService<IMigrator>().MigrateAsync(PreviousMigration);
@@ -611,9 +633,10 @@ public sealed class OrganizationPurgeTests : IAsyncLifetime
 
     /// <summary>
     /// Kurum, kullanıcı, müşteri, teklif (R0 sürümü ve oluşturma olayı), tek seferlik iş; satır tahsil edilip
-    /// geri alınır; bir ay hedefi konur (tarihçe ve olay). Dört salt ekleme tablosunun hepsinde satır olur.
+    /// geri alınır; bir ay hedefi konur (tarihçe ve olay); gönderilmiş ikinci teklife müşteri kararı verilir (spec 0030).
+    /// Bütün salt ekleme tablolarında satır olur.
     /// </summary>
-    private async Task<Guid> SeedChainAsync(string name)
+    private async Task<Guid> SeedChainAsync(string name, bool withCustomerDecision = true)
     {
         var organization = Organization.Create(name, Now);
         var user = NewUser(organization.Id);
@@ -671,6 +694,48 @@ public sealed class OrganizationPurgeTests : IAsyncLifetime
             var change = target.Set(new TargetAmount(300_000m), user.Id, today, Now)!;
             db.TargetChanges.Add(change);
             db.EventLog.Add(EventLogEntry.TargetChanged(target, change));
+            await db.SaveChangesAsync();
+        }
+
+        // Spec 0030: gönderilmiş ikinci teklif, müşteri bağlantısı ve müşteri kararı (kullanıcısız olayıyla).
+        if (!withCustomerDecision)
+        {
+            return organization.Id;
+        }
+
+        var sent = Quote.Create(
+            organization.Id,
+            new QuoteNumber(2026, 2),
+            customer.Id,
+            user.Id,
+            new QuoteContent(
+                "Onaylanan",
+                new QuoteAmount(50m),
+                new DateOnly(2026, 12, 1),
+                null,
+                null
+            ),
+            Now
+        );
+        sent.Send(new DateOnly(2026, 12, 2), Now);
+        var (link, _) = QuoteShareLink.Create(organization.Id, sent.Id, 0, user.Id, Now);
+        await using (var db = CreateContext(organization.Id))
+        {
+            db.Quotes.Add(sent);
+            db.QuoteShareLinks.Add(link);
+            await db.SaveChangesAsync();
+            var decision = CustomerDecision.Create(
+                organization.Id,
+                sent.Id,
+                0,
+                link.Id,
+                CustomerDecisionKind.Rejected,
+                $"Karar Veren {name}",
+                "Gerekçe",
+                Now
+            );
+            db.CustomerDecisions.Add(decision);
+            db.EventLog.Add(EventLogEntry.CustomerDecided(decision));
             await db.SaveChangesAsync();
         }
 

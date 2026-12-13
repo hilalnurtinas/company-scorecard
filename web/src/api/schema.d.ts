@@ -954,6 +954,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/shared-quotes/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Müşteri bağlantısından onay ya da red (anonim; spec 0030) */
+        post: operations["decideSharedQuote"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/quotes/{id}/customer-decisions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Teklifin müşteri kararları ve bekleyen sürüm (spec 0030) */
+        get: operations["getQuoteCustomerDecisions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1003,6 +1037,11 @@ export interface components {
             draftRevision?: components["schemas"]["DraftRevision"];
             /** @description Kazanılmış teklifte işin numarası (İŞ-001); diğerlerinde yok */
             jobNumber?: string;
+            /**
+             * @description GÖNDERİLDİ teklifte geçerli sürümün müşteri kararı (spec 0030); yoksa yazılmaz
+             * @enum {string}
+             */
+            customerDecision?: "approved" | "rejected";
         };
         QuotePage: {
             items: components["schemas"]["Quote"][];
@@ -1133,7 +1172,7 @@ export interface components {
         };
         QuoteEvent: {
             /** @enum {string} */
-            type: "created" | "sent" | "lost" | "abandoned" | "revision_opened" | "revision_sent" | "won";
+            type: "created" | "sent" | "lost" | "abandoned" | "revision_opened" | "revision_sent" | "won" | "customer_approved" | "customer_rejected";
             /** @enum {string} */
             fromStatus?: "draft" | "sent" | "revised" | "lost" | "abandoned" | "won";
             /** @enum {string} */
@@ -1934,6 +1973,49 @@ export interface components {
             subject?: string;
             amount?: string;
             note?: string;
+            decision?: components["schemas"]["SharedQuoteDecision"];
+        };
+        /** @description Bağlantı gövdede; kurum, teklif ve sürüm kimliği alınmaz */
+        SharedQuoteDecisionRequest: {
+            token?: string;
+            /** @description approve · reject; başka bir değer doğrulama hatasıdır */
+            decision?: string;
+            /** @description Ad soyad (1–100, satır sonu yok) */
+            name?: string;
+            /** @description Yalnız redde, isteğe bağlı (en çok 500) */
+            reason?: string;
+            /** @description "Teklifi okudum" kutusu */
+            confirmed?: boolean;
+        };
+        SharedQuoteDecision: {
+            /** @enum {string} */
+            kind: "approved" | "rejected";
+            /** Format: date-time */
+            decidedAt: string;
+            name: string;
+            revision: string;
+            /** @description Yalnız redde, varsa */
+            reason?: string;
+        };
+        SharedQuoteDecisionResult: {
+            /** @enum {string} */
+            outcome: "recorded" | "already_decided" | "not_open";
+            page: components["schemas"]["SharedQuote"];
+        };
+        CustomerDecision: {
+            /** @enum {string} */
+            kind: "approved" | "rejected";
+            revision: string;
+            name: string;
+            /** @description Yalnız redde, varsa */
+            reason?: string;
+            /** Format: date-time */
+            decidedAt: string;
+        };
+        QuoteCustomerDecisions: {
+            decisions: components["schemas"]["CustomerDecision"][];
+            /** @description Karar beklenen sürüm (GÖNDERİLDİ, geçerli sürüme bağlı etkin bağlantı, karar yok); yoksa yazılmaz */
+            waitingRevision?: string;
         };
     };
     responses: never;
@@ -5592,6 +5674,88 @@ export interface operations {
                 };
             };
             /** @description Bağlantı geçerli değil: yok, süresi dolmuş, geri alınmış ya da yenilenmiş (aynı yanıt) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    decideSharedQuote: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SharedQuoteDecisionRequest"];
+            };
+        };
+        responses: {
+            /** @description Sonuç ve sayfanın güncel hali: recorded · already_decided (sürüme karar zaten verilmiş; hiçbir şey yazılmadı) · not_open (teklif güncellendi ya da kapandı; hiçbir şey yazılmadı) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SharedQuoteDecisionResult"];
+                };
+            };
+            /** @description Doğrulama hatası: karar, ad soyad, gerekçe ya da okudum kutusu (iletiler girilen değeri içermez) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Bağlantı geçerli değil: yok, süresi dolmuş, geri alınmış ya da yenilenmiş (aynı yanıt) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    getQuoteCustomerDecisions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Kararlar (sürüm sırasıyla) ve bekleyen sürüm */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuoteCustomerDecisions"];
+                };
+            };
+            /** @description Oturum yok ya da süresi dolmuş */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Teklif yok ya da başka kurumun (aynı yanıt) */
             404: {
                 headers: {
                     [name: string]: unknown;

@@ -79,6 +79,13 @@ public sealed class QuoteBody
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? JobNumber { get; init; }
 
+    /// <summary>
+    /// Spec 0030: GÖNDERİLDİ teklifte geçerli sürümün müşteri kararı (yalnız tür); yoksa yazılmaz (boş enum 0, bkz.
+    /// <see cref="LossReason"/>).
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public CustomerDecisionKindName CustomerDecision { get; init; }
+
     public static QuoteBody From(QuoteResponse quote) =>
         new()
         {
@@ -113,6 +120,9 @@ public sealed class QuoteBody
                 }
                 : null!,
             JobNumber = quote.JobNumber,
+            CustomerDecision = quote.CustomerDecision is { } decision
+                ? SharedQuoteDecisionBody.ToName(decision)
+                : default,
         };
 
     public static QuoteStatusName ToName(QuoteStatus status) =>

@@ -9,7 +9,8 @@ namespace CompanyScorecard.WebAPI.Controllers;
 
 /// <summary>
 /// Müşteri sayfası (spec 0029 Req 4–6; anonim; ADR-0010). Bağlantı yalnız istek gövdesinde gelir: yol ve sorgu dizesi
-/// istek loglarına düşer. Salt okunur; açılış kaydedilmez. Geçersiz her bağlantı aynı 404 yanıtını alır.
+/// istek loglarına düşer. Açılış kaydedilmez. Geçersiz her bağlantı aynı 404 yanıtını alır. Tek yazma müşteri kararıdır
+/// (spec 0030, ADR-0010 güncellemesi).
 /// </summary>
 [ApiController]
 [AllowAnonymous]
@@ -30,6 +31,33 @@ public sealed class SharedQuotesController(ISender sender) : ControllerBase
     {
         var result = await sender.Send(new GetSharedQuoteQuery(request.Token), cancellationToken);
         return Ok(SharedQuoteBody.From(result));
+    }
+
+    [HttpPost("decision")]
+    [EndpointName("decideSharedQuote")]
+    [EndpointSummary("Müşteri bağlantısından onay ya da red (anonim; spec 0030)")]
+    [ProducesResponseType<SharedQuoteDecisionResultBody>(
+        StatusCodes.Status200OK,
+        "application/json"
+    )]
+    [ProducesResponseType<ApiProblem>(StatusCodes.Status400BadRequest, ApiProblem.ContentType)]
+    [ProducesResponseType<ApiProblem>(StatusCodes.Status404NotFound, ApiProblem.ContentType)]
+    public async Task<ActionResult<SharedQuoteDecisionResultBody>> Decide(
+        [FromBody] SharedQuoteDecisionRequest request,
+        CancellationToken cancellationToken
+    )
+    {
+        var result = await sender.Send(
+            new DecideSharedQuoteCommand(
+                request.Token,
+                request.ToKind(),
+                request.Name,
+                request.Reason,
+                request.Confirmed
+            ),
+            cancellationToken
+        );
+        return Ok(SharedQuoteDecisionResultBody.From(result));
     }
 
     [HttpPost("pdf")]

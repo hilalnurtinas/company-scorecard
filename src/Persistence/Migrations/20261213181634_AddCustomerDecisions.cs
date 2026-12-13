@@ -8,6 +8,10 @@ namespace CompanyScorecard.Persistence.Migrations
     /// <inheritdoc />
     public partial class AddCustomerDecisions : Migration
     {
+        /// <summary>Müşteri kararı olayı varken geri dönüş reddedilir: olay kaydı salt eklemedir (spec 0030).</summary>
+        public const string DownGuardMessage =
+            "AddCustomerDecisions geri alınamaz: müşteri kararı olayı var (olay kaydı salt eklemedir).";
+
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
@@ -166,6 +170,17 @@ namespace CompanyScorecard.Persistence.Migrations
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
+            migrationBuilder.Sql(
+                $"""
+                DO $$
+                BEGIN
+                    IF EXISTS (SELECT 1 FROM event_log WHERE entity_type = 'customer_decision') THEN
+                        RAISE EXCEPTION '{DownGuardMessage}';
+                    END IF;
+                END $$;
+                """
+            );
+
             migrationBuilder.DropTable(name: "customer_decisions");
 
             migrationBuilder.Sql(
@@ -175,8 +190,7 @@ namespace CompanyScorecard.Persistence.Migrations
                 """
             );
 
-            // Geri dönüş yalnız müşteri kararı olayı yokken mümkündür: olay kaydı salt eklemedir, kullanıcısız satırlar
-            // silinemez; varsa aşağıdaki NOT NULL değişikliği hata verir ve geri dönüş yapılmaz.
+            // Geri dönüş yalnız müşteri kararı olayı yokken mümkündür (yukarıdaki koruma).
 
             migrationBuilder.DropCheckConstraint(
                 name: "ck_event_log_user_unless_customer_decision",
