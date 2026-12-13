@@ -326,6 +326,8 @@ describe('QuotePanel', () => {
 
     expect(pdf()).toBeDisabled();
     expect(pdf()).toHaveAccessibleDescription(UNSAVED_CHANGES_HINT);
+    // İpucu bir kez yazılır; PDF ve durum eylemleri aynı ipucuna bağlıdır (review 1 L-2).
+    expect(within(form).getAllByText(UNSAVED_CHANGES_HINT)).toHaveLength(1);
 
     await user.click(within(form).getByRole('button', { name: 'Kaydet' }));
 

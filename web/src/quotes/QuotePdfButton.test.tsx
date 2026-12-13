@@ -157,6 +157,19 @@ describe('QuotePdfButton', () => {
     expect(fetchSpy).not.toHaveBeenCalled();
   });
 
+  it('panelin ipucu kimliği verildiğinde iken düğme ona bağlanır ve kendi ipucunu yazmaz', () => {
+    mockFetch(() => pdfResponse());
+    render(
+      <>
+        <QuotePdfButton quote={QUOTE} revision="R0" draft unsaved unsavedHintId="panel-hint" />
+        <div id="panel-hint">{UNSAVED_CHANGES_HINT}</div>
+      </>,
+    );
+    const button = screen.getByRole('button', { name: "Teklif PDF'ini indir (TKF-2026-041 R0)" });
+    expect(button).toHaveAttribute('aria-describedby', 'panel-hint');
+    expect(screen.getAllByText(UNSAVED_CHANGES_HINT)).toHaveLength(1);
+  });
+
   it('panelin sürümü: TASLAK R0 taslak, GÖNDERİLDİ geçerli sürüm taslak değil, REVİZYONDA açık revizyon taslak', () => {
     expect(currentPdfRevision(QUOTE_041 as never)).toEqual({ revision: 'R0', draft: true });
     expect(currentPdfRevision(QUOTE_041_SENT as never)).toEqual({ revision: 'R0', draft: false });

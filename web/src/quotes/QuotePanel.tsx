@@ -1083,7 +1083,12 @@ function RevisionForm({
           />
           {note.note}
         </div>
-        <QuotePdfButton quote={quote} {...currentPdfRevision(quote)} unsaved={dirty} />
+        <QuotePdfButton
+          quote={quote}
+          {...currentPdfRevision(quote)}
+          unsaved={dirty}
+          unsavedHintId={unsavedHintId}
+        />
         <div className="cs-actions">
           <button className="sk-btn sk-btn-primary" type="submit" disabled={saving}>
             {saving ? 'Kaydediliyor…' : 'Kaydet'}
@@ -1467,7 +1472,12 @@ function QuoteForm({
         {note.note}
       </div>
       {quote !== undefined && (
-        <QuotePdfButton quote={quote} {...currentPdfRevision(quote)} unsaved={dirty} />
+        <QuotePdfButton
+          quote={quote}
+          {...currentPdfRevision(quote)}
+          unsaved={dirty}
+          unsavedHintId={unsavedHintId}
+        />
       )}
       <div className="cs-actions">
         <button className="sk-btn sk-btn-primary" type="submit" disabled={saving}>

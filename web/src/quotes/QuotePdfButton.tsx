@@ -35,6 +35,11 @@ interface QuotePdfButtonProps {
   label?: string;
   /** Kaydedilmemiş değişiklik: düğme pasif ve ipucu (Req 2). */
   unsaved?: boolean;
+  /**
+   * Panelin mevcut "Önce değişiklikleri kaydedin." ipucunun kimliği: verilirse düğme ona bağlanır ve ipucu
+   * ikinci kez yazılmaz (review 1 L-2); verilmezse düğme kendi ipucunu gösterir.
+   */
+  unsavedHintId?: string;
 }
 
 type Status = 'idle' | 'busy' | 'error';
@@ -50,10 +55,12 @@ export function QuotePdfButton({
   draft,
   label = 'PDF indir',
   unsaved = false,
+  unsavedHintId,
 }: QuotePdfButtonProps) {
   const [status, setStatus] = useState<Status>('idle');
   const pending = useRef(false);
-  const hintId = useId();
+  const ownHintId = useId();
+  const hintId = unsavedHintId ?? ownHintId;
   const busy = status === 'busy';
 
   async function download() {
@@ -111,13 +118,13 @@ export function QuotePdfButton({
           </svg>
           {busy ? 'PDF hazırlanıyor…' : label}
         </button>
-        {unsaved ? (
-          <span className="qt-doc-note" id={hintId}>
-            {UNSAVED_CHANGES_HINT}
-          </span>
-        ) : (
-          draft && <span className="qt-doc-note">Taslak filigranlı iner.</span>
-        )}
+        {unsaved
+          ? unsavedHintId === undefined && (
+              <span className="qt-doc-note" id={ownHintId}>
+                {UNSAVED_CHANGES_HINT}
+              </span>
+            )
+          : draft && <span className="qt-doc-note">Taslak filigranlı iner.</span>}
         <span className="qt-sr" role="status" aria-live="polite">
           {busy ? 'PDF hazırlanıyor…' : ''}
         </span>
