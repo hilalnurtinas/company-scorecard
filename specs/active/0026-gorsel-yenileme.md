@@ -18,30 +18,30 @@ eklenir; tüm ekranlar aynı bileşen sınıflarını kullandığı için tek ye
 değişmez.
 
 ## Changed behavior
-- [ ] CB-1 — Kartlar, kutular, tablo kapları, paneller ve diyaloglar `shadow-sm/md/lg` gölgesi ve `radius-lg`
+- [x] CB-1 — Kartlar, kutular, tablo kapları, paneller ve diyaloglar `shadow-sm/md/lg` gölgesi ve `radius-lg`
   (12px) köşeyle görünür; KPI kartı ve tablo satırı üzerine gelindiğinde vurgulanır; birincil düğme degrade ve
   gölgelidir. Yeni tokenlar (`brand-strong`, `nav-2`, `radius-lg`, `shadow-*`) `tokens.json`'dadır ve açık/koyu
   temada üretilir.
-- [ ] CB-2 — Yan menü degrade zeminlidir; markanın önünde bir işaret (logo karesi), her menü öğesinin önünde
+- [x] CB-2 — Yan menü degrade zeminlidir; markanın önünde bir işaret (logo karesi), her menü öğesinin önünde
   dekoratif bir ikon (aria-hidden) vardır; etkin öğe yuvarlatılmış vurgudur. 560px altındaki şeritte ikon ve
   işaret gizlenir.
-- [ ] CB-3 — Karne: kahraman kart degrade zemin ve parlayan degrade ilerleme çubuğu; diğer KPI kartlarının üstünde
+- [x] CB-3 — Karne: kahraman kart degrade zemin ve parlayan degrade ilerleme çubuğu; diğer KPI kartlarının üstünde
   3px vurgu çizgisi (gecikme ve negatif net kartında `danger`); grafik çubukları yuvarlatılmış, gerçekleşme
   degrade, arka planda yatay kılavuz çizgileri.
-- [ ] CB-4 — Tablolar: başlık satırı hafif zeminli, satır üzerine gelince vurgu; durum rozetleri hap biçiminde ve
+- [x] CB-4 — Tablolar: başlık satırı hafif zeminli, satır üzerine gelince vurgu; durum rozetleri hap biçiminde ve
   önünde renk noktası (renk eşlemesi aynı); ilk sütundaki kimlik (TKF-…, İŞ-…) 900px ve üstünde tek satırda.
-- [ ] CB-5 — Giriş ekranı marka degradeli zemin, gölgeli kart ve marka işaretiyle görünür.
-- [ ] CB-6 — İçerik ve giriş kartı yumuşak belirir; `prefers-reduced-motion` ve uygulamanın hareket anahtarı
+- [x] CB-5 — Giriş ekranı marka degradeli zemin, gölgeli kart ve marka işaretiyle görünür.
+- [x] CB-6 — İçerik ve giriş kartı yumuşak belirir; `prefers-reduced-motion` ve uygulamanın hareket anahtarı
   (`VITE_REDUCED_MOTION=1`) altında animasyon ve geçiş yoktur.
 
 ## Preserved behavior
-- [ ] PB-1 — Her ekranın bölgeleri ve sırası, başlık ve etiket metinleri, rozet durum ↔ renk eşlemesi
+- [x] PB-1 — Her ekranın bölgeleri ve sırası, başlık ve etiket metinleri, rozet durum ↔ renk eşlemesi
   (`components/Badge/README.md`) ve tutar biçimi aynıdır (`docs/process.md` yapısal kontrol listesi 1–6).
-- [ ] PB-2 — Erişilebilirlik: menü bağlantılarının erişilebilir adları aynıdır ("Karne", "Teklif Hattı", …);
+- [x] PB-2 — Erişilebilirlik: menü bağlantılarının erişilebilir adları aynıdır ("Karne", "Teklif Hattı", …);
   odak halkası `brand`; metin kontrastı her iki temada en az 4.5:1 (yeni zeminler dahil: `nav-2`, degrade
   kahraman kart).
-- [ ] PB-3 — Mobil 390×844: dört kahraman sayı yatay kaydırmasız okunur; menü üst şerit olarak kayar.
-- [ ] PB-4 — Mevcut web testleri değişmeden yeşil; `check:styles` üretilmiş stillerin tasarım sistemiyle eş
+- [x] PB-3 — Mobil 390×844: dört kahraman sayı yatay kaydırmasız okunur; menü üst şerit olarak kayar.
+- [x] PB-4 — Mevcut web testleri değişmeden yeşil; `check:styles` üretilmiş stillerin tasarım sistemiyle eş
   olduğunu doğrular.
 
 ## Out of scope
@@ -57,7 +57,7 @@ değişmez.
   tasarım sistemi stilleri satır içidir.
 
 ## Definition of Done
-- [ ] `scripts/check` green
-- [ ] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
-- [ ] Criterion ↔ evidence table complete for CB-* **and** PB-* (UI: before/after screenshots, agent-captured, judged at SHIP)
+- [x] `scripts/check` green
+- [x] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
+- [x] Criterion ↔ evidence table complete for CB-* **and** PB-* (UI: before/after screenshots, agent-captured, judged at SHIP)
 - [ ] Spec moved to `specs/done/` (immutable there)
