@@ -80,19 +80,48 @@ public sealed class QuotePdfRendererTests
     private static string Squash(string text) =>
         text.Replace(" ", "", StringComparison.Ordinal).Replace("\n", "", StringComparison.Ordinal);
 
-    // Spec 0027 Req 7: en kötü başlık — kurum adı, konu ve unvan 200 karakter (alan sınırları), en büyük tutar.
-    // Varsayılan harf 'W': gömülü Inter'de en geniş Latin/Türkçe harf (Ğ, Ş, M'den geniş; review 2 M-1). ‰, ‱, Ǳ
-    // gibi simgeler daha geniştir; tek sayfa garantisi Latin/Türkçe harflerle ölçülür.
-    private static QuoteDocument Worst(string note, bool draft = true, char letter = 'W') =>
+    // Spec 0027 Req 7 (R-08, review 3): tek sayfa garantisi görünen satırladır — kurum adı ≤ 4, konu ve unvan
+    // birlikte ≤ 12, not ≤ 40 görünen satır. Satır yüksekliği harften bağımsız olduğundan en kötü başlık, bu
+    // sınırları tam dolduran her girdidir; sürekli harf, aralıklı uzun kelime ve geniş simge ayrı ayrı sınanır.
+    private static QuoteDocument Worst(
+        string note,
+        bool draft = true,
+        string? organization = null,
+        string? field = null
+    ) =>
         Sample(
-            subject: new string(letter, 200),
+            subject: field ?? new string('W', 200),
             note: note,
             amount: "₺999.999.999.999,99",
-            customer: new string(letter, 200),
+            customer: field ?? new string('W', 200),
             draft: draft
         ) with
         {
-            OrganizationName = new string(letter, 200),
+            OrganizationName = organization ?? new string('W', 150),
+        };
+
+    private static string Words(char letter, int length, int total) =>
+        string.Join(" ", Enumerable.Repeat(new string(letter, length), 40))[..total];
+
+    /// <summary>Başlığın görünen satırları: kurum adı (9 pt) ve alan değerleri (9,5 pt, tarih satırları hariç).</summary>
+    private static (int Organization, int Fields) HeaderLines(PdfDocument pdf, int dateRows)
+    {
+        var page = pdf.GetPage(1);
+        int Lines(Func<UglyToad.PdfPig.Content.Letter, bool> where) =>
+            page.Letters.Where(where).Select(l => Math.Round(l.StartBaseLine.Y)).Distinct().Count();
+        return (
+            Lines(l => Math.Abs(l.PointSize - 9) < 0.05),
+            Lines(l => Math.Abs(l.PointSize - 9.5) < 0.05 && l.StartBaseLine.X > 150) - dateRows
+        );
+    }
+
+    public static TheoryData<string, string, string> FullHeaders =>
+        new()
+        {
+            { "sürekli W", new string('W', 150), new string('W', 200) },
+            { "aralıklı W 20", Words('W', 20, 137), Words('W', 20, 145) },
+            { "aralıklı W 26", Words('W', 26, 106), Words('W', 26, 175) },
+            { "geniş simge", new string('‰', 111), new string('‰', 168) },
         };
 
     [Fact]
@@ -180,10 +209,12 @@ public sealed class QuotePdfRendererTests
     }
 
     [Theory]
-    [InlineData('W')]
-    [InlineData('Ğ')]
-    [InlineData('Ş')]
-    public void Forty_line_note_fits_one_page_under_the_longest_header(char letter)
+    [MemberData(nameof(FullHeaders))]
+    public void Forty_line_note_fits_one_page_under_the_longest_header(
+        string header,
+        string organization,
+        string field
+    )
     {
         // Belgede 40 görünen satır (kaymayan 48 karakterlik satırlar; spec Req 7 netleştirmesi), ≈2.000 karakter.
         var note = string.Join(
@@ -193,9 +224,10 @@ public sealed class QuotePdfRendererTests
                 .Select(i => $"{i}. madde ödeme koşulu teslim süresi garanti şartı montaj"[..48])
         );
 
-        var (pages, text, pdf) = Open(Worst(note, letter: letter));
+        var (pages, text, pdf) = Open(Worst(note, organization: organization, field: field));
         using var _ = pdf;
-        pages.ShouldBe(1);
+        HeaderLines(pdf, dateRows: 2).ShouldBe((4, 12), header);
+        pages.ShouldBe(1, header);
         LettersInsidePage(pdf);
         text.ShouldContain("40. madde");
         text.ShouldContain("Sayfa 1 / 1");
