@@ -73,6 +73,36 @@ describe('InvitationPage', () => {
     expect(screen.getByLabelText('Parola (tekrar)')).toHaveAttribute('aria-invalid', 'true');
   });
 
+  // VERIFY 0024 F-4: yeniden gönderimde önceki alan hatası kalmaz.
+  it('yeniden gönderilirken iken önceki alan hatası görünmez', async () => {
+    const accept = deferred();
+    let attempt = 0;
+    mockFetch((request) => {
+      if (path(request) === '/api/invitations/lookup') return json(200, INFO);
+      attempt += 1;
+      return attempt === 1
+        ? json(400, {
+            title: 'Doğrulama',
+            status: 400,
+            code: 'request.validation_failed',
+            errors: { PasswordConfirmation: ['Parolalar eşleşmiyor.'] },
+          })
+        : accept.promise;
+    });
+    renderAt(`/davet#${TOKEN}`);
+    await fill('uzun-ve-guvenli-parola', 'baska-bir-parola-yazdim');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Parolalar eşleşmiyor.');
+
+    const user = userEvent.setup();
+    const confirmation = screen.getByLabelText('Parola (tekrar)');
+    await user.clear(confirmation);
+    await user.type(confirmation, 'uzun-ve-guvenli-parola');
+    await user.click(screen.getByRole('button', { name: 'Hesabı oluştur' }));
+
+    expect(await screen.findByRole('button', { name: 'Hesap oluşturuluyor…' })).toBeDisabled();
+    expect(screen.queryByText('Parolalar eşleşmiyor.')).not.toBeInTheDocument();
+  });
+
   it('kabulde iken gönderilirken düğme pasif, sonra oturum açılır ve Karne açılır', async () => {
     const accept = deferred();
     mockFetch((request) => {

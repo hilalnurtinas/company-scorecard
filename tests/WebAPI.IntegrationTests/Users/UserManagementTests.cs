@@ -300,6 +300,45 @@ public sealed class UserManagementTests(ApiFactory factory)
         activeOwners.ShouldBe(1);
     }
 
+    /// <summary>
+    /// AC-5, VERIFY 0024 F-1: son sahip kuralı belirlenimli sınanır. B'nin A'yı düşüren (ya da A'nın erişimini kapatan)
+    /// isteği doğrulandıktan sonra, kurum satırını okumadan hemen önce A, B'yi düşürür ve commit eder. B'nin isteği
+    /// sayımda tek etkin sahibi (A) görür ve "son sahip" ile reddedilir; kurumda A sahip kalır. Kural kaldırılırsa
+    /// B'nin kaydı başarılı olur ve kurum sahipsiz kalır.
+    /// </summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task OwnerDemotion_CommitBeforeGuard_LastOwnerRejected(bool deactivate)
+    {
+        var (a, aToken, client) = await TenantAsync($"Son sahip {deactivate}");
+        var b = await factory.AddUserAsync(a, "Son Sahip B", UserRole.Owner);
+        var bToken = await client.TokenForAsync(factory, b);
+        var aRow = await client.RowAsync(aToken, a.UserId);
+        var bRow = await client.RowAsync(aToken, b.UserId);
+
+        factory.OwnerCountHooks.BeforeOrganizationRead(a.OrganizationId, async () =>
+        {
+            using var interleaved = await client.ChangeRoleAsync(
+                aToken,
+                b.UserId,
+                UserRole.Sales,
+                bRow.Ver()
+            );
+            await interleaved.ShouldBeNoContentAsync();
+        });
+        using var response = deactivate
+            ? await client.DeactivateAsync(bToken, a.UserId, aRow.Ver())
+            : await client.ChangeRoleAsync(bToken, a.UserId, UserRole.Sales, aRow.Ver());
+
+        await response.ShouldBeProblemAsync(HttpStatusCode.Conflict, "user.last_owner");
+        var activeOwners = 0;
+        await factory.WithTenantDbAsync(a, async db =>
+            activeOwners = await db.Users.CountAsync(u => u.IsActive && u.Role == UserRole.Owner)
+        );
+        activeOwners.ShouldBe(1);
+    }
+
     /// <summary>Review 0024 I-1: aynı role "değişiklik" eski sürümle gelirse çakışma; güncel sürümle 204.</summary>
     [Fact]
     public async Task SameRole_StaleVersion_Conflicts()
