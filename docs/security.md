@@ -24,7 +24,7 @@
   iletisine girmez. Belge saklanmaz, her indirmede kiracı filtresi altında yeniden üretilir.
 - **Müşteri teklif bağlantısı** (spec 0029, ADR-0010): en az 256 bit rastgele; sunucuda yalnız SHA-256 özeti; 30 gün;
   adresin `#` kısmında taşınır ve istek gövdesinde gönderilir (erişim logu ve `Referer` görmez); bağlantı ve içerik
-  loglanmaz. Oturumsuz uçlar salt okunurdur; kurum yalnız bağlantı özetinden, içerik kurumun filtreli bağlamıyla
+  loglanmaz. Oturumsuz uçlar salt okunurdur (tek istisna müşteri kararı, aşağıda); kurum yalnız bağlantı özetinden, içerik kurumun filtreli bağlamıyla
   okunur. Müşteri sayfası iletişim bilgisi, sorumlu, durum göstermez; açılış kaydedilmez.
 - **Müşteri kararı** (spec 0030, ADR-0010 güncellemesi): tek oturumsuz yazma. Kurum yine yalnız bağlantı özetinden
   bulunur; yazma bağlantının kurumuna bağlı ayrı bağlamla, kiracı filtresi altında yapılır. Ad soyad ve gerekçe
