@@ -15,6 +15,7 @@ import {
 } from '../test/quotes';
 import { freezeClock, NOW, renderAt, signIn } from '../test/render';
 import { PICKER_DEBOUNCE_MS } from './CustomerPicker';
+import { DECISION_HINT_APPROVED } from './QuoteDecisionSection';
 import {
   CONFLICT_MESSAGE,
   NOT_FOUND_MESSAGE,
@@ -417,6 +418,43 @@ describe('QuotePanel', () => {
         (name) => within(panel).queryByRole('button', { name }) !== null,
       );
       expect(buttons).toEqual(writer ? ['Yeni bağlantı', 'Bağlantıyı geri al'] : []);
+      expect(writes(fake.requests)).toHaveLength(0);
+    },
+  );
+
+  // Spec 0030 Req 6 (VERIFY 1 F-2): rol panelde "Müşteri kararı" bölümüne doğru bağlanır — dört rol kararı görür,
+  // yol gösterici metni yalnız Sahip ve Satış görür.
+  it.each([
+    ['owner', true],
+    ['sales', true],
+    ['finance', false],
+    ['viewer', false],
+  ] as const)(
+    '%s rolünde müşteri onaylamış GÖNDERİLDİ panelde iken yol gösterici metin: %s',
+    async (role, hint) => {
+      const decisions = {
+        decisions: [
+          {
+            kind: 'approved',
+            revision: QUOTE_041_SENT.currentRevision,
+            name: 'Can Yıldız',
+            decidedAt: '2026-12-13T11:20:00Z',
+          },
+        ],
+      };
+      const fake = quoteApi(role, {
+        quote: (request) =>
+          new URL(request.url).pathname.endsWith('/customer-decisions')
+            ? json(200, decisions)
+            : json(200, QUOTE_041_SENT),
+      });
+      mockFetch(fake.handler);
+      renderAt(QUOTE_PATH);
+
+      await screen.findByRole('heading', { name: QUOTE_041.subject });
+      const panel = screen.getByRole('region', { name: 'Teklif' });
+      expect(await within(panel).findByText('Can Yıldız')).toBeVisible();
+      expect(within(panel).queryByText(DECISION_HINT_APPROVED) !== null).toBe(hint);
       expect(writes(fake.requests)).toHaveLength(0);
     },
   );
