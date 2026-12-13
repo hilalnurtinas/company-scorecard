@@ -1115,11 +1115,6 @@ function RevisionForm({
             onReload={onReload}
           />
         </div>
-        {dirty && (
-          <div className="cs-hint" id={unsavedHintId}>
-            {UNSAVED_CHANGES_HINT}
-          </div>
-        )}
         <QuoteVersions
           quote={quote}
           state={{ status: 'ready', revisions }}
@@ -1499,12 +1494,6 @@ function QuoteForm({
           Vazgeç
         </button>
       </div>
-      {/* PDF ve durum eylemleri bu ipucuna bağlı: kayıtlı teklifte her zaman yazılır (review 2 I-2). */}
-      {quote !== undefined && dirty && (
-        <div className="cs-hint" id={unsavedHintId}>
-          {UNSAVED_CHANGES_HINT}
-        </div>
-      )}
       {quote !== undefined && <QuoteHistory quoteId={quote.id} version={quote.version} />}
     </form>
   );
