@@ -1478,6 +1478,10 @@ body {
   .sk-table td:first-child > .sk-cell-title:has(+ .sk-cell-id) {
     white-space: nowrap;
   }
+  /* Yan panel açıkken tablo daralır: kimlik yine sarabilir, diğer sütunlar görünür kalır (VERIFY 0026 F-1). */
+  .cs-split:has(.cs-panel:not([hidden])) .sk-table td:first-child > .sk-cell-title {
+    white-space: normal;
+  }
 }
 
 /* Giriş: marka degradeli zemin, gölgeli kart */
