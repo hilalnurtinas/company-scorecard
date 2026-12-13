@@ -217,4 +217,28 @@ describe('SharedQuotePage', () => {
     expect(screen.queryByText(SHARED_INVALID_TITLE)).not.toBeInTheDocument();
     expect(requests.map((r) => r.body)).toEqual([{ token: TOKEN }, { token: OTHER }]);
   });
+
+  it('eski bağlantının yanıtı bağlantı değiştikten sonra gelirse iken yok sayılır; ekran yeni bağlantının durumunda kalır (review 2 I-1)', async () => {
+    const OTHER = 'Yenilenmis-baglanti-0000000000000000000000';
+    const first = deferred();
+    sharedApi(async (request) => {
+      const body = (await request.clone().json()) as { token: string };
+      return body.token === OTHER ? json(200, OPEN) : first.promise;
+    });
+    renderAt(`/musteri-teklif#${TOKEN}`);
+    expect(screen.getByLabelText('Teklif yükleniyor')).toBeVisible();
+
+    window.location.hash = OTHER;
+    window.dispatchEvent(new HashChangeEvent('hashchange'));
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Teklif TKF-2026-018' }),
+    ).toBeVisible();
+
+    // Eski bağlantının (geçersiz) yanıtı şimdi gelir: ekran değişmemeli.
+    first.resolve(problem(404, 'Kayıt bulunamadı.'));
+    await new Promise((resolve) => setTimeout(resolve, 50));
+
+    expect(screen.getByRole('heading', { level: 1, name: 'Teklif TKF-2026-018' })).toBeVisible();
+    expect(screen.queryByText(SHARED_INVALID_TITLE)).not.toBeInTheDocument();
+  });
 });
