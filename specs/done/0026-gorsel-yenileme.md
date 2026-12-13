@@ -1,6 +1,6 @@
 # Spec 0026 — Görsel yenileme: derinlik, hiyerarşi, ikonlu menü (mini)
 
-- Status: In progress
+- Status: Shipped
 - Mode: lite
 - Plan: `specs/plans/0026-plan.md`
 - Self-critique: done
@@ -60,4 +60,4 @@ değişmez.
 - [x] `scripts/check` green
 - [x] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
 - [x] Criterion ↔ evidence table complete for CB-* **and** PB-* (UI: before/after screenshots, agent-captured, judged at SHIP)
-- [ ] Spec moved to `specs/done/` (immutable there)
+- [x] Spec moved to `specs/done/` (immutable there)
