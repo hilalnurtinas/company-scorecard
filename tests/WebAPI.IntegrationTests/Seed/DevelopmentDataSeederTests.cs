@@ -369,6 +369,44 @@ public sealed class DevelopmentDataSeederTests : IAsyncLifetime
         (await CountForAsync(connection, "targets", boreas)).ShouldBe(7L);
     }
 
+    // Demo ekibi: Boreas'ta sahip dışında bir Satış ve bir Finans kullanıcısı; Vega'da yalnız sahip.
+    [Fact]
+    public async Task Seed_Boreas_HasSalesAndFinanceMembers()
+    {
+        await using var factory = NewFactory();
+        await SeedAsync(factory, migrate: true);
+        await using var connection = await OpenAsync();
+        var boreas = await OrganizationIdAsync(connection, BoreasEmail);
+        var vega = await OrganizationIdAsync(connection, VegaEmail);
+
+        var roles = await connection.QueryListAsync<string>(
+            "SELECT email || ':' || role::text FROM users WHERE organization_id = @org ORDER BY email",
+            boreas
+        );
+        roles.Count.ShouldBe(3);
+        roles.ShouldContain(r =>
+            r.StartsWith("can.arslan@boreas.example:", StringComparison.Ordinal)
+        );
+        roles.ShouldContain(r =>
+            r.StartsWith("deniz.yilmaz@boreas.example:", StringComparison.Ordinal)
+        );
+        (await CountForAsync(connection, "users", vega)).ShouldBe(1L);
+
+        // Tekliflerin yarısı satışçı Can'ın; tahsilatları finansçı Deniz girer.
+        var owners = await connection.QueryListAsync<string>(
+            "SELECT u.email || ':' || count(*) FROM quotes q JOIN users u ON u.id = q.assignee_user_id "
+                + "WHERE q.organization_id = @org GROUP BY u.email ORDER BY u.email",
+            boreas
+        );
+        owners.ShouldBe(["ayse.demir@boreas.example:9", "can.arslan@boreas.example:9"]);
+        var collectors = await connection.QueryListAsync<string>(
+            "SELECT DISTINCT u.email FROM event_log e JOIN users u ON u.id = e.user_id "
+                + "WHERE e.organization_id = @org AND e.type = 'Collected'",
+            boreas
+        );
+        collectors.ShouldBe(["deniz.yilmaz@boreas.example"]);
+    }
+
     private SeedFactory NewFactory(DateTimeOffset? now = null) =>
         new(_database.GetConnectionString(), _seedPassword, now ?? Now);
 
