@@ -151,8 +151,8 @@ logosu ve adresi, şablon düzenleyici, İngilizce belge, toplu indirme.
 ## Scorecard (fill at ship — honest numbers make the process improvable)
 | Metric | Value |
 |---|---|
-| Spec revisions | |
-| Fix rounds | |
-| Review findings: real / noise / deferred | |
-| Regressions introduced | |
-| Bugs escaped to production | |
+| Spec revisions | 3 (R-08: Req 7/AC-5 tek sayfa sınırı; görünen satır netleştirmesi; başlık görünen satır sınırı) |
+| Fix rounds | 5 (4. ve 5. tur R-06 ile insan kararı: A-4, A-5) |
+| Review findings: real / noise / deferred | 13 / 3 / 5 (review 1–6 + VERIFY 1–2; ertelenen B-33, B-34 sonradan kapandı; açık: B-35, B-36, B-37) |
+| Regressions introduced | 0 |
+| Bugs escaped to production | 0 (henüz canlıda değil) |
