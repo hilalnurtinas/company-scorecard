@@ -814,8 +814,61 @@ public sealed class SharedQuoteDecisionTests(ApiFactory factory)
 
         _ = await DecideOkAsync(anonymous, Reject(s.Token, reason, name));
 
+        // Review 1 I-4: veritabanının reddettiği yollar da (tekil indeks çakışması; ekleme öncesi teklif denetimi SCQ01)
+        // loglara ad, gerekçe ya da bağlantı bırakmaz.
+        var conflict = await SentWithLinkAsync("Karar KVKK Çakışma");
+        using var disposeConflict = conflict.Client;
+        var burst = await Task.WhenAll(
+            Enumerable
+                .Range(0, 6)
+                .Select(_ =>
+                    DecideAsync(factory.CreateClient(), Reject(conflict.Token, reason, name))
+                )
+        );
+        foreach (var response in burst)
+        {
+            using (response)
+            {
+                response.StatusCode.ShouldBe(HttpStatusCode.OK);
+            }
+        }
+
+        var racing = await SentWithLinkAsync("Karar KVKK Yarış");
+        using var disposeRacing = racing.Client;
+        await using (var connection = await OpenAsync(racing.Owner))
+        {
+            await using var transaction = await connection.BeginTransactionAsync();
+            await using (
+                var update = new NpgsqlCommand(
+                    "UPDATE quotes SET status = 'Revised' WHERE id = @id",
+                    connection,
+                    transaction
+                )
+            )
+            {
+                update.Parameters.AddWithValue("id", racing.Quote.Id());
+                await update.ExecuteNonQueryAsync();
+            }
+
+            var pending = DecideAsync(factory.CreateClient(), Reject(racing.Token, reason, name));
+            await Task.Delay(TimeSpan.FromMilliseconds(300));
+            await transaction.CommitAsync();
+            using var response = await pending;
+            (await response.ReadElementAsync()).Text("outcome").ShouldBe("not_open");
+        }
+
         var logs = factory.CapturedLogs.Skip(logsBefore).ToList();
-        foreach (var secret in new[] { name, reason, s.Token, QuoteShareLink.Hash(s.Token) })
+        foreach (
+            var secret in new[]
+            {
+                name,
+                reason,
+                s.Token,
+                QuoteShareLink.Hash(s.Token),
+                conflict.Token,
+                racing.Token,
+            }
+        )
         {
             logs.ShouldNotContain(line => line.Contains(secret, StringComparison.Ordinal));
             errorBodies.ShouldNotContain(body => body.Contains(secret, StringComparison.Ordinal));
