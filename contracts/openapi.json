@@ -3,7 +3,7 @@
   "info": {
     "title": "Şirket Karnesi API",
     "version": "0.1.0",
-    "description": "Spec 0004 walking skeleton + spec 0005 müşteri kartı + spec 0006 teklif + spec 0007 durum geçişleri + spec 0008 revizyon zinciri + spec 0011 teklif kazanma + spec 0012 tahsilat sözleşmesi. Önyüz istemcisi bu dosyadan üretilir; backend'in ürettiği OpenAPI bu sözleşmeyi kapsamalıdır (sözleşme testi). + spec 0013 tahsilatı geri alma + spec 0015 aylık hedefler + spec 0019 giderler"
+    "description": "Spec 0004 walking skeleton + spec 0005 müşteri kartı + spec 0006 teklif + spec 0007 durum geçişleri + spec 0008 revizyon zinciri + spec 0011 teklif kazanma + spec 0012 tahsilat sözleşmesi. Önyüz istemcisi bu dosyadan üretilir; backend'in ürettiği OpenAPI bu sözleşmeyi kapsamalıdır (sözleşme testi). + spec 0013 tahsilatı geri alma + spec 0015 aylık hedefler + spec 0019 giderler + spec 0027 teklif PDF'i"
   },
   "paths": {
     "/api/auth/login": {
@@ -997,6 +997,65 @@
                   "$ref": "#/components/schemas/QuoteRevision"
                 }
               }
+            }
+          },
+          "401": {
+            "description": "Oturum yok ya da süresi dolmuş",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Teklif ya da sürüm yok ya da başka kurumun (aynı yanıt)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/quotes/{id}/revisions/{no}/pdf": {
+      "get": {
+        "operationId": "getQuoteRevisionPdf",
+        "summary": "Sürümün PDF belgesi (dört rol; spec 0027)",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "no",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Tek sayfalık A4 PDF, ek olarak (Content-Disposition); dosya adı TKF-YYYY-NNN-R<n>.pdf, gönderilmemiş sürümde -TASLAK (spec 0027 Req 8)",
+            "content": {
+              "application/pdf": {}
             }
           },
           "401": {

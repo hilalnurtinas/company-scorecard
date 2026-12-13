@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Quote, QuoteRevision } from '../api/client';
 import { formatAmountFull, formatDate } from './formatAmount';
 import type { QuoteRevisionsState } from './useQuotes';
+import { QuotePdfButton } from './QuotePdfButton';
 
 const STATE_LABELS: Record<QuoteRevision['state'], string> = {
   sent: 'gönderildi',
@@ -134,6 +135,13 @@ export function VersionView({ quote, revision, onBack, onClose }: VersionViewPro
         <dt>Not</dt>
         <dd>{revision.note !== undefined && revision.note !== '' ? revision.note : missing}</dd>
       </dl>
+      {/* Spec 0027 Req 1: o sürümün belgesi; gönderilmemiş sürüm taslaktır (Req 3). */}
+      <QuotePdfButton
+        quote={quote}
+        revision={revision.revision}
+        draft={revision.sentDate === undefined}
+        label="Bu sürümü PDF indir"
+      />
     </section>
   );
 }

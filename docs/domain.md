@@ -16,8 +16,9 @@ yaptıran her tasarım kararı ürünü Excel kopyasına çevirir ve **reddedili
 
 **v1 kapsamı:** 5 ekran (Karne, Teklif Hattı, İş ve Gelir Planı, Giderler, Hedefler); zincirin
 tamamı; Excel içe aktarım (müşteri, açık teklif, gider — **zorunlu**); 4 rol; haftalık karne
-e-posta özeti; karne ekranı telefonda okunur (responsive), giriş ekranları masaüstü.
-**v1 kapsam dışı:** muhasebe entegrasyonu, çoklu para birimi, teklif PDF'i, aktivite/görev
+e-posta özeti; karne ekranı telefonda okunur (responsive), giriş ekranları masaüstü; teklif PDF'i
+(spec 0027; 2026-12-13'te kapsam dışından alındı).
+**v1 kapsam dışı:** muhasebe entegrasyonu, çoklu para birimi, aktivite/görev
 takibi, API, SSO, bildirimler, senaryo/projeksiyon simülasyonu.
 
 **v1 başarı ölçütü (pilot, 4 hafta canlı):** tekliflerin ≥%80'i sistemde · aylık kapanış ≤30 dk ·

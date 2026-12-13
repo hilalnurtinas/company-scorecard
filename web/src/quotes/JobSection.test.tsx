@@ -157,13 +157,13 @@ describe('Kazanılmış teklif paneli ve İş bölümü', () => {
         expect(badge).toHaveAttribute('class', 'sk-badge sk-badge-info');
       }
 
-      // Geçiş düğmesi yok: yalnız kapatma ve sürüm düğmeleri.
+      // Geçiş düğmesi yok: yalnız kapatma, PDF (spec 0027) ve sürüm düğmeleri.
       await within(panel).findByRole('list', { name: 'Sürümler' });
       expect(
         within(panel)
           .getAllByRole('button')
           .map((button) => button.textContent),
-      ).toEqual(['×', 'R0₺1.250.000,50 · gönderim 03.12.2026gönderildi']);
+      ).toEqual(['×', 'PDF indir', 'R0₺1.250.000,50 · gönderim 03.12.2026gönderildi']);
       // Sıra mockup'taki gibi: ayrıntılar → İş → Sürümler → Geçmiş.
       expect(
         within(panel)

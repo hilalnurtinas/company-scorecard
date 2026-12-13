@@ -30,11 +30,16 @@ import { formatAmountFull, formatDate, toAmountInput, todayInOrganization } from
 import { canWinQuotes, canWriteQuotes } from './permissions';
 import { JobSection } from './JobSection';
 import { QuoteHistory } from './QuoteHistory';
+import { UNSAVED_CHANGES_HINT } from './messages';
+import { currentPdfRevision, QuotePdfButton } from './QuotePdfButton';
 import { lossReasonLabel, QuoteTransitions, TRANSITION_CONFLICT_MESSAGE } from './QuoteTransitions';
 import { QuoteVersions, useVersionView, VersionView } from './QuoteVersions';
 import { QuoteStatusBadge } from './QuoteStatusBadge';
 import { useAssignees, useCustomerCount, useQuote, useQuoteRevisions } from './useQuotes';
 import { WinAction } from './WinWizard';
+
+/** Ortak ileti (messages.ts); mevcut içe aktaranlar için buradan da verilir. */
+export { UNSAVED_CHANGES_HINT };
 
 export const SAVE_ERROR_MESSAGE =
   'Teklif kaydedilemedi. Bağlantınızı kontrol edip tekrar deneyin. Girdiğiniz bilgiler korunuyor.';
@@ -48,8 +53,6 @@ const NO_CUSTOMER_ID = '00000000-0000-0000-0000-000000000000';
 const QUOTE_DATE_REQUIRED_MESSAGE = 'Teklif tarihi zorunludur.';
 const CUSTOMER_HINT = 'Yazdıkça arar; en çok 50 sonuç.';
 const AMOUNT_HINT = 'Örnek: 1.250.000,50';
-/** TASLAK formu değiştiyse geçiş düğmeleri pasif (kaydedilmemiş düzenleme atılmasın). */
-export const UNSAVED_CHANGES_HINT = 'Önce değişiklikleri kaydedin.';
 export const REVISION_SAVE_ERROR_MESSAGE =
   'Revizyon kaydedilemedi. Bağlantınızı kontrol edip tekrar deneyin. Girdiğiniz bilgiler korunuyor.';
 
@@ -532,6 +535,7 @@ function ReadOnlyQuote({ quote, onClose }: { quote: Quote; onClose: () => void }
         <dt>Not</dt>
         <dd>{quote.note !== undefined && quote.note !== '' ? quote.note : missing}</dd>
       </dl>
+      <QuotePdfButton quote={quote} {...currentPdfRevision(quote)} />
       <p className="cs-note">Bu teklifi yalnız görüntüleyebilirsiniz.</p>
       <QuoteHistory quoteId={quote.id} version={quote.version} />
     </section>
@@ -722,6 +726,7 @@ function QuoteDetails({
             <dd>{quote.assigneeName}</dd>
           </dl>
         )}
+        <QuotePdfButton quote={quote} {...currentPdfRevision(quote)} />
         {readOnlyRole && <p className="cs-note">Bu teklifi yalnız görüntüleyebilirsiniz.</p>}
         {!readOnlyRole &&
           quote.status === 'sent' &&
@@ -1080,6 +1085,12 @@ function RevisionForm({
           />
           {note.note}
         </div>
+        <QuotePdfButton
+          quote={quote}
+          {...currentPdfRevision(quote)}
+          unsaved={dirty}
+          unsavedHintId={unsavedHintId}
+        />
         <div className="cs-actions">
           <button className="sk-btn sk-btn-primary" type="submit" disabled={saving}>
             {saving ? 'Kaydediliyor…' : 'Kaydet'}
@@ -1462,6 +1473,14 @@ function QuoteForm({
         />
         {note.note}
       </div>
+      {quote !== undefined && (
+        <QuotePdfButton
+          quote={quote}
+          {...currentPdfRevision(quote)}
+          unsaved={dirty}
+          unsavedHintId={unsavedHintId}
+        />
+      )}
       <div className="cs-actions">
         <button className="sk-btn sk-btn-primary" type="submit" disabled={saving}>
           {saving ? 'Kaydediliyor…' : 'Kaydet'}
@@ -1480,7 +1499,8 @@ function QuoteForm({
           Vazgeç
         </button>
       </div>
-      {quote !== undefined && onTransitioned !== undefined && dirty && (
+      {/* PDF ve durum eylemleri bu ipucuna bağlı: kayıtlı teklifte her zaman yazılır (review 2 I-2). */}
+      {quote !== undefined && dirty && (
         <div className="cs-hint" id={unsavedHintId}>
           {UNSAVED_CHANGES_HINT}
         </div>

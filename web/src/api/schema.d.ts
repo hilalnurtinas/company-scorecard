@@ -212,6 +212,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/quotes/{id}/revisions/{no}/pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Sürümün PDF belgesi (dört rol; spec 0027) */
+        get: operations["getQuoteRevisionPdf"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/quotes/{id}/win": {
         parameters: {
             query?: never;
@@ -2565,6 +2582,47 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["QuoteRevision"];
+                };
+            };
+            /** @description Oturum yok ya da süresi dolmuş */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Teklif ya da sürüm yok ya da başka kurumun (aynı yanıt) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    getQuoteRevisionPdf: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                no: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Tek sayfalık A4 PDF, ek olarak (Content-Disposition); dosya adı TKF-YYYY-NNN-R<n>.pdf, gönderilmemiş sürümde -TASLAK (spec 0027 Req 8) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": unknown;
                 };
             };
             /** @description Oturum yok ya da süresi dolmuş */

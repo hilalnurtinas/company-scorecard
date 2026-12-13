@@ -5,6 +5,7 @@ using CompanyScorecard.Application.Features.Quotes.Commands.UpdateQuote;
 using CompanyScorecard.Application.Features.Quotes.Commands.WinQuote;
 using CompanyScorecard.Application.Features.Quotes.Queries.GetQuote;
 using CompanyScorecard.Application.Features.Quotes.Queries.GetQuoteHistory;
+using CompanyScorecard.Application.Features.Quotes.Queries.GetQuoteRevisionPdf;
 using CompanyScorecard.Application.Features.Quotes.Queries.GetQuoteRevisions;
 using CompanyScorecard.Application.Features.Quotes.Queries.GetQuoteSummary;
 using CompanyScorecard.Application.Features.Quotes.Queries.GetWinPreview;
@@ -229,6 +230,28 @@ public sealed class QuotesController(ISender sender) : ControllerBase
         var result = await sender.Send(new GetQuoteRevisionQuery(id, no), cancellationToken);
         return Ok(QuoteRevisionBody.From(result));
     }
+
+    /// <summary>
+    /// Sürümün PDF'i (spec 0027; dört rol): ek olarak iner, dosya adı ASCII (<c>TKF-2026-014-R1.pdf</c>,
+    /// gönderilmemiş sürümde <c>-TASLAK</c>). Başka kurumun teklifi ya da olmayan sürüm 404. Hiçbir şey yazmaz.
+    /// </summary>
+    [HttpGet("{id:guid}/revisions/{no:int}/pdf")]
+    [EndpointName("getQuoteRevisionPdf")]
+    [EndpointSummary("Sürümün PDF belgesi (dört rol; spec 0027)")]
+    [ProducesResponseType<Stream>(StatusCodes.Status200OK, PdfContentType)]
+    [ProducesResponseType<ApiProblem>(StatusCodes.Status401Unauthorized, ApiProblem.ContentType)]
+    [ProducesResponseType<ApiProblem>(StatusCodes.Status404NotFound, ApiProblem.ContentType)]
+    public async Task<IActionResult> RevisionPdf(
+        Guid id,
+        int no,
+        CancellationToken cancellationToken
+    )
+    {
+        var result = await sender.Send(new GetQuoteRevisionPdfQuery(id, no), cancellationToken);
+        return File(result.Content, PdfContentType, result.FileName);
+    }
+
+    private const string PdfContentType = "application/pdf";
 
     [HttpPost("{id:guid}/win")]
     [EndpointName("winQuote")]

@@ -646,6 +646,52 @@ body {
   font-size: 13px;
 }
 
+/* Teklif PDF'i — spec 0027, mockup 0027 #teklif-panel-*, #teklif-eski-surum. */
+.qt-doc {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+.qt-doc .sk-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.qt-doc .sk-btn svg {
+  width: 16px;
+  height: 16px;
+}
+.qt-doc .sk-btn[aria-disabled='true'] {
+  opacity: 0.6;
+  cursor: progress;
+}
+.qt-doc-note {
+  font-size: 12px;
+  color: var(--ink-muted);
+}
+.qt-doc-error {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--danger-soft);
+  color: var(--danger);
+  font-size: 13px;
+}
+.qt-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 /* Sürümler ve eski sürüm görünümü — mockup 0008 #teklif-surumler, #teklif-eski-surum. Sürüm
    görünümü açıkken panel gizli kalır (kaydedilmemiş değerler korunur). */
 .cs-panel[hidden] {
