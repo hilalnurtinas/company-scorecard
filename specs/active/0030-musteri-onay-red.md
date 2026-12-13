@@ -1,6 +1,6 @@
 # Spec 0030 — Müşteri onayı/reddi
 
-- Status: Draft
+- Status: Approved
 - Mode: lite
 - Plan: `specs/plans/0030-plan.md`
 - Self-critique: done
