@@ -1,9 +1,9 @@
 # Spec 0027 — Teklif PDF'i
 
-- Status: Draft
+- Status: Approved
 - Mode: lite
 - Plan: `specs/plans/0027-plan.md`
-- Self-critique: pending
+- Self-critique: done
 - Source: kullanıcı talebi "teklif pdf olarak da oluşmalı" (hilalnurtinas, 2026-12-13); `docs/domain.md` v1 kapsam
   dışı listesindeki "teklif PDF'i" maddesi bu spec'le v1'e alındı (hilalnurtinas, 2026-12-13); hassas alan 1, 2,
   4, 6
@@ -85,7 +85,7 @@ logosu ve adresi, şablon düzenleyici, İngilizce belge, toplu indirme.
   kurum logosu, adresi, vergi bilgisi (kurum ayarları ayrı spec); şablon düzenleyici; İngilizce/çok dilli belge;
   birden çok teklifi tek seferde indirme; belgenin sistemde saklanması/arşivlenmesi; indirme kaydı.
 
-## Öz-eleştiri kararları (öneri — spec onayıyla birlikte onaylanır)
+## Öz-eleştiri kararları (hilalnurtinas, spec onayıyla, 2026-12-13)
 - **Revizyondaki taslak sürüm de filigranlı** (Req 3): müşteriye yanlışlıkla gönderilmemiş revizyon gitmesin;
   ölçüt teklifin durumu değil sürümün gönderilmiş olup olmamasıdır.
 - **Kaydedilmemiş değişiklikte pasif** (Req 2): kullanıcı ekranda gördüğünün inmesini bekler; kayıtlı değerle
