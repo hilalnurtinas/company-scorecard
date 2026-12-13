@@ -36,8 +36,8 @@ interface QuotePdfButtonProps {
   /** Kaydedilmemiş değişiklik: düğme pasif ve ipucu (Req 2). */
   unsaved?: boolean;
   /**
-   * Panelin mevcut "Önce değişiklikleri kaydedin." ipucunun kimliği: verilirse düğme ona bağlanır ve ipucu
-   * ikinci kez yazılmaz (review 1 L-2); verilmezse düğme kendi ipucunu gösterir.
+   * Kaydedilmemiş ipucunun kimliği: verilirse ipucu bu kimlikle düğmenin satırında yazılır ve panelin durum
+   * eylemleri de ona bağlanır — tek kopya, PDF düğmesinin yanında (spec 0027 UX; B-35). Verilmezse kendi kimliği.
    */
   unsavedHintId?: string;
 }
@@ -120,13 +120,13 @@ export function QuotePdfButton({
           </svg>
           {busy ? 'PDF hazırlanıyor…' : label}
         </button>
-        {unsaved
-          ? unsavedHintId === undefined && (
-              <span className="qt-doc-note" id={ownHintId}>
-                {UNSAVED_CHANGES_HINT}
-              </span>
-            )
-          : draft && <span className="qt-doc-note">Taslak filigranlı iner.</span>}
+        {unsaved ? (
+          <span className="qt-doc-note" id={hintId}>
+            {UNSAVED_CHANGES_HINT}
+          </span>
+        ) : (
+          draft && <span className="qt-doc-note">Taslak filigranlı iner.</span>
+        )}
         <span className="qt-sr" role="status" aria-live="polite">
           {busy ? 'PDF hazırlanıyor…' : ''}
         </span>

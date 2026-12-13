@@ -339,6 +339,26 @@ describe('QuotePanel', () => {
     ).toBeEnabled();
   });
 
+  // B-35 (spec 0027 VERIFY 1 F-3; mockup 0027 #teklif-panel-kaydedilmemis): ipucu "PDF indir"in yanında, tek.
+  it('TASLAK teklif formunda kaydedilmemiş değişiklik varken iken "Önce değişiklikleri kaydedin." pasif "PDF indir" düğmesinin satırında bir kez görünür; PDF ve durum eylemleri ona bağlıdır', async () => {
+    const { form } = await openQuoteAs('owner', () => json(500, {}));
+    const pdf = () =>
+      within(form).getByRole('button', { name: "Teklif PDF'ini indir (TKF-2026-041 R0)" });
+
+    const user = userEvent.setup();
+    await user.clear(formValues(form).amount);
+    await user.type(formValues(form).amount, '1.240.000');
+
+    expect(pdf()).toBeDisabled();
+    expect(within(form).getAllByText(UNSAVED_CHANGES_HINT)).toHaveLength(1);
+    // "Yanında": ipucu PDF düğmesinin satırında (düğmenin üst öğesi) durur, durum eylemlerinin altında değil.
+    expect(pdf().parentElement).toContainElement(within(form).getByText(UNSAVED_CHANGES_HINT));
+    expect(pdf()).toHaveAccessibleDescription(UNSAVED_CHANGES_HINT);
+    expect(within(form).getByRole('button', { name: 'Gönder' })).toHaveAccessibleDescription(
+      UNSAVED_CHANGES_HINT,
+    );
+  });
+
   it('yeni teklif formunda iken "PDF indir" yoktur', async () => {
     mockFetch(quoteApi('sales').handler);
     renderAt(NEW_PATH);

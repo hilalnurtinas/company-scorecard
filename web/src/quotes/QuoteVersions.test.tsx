@@ -321,6 +321,36 @@ describe('QuoteVersions', () => {
     expect(screen.queryByText(UNSAVED_CHANGES_HINT)).not.toBeInTheDocument();
   });
 
+  // B-35 (spec 0027 VERIFY 1 F-3; mockup 0027 #teklif-panel-kaydedilmemis): ipucu "PDF indir"in yanında, tek.
+  it('REVİZYONDA formunda kaydedilmemiş değişiklik varken iken "Önce değişiklikleri kaydedin." pasif "PDF indir" düğmesinin satırında bir kez görünür; PDF ve durum eylemleri ona bağlıdır', async () => {
+    const { user } = await openWithVersions('owner', QUOTE_040_REVISED, [
+      REVISION_040_R0,
+      REVISION_040_R1,
+      REVISION_040_R2_DRAFT,
+    ]);
+    const form = screen.getByRole('form', { name: 'Teklif' });
+    await waitFor(() => {
+      expect(within(form).getByLabelText('Konu (zorunlu)')).toHaveValue(
+        REVISION_040_R2_DRAFT.subject,
+      );
+    });
+    const amount = within(form).getByLabelText('Tutar (₺, KDV hariç) (zorunlu)');
+    await user.clear(amount);
+    await user.type(amount, '130.000');
+    const pdf = within(form).getByRole('button', {
+      name: "Teklif PDF'ini indir (TKF-2026-040 R2)",
+    });
+
+    expect(pdf).toBeDisabled();
+    expect(within(form).getAllByText(UNSAVED_CHANGES_HINT)).toHaveLength(1);
+    // "Yanında": ipucu PDF düğmesinin satırında (düğmenin üst öğesi) durur, durum eylemlerinin altında değil.
+    expect(pdf.parentElement).toContainElement(within(form).getByText(UNSAVED_CHANGES_HINT));
+    expect(pdf).toHaveAccessibleDescription(UNSAVED_CHANGES_HINT);
+    expect(
+      within(form).getByRole('button', { name: 'Revizyonu gönder' }),
+    ).toHaveAccessibleDescription(UNSAVED_CHANGES_HINT);
+  });
+
   it.each(['finance', 'viewer'] as const)(
     '%s rolünde iken Sürümler görünür ve açılır; revizyon düğmesi yok',
     async (role) => {
