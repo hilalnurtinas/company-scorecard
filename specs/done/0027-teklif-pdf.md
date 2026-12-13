@@ -1,6 +1,6 @@
 # Spec 0027 — Teklif PDF'i
 
-- Status: In progress
+- Status: Shipped
 - Mode: lite
 - Plan: `specs/plans/0027-plan.md`
 - Self-critique: done
@@ -115,38 +115,38 @@ logosu ve adresi, şablon düzenleyici, İngilizce belge, toplu indirme.
   bağımsızdır.
 
 ## Acceptance criteria
-- [ ] AC-1 — Geçerli sürüm: GÖNDERİLDİ, R1'i gönderilmiş bir teklifte "PDF indir" `TKF-…-R1.pdf` dosyasını
+- [x] AC-1 — Geçerli sürüm: GÖNDERİLDİ, R1'i gönderilmiş bir teklifte "PDF indir" `TKF-…-R1.pdf` dosyasını
   indirir; belgede Req 4'teki alanlar sırasıyla, R1'in değerleriyle yer alır, filigran yoktur.
-- [ ] AC-2 — Eski sürüm: aynı teklifte Sürümler → R0 → "Bu sürümü PDF indir" `…-R0.pdf` indirir ve R0'ın
+- [x] AC-2 — Eski sürüm: aynı teklifte Sürümler → R0 → "Bu sürümü PDF indir" `…-R0.pdf` indirir ve R0'ın
   tutarını, tarihlerini, konusunu ve notunu taşır (R1'inkileri değil).
-- [ ] AC-3 — Taslak: TASLAK teklifin R0'ı ve REVİZYONDA teklifin açık revizyonu filigranlı ve `-TASLAK` adlı
+- [x] AC-3 — Taslak: TASLAK teklifin R0'ı ve REVİZYONDA teklifin açık revizyonu filigranlı ve `-TASLAK` adlı
   iner; panel "Taslak filigranlı iner." notunu gösterir. Gönderilmiş sürümde filigran ve not yoktur.
-- [ ] AC-4 — Tüm durumlar: KAZANILDI, KAYBEDİLDİ ve VAZGEÇİLDİ tekliflerin belgesi iner; belgede durum, kayıp
+- [x] AC-4 — Tüm durumlar: KAZANILDI, KAYBEDİLDİ ve VAZGEÇİLDİ tekliflerin belgesi iner; belgede durum, kayıp
   nedeni ya da iş numarası yazmaz. Yeni teklif formunda eylem yoktur.
-- [ ] AC-5 — Alan sınırları: geçerlilik tarihi ve notu olmayan sürümde o satır/bölüm yoktur; kurum adı 4, konu
+- [x] AC-5 — Alan sınırları: geçerlilik tarihi ve notu olmayan sürümde o satır/bölüm yoktur; kurum adı 4, konu
   ve unvan birlikte 12 görünen satır (sürekli harf, aralıklı uzun kelime ve geniş simge girdileriyle) ve belgede
   40 görünen satırı aşmayan not ve `999.999.999.999,99` tutarlı sürümün belgesi tek A4
   sayfadır ve metin taşmaz; art arda boş satırlar teke iner; sayfaya sığmayan not ikinci sayfaya taşar ve
   taslakta her sayfa filigranlıdır; 26 karakterlik IBAN ve 40 karakterlik e-posta belgeden aynen okunur.
-- [ ] AC-6 — Tutar ve Türkçe: `1250000.50` tutarı `₺1.250.000,50` ve "KDV hariç" olarak yazar; "Çağrı Işıklı İnşaat
+- [x] AC-6 — Tutar ve Türkçe: `1250000.50` tutarı `₺1.250.000,50` ve "KDV hariç" olarak yazar; "Çağrı Işıklı İnşaat
   Ürün Şti." unvanı ve konudaki Türkçe harfler belgeden metin olarak kopyalandığında aynen gelir.
-- [ ] AC-7 — Gizlilik: belgede müşterinin e-postası/telefonu ve sorumlunun adı/e-postası yoktur; belge üretimi
+- [x] AC-7 — Gizlilik: belgede müşterinin e-postası/telefonu ve sorumlunun adı/e-postası yoktur; belge üretimi
   olay kaydına satır eklemez; üretim sırasında yazılan loglarda unvan, konu, not ve tutar geçmez.
-- [ ] AC-8 — Yetki ve izolasyon: dört rol de belgeyi indirir ve indirme teklifte hiçbir şeyi değiştirmez;
+- [x] AC-8 — Yetki ve izolasyon: dört rol de belgeyi indirir ve indirme teklifte hiçbir şeyi değiştirmez;
   oturumsuz istek reddedilir; başka kurumun teklifi ya da olmayan bir sürüm için yanıt "bulunamadı"dır ve içerik
   dönmez.
-- [ ] AC-9 — Arayüz durumları: indirme sürerken düğme pasif ve "PDF hazırlanıyor…" (ikinci tıklama ikinci istek
+- [x] AC-9 — Arayüz durumları: indirme sürerken düğme pasif ve "PDF hazırlanıyor…" (ikinci tıklama ikinci istek
   açmaz); üretim başarısız olursa "PDF oluşturulamadı. Tekrar deneyin." ve "Tekrar dene" görünür, teknik ayrıntı
   görünmez; kaydedilmemiş değişiklik varken düğme pasif ve "Önce değişiklikleri kaydedin." görünür, kayıttan
   sonra etkinleşir; Görüntüleyici panelde "PDF indir"i görür; düğme klavyeyle çalışır ve durumlar duyurulur.
-- [ ] AC-10 — Hız: tek belge < 3 sn'de iner.
+- [x] AC-10 — Hız: tek belge < 3 sn'de iner.
 
 ## Definition of Done
-- [ ] Every acceptance criterion mapped to proof (test or reproducible observation)
-- [ ] `scripts/check` green
-- [ ] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
-- [ ] Docs / ADRs updated if behavior or architecture changed
-- [ ] Spec moved to `specs/done/` (it becomes immutable there)
+- [x] Every acceptance criterion mapped to proof (test or reproducible observation)
+- [x] `scripts/check` green
+- [x] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
+- [x] Docs / ADRs updated if behavior or architecture changed
+- [x] Spec moved to `specs/done/` (it becomes immutable there)
 
 ## Scorecard (fill at ship — honest numbers make the process improvable)
 | Metric | Value |
