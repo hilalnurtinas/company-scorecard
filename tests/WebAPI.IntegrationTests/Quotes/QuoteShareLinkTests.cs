@@ -287,4 +287,53 @@ public sealed class QuoteShareLinkTests(ApiFactory factory)
             .Count(l => l.RevokedAt == null)
             .ShouldBe(1);
     }
+
+    // Review 1 M-1: aynı teklif için eşzamanlı iki oluşturma — ikisi de açık bağlantıları okuduktan sonra buluşur
+    // (belirlenimli), biri 200, diğeri kısmi tekil indekse takılıp 409; tek açık satır ve tek olay kalır.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Concurrent_creates_leave_one_open_link_and_one_event(bool withActiveLink)
+    {
+        var (client, owner, session, customer, today) = await TenantAsync("Bağlantı Yarış");
+        using var disposeClient = client;
+        var sent = await client.SentAsync(session, customer, "Yarış", today, today);
+        if (withActiveLink)
+        {
+            _ = await CreateLinkOkAsync(client, session, sent.Id());
+        }
+
+        var eventsBefore = (await LinkEventsAsync(owner, sent.Id())).Count;
+        factory.ShareLinkHooks.RendezvousAfterListOpen(owner.OrganizationId, 2);
+        using var second = factory.CreateClient();
+
+        var responses = await Task.WhenAll(
+            client.SendAsync(HttpMethod.Post, LinkPath(sent.Id()), session),
+            second.SendAsync(HttpMethod.Post, LinkPath(sent.Id()), session)
+        );
+
+        responses
+            .Select(r => r.StatusCode)
+            .Order()
+            .ShouldBe([HttpStatusCode.OK, HttpStatusCode.Conflict]);
+        var conflict = responses.Single(r => r.StatusCode == HttpStatusCode.Conflict);
+        await conflict.ShouldBeProblemAsync(
+            HttpStatusCode.Conflict,
+            "quote.share_concurrency_conflict"
+        );
+        var token = (
+            await responses.Single(r => r.StatusCode == HttpStatusCode.OK).ReadElementAsync()
+        ).Text("token");
+        var rows = await LinkRowsAsync(owner, sent.Id());
+        rows.Count(l => l.RevokedAt == null).ShouldBe(1);
+        rows.Single(l => l.RevokedAt == null).TokenHash.ShouldBe(QuoteShareLink.Hash(token));
+        (await LinkEventsAsync(owner, sent.Id())).Count.ShouldBe(eventsBefore + 1);
+        (await SharedQuoteTests.ViewAsync(client, token)).StatusCode.ShouldBe(HttpStatusCode.OK);
+        using var status = await client.SendAsync(HttpMethod.Get, LinkPath(sent.Id()), session);
+        status.StatusCode.ShouldBe(HttpStatusCode.OK);
+        foreach (var response in responses)
+        {
+            response.Dispose();
+        }
+    }
 }
