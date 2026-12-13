@@ -39,6 +39,7 @@ Kodda İngilizce karşılık, arayüzde ve belgelerde Türkçe terim kullanılı
 | Müşteri | `Customer` | Hafif kart: unvan, iletişim, etiketler | CRM derinliği bilinçli olarak yok |
 | Teklif | `Quote` | `TKF-YYYY-NNN`; sürümlü teklif | Revizyon ayrı teklif değildir |
 | Revizyon | `QuoteRevision` | Teklifin sürümü (R0, R1, …) | Salt ekleme; son sürüm = geçerli |
+| Müşteri kararı | `CustomerDecision` | Müşterinin, teklif bağlantısından bir sürüme verdiği onay ya da red (ad soyad, isteğe bağlı red gerekçesi, zaman; spec 0030) | Teklif durumu değildir, durumu değiştirmez; sürüm başına tek, salt ekleme |
 | Kayıp nedeni | `LossReason` | fiyat · rakip · zamanlama · diğer | Kazanma oranının girdisi |
 | Teklif Hattı | `Pipeline` | Açık tekliflerin toplamı ve yaşı | |
 | İş (sözleşme) | `Job` | `İŞ-NNN`; kazanılan teklifin ya da doğrudan sözleşmenin karşılığı | Teklif değildir |
@@ -53,7 +54,7 @@ Kodda İngilizce karşılık, arayüzde ve belgelerde Türkçe terim kullanılı
 | Gerçekleşme | `Actual` | Dönemde tahsil edilen tutar (nakit esası) | Elle girilmez |
 | Karne | `Scorecard` | Hesaplanan görünüm: hedef vs gerçekleşme, açık hat, gelir−gider, geciken tahsilat, projeksiyon | **Varlık değildir, tablo yoktur** |
 | Kazanma oranı | `WinRate` | Kazanılan / sonuçlanan teklifler | |
-| Olay kaydı | `EventLog` | Teklif oluşturma, durum geçişi, revizyon açma ve gönderme, kazanma (iş numarası, şablon, taksit sayısıyla), tahsilat ve satır bölme (spec 0012), tahsilatı geri alma (spec 0013; gerekçe olayda değil geri alma kaydında), hedef değişikliği, gider ekleme/değiştirme/silme ve tekrar kuralı ekleme/değiştirme/bitirme (spec 0019; açıklama olayda yok), Excel'den müşteri ve açık teklif aktarımı (spec 0021, 0022; yalnız sayı, dosya adı ve hücre içeriği yok — aktarılan her teklifin kendi oluşturma ve gönderim olayları ayrıca yazılır), Excel'den gider aktarımı (spec 0023; yalnız sayı — aktarılan her giderin kendi "gider eklendi" olayı, geçmiş ay işaretiyle, ayrıca yazılır), kullanıcı yönetimi (spec 0024: davet, bağlantı yenileme ve geri alma, kabul, rol değişikliği eski → yeni, erişimi kapatma/açma; e-posta, ad ve bağlantı yok), müşteri teklif bağlantısı oluşturma, yenileme ve geri alma (spec 0029; teklif ve sürüm, bağlantı yok; müşteri açılışı yazılmaz), geçmiş ay düzeltmesi | Salt ekleme |
+| Olay kaydı | `EventLog` | Teklif oluşturma, durum geçişi, revizyon açma ve gönderme, kazanma (iş numarası, şablon, taksit sayısıyla), tahsilat ve satır bölme (spec 0012), tahsilatı geri alma (spec 0013; gerekçe olayda değil geri alma kaydında), hedef değişikliği, gider ekleme/değiştirme/silme ve tekrar kuralı ekleme/değiştirme/bitirme (spec 0019; açıklama olayda yok), Excel'den müşteri ve açık teklif aktarımı (spec 0021, 0022; yalnız sayı, dosya adı ve hücre içeriği yok — aktarılan her teklifin kendi oluşturma ve gönderim olayları ayrıca yazılır), Excel'den gider aktarımı (spec 0023; yalnız sayı — aktarılan her giderin kendi "gider eklendi" olayı, geçmiş ay işaretiyle, ayrıca yazılır), kullanıcı yönetimi (spec 0024: davet, bağlantı yenileme ve geri alma, kabul, rol değişikliği eski → yeni, erişimi kapatma/açma; e-posta, ad ve bağlantı yok), müşteri teklif bağlantısı oluşturma, yenileme ve geri alma (spec 0029; teklif ve sürüm, bağlantı yok; müşteri açılışı yazılmaz), müşteri kararı (spec 0030; teklif, sürüm, onay/red — ad soyad ve gerekçe yok, kullanıcısız), geçmiş ay düzeltmesi | Salt ekleme |
 
 ## Business rules
 - **BR-1** Teklif durumları: TASLAK → GÖNDERİLDİ ⇄ REVİZYONDA → KAZANILDI | KAYBEDİLDİ | VAZGEÇİLDİ.
@@ -134,8 +135,8 @@ Kodda İngilizce karşılık, arayüzde ve belgelerde Türkçe terim kullanılı
 1. Gerçekleşme yalnız tahsilattan oluşur; hiçbir ekran veya uç nokta onu elle yazamaz (BR-9).
 2. Bir işin satır toplamı = sözleşme tutarı, her an (BR-6, BR-8).
 3. Revizyon, EventLog ve hedef tarihçesi salt eklemedir: güncelleme ve silme yoktur.
-   Tahsilat geri alma kaydı (gerekçe, geri alınan not; spec 0013) ve hedef tarihçesi (spec 0015) de
-   aynı kuralla salt eklemedir. Dört kayıt da üç katmanda korunur: domain'de değiştirme metodu yok,
+   Tahsilat geri alma kaydı (gerekçe, geri alınan not; spec 0013), hedef tarihçesi (spec 0015) ve müşteri
+   kararı (spec 0030) de aynı kuralla salt eklemedir. Bu kayıtların hepsi üç katmanda korunur: domain'de değiştirme metodu yok,
    kayıt anında koruyucu, veritabanında UPDATE, DELETE ve TRUNCATE'i reddeden tetikleyici
    (spec 0007, 0018). Tek istisna kurum silme yoludur (KVKK; ADR-0007, spec 0018):
    `purge_organization` yalnız silinen kurumun satırlarına, yalnız kendi işlemi süresince DELETE
@@ -155,7 +156,7 @@ Kodda İngilizce karşılık, arayüzde ve belgelerde Türkçe terim kullanılı
 2. **Para hesapları** — `decimal`/`numeric(18,2)`, `float` yasak; dağıtım farkı son taksite (BR-6);
    yuvarlama `AwayFromZero` (`docs/conventions.md`).
 3. **Salt ekleme kayıtları** — QuoteRevision, EventLog, tahsilat geri alma kaydı (spec 0013), hedef
-   tarihçesi ve kurum silme kaydı (spec 0018); tek silme istisnası ADR-0007'deki kurum silme yolu
+   tarihçesi, kurum silme kaydı (spec 0018) ve müşteri kararı (spec 0030); tek silme istisnası ADR-0007'deki kurum silme yolu
    (invariant 3).
 4. **Yetki ve roller** — görüntüleyici hiçbir şey değiştiremez; rol kontrolü sunucuda.
 5. **Excel içe aktarım** — güvenilmeyen girdi; boyut/satır sınırı, doğrulama, formül enjeksiyonu

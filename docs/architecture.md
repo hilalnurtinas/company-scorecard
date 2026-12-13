@@ -28,7 +28,7 @@ ve doğrulayıcılarla durur.
 |---|---|---|
 | Organizations / Identity | Kurum, kullanıcı, rol, giriş (e-posta+parola, Google, Microsoft), token; kullanıcı yönetimi (davet bağlantısı, rol, erişimi kapatma; spec 0024) ve oturum sürümü (her istekte güncel rol/erişim) | Organization, User, UserInvitation, rol atamaları |
 | Customers | Hafif müşteri kartı | Customer |
-| Quotes | Teklif, revizyon zinciri, durum geçişleri, kayıp nedeni; sürüm başına teklif PDF'i (saklanmaz, çizim `IQuoteDocumentRenderer` ile Infrastructure'da; spec 0027, ADR-0009); müşteri teklif bağlantısı ve oturumsuz salt okunur teklif sayfası (spec 0029, ADR-0010) | Quote, QuoteRevision, QuoteShareLink |
+| Quotes | Teklif, revizyon zinciri, durum geçişleri, kayıp nedeni; sürüm başına teklif PDF'i (saklanmaz, çizim `IQuoteDocumentRenderer` ile Infrastructure'da; spec 0027, ADR-0009); müşteri teklif bağlantısı ve oturumsuz salt okunur teklif sayfası (spec 0029, ADR-0010); müşteri onayı/reddi — sürüm başına tek, salt ekleme karar, tek oturumsuz yazma (spec 0030) | Quote, QuoteRevision, QuoteShareLink, CustomerDecision |
 | Jobs | İş, dağıtım şablonları, gelir planı satırları | Job, RevenueLine (plan) |
 | Collections | Tahsilat işaretleme, kısmi tahsilatta satırı bölme; gelir planı listesi, özet ve gerçekleşme okumaları | RevenueLine tahsilat alanları ve bölmeden doğan kalan satır (`IRevenueLineRepository`; spec 0012); tahsilatı geri alma ve `CollectionReversal` geri alma kaydı (spec 0013) |
 | Expenses | Gider, kurum tanımlı gider kategorileri, aylık tekrar kuralı ve tekrarlı gider önerisi (öneri saklanmaz, hesaplanır; spec 0019) | `ExpenseCategory`, `Expense`, `ExpenseRecurrence` (kural), `ExpenseRecurrenceSkip` (atlanan ay) |

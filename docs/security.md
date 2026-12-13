@@ -26,6 +26,11 @@
   adresin `#` kısmında taşınır ve istek gövdesinde gönderilir (erişim logu ve `Referer` görmez); bağlantı ve içerik
   loglanmaz. Oturumsuz uçlar salt okunurdur; kurum yalnız bağlantı özetinden, içerik kurumun filtreli bağlamıyla
   okunur. Müşteri sayfası iletişim bilgisi, sorumlu, durum göstermez; açılış kaydedilmez.
+- **Müşteri kararı** (spec 0030, ADR-0010 güncellemesi): tek oturumsuz yazma. Kurum yine yalnız bağlantı özetinden
+  bulunur; yazma bağlantının kurumuna bağlı ayrı bağlamla, kiracı filtresi altında yapılır. Ad soyad ve gerekçe
+  kişisel/ticari veridir: yalnız karar kaydında durur; EventLog'a, uygulama loglarına ve hata iletilerine yazılmaz;
+  yalnız iç panelde ve o sürümün geçerli bağlantısının müşteri sayfasında görünür. Kayıt salt eklemedir; kurum
+  silinene kadar kalır (ADR-0007).
 - Web: HTTPS zorunlu + HSTS; CSP; CORS yalnız kendi önyüz kökenine açık.
 
 ## AuthN / AuthZ
