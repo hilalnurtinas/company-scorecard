@@ -82,6 +82,8 @@ body { margin: 0; font-family: var(--font-sans); font-size: 14px; line-height: 2
 .sk-btn-primary { background: linear-gradient(180deg, color-mix(in srgb, var(--brand) 88%, white), var(--brand)); border-color: var(--brand); color: var(--on-brand); box-shadow: var(--shadow-md), inset 0 1px 0 color-mix(in srgb, white 22%, transparent); }
 .sk-btn-primary:hover:not(:disabled) { background: var(--brand-strong); border-color: var(--brand-strong); }
 .sk-btn:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+/* Pasif düğme (spec 0028): soluk, gölgesiz, ok imleç; birincil dahil. aria-disabled (meşgul) bu kurala girmez. */
+.sk-btn:disabled { opacity: .55; box-shadow: none; cursor: default; }
 .sk-skeleton { height: 12px; border-radius: var(--radius-sm); background: var(--neutral-soft); margin: var(--space-3) 0; }
 @media (prefers-reduced-motion: reduce) {
   .sk-kpi, .sk-btn, .sk-nav a, .sk-table td { transition: none; }
