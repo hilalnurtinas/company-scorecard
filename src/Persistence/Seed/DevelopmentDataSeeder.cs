@@ -338,6 +338,12 @@ public sealed class DevelopmentDataSeeder(
         ),
     ];
 
+    private static readonly (string Email, string FullName, UserRole Role)[] TeamMembers =
+    [
+        ("can.arslan@boreas.example", "Can Arslan", UserRole.Sales),
+        ("deniz.yilmaz@boreas.example", "Deniz Yılmaz", UserRole.Finance),
+    ];
+
     public async Task SeedAsync(CancellationToken cancellationToken)
     {
         var password = configuration[PasswordKey];
@@ -384,6 +390,34 @@ public sealed class DevelopmentDataSeeder(
         await dbContext.SaveChangesAsync(cancellationToken);
         logger.LogInformation("Geliştirme verisi: {Count} kurum eklendi.", added);
 
+        // Demo kurumunun (Boreas) ekibi: Ayarlar → Kullanıcılar sayfası sunumda dolu görünsün; aynı parola.
+        var members = 0;
+        var memberIds = new Dictionary<UserRole, Guid>();
+        foreach (var (memberEmail, fullName, role) in TeamMembers)
+        {
+            var email = User.NormalizeEmail(memberEmail);
+            if (await credentialLookup.FindByEmailAsync(email, cancellationToken) is { } member)
+            {
+                memberIds[role] = member.UserId;
+                continue;
+            }
+
+            var user = User.Create(
+                organizationIds[0],
+                email,
+                fullName,
+                passwordHashService.Hash(password),
+                role,
+                now
+            );
+            dbContext.Users.Add(user);
+            memberIds[role] = user.Id;
+            members++;
+        }
+
+        await dbContext.SaveChangesAsync(cancellationToken);
+        logger.LogInformation("Geliştirme verisi: {Count} ekip üyesi eklendi.", members);
+
         var customers = 0;
         for (var i = 0; i < Samples.Length; i++)
         {
@@ -401,9 +435,11 @@ public sealed class DevelopmentDataSeeder(
         for (var i = 0; i < Samples.Length; i++)
         {
             // Spec 0025: ilk (demo) kuruma geçmiş ayların zinciri, çalıştırma gününe göre aya çapalı eklenir.
+            // Boreas'ta tekliflerin yarısı (sırayla her ikincisi) satışçı Can Arslan'ındır.
             seededQuotes[i] = await SeedQuotesAsync(
                 organizationIds[i],
                 userIds[i],
+                i == 0 ? memberIds.GetValueOrDefault(UserRole.Sales) : null,
                 i == 0
                     ? [.. Samples[i].Quotes, .. HistoryQuotes(OrganizationClock.Today(now))]
                     : Samples[i].Quotes,
@@ -420,9 +456,10 @@ public sealed class DevelopmentDataSeeder(
         var transitioned = 0;
         for (var i = 0; i < Samples.Length; i++)
         {
+            // Tahsilatları Boreas'ta finansçı Deniz Yılmaz girer; geçişleri teklifin sahibi yapar.
             transitioned += await SeedTransitionsAsync(
                 organizationIds[i],
-                userIds[i],
+                i == 0 ? memberIds.GetValueOrDefault(UserRole.Finance, userIds[i]) : userIds[i],
                 seededQuotes[i],
                 now,
                 cancellationToken
@@ -670,7 +707,8 @@ public sealed class DevelopmentDataSeeder(
 
     private async Task<IReadOnlyList<SeededQuote>> SeedQuotesAsync(
         Guid organizationId,
-        Guid assigneeUserId,
+        Guid ownerUserId,
+        Guid? salesUserId,
         SampleQuote[] samples,
         DateTimeOffset now,
         CancellationToken cancellationToken
@@ -692,12 +730,15 @@ public sealed class DevelopmentDataSeeder(
         var eventLog = new EventLog(tenantDb);
         var today = OrganizationClock.Today(now);
         var added = new List<SeededQuote>();
-        foreach (var sample in samples)
+        for (var index = 0; index < samples.Length; index++)
         {
+            var sample = samples[index];
             if (!customerIds.TryGetValue(sample.CustomerTitle, out var customerId))
             {
                 continue;
             }
+
+            var assigneeUserId = salesUserId is { } sales && index % 2 == 1 ? sales : ownerUserId;
 
             var quoteDate = today.AddDays(-sample.DaysAgo);
             var content = new QuoteContent(
@@ -740,7 +781,7 @@ public sealed class DevelopmentDataSeeder(
     /// </summary>
     private async Task<int> SeedTransitionsAsync(
         Guid organizationId,
-        Guid userId,
+        Guid collectorUserId,
         IReadOnlyList<SeededQuote> seeded,
         DateTimeOffset now,
         CancellationToken cancellationToken
@@ -769,6 +810,8 @@ public sealed class DevelopmentDataSeeder(
                 continue;
             }
 
+            var actor = quote.AssigneeUserId;
+
             // Olaylar kendi gününe tarihlenir (spec 0025 CB-6): gönderme 10:00, revizyon açma 10:00 ve
             // gönderme 11:00, kazanma 14:00, kayıp/vazgeçme 16:00; varlık zaman damgaları (now) aynı kalır.
             if (flow.SentDaysAgo is { } sentDaysAgo)
@@ -779,7 +822,7 @@ public sealed class DevelopmentDataSeeder(
                     EventLogEntry.QuoteTransitioned(
                         quote,
                         QuoteStatus.Draft,
-                        userId,
+                        actor,
                         At(sentDate, 10, now)
                     )
                 );
@@ -793,7 +836,7 @@ public sealed class DevelopmentDataSeeder(
                     EventLogEntry.QuoteTransitioned(
                         quote,
                         QuoteStatus.Sent,
-                        userId,
+                        actor,
                         At(revisionDay, 10, now)
                     )
                 );
@@ -815,7 +858,7 @@ public sealed class DevelopmentDataSeeder(
                         EventLogEntry.QuoteTransitioned(
                             quote,
                             QuoteStatus.Revised,
-                            userId,
+                            actor,
                             At(revisionDay, 11, now)
                         )
                     );
@@ -828,7 +871,8 @@ public sealed class DevelopmentDataSeeder(
                     tenantDb,
                     eventLog,
                     quote,
-                    userId,
+                    actor,
+                    collectorUserId,
                     win,
                     today,
                     now,
@@ -856,7 +900,7 @@ public sealed class DevelopmentDataSeeder(
                     EventLogEntry.QuoteTransitioned(
                         quote,
                         beforeClose,
-                        userId,
+                        actor,
                         At(closedDate, 16, now)
                     )
                 );
@@ -878,6 +922,7 @@ public sealed class DevelopmentDataSeeder(
         EventLog eventLog,
         Quote quote,
         Guid userId,
+        Guid collectorUserId,
         SampleWin win,
         DateOnly today,
         DateTimeOffset now,
@@ -925,7 +970,16 @@ public sealed class DevelopmentDataSeeder(
                     )
                 );
                 await tenantDb.SaveChangesAsync(token);
-                await CollectAsync(tenantDb, eventLog, job, userId, win, today, now, token);
+                await CollectAsync(
+                    tenantDb,
+                    eventLog,
+                    job,
+                    collectorUserId,
+                    win,
+                    today,
+                    now,
+                    token
+                );
                 return job;
             },
             cancellationToken

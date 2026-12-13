@@ -190,7 +190,10 @@ describe('CustomersPage', () => {
       expect(heading.parentElement).toHaveTextContent(
         'Teklif hazırlamak için önce müşteri kartı açın.',
       );
-      expect(screen.queryByRole('button')).not.toBeInTheDocument();
+      // Üst şeridin düğmeleri (tema, çıkış) rol yetkisinden bağımsızdır; sayfanın kendi düğmeleri olmamalı.
+      expect(
+        screen.queryAllByRole('button').filter((b) => b.closest('.sk-topbar') === null),
+      ).toHaveLength(0);
     },
   );
 
