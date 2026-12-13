@@ -12,6 +12,12 @@
           "Microsoft.TestPlatform.TestHost": "18.12.0"
         }
       },
+      "PdfPig": {
+        "type": "Direct",
+        "requested": "[0.1.16, )",
+        "resolved": "0.1.16",
+        "contentHash": "qQcbsNMYVY+K5ELptax2S8thNMk0+rSQq3H/KdYj3LLcko8yTCz8y5KIvsKxIyAuTN0ZYNnfsZkM+0EvxTwHVA=="
+      },
       "Shouldly": {
         "type": "Direct",
         "requested": "[4.3.0, )",
@@ -264,6 +270,15 @@
         "resolved": "1.4.1",
         "contentHash": "UXjZ80T6BfVACJWmEcz4UFZ93hwX3STKojKvVpPk3qUhubjnLwIiZMsI4Hh91HhYxC0JlatNdNrVK2wkv4O9/Q=="
       },
+      "PDFsharp": {
+        "type": "Transitive",
+        "resolved": "6.2.4",
+        "contentHash": "GhTr9F1uOYXHCIEOB5PXIgqn5a8WLsJL2m0eewTA0IvY1j6N4HGXHKKmEyB90/N6vrjmYamf41V9zbmdW2HY3g==",
+        "dependencies": {
+          "Microsoft.Extensions.Logging.Abstractions": "8.0.3",
+          "System.Security.Cryptography.Pkcs": "8.0.1"
+        }
+      },
       "System.CodeDom": {
         "type": "Transitive",
         "resolved": "6.0.0",
@@ -344,7 +359,8 @@
         "dependencies": {
           "CompanyScorecard.Application": "[1.0.0, )",
           "DocumentFormat.OpenXml": "[3.5.1, )",
-          "Microsoft.IdentityModel.JsonWebTokens": "[8.25.0, )"
+          "Microsoft.IdentityModel.JsonWebTokens": "[8.25.0, )",
+          "PDFsharp-MigraDoc": "[6.2.4, )"
         }
       },
       "CompanyScorecard.Persistence": {
@@ -468,6 +484,17 @@
           "Npgsql": "10.0.4"
         }
       },
+      "PDFsharp-MigraDoc": {
+        "type": "CentralTransitive",
+        "requested": "[6.2.4, )",
+        "resolved": "6.2.4",
+        "contentHash": "ZlRUJaAAo4K2oMt1v02GTeGOHIOoOvcH1e1WYMpunCG1MK8jd4EBrbzSHoYSN7yOfKWFtOIUfzvmKhRGPsyWQQ==",
+        "dependencies": {
+          "Microsoft.Extensions.Logging.Abstractions": "8.0.3",
+          "PDFsharp": "6.2.4",
+          "System.Security.Cryptography.Pkcs": "8.0.1"
+        }
+      },
       "System.IdentityModel.Tokens.Jwt": {
         "type": "CentralTransitive",
         "requested": "[8.25.0, )",
@@ -477,6 +504,12 @@
           "Microsoft.IdentityModel.JsonWebTokens": "8.25.0",
           "Microsoft.IdentityModel.Tokens": "8.25.0"
         }
+      },
+      "System.Security.Cryptography.Pkcs": {
+        "type": "CentralTransitive",
+        "requested": "[10.0.16, )",
+        "resolved": "10.0.16",
+        "contentHash": "gRnExUQuTqqhqKjmluyrH+oALicoAA+2wXWgT4zEIwOdLkNdcZwnUh4nEjyNh1HjhFEQLDwA2fCibQaNbMPKag=="
       }
     }
   }

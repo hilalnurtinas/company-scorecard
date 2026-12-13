@@ -1,0 +1,175 @@
+using CompanyScorecard.Application.Common.Documents;
+using CompanyScorecard.Infrastructure.Documents;
+using UglyToad.PdfPig;
+
+namespace CompanyScorecard.Infrastructure.UnitTests.Documents;
+
+/// <summary>
+/// Spec 0027 — AC-1 (alanlar sırasıyla), AC-3 (filigran), AC-5 (isteğe bağlı satırlar yok; en uzun değerler tek A4
+/// sayfası, taşma yok), AC-6 (Türkçe metin belgeden aynen okunur). Belge PdfPig ile okunur (ADR-0009).
+/// </summary>
+public sealed class QuotePdfRendererTests
+{
+    private static readonly MigraDocQuoteDocumentRenderer Renderer = new();
+
+    // A4 dikey, punto cinsinden (PdfPig sayfa boyutu).
+    private const double A4Width = 595.28;
+    private const double A4Height = 841.89;
+
+    private static QuoteDocument Sample(
+        string? validUntil = "06.01.2027",
+        string? note = "Montaj ve ilk yıl bakımı dahildir.",
+        string subject = "Havuz ısı pompası",
+        string amount = "₺195.000,00",
+        string customer = "Meltem Turizm Ltd.",
+        bool draft = false
+    ) =>
+        new(
+            "Boreas Mühendislik A.Ş.",
+            "TKF-2026-018",
+            "R1",
+            "07.12.2026",
+            validUntil,
+            customer,
+            subject,
+            amount,
+            note,
+            "13.12.2026",
+            draft
+        );
+
+    private static (int Pages, string Text, PdfDocument Pdf) Open(QuoteDocument document)
+    {
+        var bytes = Renderer.Render(document);
+        var pdf = PdfDocument.Open(bytes);
+        // Filigran harfleri (96 pt) gövde metnine katılmaz; ayrıca okunur (Watermark).
+        var text = string.Join(
+            "\n",
+            pdf.GetPages()
+                .Select(p =>
+                    string.Join(
+                        " ",
+                        p.GetWords()
+                            .Where(w => w.Letters.All(l => l.PointSize < 50))
+                            .Select(w => w.Text)
+                    )
+                )
+        );
+        return (pdf.NumberOfPages, text, pdf);
+    }
+
+    private static string Watermark(PdfDocument pdf) =>
+        string.Concat(pdf.GetPage(1).Letters.Where(l => l.PointSize >= 50).Select(l => l.Value));
+
+    private static string Normalize(string text) => text.Replace("​", "", StringComparison.Ordinal);
+
+    [Fact]
+    public void Renders_fields_in_order()
+    {
+        var (pages, text, pdf) = Open(Sample());
+        using var _ = pdf;
+        pages.ShouldBe(1);
+        string[] order =
+        [
+            "BOREAS",
+            "TEKLİF",
+            "TKF-2026-018",
+            "R1",
+            "Teklif tarihi",
+            "07.12.2026",
+            "Geçerlilik tarihi",
+            "06.01.2027",
+            "Müşteri",
+            "Meltem Turizm Ltd.",
+            "Konu",
+            "Havuz ısı pompası",
+            "Tutar",
+            "₺195.000,00",
+            "KDV hariç",
+            "NOT",
+            "Montaj ve ilk yıl bakımı dahildir.",
+            "Oluşturulma: 13.12.2026",
+        ];
+        var at = 0;
+        foreach (var part in order)
+        {
+            var next = text.IndexOf(part, at, StringComparison.Ordinal);
+            next.ShouldBeGreaterThanOrEqualTo(at, $"'{part}' sırasında değil:\n{text}");
+            at = next + part.Length;
+        }
+        Watermark(pdf).ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void Optional_rows_are_omitted()
+    {
+        var (_, text, pdf) = Open(Sample(validUntil: null, note: null));
+        using var _ = pdf;
+        text.ShouldNotContain("Geçerlilik");
+        text.ShouldNotContain("NOT");
+    }
+
+    [Fact]
+    public void Draft_is_watermarked()
+    {
+        var (pages, text, pdf) = Open(Sample(draft: true));
+        using var _ = pdf;
+        pages.ShouldBe(1);
+        Watermark(pdf).ShouldBe("TASLAK");
+        text.ShouldNotContain("TASLAK");
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Longest_values_fit_one_a4_page(bool spaced)
+    {
+        var subject = spaced
+            ? string.Join(" ", Enumerable.Repeat("Türkçe konu", 19)).PadRight(200, 'ş')[..200]
+            : new string('Ş', 200);
+        var note = spaced
+            ? string.Join(" ", Enumerable.Repeat("Uzun bir açıklama notu ğüşiöç", 70))[..2000]
+            : new string('ğ', 2000);
+        var (pages, text, pdf) = Open(
+            Sample(
+                subject: subject,
+                note: note,
+                amount: "₺999.999.999.999,99",
+                customer: new string('Ç', 200),
+                draft: true
+            )
+        );
+        using var _ = pdf;
+        pages.ShouldBe(1);
+        var page = pdf.GetPage(1);
+        page.Width.ShouldBe(A4Width, 1);
+        page.Height.ShouldBe(A4Height, 1);
+        // Filigran (96 pt, döndürülmüş) dışındaki her harf sayfanın içinde.
+        foreach (var letter in page.Letters.Where(l => l.PointSize < 50))
+        {
+            letter.BoundingBox.Left.ShouldBeGreaterThanOrEqualTo(0);
+            letter.BoundingBox.Right.ShouldBeLessThanOrEqualTo(A4Width);
+            letter.BoundingBox.Bottom.ShouldBeGreaterThanOrEqualTo(0);
+        }
+        Normalize(text).ShouldContain("₺999.999.999.999,99");
+        Normalize(text)
+            .Replace(" ", "", StringComparison.Ordinal)
+            .Replace("\n", "", StringComparison.Ordinal)
+            .ShouldContain(note.Replace(" ", "", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void Turkish_text_is_extractable()
+    {
+        var (_, text, pdf) = Open(
+            Sample(
+                customer: "Çağrı Işıklı İnşaat Ürün Şti.",
+                subject: "Güneş paneli değişimi — ÇĞIİÖŞÜ çğıiöşü"
+            )
+        );
+        using var _ = pdf;
+        Normalize(text).ShouldContain("Çağrı Işıklı İnşaat Ürün Şti.");
+        Normalize(text).ShouldContain("Güneş paneli değişimi — ÇĞIİÖŞÜ çğıiöşü");
+        Normalize(text).ShouldContain("BOREAS MÜHENDİSLİK A.Ş.");
+    }
+}

@@ -1,5 +1,7 @@
+using CompanyScorecard.Application.Common.Documents;
 using CompanyScorecard.Application.Common.Import;
 using CompanyScorecard.Application.Common.Security;
+using CompanyScorecard.Infrastructure.Documents;
 using CompanyScorecard.Infrastructure.Import;
 using CompanyScorecard.Infrastructure.Security;
 using Microsoft.Extensions.Configuration;
@@ -25,6 +27,7 @@ public static class InfrastructureServiceRegistration
         services.AddSingleton<IAccessTokenService, JwtAccessTokenService>();
         services.AddSingleton<ISpreadsheetReader, OpenXmlSpreadsheetReader>();
         services.AddSingleton<ISpreadsheetWriter, OpenXmlSpreadsheetWriter>();
+        services.AddSingleton<IQuoteDocumentRenderer, MigraDocQuoteDocumentRenderer>();
         return services;
     }
 }

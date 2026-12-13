@@ -15,6 +15,7 @@
             <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
         </PackageReference>
         <PackageReference Include="Shouldly" />
+        <PackageReference Include="PdfPig" />
     </ItemGroup>
     <ItemGroup>
         <Using Include="Xunit" />

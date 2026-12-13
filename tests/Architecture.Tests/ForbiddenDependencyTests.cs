@@ -22,6 +22,8 @@ public sealed partial class ForbiddenDependencyTests
         "MailKit",
         "ClosedXML",
         "DocumentFormat.OpenXml",
+        "PdfSharp",
+        "MigraDoc",
     ];
 
     [Fact]
