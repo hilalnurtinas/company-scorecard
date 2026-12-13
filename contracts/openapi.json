@@ -3,7 +3,7 @@
   "info": {
     "title": "Şirket Karnesi API",
     "version": "0.1.0",
-    "description": "Spec 0004 walking skeleton + spec 0005 müşteri kartı + spec 0006 teklif + spec 0007 durum geçişleri + spec 0008 revizyon zinciri + spec 0011 teklif kazanma + spec 0012 tahsilat sözleşmesi. Önyüz istemcisi bu dosyadan üretilir; backend'in ürettiği OpenAPI bu sözleşmeyi kapsamalıdır (sözleşme testi). + spec 0013 tahsilatı geri alma + spec 0015 aylık hedefler + spec 0019 giderler + spec 0027 teklif PDF'i"
+    "description": "Spec 0004 walking skeleton + spec 0005 müşteri kartı + spec 0006 teklif + spec 0007 durum geçişleri + spec 0008 revizyon zinciri + spec 0011 teklif kazanma + spec 0012 tahsilat sözleşmesi. Önyüz istemcisi bu dosyadan üretilir; backend'in ürettiği OpenAPI bu sözleşmeyi kapsamalıdır (sözleşme testi). + spec 0013 tahsilatı geri alma + spec 0015 aylık hedefler + spec 0019 giderler + spec 0027 teklif PDF'i + spec 0029 müşteri teklif bağlantısı"
   },
   "paths": {
     "/api/auth/login": {
@@ -1070,6 +1070,190 @@
           },
           "404": {
             "description": "Teklif ya da sürüm yok ya da başka kurumun (aynı yanıt)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/quotes/{id}/share-link": {
+      "post": {
+        "operationId": "createQuoteShareLink",
+        "summary": "Müşteri bağlantısı oluştur ya da yenile (Sahip, Satış; yalnız GÖNDERİLDİ; spec 0029)",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Bağlantı yalnız bu yanıtta; eski bağlantı geri alındı",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QuoteShareLinkCreated"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Oturum yok, süresi dolmuş ya da oturum sona erdi (auth.session_expired)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Yalnız Sahip ve Satış",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Teklif bu kurumda yok",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Teklif GÖNDERİLDİ değil (quote.share_not_sent) ya da eşzamanlı oluşturma (quote.share_concurrency_conflict)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "operationId": "getQuoteShareLink",
+        "summary": "Etkin müşteri bağlantısının durumu (dört rol; yoksa 204; spec 0029)",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Etkin bağlantı (bağlantının kendisi yok)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QuoteShareLinkStatus"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "Etkin bağlantı yok"
+          },
+          "401": {
+            "description": "Oturum yok, süresi dolmuş ya da oturum sona erdi (auth.session_expired)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Teklif bu kurumda yok",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "revokeQuoteShareLink",
+        "summary": "Müşteri bağlantısını geri al (Sahip, Satış; spec 0029)",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Geri alındı"
+          },
+          "401": {
+            "description": "Oturum yok, süresi dolmuş ya da oturum sona erdi (auth.session_expired)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Yalnız Sahip ve Satış",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Teklif bu kurumda yok ya da etkin bağlantı yok",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -4559,6 +4743,78 @@
           }
         ]
       }
+    },
+    "/api/shared-quotes/view": {
+      "post": {
+        "operationId": "viewSharedQuote",
+        "summary": "Müşteri bağlantısının teklif sayfası (anonim; spec 0029)",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SharedQuoteRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Durum ve kurum adı; teklif alanları yalnız open'da",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SharedQuote"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Bağlantı geçerli değil: yok, süresi dolmuş, geri alınmış ya da yenilenmiş (aynı yanıt)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/shared-quotes/pdf": {
+      "post": {
+        "operationId": "getSharedQuotePdf",
+        "summary": "Müşteri bağlantısının bağlı sürüm PDF'i (anonim; spec 0029)",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SharedQuoteRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Tek sayfalık A4 PDF (spec 0027 belgesi)",
+            "content": {
+              "application/pdf": {}
+            }
+          },
+          "404": {
+            "description": "Bağlantı geçerli değil: yok, süresi dolmuş, geri alınmış ya da yenilenmiş (aynı yanıt)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -7279,6 +7535,112 @@
           "moreDuplicateCount": {
             "type": "integer",
             "format": "int32"
+          }
+        }
+      },
+      "QuoteShareLinkCreated": {
+        "required": [
+          "token",
+          "revision",
+          "createdAt",
+          "expiresAt"
+        ],
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "description": "Müşteri bağlantısı; yalnız bu yanıtta görünür (spec 0029 Req 2). Önyüz /musteri-teklif#<token> adresini kurar."
+      },
+      "QuoteShareLinkStatus": {
+        "required": [
+          "revision",
+          "createdAt",
+          "expiresAt",
+          "createdByName"
+        ],
+        "type": "object",
+        "properties": {
+          "revision": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "createdByName": {
+            "type": "string"
+          }
+        }
+      },
+      "SharedQuoteRequest": {
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string"
+          }
+        },
+        "description": "Müşteri bağlantısı gövdede: yol ve sorgu dizesi istek loglarına düşer"
+      },
+      "SharedQuote": {
+        "required": [
+          "state",
+          "organizationName"
+        ],
+        "type": "object",
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": [
+              "open",
+              "updated",
+              "closed"
+            ]
+          },
+          "organizationName": {
+            "type": "string"
+          },
+          "number": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "string"
+          },
+          "quoteDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "validUntil": {
+            "type": "string",
+            "format": "date"
+          },
+          "customerTitle": {
+            "type": "string"
+          },
+          "subject": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "string"
+          },
+          "note": {
+            "type": "string"
           }
         }
       }
