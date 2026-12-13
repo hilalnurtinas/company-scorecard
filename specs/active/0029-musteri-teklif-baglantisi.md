@@ -1,9 +1,9 @@
 # Spec 0029 — Müşteri teklif bağlantısı
 
-- Status: Draft
+- Status: Approved
 - Mode: lite
 - Plan: `specs/plans/0029-plan.md`
-- Self-critique: pending
+- Self-critique: done
 - Source: kullanıcı talebi "müşteri giriş paneli (tekliflerin onaylanacağı vs alan)" (hilalnurtinas, 2026-12-13);
   netleştirme kararları ve bölme: bu spec (A) bağlantı + salt okunur görünüm, onay/red ayrı spec (B) — hilalnurtinas,
   2026-12-13; `docs/domain.md` v1 kapsamına alındı; hassas alan 1, 4, 6
@@ -74,7 +74,7 @@ müşterinin birden çok teklifini bir arada görmesi.
 - Dışarıda: onay/red (B); müşteri hesabı, parola, müşteri rolü; e-posta gönderimi; müşterinin yorumu/revizyon talebi;
   müşteri açılışının izlenmesi; birden çok teklif tek sayfada; özel alan adı; hız sınırı.
 
-## Öz-eleştiri kararları (öneri — spec onayıyla birlikte onaylanır)
+## Öz-eleştiri kararları (hilalnurtinas, spec onayıyla, 2026-12-13)
 - **Yalnız GÖNDERİLDİ teklifte oluşturma:** müşteriye taslak ya da yarım revizyon gitmesin; REVİZYONDA'da geçerli
   sürüm gönderilmiş olsa da müşteri yakında değişecek içeriği görmesin.
 - **30 gün, teklif geçerliliğinden bağımsız:** geçerlilik tarihi isteğe bağlı ve geçmiş olabilir; sabit süre basit ve
