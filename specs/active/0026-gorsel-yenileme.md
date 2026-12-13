@@ -1,6 +1,6 @@
 # Spec 0026 — Görsel yenileme: derinlik, hiyerarşi, ikonlu menü (mini)
 
-- Status: Draft
+- Status: Approved
 - Mode: lite
 - Plan: `specs/plans/0026-plan.md`
 - Self-critique: done
