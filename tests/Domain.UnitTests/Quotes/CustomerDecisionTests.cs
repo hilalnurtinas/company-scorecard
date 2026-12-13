@@ -1,3 +1,4 @@
+using System.Reflection;
 using CompanyScorecard.Domain.EventLog;
 using CompanyScorecard.Domain.Quotes;
 
@@ -128,6 +129,20 @@ public sealed class CustomerDecisionTests
         );
         exception.Message.ShouldNotContain("Gizli");
         exception.Message.ShouldNotContain("xxxx");
+    }
+
+    // AC-6, invariant 3 (birinci katman): kararda değiştiren metot ve dışarıya açık setter yoktur (review 1 L-3).
+    [Fact]
+    public void Decision_has_no_public_setter_or_mutating_method()
+    {
+        typeof(CustomerDecision)
+            .GetProperties(BindingFlags.Public | BindingFlags.Instance)
+            .Where(p => p.SetMethod is { IsPublic: true })
+            .ShouldBeEmpty();
+        typeof(CustomerDecision)
+            .GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly)
+            .Where(m => !m.IsSpecialName)
+            .ShouldBeEmpty();
     }
 
     [Theory]
