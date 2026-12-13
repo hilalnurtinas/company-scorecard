@@ -264,5 +264,7 @@ describe('SharedQuoteDecision', () => {
     );
     expect(screen.queryByRole('button', { name: 'Onayla' })).not.toBeInTheDocument();
     expect(screen.queryByText(DECISION_ALREADY)).not.toBeInTheDocument();
+    // İlk açılışta odak sonuca taşınmaz: okuma teklif içeriğinden başlar (review 1 L-1).
+    expect(screen.getByRole('heading', { name: 'Reddiniz alındı' })).not.toHaveFocus();
   });
 });

@@ -1,7 +1,7 @@
 // Müşteri kararı — spec 0030 Req 1–4, mockup 0030 #musteri-karar · #musteri-onay-formu · #musteri-red-formu ·
 // #musteri-dogrulama-hata · #musteri-gonderiliyor · #musteri-gonderme-hata · #musteri-onaylandi · #musteri-reddedildi ·
 // #musteri-zaten-karar. Bağlantı gövdede gönderilir (ADR-0010); kurum, teklif ve sürüm kimliği gönderilmez.
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { api, type SharedQuote } from '../api/client';
 import type { components } from '../api/schema';
 import { formatAmountFull } from '../quotes/formatAmount';
@@ -54,6 +54,8 @@ interface SharedQuoteDecisionProps {
   /** Bağlantı artık geçerli değil (404). */
   onInvalid: () => void;
   alreadyDecided: boolean;
+  /** Bu oturumda gönderim yapıldı: sonuç başlığı odak alır (ilk açılışta odak taşınmaz; review 1 L-1). */
+  submitted: boolean;
 }
 
 export function SharedQuoteDecision({
@@ -62,9 +64,16 @@ export function SharedQuoteDecision({
   onPage,
   onInvalid,
   alreadyDecided,
+  submitted,
 }: SharedQuoteDecisionProps) {
   if (quote.decision !== undefined) {
-    return <DecisionResult decision={quote.decision} alreadyDecided={alreadyDecided} />;
+    return (
+      <DecisionResult
+        decision={quote.decision}
+        alreadyDecided={alreadyDecided}
+        focusOnMount={submitted}
+      />
+    );
   }
   return <DecisionForm quote={quote} token={token} onPage={onPage} onInvalid={onInvalid} />;
 }
@@ -72,14 +81,17 @@ export function SharedQuoteDecision({
 function DecisionResult({
   decision,
   alreadyDecided,
+  focusOnMount,
 }: {
   decision: Decision;
   alreadyDecided: boolean;
+  focusOnMount: boolean;
 }) {
   const headingRef = useRef<HTMLHeadingElement>(null);
-  useEffect(() => {
-    headingRef.current?.focus();
-  }, []);
+  // Odak commit içinde verilir (docs/conventions.md Known traps: React 19, async veriden sonra pasif efekt).
+  useLayoutEffect(() => {
+    if (focusOnMount) headingRef.current?.focus();
+  }, [focusOnMount]);
   const approved = decision.kind === 'approved';
   return (
     <section className="mt-dec" aria-labelledby="dec-result">
@@ -112,7 +124,7 @@ function DecisionForm({
   token,
   onPage,
   onInvalid,
-}: Omit<SharedQuoteDecisionProps, 'alreadyDecided'>) {
+}: Omit<SharedQuoteDecisionProps, 'alreadyDecided' | 'submitted'>) {
   const [kind, setKind] = useState<Kind | undefined>(undefined);
   const [name, setName] = useState('');
   const [reason, setReason] = useState('');

@@ -21,7 +21,7 @@ type State =
   | { kind: 'loading' }
   | { kind: 'invalid' }
   | { kind: 'error' }
-  | { kind: 'loaded'; quote: SharedQuote; alreadyDecided?: boolean };
+  | { kind: 'loaded'; quote: SharedQuote; alreadyDecided?: boolean; submitted?: boolean };
 
 // Bağlantı base64url'dir; bozuk bir yüzde kodlaması sayfayı düşürmesin (davet sayfasıyla aynı, review 0024 L-3).
 function readToken(): string {
@@ -124,8 +124,9 @@ export function SharedQuotePage() {
             quote={state.quote}
             token={token}
             alreadyDecided={state.alreadyDecided === true}
+            submitted={state.submitted === true}
             onPage={(page, alreadyDecided) => {
-              setState({ kind: 'loaded', quote: page, alreadyDecided });
+              setState({ kind: 'loaded', quote: page, alreadyDecided, submitted: true });
             }}
             onInvalid={() => {
               setState({ kind: 'invalid' });
@@ -162,11 +163,12 @@ interface OfferProps {
   quote: SharedQuote;
   token: string;
   alreadyDecided: boolean;
+  submitted: boolean;
   onPage: (page: SharedQuote, alreadyDecided: boolean) => void;
   onInvalid: () => void;
 }
 
-function Offer({ quote, token, alreadyDecided, onPage, onInvalid }: OfferProps) {
+function Offer({ quote, token, alreadyDecided, submitted, onPage, onInvalid }: OfferProps) {
   return (
     <article className="mt-card" aria-labelledby="mt-title">
       <div>
@@ -214,6 +216,7 @@ function Offer({ quote, token, alreadyDecided, onPage, onInvalid }: OfferProps) 
         quote={quote}
         token={token}
         alreadyDecided={alreadyDecided}
+        submitted={submitted}
         onPage={onPage}
         onInvalid={onInvalid}
       />
