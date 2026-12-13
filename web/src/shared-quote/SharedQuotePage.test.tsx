@@ -196,4 +196,25 @@ describe('SharedQuotePage', () => {
       { token: TOKEN },
     ]);
   });
+
+  it('aynı sekmede yalnız # değiştiğinde iken yeni bağlantıyı okur ve onun durumunu gösterir (review 1 L-2)', async () => {
+    const OTHER = 'Yenilenmis-baglanti-0000000000000000000000';
+    const requests = sharedApi(async (request) => {
+      const body = (await request.clone().json()) as { token: string };
+      return body.token === OTHER ? json(200, OPEN) : problem(404, 'Kayıt bulunamadı.');
+    });
+    renderAt(`/musteri-teklif#${TOKEN}`);
+    expect(await screen.findByRole('alert')).toHaveTextContent(SHARED_INVALID_TITLE);
+
+    window.location.hash = OTHER;
+    // Aynı bağlantı için ikinci olay durumu sıfırlamamalı.
+    window.dispatchEvent(new HashChangeEvent('hashchange'));
+    window.dispatchEvent(new HashChangeEvent('hashchange'));
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Teklif TKF-2026-018' }),
+    ).toBeVisible();
+    expect(screen.queryByText(SHARED_INVALID_TITLE)).not.toBeInTheDocument();
+    expect(requests.map((r) => r.body)).toEqual([{ token: TOKEN }, { token: OTHER }]);
+  });
 });

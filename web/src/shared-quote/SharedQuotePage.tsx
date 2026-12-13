@@ -33,7 +33,8 @@ function readToken(): string {
 }
 
 export function SharedQuotePage() {
-  const [token] = useState(readToken);
+  const [token, setToken] = useState(readToken);
+  const tokenRef = useRef(token);
   const [state, setState] = useState<State>(() =>
     token === '' ? { kind: 'invalid' } : { kind: 'loading' },
   );
@@ -43,17 +44,40 @@ export function SharedQuotePage() {
     document.title = 'Teklif';
   }, []);
 
+  // Aynı sekmede yalnız `#` değişirse (yenilenmiş bağlantı yapıştırıldı) tarayıcı sayfayı yeniden yüklemez:
+  // bağlantı ve durum sıfırlanır (review 1 L-2).
+  useEffect(() => {
+    function onHashChange() {
+      const next = readToken();
+      // Aynı bağlantı için gelen olay (ör. tekrarlanan hashchange) hiçbir şeyi sıfırlamaz.
+      if (next === tokenRef.current) return;
+      tokenRef.current = next;
+      setToken(next);
+      setState(next === '' ? { kind: 'invalid' } : { kind: 'loading' });
+    }
+    window.addEventListener('hashchange', onHashChange);
+    return () => {
+      window.removeEventListener('hashchange', onHashChange);
+    };
+  }, []);
+
   useEffect(() => {
     if (token === '') return;
+    // Önceki bağlantının geç gelen yanıtı yeni bağlantının durumunu ezmesin.
+    let current = true;
     api
       .POST('/api/shared-quotes/view', { body: { token } })
       .then(({ data, response }) => {
+        if (!current) return;
         if (data !== undefined) setState({ kind: 'loaded', quote: data });
         else setState({ kind: response.status === 404 ? 'invalid' : 'error' });
       })
       .catch(() => {
-        setState({ kind: 'error' });
+        if (current) setState({ kind: 'error' });
       });
+    return () => {
+      current = false;
+    };
   }, [token, attempt]);
 
   const organization = state.kind === 'loaded' ? state.quote.organizationName : undefined;
