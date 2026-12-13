@@ -39,8 +39,10 @@ logosu ve adresi, şablon düzenleyici, İngilizce belge, toplu indirme.
 6. **Yazılmayanlar:** müşterinin iletişim bilgileri (e-posta, telefon, adres), sorumlu kullanıcının adı ve
    e-postası, teklifin durumu (taslak filigranı dışında), kayıp nedeni, iş numarası, olay geçmişi.
 7. **Biçim:** A4 dikey, Türkçe; Türkçe harfler (ç ğ ı İ ö ş ü) doğru görünür ve belgeden metin olarak
-   kopyalanabilir. Bütün içerik tek sayfaya sığar: 200 karakterlik konu ve 2.000 karakterlik not dahil, uzun
-   metin sayfadan taşmadan satır kaydırılır.
+   aynen kopyalanabilir (kopyalanan metne görünmez karakter girmez). Uzun metin sayfadan yana taşmadan satır
+   kaydırılır. Notta art arda gelen boş satırlar teke indirilir. Not en çok 40 satırsa bütün içerik tek
+   sayfaya sığar (200 karakterlik konu ve 2.000 karakterlik not dahil); daha uzun not ikinci sayfaya taşar,
+   alt bilgi ("Sayfa n / m") ve taslak filigranı her sayfada bulunur.
 8. **Dosya adı:** `<teklif no>-<sürüm>.pdf` (ör. `TKF-2026-014-R1.pdf`; taslakta `TKF-2026-014-R1-TASLAK.pdf`).
    Dosya adında müşteri ya da konu yer almaz.
 9. **Yetki:** teklifi görebilen her rol (Sahip, Satış, Finans, Görüntüleyici) belgeyi indirebilir; indirme hiçbir
@@ -99,6 +101,11 @@ logosu ve adresi, şablon düzenleyici, İngilizce belge, toplu indirme.
 - **Kütüphane seçimi ADR'ye** (Constraints): lisans ve Türkçe yazı tipi gömme plan aşamasında karara bağlanır.
 - Mockup Artifacts'a yayımlanmaz (0007'den beri insan kararı).
 
+## Spec değişiklikleri
+- R-08, review round 1 M-1 ve M-2 (hilalnurtinas, 2026-12-13): Req 7 ve AC-5 — tek sayfa garantisi en çok
+  40 satırlık notla sınırlandı (satır sonlarıyla dolu not hiçbir okunur puntoda sığmaz), boş satırlar teke
+  iner, daha uzun not taşar; kopyalanan metne görünmez karakter girmez.
+
 ## Acceptance criteria
 - [ ] AC-1 — Geçerli sürüm: GÖNDERİLDİ, R1'i gönderilmiş bir teklifte "PDF indir" `TKF-…-R1.pdf` dosyasını
   indirir; belgede Req 4'teki alanlar sırasıyla, R1'in değerleriyle yer alır, filigran yoktur.
@@ -109,7 +116,9 @@ logosu ve adresi, şablon düzenleyici, İngilizce belge, toplu indirme.
 - [ ] AC-4 — Tüm durumlar: KAZANILDI, KAYBEDİLDİ ve VAZGEÇİLDİ tekliflerin belgesi iner; belgede durum, kayıp
   nedeni ya da iş numarası yazmaz. Yeni teklif formunda eylem yoktur.
 - [ ] AC-5 — Alan sınırları: geçerlilik tarihi ve notu olmayan sürümde o satır/bölüm yoktur; 200 karakterlik
-  konu, 2.000 karakterlik not ve `999.999.999.999,99` tutarlı sürümün belgesi tek A4 sayfadır ve metin taşmaz.
+  konu, 2.000 karakterlik (40 satırı aşmayan) not ve `999.999.999.999,99` tutarlı sürümün belgesi tek A4
+  sayfadır ve metin taşmaz; art arda boş satırlar teke iner; 41+ satırlık not ikinci sayfaya taşar ve
+  taslakta her sayfa filigranlıdır; 26 karakterlik IBAN ve 40 karakterlik e-posta belgeden aynen okunur.
 - [ ] AC-6 — Tutar ve Türkçe: `1250000.50` tutarı `₺1.250.000,50` ve "KDV hariç" olarak yazar; "Çağrı Işıklı İnşaat
   Ürün Şti." unvanı ve konudaki Türkçe harfler belgeden metin olarak kopyalandığında aynen gelir.
 - [ ] AC-7 — Gizlilik: belgede müşterinin e-postası/telefonu ve sorumlunun adı/e-postası yoktur; belge üretimi
