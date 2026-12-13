@@ -30,6 +30,7 @@ import { formatAmountFull, formatDate, toAmountInput, todayInOrganization } from
 import { canWinQuotes, canWriteQuotes } from './permissions';
 import { JobSection } from './JobSection';
 import { QuoteHistory } from './QuoteHistory';
+import { UNSAVED_CHANGES_HINT } from './messages';
 import { currentPdfRevision, QuotePdfButton } from './QuotePdfButton';
 import { lossReasonLabel, QuoteTransitions, TRANSITION_CONFLICT_MESSAGE } from './QuoteTransitions';
 import { QuoteVersions, useVersionView, VersionView } from './QuoteVersions';
@@ -42,6 +43,7 @@ export const SAVE_ERROR_MESSAGE =
 export const CONFLICT_MESSAGE =
   'Bu teklif siz düzenlerken başka biri tarafından değiştirildi; kaydınız uygulanmadı. Girdiğiniz değerler aşağıda duruyor — gerekirse kopyalayın ve teklifi yeniden açın.';
 /** 404 (müşteri ya da sorumlu bu kurumda yok): hangisinin, neden olmadığı söylenmez (Req 10). */
+export { UNSAVED_CHANGES_HINT };
 export const NOT_FOUND_MESSAGE =
   'Seçilen müşteri ya da sorumlu bulunamadı. Listeyi yenileyip tekrar seçin.';
 /** Seçilmemiş müşteri: sunucu "Müşteri seçin." alan hatasıyla reddeder. */
@@ -49,8 +51,6 @@ const NO_CUSTOMER_ID = '00000000-0000-0000-0000-000000000000';
 const QUOTE_DATE_REQUIRED_MESSAGE = 'Teklif tarihi zorunludur.';
 const CUSTOMER_HINT = 'Yazdıkça arar; en çok 50 sonuç.';
 const AMOUNT_HINT = 'Örnek: 1.250.000,50';
-/** TASLAK formu değiştiyse geçiş düğmeleri pasif (kaydedilmemiş düzenleme atılmasın). */
-export const UNSAVED_CHANGES_HINT = 'Önce değişiklikleri kaydedin.';
 export const REVISION_SAVE_ERROR_MESSAGE =
   'Revizyon kaydedilemedi. Bağlantınızı kontrol edip tekrar deneyin. Girdiğiniz bilgiler korunuyor.';
 

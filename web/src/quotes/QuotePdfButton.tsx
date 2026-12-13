@@ -2,7 +2,7 @@
 // -hata, -goruntuleyici, #teklif-eski-surum). Belge sunucuda üretilir; önyüz yalnız indirir.
 import { useId, useRef, useState } from 'react';
 import { api, type Quote } from '../api/client';
-import { UNSAVED_CHANGES_HINT } from './QuotePanel';
+import { UNSAVED_CHANGES_HINT } from './messages';
 
 /** "R1" → 1. */
 function revisionNo(label: string): number {

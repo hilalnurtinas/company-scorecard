@@ -7,7 +7,7 @@ import { deferred, mockFetch, problem } from '../test/fetch';
 import { QUOTE_040_REVISED, QUOTE_041, QUOTE_041_SENT } from '../test/quotes';
 import { signIn } from '../test/render';
 import { currentPdfRevision, QuotePdfButton } from './QuotePdfButton';
-import { UNSAVED_CHANGES_HINT } from './QuotePanel';
+import { UNSAVED_CHANGES_HINT } from './messages';
 
 const QUOTE = { id: QUOTE_041.id, number: QUOTE_041.number };
 const PDF_PATH = `/api/quotes/${QUOTE_041.id}/revisions/1/pdf`;
@@ -25,9 +25,13 @@ function pdfResponse(fileName = 'TKF-2026-041-R1.pdf'): Response {
 /** İndirme bağlantısının tıklanmasını yakalar: indirilen dosya adları. */
 function captureDownloads() {
   const names: string[] = [];
+  // Kopya sınıf: gerçek URL değişmez; afterEach'te unstubAllGlobals geri alır (review 1 I-3).
   vi.stubGlobal(
     'URL',
-    Object.assign(URL, { createObjectURL: () => 'blob:pdf', revokeObjectURL: () => undefined }),
+    class extends URL {
+      static override createObjectURL = () => 'blob:pdf';
+      static override revokeObjectURL = () => undefined;
+    },
   );
   vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (
     this: HTMLAnchorElement,
@@ -43,6 +47,7 @@ describe('QuotePdfButton', () => {
   });
   afterEach(() => {
     vi.restoreAllMocks();
+    vi.unstubAllGlobals();
   });
 
   it('tıklandığında iken sürümün belgesini ister ve sunucunun dosya adıyla indirir; taslak notu yoktur', async () => {
