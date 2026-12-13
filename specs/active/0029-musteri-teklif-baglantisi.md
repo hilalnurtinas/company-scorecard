@@ -116,8 +116,8 @@ müşterinin birden çok teklifini bir arada görmesi.
 ## Scorecard (fill at ship — honest numbers make the process improvable)
 | Metric | Value |
 |---|---|
-| Spec revisions | |
-| Fix rounds | |
-| Review findings: real / noise / deferred | |
-| Regressions introduced | |
-| Bugs escaped to production | |
+| Spec revisions | 0 |
+| Fix rounds | 3 |
+| Review findings: real / noise / deferred | 8 / 2 / 1 (review 1–4 + VERIFY 1–2; B-38 davet sayfası) |
+| Regressions introduced | 0 |
+| Bugs escaped to production | 0 (henüz canlıda değil) |
