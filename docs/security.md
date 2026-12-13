@@ -19,6 +19,9 @@
 - **KVKK:** kullanıcı e-postaları ve müşteri iletişim bilgileri kişisel veridir; Serilog'da
   maskelenir, loglara yazılmaz. Bir kurum silindiğinde tüm verisi silinebilir olmalı. Haftalık
   özet e-postası yalnız yetkili rollere gider.
+- **Teklif PDF'i** (spec 0027, ADR-0009): belge sistem dışına çıkar; müşterinin iletişim bilgileri ve sorumlu
+  kullanıcının adı/e-postası belgeye yazılmaz. Belge üretimi loglamaz; unvan, konu, not ve tutar log ve hata
+  iletisine girmez. Belge saklanmaz, her indirmede kiracı filtresi altında yeniden üretilir.
 - Web: HTTPS zorunlu + HSTS; CSP; CORS yalnız kendi önyüz kökenine açık.
 
 ## AuthN / AuthZ

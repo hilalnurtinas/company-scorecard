@@ -13,7 +13,7 @@ kullanıcı) ayrı servislerin işletim maliyetini taşımaz.
 
 ```
 Domain  ←  Application  ←  Persistence      (EF Core 10 + Npgsql)
-                        ←  Infrastructure   (mail, Excel, saat, …)
+                        ←  Infrastructure   (mail, Excel, PDF, saat, …)
                         ←  WebAPI           (birleştirme kökü, HTTP)
 web/ (React SPA)  ──HTTP + OpenAPI──>  WebAPI
 ```
@@ -28,7 +28,7 @@ ve doğrulayıcılarla durur.
 |---|---|---|
 | Organizations / Identity | Kurum, kullanıcı, rol, giriş (e-posta+parola, Google, Microsoft), token; kullanıcı yönetimi (davet bağlantısı, rol, erişimi kapatma; spec 0024) ve oturum sürümü (her istekte güncel rol/erişim) | Organization, User, UserInvitation, rol atamaları |
 | Customers | Hafif müşteri kartı | Customer |
-| Quotes | Teklif, revizyon zinciri, durum geçişleri, kayıp nedeni | Quote, QuoteRevision |
+| Quotes | Teklif, revizyon zinciri, durum geçişleri, kayıp nedeni; sürüm başına teklif PDF'i (saklanmaz, çizim `IQuoteDocumentRenderer` ile Infrastructure'da; spec 0027, ADR-0009) | Quote, QuoteRevision |
 | Jobs | İş, dağıtım şablonları, gelir planı satırları | Job, RevenueLine (plan) |
 | Collections | Tahsilat işaretleme, kısmi tahsilatta satırı bölme; gelir planı listesi, özet ve gerçekleşme okumaları | RevenueLine tahsilat alanları ve bölmeden doğan kalan satır (`IRevenueLineRepository`; spec 0012); tahsilatı geri alma ve `CollectionReversal` geri alma kaydı (spec 0013) |
 | Expenses | Gider, kurum tanımlı gider kategorileri, aylık tekrar kuralı ve tekrarlı gider önerisi (öneri saklanmaz, hesaplanır; spec 0019) | `ExpenseCategory`, `Expense`, `ExpenseRecurrence` (kural), `ExpenseRecurrenceSkip` (atlanan ay) |
@@ -53,7 +53,7 @@ ve doğrulayıcılarla durur.
 Mimari testler (NetArchTest, `tests/*.ArchitectureTests`) bunları `scripts/check` içinde doğrular.
 1. **Domain** hiçbir projeye ve altyapı paketine bağımlı değildir (EF Core, Mediator, ASP.NET yok).
 2. **Application** yalnız Domain'e ve kendi arayüzlerine bağımlıdır; EF Core somut tipleri,
-   Npgsql, mail ve Excel kütüphaneleri Application'da yasaktır.
+   Npgsql, mail, Excel ve PDF (`PdfSharp`, `MigraDoc`; ADR-0009) kütüphaneleri Application'da yasaktır.
    `NArchitecture.Core.Application` EF Core'u (+ InMemory, Relational, Otp.NET) geçişli olarak
    getirdiği için paket grafiği bunu engellemez; tek bekçi mimari testtir (ADR-0005).
 3. **Controller'lar** repository / DbContext kullanmaz; yalnız Mediator (gönderici arayüzü).
