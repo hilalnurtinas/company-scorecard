@@ -10,7 +10,8 @@ namespace CompanyScorecard.Application.Features.Quotes;
 /// spec 0007'dendir; <see cref="AgeDays"/> yalnız açık tekliflerde, kurumun bugününe ve ilk gönderime
 /// göre (spec 0008 Req 8). Spec 0008: konu, tutar, geçerlilik, not ve <see cref="SentDate"/> geçerli
 /// (son gönderilmiş) sürümdendir; <see cref="CurrentRevision"/> onun etiketidir; REVİZYONDA'da
-/// <see cref="DraftRevision"/> taslak sürümdür. Spec 0011: kazanılmış teklifte <see cref="JobNumber"/>.
+/// <see cref="DraftRevision"/> taslak sürümdür. Spec 0011: kazanılmış teklifte <see cref="JobNumber"/>. Spec 0030:
+/// GÖNDERİLDİ teklifte geçerli sürümün müşteri kararı (<see cref="CustomerDecision"/>; yalnız tür, ad yok).
 /// </summary>
 public sealed record QuoteResponse(
     Guid Id,
@@ -35,7 +36,8 @@ public sealed record QuoteResponse(
     string? ClosingNote,
     int? AgeDays,
     DraftRevisionResponse? DraftRevision,
-    string? JobNumber
+    string? JobNumber,
+    CustomerDecisionKind? CustomerDecision = null
 )
 {
     public static QuoteResponse From(QuoteView view, DateOnly today)
@@ -70,7 +72,8 @@ public sealed record QuoteResponse(
             && view.DraftAmount is { } draftAmount
                 ? DraftRevisionResponse.From(draftNo, draftAmount)
                 : null,
-            view.JobNumber
+            view.JobNumber,
+            view.CustomerDecision
         );
     }
 }

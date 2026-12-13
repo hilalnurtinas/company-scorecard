@@ -28,13 +28,27 @@ public enum SharedQuoteState
 public sealed record GetSharedQuoteQuery(string? Token) : IRequest<SharedQuoteResponse>;
 
 /// <summary>
-/// Durum ve kurum adı her zaman; teklif alanları yalnız <see cref="SharedQuoteState.Open"/>'da (Req 6: güncellendi ve
-/// kapalı durumunda numara, tutar ve durum görünmez). Tutar değişmez kültürde tam tutar; önyüz biçimlendirir.
+/// Durum ve kurum adı her zaman; teklif alanları ve müşteri kararı yalnız <see cref="SharedQuoteState.Open"/>'da (Req 6:
+/// güncellendi ve kapalı durumunda numara, tutar, durum ve karar görünmez; spec 0030 Req 4). Tutar değişmez kültürde
+/// tam tutar; önyüz biçimlendirir.
 /// </summary>
 public sealed record SharedQuoteResponse(
     SharedQuoteState State,
     string OrganizationName,
-    SharedQuoteContent? Content
+    SharedQuoteContent? Content,
+    SharedQuoteDecision? Decision = null
+);
+
+/// <summary>
+/// Bağlı sürümün müşteri kararı (spec 0030 Req 4): yalnız <see cref="SharedQuoteState.Open"/>'da; tür, zaman, ad
+/// soyad, sürüm ve (redde, varsa) gerekçe.
+/// </summary>
+public sealed record SharedQuoteDecision(
+    CustomerDecisionKind Kind,
+    DateTimeOffset DecidedAt,
+    string Name,
+    string Revision,
+    string? Reason
 );
 
 /// <summary>Bağlı sürümün müşteriye gösterilen alanları (Req 4): iletişim, sorumlu, durum yok.</summary>
@@ -62,11 +76,10 @@ public sealed class SharedQuoteResolver(
     /// <summary>Bağlantı değerinin üst sınırı: 43 karakterlik base64url; daha uzunu aranmaz.</summary>
     public const int TokenMaxLength = 128;
 
-    public async Task<(
-        SharedQuoteState State,
-        SharedQuoteData Data,
-        QuoteRevisionView? Revision
-    )> ResolveAsync(string? token, CancellationToken cancellationToken)
+    public async Task<SharedQuoteResolution> ResolveAsync(
+        string? token,
+        CancellationToken cancellationToken
+    )
     {
         if (string.IsNullOrWhiteSpace(token) || token.Length > TokenMaxLength)
         {
@@ -91,22 +104,70 @@ public sealed class SharedQuoteResolver(
         var quote = data.Quote;
         if (quote.Status is QuoteStatus.Won or QuoteStatus.Lost or QuoteStatus.Abandoned)
         {
-            return (SharedQuoteState.Closed, data, null);
+            return new(SharedQuoteState.Closed, data, null, credential);
         }
 
         if (quote.Status != QuoteStatus.Sent || quote.RevisionNo != credential.RevisionNo)
         {
-            return (SharedQuoteState.Updated, data, null);
+            return new(SharedQuoteState.Updated, data, null, credential);
         }
 
         var revision = data.Revisions.Revisions.SingleOrDefault(r =>
             r.RevisionNo == credential.RevisionNo
         ) ?? throw NotFound();
-        return (SharedQuoteState.Open, data, revision);
+        return new(SharedQuoteState.Open, data, revision, credential);
     }
 
     /// <summary>Her geçersiz bağlantı için aynı yanıt (Req 5).</summary>
     public static NotFoundException NotFound() => new("Kayıt bulunamadı.");
+}
+
+/// <summary>Çözülmüş bağlantı: durum, kurumun verisi, (açıksa) bağlı sürüm ve bağlantının kimlik bilgileri.</summary>
+public sealed record SharedQuoteResolution(
+    SharedQuoteState State,
+    SharedQuoteData Data,
+    QuoteRevisionView? Revision,
+    QuoteShareLinkCredential Credential
+)
+{
+    /// <summary>Bağlı sürümün müşteri kararı (spec 0030); yoksa null.</summary>
+    public CustomerDecisionView? Decision =>
+        Data.Decisions.SingleOrDefault(d => d.RevisionNo == Credential.RevisionNo);
+
+    /// <summary>Müşteri sayfasının yanıtı (0029 Req 4, 6; 0030 Req 4).</summary>
+    public SharedQuoteResponse ToResponse()
+    {
+        if (Revision is null)
+        {
+            return new SharedQuoteResponse(State, Data.OrganizationName, null);
+        }
+
+        var quote = Data.Quote;
+        var decision = Decision;
+        return new SharedQuoteResponse(
+            State,
+            Data.OrganizationName,
+            new SharedQuoteContent(
+                quote.Number,
+                QuoteRevision.LabelOf(Revision.RevisionNo),
+                Revision.QuoteDate,
+                Revision.ValidUntil,
+                quote.CustomerTitle,
+                Revision.Subject,
+                new QuoteAmount(Revision.Amount).ToInvariantString(),
+                string.IsNullOrWhiteSpace(Revision.Note) ? null : Revision.Note
+            ),
+            decision is null
+                ? null
+                : new SharedQuoteDecision(
+                    decision.Kind,
+                    decision.DecidedAt,
+                    decision.Name,
+                    QuoteRevision.LabelOf(decision.RevisionNo),
+                    decision.Reason
+                )
+        );
+    }
 }
 
 public sealed class GetSharedQuoteQueryHandler(SharedQuoteResolver resolver)
@@ -115,30 +176,7 @@ public sealed class GetSharedQuoteQueryHandler(SharedQuoteResolver resolver)
     public async Task<SharedQuoteResponse> Handle(
         GetSharedQuoteQuery request,
         CancellationToken cancellationToken
-    )
-    {
-        var (state, data, revision) = await resolver.ResolveAsync(request.Token, cancellationToken);
-        if (revision is null)
-        {
-            return new SharedQuoteResponse(state, data.OrganizationName, null);
-        }
-
-        var quote = data.Quote;
-        return new SharedQuoteResponse(
-            state,
-            data.OrganizationName,
-            new SharedQuoteContent(
-                quote.Number,
-                QuoteRevision.LabelOf(revision.RevisionNo),
-                revision.QuoteDate,
-                revision.ValidUntil,
-                quote.CustomerTitle,
-                revision.Subject,
-                new QuoteAmount(revision.Amount).ToInvariantString(),
-                string.IsNullOrWhiteSpace(revision.Note) ? null : revision.Note
-            )
-        );
-    }
+    ) => (await resolver.ResolveAsync(request.Token, cancellationToken)).ToResponse();
 }
 
 public sealed class GetSharedQuotePdfQueryHandler(
@@ -152,8 +190,8 @@ public sealed class GetSharedQuotePdfQueryHandler(
         CancellationToken cancellationToken
     )
     {
-        var (_, data, revision) = await resolver.ResolveAsync(request.Token, cancellationToken);
-        if (revision is null)
+        var resolution = await resolver.ResolveAsync(request.Token, cancellationToken);
+        if (resolution is not { Revision: { } revision, Data: var data })
         {
             throw SharedQuoteResolver.NotFound();
         }
