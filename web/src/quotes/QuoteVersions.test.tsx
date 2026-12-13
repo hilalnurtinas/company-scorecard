@@ -265,6 +265,62 @@ describe('QuoteVersions', () => {
     ).toHaveAccessibleDescription(UNSAVED_CHANGES_HINT);
   });
 
+  // Spec 0027 — AC-3, AC-9 (review 1 L-3; mockup 0027 #teklif-panel-taslak, #teklif-panel-kaydedilmemis).
+  it('REVİZYONDA formunda iken "PDF indir" açık revizyonu (R2) taslak notuyla indirir; değişiklikte pasif ve ipucuna bağlı, kayıttan sonra etkin', async () => {
+    const requests: string[] = [];
+    const saved = { ...QUOTE_040_REVISED, version: 8 };
+    const fake = versionsApi('owner', QUOTE_040_REVISED, () =>
+      json(200, [REVISION_040_R0, REVISION_040_R1, REVISION_040_R2_DRAFT]),
+    );
+    mockFetch((request) => {
+      const path = new URL(request.url).pathname;
+      if (path.endsWith('/pdf')) {
+        requests.push(path);
+        return new Response(new Blob(['%PDF']), {
+          status: 200,
+          headers: { 'Content-Type': 'application/pdf' },
+        });
+      }
+      if (request.method === 'PUT') return json(200, saved);
+      return fake.handler(request);
+    });
+    renderAt(QUOTE_PATH);
+    const user = userEvent.setup();
+    await screen.findByRole('list', { name: 'Sürümler' });
+    const form = screen.getByRole('form', { name: 'Teklif' });
+    await waitFor(() => {
+      expect(within(form).getByLabelText('Konu (zorunlu)')).toHaveValue(
+        REVISION_040_R2_DRAFT.subject,
+      );
+    });
+    const pdf = () =>
+      within(screen.getByRole('form', { name: 'Teklif' })).getByRole('button', {
+        name: "Teklif PDF'ini indir (TKF-2026-040 R2)",
+      });
+
+    expect(pdf()).toBeEnabled();
+    expect(form).toHaveTextContent('Taslak filigranlı iner.');
+    await user.click(pdf());
+    await waitFor(() => {
+      expect(requests).toEqual([`/api/quotes/${QUOTE_040_REVISED.id}/revisions/2/pdf`]);
+    });
+
+    const amount = within(form).getByLabelText('Tutar (₺, KDV hariç) (zorunlu)');
+    await user.clear(amount);
+    await user.type(amount, '130.000');
+
+    expect(pdf()).toBeDisabled();
+    expect(pdf()).toHaveAccessibleDescription(UNSAVED_CHANGES_HINT);
+    expect(within(form).getAllByText(UNSAVED_CHANGES_HINT)).toHaveLength(1);
+
+    await user.click(within(form).getByRole('button', { name: 'Kaydet' }));
+
+    await waitFor(() => {
+      expect(pdf()).toBeEnabled();
+    });
+    expect(screen.queryByText(UNSAVED_CHANGES_HINT)).not.toBeInTheDocument();
+  });
+
   it.each(['finance', 'viewer'] as const)(
     '%s rolünde iken Sürümler görünür ve açılır; revizyon düğmesi yok',
     async (role) => {
