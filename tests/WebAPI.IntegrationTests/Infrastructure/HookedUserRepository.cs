@@ -13,14 +13,22 @@ namespace CompanyScorecard.WebAPI.IntegrationTests.Infrastructure;
 public sealed class OwnerCountHooks
 {
     private readonly ConcurrentDictionary<Guid, Func<Task>> _afterCount = new();
+    private readonly ConcurrentDictionary<Guid, Func<Task>> _beforeOrganization = new();
 
     public void AfterOwnerCount(Guid organizationId, Func<Task> hook) =>
         _afterCount[organizationId] = hook;
 
-    internal Task FireAsync(Guid? organizationId) =>
-        organizationId is { } id && _afterCount.TryRemove(id, out var hook)
-            ? hook()
-            : Task.CompletedTask;
+    /// <summary>VERIFY 0024 F-1: kurum (bekçi) satırı okunmadan hemen önce, bir kez.</summary>
+    public void BeforeOrganizationRead(Guid organizationId, Func<Task> hook) =>
+        _beforeOrganization[organizationId] = hook;
+
+    internal Task FireAsync(Guid? organizationId) => Fire(_afterCount, organizationId);
+
+    internal Task FireBeforeOrganizationAsync(Guid? organizationId) =>
+        Fire(_beforeOrganization, organizationId);
+
+    private static Task Fire(ConcurrentDictionary<Guid, Func<Task>> hooks, Guid? organizationId) =>
+        organizationId is { } id && hooks.TryRemove(id, out var hook) ? hook() : Task.CompletedTask;
 }
 
 /// <summary>Gerçek kullanıcı deposunu saran, sahip sayımından sonra <see cref="OwnerCountHooks"/> kancasını çağıran depo.</summary>
@@ -48,8 +56,11 @@ internal sealed class HookedUserRepository(
         CancellationToken cancellationToken
     ) => inner.FindInvitationAsync(id, cancellationToken);
 
-    public Task<Organization> GetOrganizationAsync(CancellationToken cancellationToken) =>
-        inner.GetOrganizationAsync(cancellationToken);
+    public async Task<Organization> GetOrganizationAsync(CancellationToken cancellationToken)
+    {
+        await hooks.FireBeforeOrganizationAsync(tenant.OrganizationId);
+        return await inner.GetOrganizationAsync(cancellationToken);
+    }
 
     public async Task<int> CountActiveOwnersAsync(CancellationToken cancellationToken)
     {

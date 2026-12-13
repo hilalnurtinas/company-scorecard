@@ -82,7 +82,7 @@ describe('UsersPage', () => {
     expect(rows.map((r) => r.textContent)).toEqual([
       'Ayşe Demir (siz)ayse.demir@boreas.exampleSahipEtkin',
       'Gizem Yalıngizem.yalin@boreas.exampleSatışEtkin',
-      "Can Öztürkcan.ozturk@boreas.exampleSatışDavet bekliyor 13.12.2026'e kadar",
+      'Can Öztürkcan.ozturk@boreas.exampleSatışDavet bekliyor 13.12.2026 tarihine kadar',
       'Selin Arslanselin.arslan@boreas.exampleGörüntüleyiciErişim kapalı',
     ]);
     expect(screen.getByRole('link', { name: 'Ayarlar' })).toHaveAttribute('aria-current', 'page');
@@ -108,6 +108,8 @@ describe('UsersPage', () => {
     const user = userEvent.setup();
     await user.click(await screen.findByRole('button', { name: 'Kullanıcı davet et' }));
     const panel = screen.getByRole('complementary', { name: 'Kullanıcı davet et' });
+    // VERIFY 0024 F-3: tarayıcının kendi e-posta iletisi değil, Req 3'ün iletisi (sunucudan) görünür.
+    expect(within(panel).getByLabelText('E-posta').closest('form')).toHaveAttribute('novalidate');
     await user.type(within(panel).getByLabelText('Ad'), 'Can Öztürk');
     await user.type(within(panel).getByLabelText('E-posta'), 'can.ozturk@boreas.example');
     await user.selectOptions(within(panel).getByLabelText('Rol'), 'finance');
@@ -218,11 +220,39 @@ describe('UsersPage', () => {
 
     await user.click(screen.getByText('Can Öztürk'));
     const invitation = screen.getByRole('complementary', { name: 'Can Öztürk' });
-    expect(invitation).toHaveTextContent("Satış · Davet bekliyor · 13.12.2026'e kadar geçerli");
+    expect(invitation).toHaveTextContent(
+      'Satış · Davet bekliyor · 13.12.2026 tarihine kadar geçerli',
+    );
     await user.click(within(invitation).getByRole('button', { name: 'Yeni bağlantı' }));
     expect(
       await screen.findByRole('complementary', { name: 'Can Öztürk davet edildi' }),
     ).toHaveTextContent(LINK.token);
+  });
+
+  // Review 0024 round 2 L-1: yenilemede e-posta artık kullanılamıyorsa 400 alanın iletisi panelde görünür.
+  it('yeni bağlantıda e-posta kullanılamıyorsa iken ileti panelde görünür', async () => {
+    mockFetch(
+      usersApi(USERS, (request) =>
+        new URL(request.url).pathname.endsWith('/renew')
+          ? json(400, {
+              title: 'İstek doğrulanamadı.',
+              status: 400,
+              code: 'request.validation_failed',
+              errors: { email: ['Bu e-posta kullanılamıyor.'] },
+            })
+          : problem(500, 'x'),
+      ),
+    );
+    renderAt('/ayarlar/kullanicilar');
+    const user = userEvent.setup();
+    await user.click(await screen.findByText('Can Öztürk'));
+    const invitation = screen.getByRole('complementary', { name: 'Can Öztürk' });
+    await user.click(within(invitation).getByRole('button', { name: 'Yeni bağlantı' }));
+
+    expect(await within(invitation).findByText('Bu e-posta kullanılamıyor.')).toBeVisible();
+    expect(
+      screen.queryByRole('complementary', { name: 'Can Öztürk davet edildi' }),
+    ).not.toBeInTheDocument();
   });
 
   it('yalnız siz varken iken davet ipucu görünür', async () => {
@@ -236,6 +266,8 @@ describe('UsersPage', () => {
     renderAt('/ayarlar/kullanicilar');
     expect(await screen.findByRole('alert')).toHaveTextContent('Kullanıcılar yüklenemedi.');
     expect(screen.getByRole('button', { name: 'Yeniden dene' })).toBeVisible();
+    // VERIFY 0024 F-5: hata durumunda da davet düğmesi (mockup #ayarlar-hata).
+    expect(screen.getByRole('button', { name: 'Kullanıcı davet et' })).toBeVisible();
   });
 
   it.each(['sales', 'finance', 'viewer'] as const)(
@@ -246,6 +278,7 @@ describe('UsersPage', () => {
       expect(
         await screen.findByText('Kullanıcıları yalnız şirket sahibi yönetebilir.'),
       ).toBeVisible();
+      expect(screen.queryByRole('button', { name: 'Kullanıcı davet et' })).not.toBeInTheDocument();
       expect(screen.queryByRole('link', { name: 'Ayarlar' })).not.toBeInTheDocument();
       expect(
         within(screen.getByRole('navigation', { name: 'Ana menü' })).getByText('Ayarlar'),

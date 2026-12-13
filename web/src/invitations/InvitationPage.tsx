@@ -57,6 +57,8 @@ export function InvitationPage() {
     if (submitting) return;
     setSubmitting(true);
     setAlert(undefined);
+    // VERIFY 0024 F-4: önceki gönderimin alan hataları yeni gönderimde kalmaz.
+    setFields({});
     try {
       const { data, error, response } = await api.POST('/api/invitations/accept', {
         body: { token, password, passwordConfirmation: confirmation },

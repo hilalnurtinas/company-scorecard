@@ -143,7 +143,10 @@ export function UsersPage() {
                         {STATUS_LABELS[user.status]}
                       </span>
                       {user.status === 'pending' && user.expiresAt != null && (
-                        <span className="us-note"> {formatExpiry(user.expiresAt)}'e kadar</span>
+                        <span className="us-note">
+                          {' '}
+                          {formatExpiry(user.expiresAt)} tarihine kadar
+                        </span>
                       )}
                     </td>
                   </tr>
@@ -171,7 +174,8 @@ export function UsersPage() {
               <h2>Kullanıcılar</h2>
               <div className="sk-cell-id">Ekibinizi davet edin, rollerini yönetin</div>
             </div>
-            {state.status === 'ready' && (
+            {/* VERIFY 0024 F-5: mockup düğmeyi yükleniyor ve hata durumlarında da gösterir; yetki notunda yok. */}
+            {state.status !== 'forbidden' && (
               <div className="cs-tools">
                 <button
                   className="sk-btn sk-btn-primary"
@@ -307,6 +311,7 @@ function InvitePanel({
       ) : (
         <form
           className="us-form"
+          noValidate
           onSubmit={(event) => {
             event.preventDefault();
             void submit();
@@ -465,7 +470,7 @@ function InvitationPanel({
       <p className="us-note">
         {ROLE_LABELS[invitation.role]} · {STATUS_LABELS[invitation.status]}
         {invitation.expiresAt != null && invitation.status === 'pending'
-          ? ` · ${formatExpiry(invitation.expiresAt)}'e kadar geçerli`
+          ? ` · ${formatExpiry(invitation.expiresAt)} tarihine kadar geçerli`
           : ''}
       </p>
       <div className="us-actions">
@@ -594,6 +599,7 @@ function UserPanel({
       ) : (
         <form
           className="us-form"
+          noValidate
           onSubmit={(event) => {
             event.preventDefault();
             run(() => onSaveRole(role));

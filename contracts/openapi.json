@@ -3855,6 +3855,16 @@
               }
             }
           },
+          "400": {
+            "description": "Alan hatası (errors: alan → iletiler)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
           "401": {
             "description": "Oturum yok, süresi dolmuş ya da oturum sona erdi (auth.session_expired)",
             "content": {

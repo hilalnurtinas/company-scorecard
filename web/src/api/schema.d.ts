@@ -4720,6 +4720,15 @@ export interface operations {
                     "application/json": components["schemas"]["InvitationLink"];
                 };
             };
+            /** @description Alan hatası (errors: alan → iletiler) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
             /** @description Oturum yok, süresi dolmuş ya da oturum sona erdi (auth.session_expired) */
             401: {
                 headers: {

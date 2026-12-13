@@ -57,6 +57,7 @@ public sealed class UsersController(ISender sender) : ControllerBase
     [EndpointName("renewInvitation")]
     [EndpointSummary("Davete yeni bağlantı; eskisi geçersizleşir (Sahip; spec 0024)")]
     [ProducesResponseType<InvitationLinkBody>(StatusCodes.Status200OK, "application/json")]
+    [ProducesResponseType<ApiProblem>(StatusCodes.Status400BadRequest, ApiProblem.ContentType)]
     [ProducesResponseType<ApiProblem>(StatusCodes.Status401Unauthorized, ApiProblem.ContentType)]
     [ProducesResponseType<ApiProblem>(StatusCodes.Status403Forbidden, ApiProblem.ContentType)]
     [ProducesResponseType<ApiProblem>(StatusCodes.Status404NotFound, ApiProblem.ContentType)]

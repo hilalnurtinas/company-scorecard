@@ -1,6 +1,6 @@
 # Spec 0024 — Kullanıcı yönetimi
 
-- Status: In progress
+- Status: Shipped
 - Mode: lite
 - Plan: `specs/plans/0024-plan.md`
 - Self-critique: done
@@ -105,32 +105,32 @@ adımlı doğrulama, kurum adını değiştirme, sorumlu teklifleri başkasına 
 - Mockup Artifacts'a yayımlanmaz (0007'den beri insan kararı).
 
 ## Acceptance criteria
-- [ ] AC-1 — Davet: Sahip ad, e-posta ve rolle davet eder; yanıt bağlantıyı bir kez verir, veritabanında yalnız
+- [x] AC-1 — Davet: Sahip ad, e-posta ve rolle davet eder; yanıt bağlantıyı bir kez verir, veritabanında yalnız
   özeti vardır; liste "Davet bekliyor" gösterir; geçersiz e-posta ve kullanılmış e-posta (başka kurumdaki dahil)
   doğru iletiyle reddedilir.
-- [ ] AC-2 — Kabul: bağlantı oturumsuz açılır, kurum ve ad görünür; 12 karakterden kısa ya da eşleşmeyen parola
+- [x] AC-2 — Kabul: bağlantı oturumsuz açılır, kurum ve ad görünür; 12 karakterden kısa ya da eşleşmeyen parola
   reddedilir; kabulde kullanıcı davetteki rolle oluşur, giriş yapmış olarak döner ve bağlantı ikinci kez
   kullanılamaz; süresi dolmuş, geri alınmış ve yenilenmiş (eski) bağlantı aynı iletiyle reddedilir.
-- [ ] AC-3 — Rol: Sahip bir Satış kullanıcısını Finans yapar; o kişinin eski token'ıyla gelen bir sonraki istek 401
+- [x] AC-3 — Rol: Sahip bir Satış kullanıcısını Finans yapar; o kişinin eski token'ıyla gelen bir sonraki istek 401
   alır; yeni girişte Finans yetkileriyle çalışır.
-- [ ] AC-4 — Erişimi kapatma/açma: kapalı kullanıcının eski token'ı 401 alır, girişi "E-posta ya da parola hatalı."
+- [x] AC-4 — Erişimi kapatma/açma: kapalı kullanıcının eski token'ı 401 alır, girişi "E-posta ya da parola hatalı."
   ile reddedilir, sorumlu listesinde görünmez, mevcut teklifinde adı görünür; açıldığında aynı rolle girer.
-- [ ] AC-5 — Sahip koruması: kendi rolünü ya da erişimini değiştirme reddedilir; iki sahipten biri diğerini
+- [x] AC-5 — Sahip koruması: kendi rolünü ya da erişimini değiştirme reddedilir; iki sahipten biri diğerini
   düşürebilir; son etkin sahibi düşürmek/kapatmak reddedilir (eşzamanlı iki istekte de en az bir sahip kalır).
-- [ ] AC-6 — Yetki ve izolasyon: Satış, Finans, Görüntüleyici ve oturumsuz istekler kullanıcı yönetimi uçlarında
+- [x] AC-6 — Yetki ve izolasyon: Satış, Finans, Görüntüleyici ve oturumsuz istekler kullanıcı yönetimi uçlarında
   403/401; başka kurumun kullanıcısı ya da daveti kimlikle değiştirilemez (404) ve listede görünmez.
-- [ ] AC-7 — Olay kaydı ve KVKK: Req 10'daki her işlem bir olay yazar; olaylarda, loglarda ve hata iletilerinde
+- [x] AC-7 — Olay kaydı ve KVKK: Req 10'daki her işlem bir olay yazar; olaylarda, loglarda ve hata iletilerinde
   e-posta, ad, parola ve bağlantı geçmez.
-- [ ] AC-8 — Çakışma: aynı kullanıcıya eski sürümle gelen ikinci değişiklik 409 ve ileti alır.
-- [ ] AC-9 — Ekran mockup'la aynı anlamda (1440×900 ve 390×844; `docs/process.md` yapısal kontrol listesi): liste,
+- [x] AC-8 — Çakışma: aynı kullanıcıya eski sürümle gelen ikinci değişiklik 409 ve ileti alır.
+- [x] AC-9 — Ekran mockup'la aynı anlamda (1440×900 ve 390×844; `docs/process.md` yapısal kontrol listesi): liste,
   paneller ve davet sayfasının tüm durumları; oturum sona erdi iletisi.
 
 ## Definition of Done
-- [ ] Every acceptance criterion mapped to proof (test or reproducible observation)
-- [ ] `scripts/check` green
-- [ ] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
-- [ ] Docs / ADRs updated if behavior or architecture changed
-- [ ] Spec moved to `specs/done/` (it becomes immutable there)
+- [x] Every acceptance criterion mapped to proof (test or reproducible observation)
+- [x] `scripts/check` green
+- [x] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
+- [x] Docs / ADRs updated if behavior or architecture changed
+- [x] Spec moved to `specs/done/` (it becomes immutable there)
 
 ## Scorecard (fill at ship — honest numbers make the process improvable)
 | Metric | Value |
