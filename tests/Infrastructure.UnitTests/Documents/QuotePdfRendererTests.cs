@@ -97,31 +97,63 @@ public sealed class QuotePdfRendererTests
             draft: draft
         ) with
         {
-            OrganizationName = organization ?? new string('W', 150),
+            OrganizationName = organization ?? new string('W', 200),
         };
 
     private static string Words(char letter, int length, int total) =>
         string.Join(" ", Enumerable.Repeat(new string(letter, length), 40))[..total];
 
-    /// <summary>Başlığın görünen satırları: kurum adı (9 pt) ve alan değerleri (9,5 pt, tarih satırları hariç).</summary>
-    private static (int Organization, int Fields) HeaderLines(PdfDocument pdf, int dateRows)
+    /// <summary>
+    /// Başlığın görünen satırları: kurum adı (9 pt, yalnız "TEKLİF" başlığının üstü — tutar kutusundaki 9 pt "KDV
+    /// hariç" sayılmaz; review 4 M-1) ve alan değerleri (9,5 pt değer sütunu, tarih satırları hariç). Sayaç
+    /// kendini sağlar: sayılan harfler kurum adının ve konu + unvanın metniyle aynı olmalıdır.
+    /// </summary>
+    private static (int Organization, int Fields) HeaderLines(
+        PdfDocument pdf,
+        QuoteDocument document,
+        int dateRows
+    )
     {
         var page = pdf.GetPage(1);
-        int Lines(Func<UglyToad.PdfPig.Content.Letter, bool> where) =>
-            page.Letters.Where(where).Select(l => Math.Round(l.StartBaseLine.Y)).Distinct().Count();
-        return (
-            Lines(l => Math.Abs(l.PointSize - 9) < 0.05),
-            Lines(l => Math.Abs(l.PointSize - 9.5) < 0.05 && l.StartBaseLine.X > 150) - dateRows
-        );
+        var titleBaseline = page
+            .Letters.Where(l => Math.Abs(l.PointSize - 22) < 0.05)
+            .Max(l => l.StartBaseLine.Y);
+        var organization = page
+            .Letters.Where(l =>
+                Math.Abs(l.PointSize - 9) < 0.05 && l.StartBaseLine.Y > titleBaseline
+            )
+            .ToList();
+        var fields = page
+            .Letters.Where(l => Math.Abs(l.PointSize - 9.5) < 0.05 && l.StartBaseLine.X > 150)
+            .ToList();
+        static string Text(IEnumerable<UglyToad.PdfPig.Content.Letter> letters) =>
+            string.Concat(
+                    letters
+                        .OrderByDescending(l => Math.Round(l.StartBaseLine.Y))
+                        .ThenBy(l => l.StartBaseLine.X)
+                        .Select(l => l.Value)
+                )
+                .Replace(" ", "", StringComparison.Ordinal);
+        static int Lines(IEnumerable<UglyToad.PdfPig.Content.Letter> letters) =>
+            letters.Select(l => Math.Round(l.StartBaseLine.Y)).Distinct().Count();
+
+        Text(organization)
+            .ShouldBe(
+                Squash(
+                    document.OrganizationName.ToUpper(new System.Globalization.CultureInfo("tr-TR"))
+                )
+            );
+        Text(fields).ShouldEndWith(Squash(document.CustomerTitle + document.Subject));
+        return (Lines(organization), Lines(fields) - dateRows);
     }
 
     public static TheoryData<string, string, string> FullHeaders =>
         new()
         {
-            { "sürekli W", new string('W', 150), new string('W', 200) },
-            { "aralıklı W 20", Words('W', 20, 137), Words('W', 20, 145) },
-            { "aralıklı W 26", Words('W', 26, 106), Words('W', 26, 175) },
-            { "geniş simge", new string('‰', 111), new string('‰', 168) },
+            { "sürekli W", new string('W', 200), new string('W', 200) },
+            { "aralıklı W 20", Words('W', 20, 179), Words('W', 20, 145) },
+            { "aralıklı W 26", Words('W', 26, 133), Words('W', 26, 175) },
+            { "geniş simge", new string('‰', 148), new string('‰', 168) },
         };
 
     [Fact]
@@ -224,9 +256,10 @@ public sealed class QuotePdfRendererTests
                 .Select(i => $"{i}. madde ödeme koşulu teslim süresi garanti şartı montaj"[..48])
         );
 
-        var (pages, text, pdf) = Open(Worst(note, organization: organization, field: field));
+        var document = Worst(note, organization: organization, field: field);
+        var (pages, text, pdf) = Open(document);
         using var _ = pdf;
-        HeaderLines(pdf, dateRows: 2).ShouldBe((4, 12), header);
+        HeaderLines(pdf, document, dateRows: 2).ShouldBe((4, 12), header);
         pages.ShouldBe(1, header);
         LettersInsidePage(pdf);
         text.ShouldContain("40. madde");
