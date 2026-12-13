@@ -13,6 +13,8 @@ export const SHARE_ONCE_NOTE =
 export const SHARE_CREATE_ERROR = 'Bağlantı oluşturulamadı. Tekrar deneyin.';
 export const SHARE_REVOKE_ERROR = 'Bağlantı geri alınamadı. Tekrar deneyin.';
 export const SHARE_LOAD_ERROR = 'Bağlantı durumu yüklenemedi.';
+/** Pano izni yoksa (spec 0024 davet panelindeki metin; review 1 L-1). */
+export const SHARE_COPY_FAILED = 'Kopyalanamadı; bağlantıyı seçip kendiniz kopyalayın.';
 export const SHARE_REVOKE_CONFIRM =
   'Bağlantı hemen geçersiz olur. Müşteri teklifi bir daha açamaz.';
 
@@ -75,7 +77,7 @@ function ShareLinkBody({ quoteId, canWrite }: { quoteId: string; canWrite: boole
   const [busy, setBusy] = useState<'create' | 'revoke' | undefined>(undefined);
   const [error, setError] = useState<string | undefined>(undefined);
   const [confirming, setConfirming] = useState(false);
-  const [copied, setCopied] = useState(false);
+  const [copied, setCopied] = useState<'ok' | 'failed' | undefined>(undefined);
   const inputRef = useRef<HTMLInputElement>(null);
 
   const [attempt, setAttempt] = useState(0);
@@ -112,7 +114,7 @@ function ShareLinkBody({ quoteId, canWrite }: { quoteId: string; canWrite: boole
         setError(SHARE_CREATE_ERROR);
         return;
       }
-      setCopied(false);
+      setCopied(undefined);
       setState({
         kind: 'ready',
         url: `${window.location.origin}${SHARED_QUOTE_PATH}#${data.token}`,
@@ -148,11 +150,13 @@ function ShareLinkBody({ quoteId, canWrite }: { quoteId: string; canWrite: boole
   async function copy(url: string) {
     try {
       await navigator.clipboard.writeText(url);
+      setCopied('ok');
     } catch {
-      // Pano izni yoksa bağlantı seçili kalır; kullanıcı kendisi kopyalar.
+      // Pano izni yoksa bağlantı seçili kalır; kullanıcı kendisi kopyalar ve bunu duyar (review 1 L-1).
+      inputRef.current?.focus();
       inputRef.current?.select();
+      setCopied('failed');
     }
-    setCopied(true);
   }
 
   const alert =
@@ -208,7 +212,7 @@ function ShareLinkBody({ quoteId, canWrite }: { quoteId: string; canWrite: boole
             </button>
           </div>
           <span className="qt-link-ok" role="status" aria-live="polite">
-            {copied ? 'Kopyalandı' : ''}
+            {copied === 'ok' ? 'Kopyalandı' : copied === 'failed' ? SHARE_COPY_FAILED : ''}
           </span>
           <p className="qt-doc-note">{SHARE_ONCE_NOTE}</p>
         </div>

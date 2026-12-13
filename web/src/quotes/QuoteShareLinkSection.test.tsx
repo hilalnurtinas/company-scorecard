@@ -8,6 +8,7 @@ import { deferred, json, mockFetch, problem, type Handler } from '../test/fetch'
 import { signIn } from '../test/render';
 import {
   QuoteShareLinkSection,
+  SHARE_COPY_FAILED,
   SHARE_CREATE_ERROR,
   SHARE_INTRO,
   SHARE_LOAD_ERROR,
@@ -111,6 +112,23 @@ describe('QuoteShareLinkSection', () => {
       `GET ${LINK_PATH}`,
       `POST ${LINK_PATH}`,
     ]);
+  });
+
+  it('pano izni yokken iken "Kopyalandı" yerine "Kopyalanamadı…" duyurulur ve bağlantı seçili kalır (review 1 L-1)', async () => {
+    linkApi();
+    const user = userEvent.setup();
+    renderSection('sent');
+    await user.click(await screen.findByRole('button', { name: 'Bağlantı oluştur' }));
+    const input = await screen.findByRole('textbox', { name: 'Müşteri bağlantısı' });
+    vi.spyOn(navigator.clipboard, 'writeText').mockRejectedValue(new Error('izin yok'));
+
+    await user.click(screen.getByRole('button', { name: 'Bağlantıyı kopyala' }));
+
+    expect(screen.getByRole('status')).toHaveTextContent(SHARE_COPY_FAILED);
+    expect(screen.getByRole('status')).not.toHaveTextContent('Kopyalandı');
+    expect(input).toHaveFocus();
+    expect((input as HTMLInputElement).selectionStart).toBe(0);
+    expect((input as HTMLInputElement).selectionEnd).toBe((input as HTMLInputElement).value.length);
   });
 
   it('etkin bağlantıda iken durum, sürüm, oluşturma, oluşturan ve son geçerlilik görünür; bağlantının kendisi görünmez', async () => {
