@@ -2,6 +2,7 @@ import { useEffect, useState, type SubmitEvent } from 'react';
 import { api } from '../api/client';
 import { navigate } from '../router';
 import { isActive, session } from '../session/session';
+import { BrandMark } from '../shell/AppShell';
 
 type Status = 'idle' | 'submitting' | 'invalid' | 'unavailable';
 
@@ -71,7 +72,10 @@ export function LoginPage() {
         onSubmit={(event) => void handleSubmit(event)}
       >
         <div className="lg-brand">
-          ŞİRKET <b>KARNESİ</b>
+          <BrandMark />
+          <span>
+            ŞİRKET <b>KARNESİ</b>
+          </span>
         </div>
         <div>
           <h1 id="login-title">Giriş yap</h1>

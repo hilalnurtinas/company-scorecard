@@ -11,15 +11,19 @@ const outDir = resolve(webDir, 'src/styles');
 
 const tokens = JSON.parse(readFileSync(resolve(dsDir, 'tokens.json'), 'utf8'));
 const colors = tokens.color.tokens;
+// Spec 0026: gölgeler de temaya bağlıdır (koyu temada daha koyu); renklerle aynı biçimde açık/koyu üretilir.
+const shadows = tokens.shadow?.tokens ?? [];
 
 const decls = (pairs) => pairs.map(([name, value]) => `  --${name}: ${value};`).join('\n');
 const light = [
     ...colors.map((t) => [t.name, t.value.light]),
+    ...shadows.map((t) => [t.name, t.value.light]),
     ...tokens.spacing.tokens.map((t) => [t.name, t.value]),
     ...tokens.radius.tokens.map((t) => [t.name, t.value]),
     ...Object.entries(tokens.type.families).map(([name, value]) => [`font-${name}`, value]),
 ];
-const dark = decls(colors.map((t) => [t.name, t.value.dark])) + '\n  color-scheme: dark;';
+const dark =
+    decls([...colors, ...shadows].map((t) => [t.name, t.value.dark])) + '\n  color-scheme: dark;';
 
 const tokensCss = `/* ÜRETİLDİ — elle değiştirmeyin. Kaynak: docs/design/design-system/project/tokens.json
    Yeniden üret: pnpm --dir web run gen:styles */
