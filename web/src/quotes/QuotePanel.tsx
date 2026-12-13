@@ -38,12 +38,14 @@ import { QuoteStatusBadge } from './QuoteStatusBadge';
 import { useAssignees, useCustomerCount, useQuote, useQuoteRevisions } from './useQuotes';
 import { WinAction } from './WinWizard';
 
+/** Ortak ileti (messages.ts); mevcut içe aktaranlar için buradan da verilir. */
+export { UNSAVED_CHANGES_HINT };
+
 export const SAVE_ERROR_MESSAGE =
   'Teklif kaydedilemedi. Bağlantınızı kontrol edip tekrar deneyin. Girdiğiniz bilgiler korunuyor.';
 export const CONFLICT_MESSAGE =
   'Bu teklif siz düzenlerken başka biri tarafından değiştirildi; kaydınız uygulanmadı. Girdiğiniz değerler aşağıda duruyor — gerekirse kopyalayın ve teklifi yeniden açın.';
 /** 404 (müşteri ya da sorumlu bu kurumda yok): hangisinin, neden olmadığı söylenmez (Req 10). */
-export { UNSAVED_CHANGES_HINT };
 export const NOT_FOUND_MESSAGE =
   'Seçilen müşteri ya da sorumlu bulunamadı. Listeyi yenileyip tekrar seçin.';
 /** Seçilmemiş müşteri: sunucu "Müşteri seçin." alan hatasıyla reddeder. */
@@ -1497,7 +1499,8 @@ function QuoteForm({
           Vazgeç
         </button>
       </div>
-      {quote !== undefined && onTransitioned !== undefined && dirty && (
+      {/* PDF ve durum eylemleri bu ipucuna bağlı: kayıtlı teklifte her zaman yazılır (review 2 I-2). */}
+      {quote !== undefined && dirty && (
         <div className="cs-hint" id={unsavedHintId}>
           {UNSAVED_CHANGES_HINT}
         </div>
