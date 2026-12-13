@@ -258,6 +258,34 @@ describe('QuotesPage', () => {
     expect(draftCells[3]).toHaveTextContent(/^₺1\.250\.001$/);
   });
 
+  it('müşteri kararı olan GÖNDERİLDİ teklifte iken Durum hücresinde rozetin altında düz metin görünür; kapalı teklifte görünmez (spec 0030)', async () => {
+    const sentApproved = { ...QUOTE_041, status: 'sent', customerDecision: 'approved' };
+    const sentRejected = { ...QUOTE_040_REVISED, status: 'sent', customerDecision: 'rejected' };
+    const lost = {
+      ...QUOTE_041,
+      id: 'c0000099-0000-4000-8000-000000000099',
+      status: 'lost',
+      customerDecision: 'approved',
+    };
+    mockFetch(quoteApi('viewer', () => json(200, quotePage([sentApproved, sentRejected, lost]))));
+    renderAt(LIST_PATH);
+
+    const table = await screen.findByRole('table', { name: 'Teklifler' });
+    const statusCells = within(table)
+      .getAllByRole('row')
+      .slice(1)
+      .map((row) => within(row).getAllByRole('cell')[4] as HTMLElement);
+    expect(within(statusCells[0] as HTMLElement).getByText('Müşteri onayladı')).toHaveClass(
+      'sk-cell-id',
+    );
+    expect(within(statusCells[1] as HTMLElement).getByText('Müşteri reddetti')).toHaveClass(
+      'sk-cell-id',
+    );
+    expect(statusCells[2]).not.toHaveTextContent('Müşteri');
+    // Rozet değil: düz metin (Badge eşleme tablosunda karşılığı yok).
+    expect(within(table).queryByText('Müşteri onayladı')).not.toHaveClass('sk-badge');
+  });
+
   it('Sonraki tıklandığında iken ikinci sayfayı sunucudan ister ve 51. teklifi gösterir', async () => {
     const spy = mockFetch(
       quoteApi('owner', (request) =>

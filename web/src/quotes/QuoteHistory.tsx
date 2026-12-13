@@ -24,7 +24,7 @@ export function formatTimestamp(iso: string): string {
   return `${part('day')}.${part('month')}.${part('year')} ${part('hour')}:${part('minute')}`;
 }
 
-/** "Oluşturuldu", "Gönderildi · 05.12.2026", "Kaybedildi · Fiyat", "Vazgeçildi · 02.12.2026", "R2 açıldı", "R2 gönderildi · 10.12.2026", "Kazanıldı · İŞ-001" (spec 0011 Req 12). */
+/** "Oluşturuldu", "Gönderildi · 05.12.2026", "Kaybedildi · Fiyat", "Vazgeçildi · 02.12.2026", "R2 açıldı", "R2 gönderildi · 10.12.2026", "Kazanıldı · İŞ-001" (spec 0011 Req 12), "Müşteri onayladı · R1" (spec 0030). */
 export function eventLabel(event: QuoteEvent): string {
   switch (event.type) {
     case 'created':
@@ -45,6 +45,15 @@ export function eventLabel(event: QuoteEvent): string {
         : `${event.revision ?? 'Revizyon'} gönderildi · ${formatDate(event.date)}`;
     case 'won':
       return event.jobNumber === undefined ? 'Kazanıldı' : `Kazanıldı · ${event.jobNumber}`;
+    // Spec 0030: müşterinin bağlantıdan kararı; aktör "Müşteri bağlantısı" (sunucudan), ad yok.
+    case 'customer_approved':
+      return event.revision === undefined
+        ? 'Müşteri onayladı'
+        : `Müşteri onayladı · ${event.revision}`;
+    case 'customer_rejected':
+      return event.revision === undefined
+        ? 'Müşteri reddetti'
+        : `Müşteri reddetti · ${event.revision}`;
   }
 }
 

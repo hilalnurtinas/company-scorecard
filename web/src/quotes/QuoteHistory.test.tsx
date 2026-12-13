@@ -119,6 +119,32 @@ describe('QuoteHistory', () => {
     expect(list).not.toHaveTextContent(QUOTE_037_LOST.closingNote);
   });
 
+  it('müşteri kararında iken "Müşteri onayladı · R0"/"Müşteri reddetti · R0" ve aktör "Müşteri bağlantısı" görünür (spec 0030)', async () => {
+    const decision = (type: string) => ({
+      type,
+      fromStatus: 'sent',
+      toStatus: 'sent',
+      revision: 'R0',
+      occurredAt: '2026-12-13T11:20:00Z',
+      userName: 'Müşteri bağlantısı',
+    });
+    mockFetch(
+      historyApi(
+        'viewer',
+        () => QUOTE_041_SENT,
+        () =>
+          json(200, [CREATED, SENT, decision('customer_approved'), decision('customer_rejected')]),
+      ).handler,
+    );
+    renderAt(`${LIST_PATH}/${QUOTE_041_SENT.id}`);
+
+    await screen.findByRole('list', { name: 'Geçmiş' });
+    expect(historyItems().slice(2)).toEqual([
+      ['Müşteri onayladı · R0', 'Müşteri bağlantısı · 13.12.2026 14:20'],
+      ['Müşteri reddetti · R0', 'Müşteri bağlantısı · 13.12.2026 14:20'],
+    ]);
+  });
+
   it('vazgeçilen teklifte iken "Vazgeçildi · gün" gösterir', async () => {
     const abandoned = { ...QUOTE_041, status: 'abandoned', closedDate: '2026-12-02', version: 5 };
     mockFetch(
