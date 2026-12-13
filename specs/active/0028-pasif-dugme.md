@@ -1,9 +1,9 @@
 # Spec 0028 — Pasif düğme görünümü (mini)
 
-- Status: Draft
+- Status: Approved
 - Mode: lite
 - Plan: `specs/plans/0028-plan.md`
-- Self-critique: pending
+- Self-critique: done
 - Source: specs/backlog.md B-36 (spec 0027 VERIFY round 1 F-4; change request triage: CHANGE, (c) paylaşılan bileşen — hilalnurtinas, 2026-12-13)
 - Design: Mockup: yayımlanmadı (insan kararı) · kaynak: docs/design/mockups/0028/index.html (bu taslağın commit'i)
 - Supersedes: —
@@ -39,7 +39,7 @@ eylemin şu an kullanılamadığı bir bakışta okunur. Hangi düğmenin ne zam
 - Hangi düğmenin pasif olduğuna dair kurallar (PB-2) ve B-35 (kaydedilmemiş ipucunun yeri, ayrı iş).
 - Görsel regresyon aracı; kanıt önce/sonra ekran görüntüsüdür.
 
-## Öz-eleştiri kararları (öneri — spec onayıyla birlikte onaylanır)
+## Öz-eleştiri kararları (hilalnurtinas, spec onayıyla, 2026-12-13)
 - **Soluklaştırma oranı %55:** okunur kalır (pasif öğeler WCAG kontrast şartından muaftır, 1.4.3), etkinden
   belirgin ayrılır; mevcut "PDF hazırlanıyor…" %60 ile yakın ama ayırt edilebilir.
 - **İmleç varsayılan ok (`not-allowed` değil):** Giriş ve tahsilat ekranlarında bugün pasif düğme için zaten
