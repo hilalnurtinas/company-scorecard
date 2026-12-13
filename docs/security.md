@@ -22,6 +22,10 @@
 - **Teklif PDF'i** (spec 0027, ADR-0009): belge sistem dışına çıkar; müşterinin iletişim bilgileri ve sorumlu
   kullanıcının adı/e-postası belgeye yazılmaz. Belge üretimi loglamaz; unvan, konu, not ve tutar log ve hata
   iletisine girmez. Belge saklanmaz, her indirmede kiracı filtresi altında yeniden üretilir.
+- **Müşteri teklif bağlantısı** (spec 0029, ADR-0010): en az 256 bit rastgele; sunucuda yalnız SHA-256 özeti; 30 gün;
+  adresin `#` kısmında taşınır ve istek gövdesinde gönderilir (erişim logu ve `Referer` görmez); bağlantı ve içerik
+  loglanmaz. Oturumsuz uçlar salt okunurdur; kurum yalnız bağlantı özetinden, içerik kurumun filtreli bağlamıyla
+  okunur. Müşteri sayfası iletişim bilgisi, sorumlu, durum göstermez; açılış kaydedilmez.
 - Web: HTTPS zorunlu + HSTS; CSP; CORS yalnız kendi önyüz kökenine açık.
 
 ## AuthN / AuthZ
@@ -50,7 +54,7 @@
   token'ı denetler.
 - **Kiracı izolasyonu** (hassas alan 1): kurum kimliği yalnız JWT claim'inden; istekteki kurum
   kimliği yok sayılır; `IgnoreQueryFilters()` ve ham SQL yalnız ADR ile (girişte ADR-0006, davet kabulünde
-  ADR-0008; mimari test iki dosyayı sabitler). Her uç nokta için
+  ADR-0008, müşteri teklif bağlantısında ADR-0010; mimari test üç dosyayı sabitler). Her uç nokta için
   kurumlar arası erişim testi zorunlu (`docs/testing.md`).
 
 ## Dependencies
