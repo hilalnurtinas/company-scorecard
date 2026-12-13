@@ -98,12 +98,15 @@ public sealed class AddCollectionReversalsMigrationTests : IAsyncLifetime
                 names.Add(reader.GetString(0));
             }
 
+            // from_role / to_role (spec 0024): sabit dört değerli rol, serbest metin değil.
             names.ShouldBe([
                 "allocation_template",
                 "entity_type",
+                "from_role",
                 "from_status",
                 "job_number",
                 "loss_reason",
+                "to_role",
                 "to_status",
                 "type",
             ]);

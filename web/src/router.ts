@@ -4,7 +4,8 @@
 // süzülmüşken panel de süzgeçle: `/musteri/<müşteri kimliği>/yeni`, `/musteri/<…>/<teklif kimliği>`),
 // `/teklif-hatti/musteriler` (+ `/yeni`, `/<müşteri kimliği>`),
 // `/is-ve-gelir-plani` (+ `/<gelir planı satırı kimliği>`: satır paneli açık; spec 0012),
-// `/hedefler` (+ `/<yıl>`, `/<yıl>/ay/<1–12>`, `/<yıl>/ceyrek/<1–4>`: dönem paneli açık; spec 0015).
+// `/hedefler` (+ `/<yıl>`, `/<yıl>/ay/<1–12>`, `/<yıl>/ceyrek/<1–4>`: dönem paneli açık; spec 0015),
+// `/ayarlar/kullanicilar` (spec 0024), `/davet` (oturumsuz; bağlantı fragment'ta).
 import { useSyncExternalStore } from 'react';
 
 const NAVIGATE_EVENT = 'app:navigate';
@@ -67,6 +68,13 @@ export function targetQuarterPath(year: number, quarter: number): string {
   return `${targetsYearPath(year)}/ceyrek/${String(quarter)}`;
 }
 
+/** Ayarlar → Kullanıcılar (spec 0024 Req 1); `/ayarlar` buraya yönlenir. */
+export const SETTINGS_PATH = '/ayarlar';
+export const USERS_PATH = `${SETTINGS_PATH}/kullanicilar`;
+
+/** Davet sayfası (spec 0024 Req 4): bağlantı fragment'ta (`/davet#<token>`), sunucuya gitmez. */
+export const INVITATION_PATH = '/davet';
+
 /** Giderler ekranı (spec 0019 Req 1); aysız adres sunucunun "bu ay"ını açar. */
 export const EXPENSES_PATH = '/giderler';
 
@@ -113,6 +121,8 @@ export type Route =
   | { name: 'revenue'; lineId: string | undefined }
   | { name: 'targets'; year: number | undefined; panel: TargetPanelRoute }
   | { name: 'expenses'; period: string | undefined; panel: ExpensePanelRoute }
+  | { name: 'users' }
+  | { name: 'invitation' }
   | { name: 'unknown' };
 
 const YEAR = /^[1-9]\d{3}$/;
@@ -138,6 +148,9 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export function matchRoute(pathname: string): Route {
   if (pathname === '/login') return { name: 'login' };
+  if (pathname === INVITATION_PATH) return { name: 'invitation' };
+  if (pathname === SETTINGS_PATH) return { name: 'redirect', to: USERS_PATH };
+  if (pathname === USERS_PATH) return { name: 'users' };
   if (pathname === '/') return { name: 'scorecard' };
   if (pathname === PIPELINE_PATH) return { name: 'redirect', to: QUOTES_PATH };
   if (pathname === QUOTES_PATH) {

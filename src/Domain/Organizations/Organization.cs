@@ -18,6 +18,18 @@ public sealed class Organization
 
     public DateTimeOffset CreatedAt { get; private set; }
 
+    /// <summary>
+    /// Sahiplerin sürümü (spec 0024 Req 9): bir sahip düşürülünce ya da erişimi kapanınca artar. İki sahip birbirini
+    /// aynı anda düşürürse ikinci kayıt bu satırın iyimser kilidine takılır; kurumda en az bir sahip kalır.
+    /// </summary>
+    public int OwnersVersion { get; private set; }
+
+    /// <summary>İyimser kilit (xmin).</summary>
+    public uint Version { get; private set; }
+
+    /// <summary>Sahip kümesi değişti (düşürme ya da kapatma).</summary>
+    public void TouchOwners() => OwnersVersion++;
+
     public static Organization Create(string name, DateTimeOffset now)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(name);

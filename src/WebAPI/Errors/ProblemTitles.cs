@@ -8,6 +8,9 @@ public static class ProblemTitles
     public const string CustomerTitleTaken =
         "Aktarım sırasında bir unvan başka bir kartla çakıştı; hiçbir müşteri aktarılmadı. Yeniden deneyin.";
     public const string Unauthenticated = "Oturum açmanız gerekiyor.";
+
+    /// <summary>Spec 0024 Req 8.</summary>
+    public const string SessionExpired = "Oturumunuz sona erdi. Yeniden giriş yapın.";
     public const string Forbidden = "Bu işlem için yetkiniz yok.";
     public const string ValidationFailed = "İstek geçersiz.";
     public const string NotFound = "Kayıt bulunamadı.";

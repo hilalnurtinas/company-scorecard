@@ -1,4 +1,5 @@
 using System.Security.Cryptography;
+using CompanyScorecard.Application.Common.Persistence;
 using CompanyScorecard.Application.Common.Security;
 using CompanyScorecard.Domain.Organizations;
 using CompanyScorecard.Domain.Users;
@@ -33,6 +34,9 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 
     /// <summary>Testin kendi ürettiği (eksik claim'li) token'ları imzalamak için.</summary>
     public string SigningKey => _signingKey;
+
+    /// <summary>Kullanıcı deposunun sahip sayımı kancaları (review 0024 H-1 yarış testi).</summary>
+    public OwnerCountHooks OwnerCountHooks { get; } = new();
 
     public FakeTimeProvider Clock { get; } =
         new(new DateTimeOffset(2026, 12, 6, 9, 0, 0, TimeSpan.Zero));
@@ -180,6 +184,15 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         {
             services.RemoveAll<TimeProvider>();
             services.AddSingleton<TimeProvider>(Clock);
+
+            // Yarış testleri (review 0024 H-1): kullanıcı deposu sahip sayımından sonra kanca çağırır.
+            var users = services.Single(d => d.ServiceType == typeof(IUserRepository));
+            services.Remove(users);
+            services.AddScoped<IUserRepository>(sp => new HookedUserRepository(
+                (IUserRepository)ActivatorUtilities.CreateInstance(sp, users.ImplementationType!),
+                sp.GetRequiredService<ITenantContext>(),
+                OwnerCountHooks
+            ));
         });
     }
 

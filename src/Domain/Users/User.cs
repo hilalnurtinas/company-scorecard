@@ -42,6 +42,62 @@ public sealed class User : ITenantOwned
 
     public DateTimeOffset CreatedAt { get; private set; }
 
+    /// <summary>Erişim açık mı (spec 0024 Req 7). Kapalı kullanıcı giriş yapamaz; kayıtları korunur.</summary>
+    public bool IsActive { get; private set; } = true;
+
+    /// <summary>
+    /// Oturum sürümü (spec 0024 Req 8): token bunu taşır; rol değişince ya da erişim kapanınca artar ve eski token'lar
+    /// bir sonraki istekte reddedilir.
+    /// </summary>
+    public int SessionVersion { get; private set; } = 1;
+
+    /// <summary>İyimser kilit (xmin; spec 0024 Req 11).</summary>
+    public uint Version { get; private set; }
+
+    /// <summary>Rolü değiştirir; aynı rolse hiçbir şey yapmaz (<c>false</c>). Oturum sürümü artar.</summary>
+    public bool ChangeRole(UserRole role)
+    {
+        if (!IsActive)
+        {
+            throw new InvalidOperationException("Erişimi kapalı kullanıcının rolü değiştirilemez.");
+        }
+
+        if (role == Role)
+        {
+            return false;
+        }
+
+        Role = role;
+        SessionVersion++;
+        return true;
+    }
+
+    /// <summary>Erişimi kapatır; zaten kapalıysa <c>false</c>. Oturum sürümü artar.</summary>
+    public bool Deactivate()
+    {
+        if (!IsActive)
+        {
+            return false;
+        }
+
+        IsActive = false;
+        SessionVersion++;
+        return true;
+    }
+
+    /// <summary>Erişimi önceki rolüyle açar; zaten açıksa <c>false</c>.</summary>
+    public bool Reactivate()
+    {
+        if (IsActive)
+        {
+            return false;
+        }
+
+        IsActive = true;
+        SessionVersion++;
+        return true;
+    }
+
     public static User Create(
         Guid organizationId,
         string email,

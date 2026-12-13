@@ -46,14 +46,22 @@ public static class JwtSetup
                     };
                     options.Events = new JwtBearerEvents
                     {
+                        // Spec 0024 Req 8: token'ın oturum sürümü kullanıcının güncel sürümü değilse ya da erişim
+                        // kapalıysa kimlik reddedilir. Sorgu kiracı filtresi altında: kurum doğrulanmış token'dan.
+                        OnTokenValidated = SessionVersionCheck.ValidateAsync,
                         OnChallenge = async context =>
                         {
                             context.HandleResponse();
+                            var expired = context.HttpContext.Items.ContainsKey(
+                                SessionVersionCheck.ExpiredItem
+                            );
                             await ApiProblemWriter.WriteAsync(
                                 context.HttpContext,
                                 StatusCodes.Status401Unauthorized,
-                                ErrorCodes.Unauthenticated,
-                                ProblemTitles.Unauthenticated
+                                expired ? ErrorCodes.SessionExpired : ErrorCodes.Unauthenticated,
+                                expired
+                                    ? ProblemTitles.SessionExpired
+                                    : ProblemTitles.Unauthenticated
                             );
                         },
                         OnForbidden = context =>

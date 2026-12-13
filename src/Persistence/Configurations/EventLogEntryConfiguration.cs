@@ -37,6 +37,8 @@ internal sealed class EventLogEntryConfiguration : IEntityTypeConfiguration<Even
         builder.Property(e => e.Type).HasConversion<string>().HasMaxLength(32).IsRequired();
         builder.Property(e => e.FromStatus).HasConversion<string>().HasMaxLength(32);
         builder.Property(e => e.ToStatus).HasConversion<string>().HasMaxLength(32);
+        builder.Property(e => e.FromRole).HasConversion<string>().HasMaxLength(32);
+        builder.Property(e => e.ToRole).HasConversion<string>().HasMaxLength(32);
         builder.Property(e => e.LossReason).HasConversion<string>().HasMaxLength(32);
 
         // Kazanma olayının ek bilgisi (spec 0011 Req 12): isteğe bağlı sütunlar, yalnız eklendi.

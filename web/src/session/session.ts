@@ -9,6 +9,8 @@ export interface Session {
 }
 
 let current: Session | null = null;
+/** Oturum sunucu tarafından sona erdirildi mi (spec 0024 Req 8: rol değişti ya da erişim kapandı). */
+let endedByServer = false;
 const listeners = new Set<() => void>();
 
 function emit(): void {
@@ -18,6 +20,7 @@ function emit(): void {
 export const session = {
   get: (): Session | null => current,
   set: (next: Session): void => {
+    endedByServer = false;
     current = next;
     emit();
   },
@@ -25,6 +28,17 @@ export const session = {
     if (current === null) return;
     current = null;
     emit();
+  },
+  /** Sunucu oturumu sona erdirdi (401 `auth.session_expired`): giriş ekranı bir kez ileti gösterir. */
+  expire: (): void => {
+    endedByServer = true;
+    session.clear();
+  },
+  /** Bitiş nedenini okur ve sıfırlar (ileti bir kez görünür). */
+  takeExpired: (): boolean => {
+    const value = endedByServer;
+    endedByServer = false;
+    return value;
   },
   subscribe: (listener: () => void): (() => void) => {
     listeners.add(listener);

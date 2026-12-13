@@ -1,0 +1,489 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>0024 · Giderler Mockup</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap">
+<style>
+/* Mockup 0012 (0011'in kabuğu) — tasarım sistemi satır içi: tokens.json → :root, ardından components/bundle.css (docs/design/mockups/README.md) */
+:root{--surface:#f1f4f9;--surface-raised:#ffffff;--line:#e3e8f0;--ink:#111827;--ink-muted:#5b6576;--nav:#121a2b;--on-nav:#e6ebf3;--on-nav-muted:#9aa6b8;--brand:#2f5bea;--on-brand:#ffffff;--brand-soft:#e3eafd;--target:#c9d1de;--success:#15803d;--success-soft:#dcfce7;--danger:#b42318;--danger-soft:#fde4e1;--warning:#a15c07;--warning-soft:#fef3c7;--info:#1d4ed8;--info-soft:#dbe7ff;--neutral-soft:#e8ecf2;--space-1:4px;--space-2:8px;--space-3:12px;--space-4:16px;--space-6:24px;--radius-sm:6px;--radius-md:8px;--radius-pill:999px;--font-sans:"Inter", system-ui, -apple-system, "Segoe UI", sans-serif;}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--surface:#0d1320;--surface-raised:#161e2e;--line:#273246;--ink:#e8edf5;--ink-muted:#9aa6b8;--nav:#0a0f1a;--on-nav:#e6ebf3;--on-nav-muted:#8b97aa;--brand:#6b8cff;--on-brand:#0d1320;--brand-soft:#1c2a52;--target:#3a4760;--success:#4ade80;--success-soft:#0f2e1c;--danger:#f87171;--danger-soft:#3a1513;--warning:#fbbf24;--warning-soft:#33240a;--info:#93b4ff;--info-soft:#18264a;--neutral-soft:#232d40;color-scheme:dark}}
+:root[data-theme="dark"]{--surface:#0d1320;--surface-raised:#161e2e;--line:#273246;--ink:#e8edf5;--ink-muted:#9aa6b8;--nav:#0a0f1a;--on-nav:#e6ebf3;--on-nav-muted:#8b97aa;--brand:#6b8cff;--on-brand:#0d1320;--brand-soft:#1c2a52;--target:#3a4760;--success:#4ade80;--success-soft:#0f2e1c;--danger:#f87171;--danger-soft:#3a1513;--warning:#fbbf24;--warning-soft:#33240a;--info:#93b4ff;--info-soft:#18264a;--neutral-soft:#232d40;color-scheme:dark}
+
+body { margin: 0; font-family: var(--font-sans); font-size: 14px; line-height: 20px; background: var(--surface); color: var(--ink); font-variant-numeric: tabular-nums; }
+.sk-pad { padding: var(--space-4); }
+.sk-row { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; }
+
+/* Badge — durum rozeti */
+.sk-badge { display: inline-block; font-size: 11px; line-height: 16px; font-weight: 600; letter-spacing: .04em; padding: 2px var(--space-2); border-radius: var(--radius-sm); background: var(--neutral-soft); color: var(--ink-muted); white-space: nowrap; }
+.sk-badge-success { background: var(--success-soft); color: var(--success); }
+.sk-badge-danger { background: var(--danger-soft); color: var(--danger); }
+.sk-badge-warning { background: var(--warning-soft); color: var(--warning); }
+.sk-badge-info { background: var(--info-soft); color: var(--info); }
+
+/* KpiCard — kahraman sayı kartı */
+.sk-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-4); }
+@media (max-width: 560px) { .sk-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.sk-kpi { background: var(--surface-raised); border: 1px solid var(--line); border-radius: var(--radius-md); padding: var(--space-4); min-width: 0; }
+.sk-kpi-eyebrow { font-size: 11px; line-height: 16px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-muted); }
+.sk-kpi-value { font-size: 28px; line-height: 34px; font-weight: 700; margin-top: var(--space-1); }
+.sk-kpi-meta { font-size: 12px; line-height: 16px; color: var(--brand); font-weight: 600; margin-top: var(--space-1); }
+.sk-kpi-hero { background: var(--nav); border-color: var(--line); color: var(--on-nav); }
+.sk-kpi-hero .sk-kpi-eyebrow { color: var(--on-nav-muted); }
+.sk-kpi-hero .sk-kpi-meta { color: var(--on-nav); }
+.sk-kpi-danger .sk-kpi-value { color: var(--danger); }
+.sk-kpi-danger .sk-kpi-meta { color: var(--danger); }
+.sk-progress { height: 6px; border-radius: var(--radius-pill); background: color-mix(in srgb, var(--on-nav) 18%, transparent); margin-top: var(--space-3); overflow: hidden; }
+.sk-progress > span { display: block; height: 100%; border-radius: var(--radius-pill); background: var(--brand); }
+
+/* DataTable */
+.sk-table-wrap { background: var(--surface-raised); border: 1px solid var(--line); border-radius: var(--radius-md); overflow-x: auto; }
+.sk-table { width: 100%; border-collapse: collapse; }
+.sk-table th { text-align: left; font-size: 11px; line-height: 16px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-muted); padding: var(--space-3) var(--space-4); border-bottom: 1px solid var(--line); }
+.sk-table td { padding: var(--space-3) var(--space-4); border-bottom: 1px solid var(--line); vertical-align: middle; }
+.sk-table tr:last-child td { border-bottom: 0; }
+.sk-table tr.is-selected td { background: var(--brand-soft); }
+.sk-cell-title { font-weight: 600; }
+.sk-cell-id { display: block; font-size: 12px; line-height: 16px; color: var(--ink-muted); }
+.sk-amount { font-weight: 600; white-space: nowrap; }
+.sk-table tfoot td { font-weight: 600; background: var(--surface); }
+
+/* Sidebar */
+.sk-shell { display: grid; grid-template-columns: 220px minmax(0, 1fr); min-height: 100%; }
+.sk-nav { background: var(--nav); color: var(--on-nav-muted); padding: var(--space-4) 0; display: flex; flex-direction: column; gap: 2px; }
+.sk-nav-brand { color: var(--on-nav); font-weight: 700; letter-spacing: .02em; padding: var(--space-2) var(--space-4) var(--space-4); }
+.sk-nav-brand b { color: var(--on-nav); font-weight: 800; }
+.sk-nav a { color: var(--on-nav-muted); text-decoration: none; padding: var(--space-2) var(--space-4); font-size: 13px; }
+.sk-nav a[aria-current="page"] { background: var(--brand); color: var(--on-brand); font-weight: 600; }
+@media (max-width: 560px) {
+  .sk-shell { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; }
+  .sk-nav { flex-direction: row; align-items: center; overflow-x: auto; padding: 0 var(--space-2); gap: 0; }
+  .sk-nav-brand { padding: var(--space-3) var(--space-2); white-space: nowrap; }
+  .sk-nav a { white-space: nowrap; padding: var(--space-3) var(--space-2); }
+}
+.sk-topbar { display: flex; justify-content: space-between; align-items: center; padding: var(--space-3) var(--space-6); background: var(--surface-raised); border-bottom: 1px solid var(--line); font-weight: 600; }
+.sk-user { display: flex; align-items: center; gap: var(--space-2); font-weight: 400; font-size: 12px; color: var(--ink-muted); }
+.sk-avatar { width: 24px; height: 24px; border-radius: var(--radius-pill); background: var(--brand); color: var(--on-brand); display: grid; place-items: center; font-size: 10px; font-weight: 700; }
+
+/* States */
+.sk-state { background: var(--surface-raised); border: 1px solid var(--line); border-radius: var(--radius-md); padding: var(--space-6); text-align: center; }
+.sk-state h3 { margin: 0 0 var(--space-1); font-size: 15px; line-height: 22px; }
+.sk-state p { margin: 0 0 var(--space-3); color: var(--ink-muted); }
+.sk-state-error h3 { color: var(--danger); }
+.sk-btn { font: inherit; font-weight: 600; font-size: 13px; height: 32px; padding: 0 var(--space-4); border-radius: var(--radius-md); border: 1px solid var(--line); background: var(--surface-raised); color: var(--ink); cursor: pointer; }
+.sk-btn-primary { background: var(--brand); border-color: var(--brand); color: var(--on-brand); }
+.sk-btn:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+.sk-skeleton { height: 12px; border-radius: var(--radius-sm); background: var(--neutral-soft); margin: var(--space-3) 0; }
+
+html, body { height: 100%; }
+.mk-bar { display: flex; flex-wrap: wrap; gap: var(--space-1); padding: var(--space-2) max(16px, env(safe-area-inset-right, 0px)) var(--space-2) max(16px, env(safe-area-inset-left, 0px)); background: var(--surface-raised); border-bottom: 1px dashed var(--line); font-size: 12px; }
+.mk-bar span { color: var(--ink-muted); margin-right: var(--space-2); align-self: center; }
+.mk-bar a { color: var(--ink-muted); text-decoration: none; padding: 2px var(--space-2); border-radius: var(--radius-sm); border: 1px solid var(--line); }
+.mk-bar a[aria-current="true"] { background: var(--brand); border-color: var(--brand); color: var(--on-brand); }
+.mk-view { min-height: calc(100% - 41px); }
+.mk-view[hidden] { display: none !important; }
+
+.ct { padding: var(--space-6); display: flex; flex-direction: column; gap: var(--space-4); }
+.ct h2 { margin: 0; font-size: 20px; line-height: 28px; }
+.sk-shell { min-height: calc(100vh - 41px); }
+.mk-head { display: flex; justify-content: space-between; align-items: flex-end; gap: var(--space-4); }
+.mk-tools { display: flex; gap: var(--space-2); }
+.mk-search { font: inherit; height: 36px; width: 100%; max-width: 360px; padding: 0 var(--space-3); border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface-raised); color: var(--ink); }
+.mk-search:focus-visible, .fld input:focus-visible, .sk-table tr:focus-visible { outline: 2px solid var(--brand); outline-offset: 1px; }
+.mk-note { color: var(--ink-muted); font-size: 13px; margin: 0; }
+.mk-muted { color: var(--ink-muted); }
+.mk-tags { color: var(--ink-muted); font-size: 13px; }
+.sk-table tbody tr { cursor: pointer; }
+.mk-pager { display: flex; justify-content: space-between; align-items: center; color: var(--ink-muted); font-size: 13px; }
+.mk-split { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: var(--space-4); align-items: start; }
+.mk-left { display: flex; flex-direction: column; gap: var(--space-4); min-width: 0; }
+.mk-panel { background: var(--surface-raised); border: 1px solid var(--line); border-radius: var(--radius-md); padding: var(--space-4); display: flex; flex-direction: column; gap: var(--space-3); position: sticky; top: var(--space-4); }
+.mk-panel .sk-state { border: 0; padding: var(--space-4) 0; }
+.mk-panel-head { display: flex; justify-content: space-between; align-items: center; }
+.mk-panel-head h3 { margin: 0; font-size: 16px; line-height: 24px; }
+.mk-x { font: inherit; font-size: 18px; width: 32px; height: 32px; border: 0; background: transparent; color: var(--ink-muted); border-radius: var(--radius-sm); cursor: pointer; }
+.mk-x:focus-visible { outline: 2px solid var(--brand); }
+.fld { display: flex; flex-direction: column; gap: var(--space-1); }
+.fld label { font-size: 12px; font-weight: 600; color: var(--ink-muted); }
+.fld input { font: inherit; height: 36px; padding: 0 var(--space-3); border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface-raised); color: var(--ink); }
+.fld input:disabled { background: var(--surface); color: var(--ink-muted); }
+.fld input.is-invalid { border-color: var(--danger); }
+.mk-req { font-weight: 400; }
+.mk-err { font-size: 12px; line-height: 16px; color: var(--danger); }
+.mk-hint { font-size: 12px; line-height: 16px; color: var(--ink-muted); }
+.mk-actions { display: flex; gap: var(--space-2); padding-top: var(--space-2); }
+.mk-alert { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-2); padding: var(--space-2) var(--space-3); border-radius: var(--radius-md); font-size: 13px; }
+.mk-alert-danger { background: var(--danger-soft); color: var(--danger); }
+.mk-alert-warning { background: var(--warning-soft); color: var(--warning); }
+.mk-dl { display: grid; grid-template-columns: 110px 1fr; gap: var(--space-2) var(--space-3); margin: 0; }
+.mk-dl dt { font-size: 12px; font-weight: 600; color: var(--ink-muted); }
+.mk-dl dd { margin: 0; overflow-wrap: anywhere; }
+.mk-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+@media (max-width: 900px) { .mk-split { grid-template-columns: minmax(0, 1fr); } .mk-panel { position: static; } }
+@media (prefers-reduced-motion: no-preference) { .sk-skeleton { animation: pulse 1.4s ease-in-out infinite; } @keyframes pulse { 50% { opacity: .5; } } }
+
+.mk-tabs { display: flex; gap: var(--space-1); border-bottom: 1px solid var(--line); }
+.mk-tabs a { padding: var(--space-2) var(--space-3); color: var(--ink-muted); text-decoration: none; font-weight: 600; border-bottom: 2px solid transparent; margin-bottom: -1px; }
+.mk-tabs a[aria-selected="true"] { color: var(--brand); border-bottom-color: var(--brand); }
+.mk-chip { display: inline-flex; align-items: center; gap: var(--space-1); background: var(--brand-soft); color: var(--brand); border-radius: var(--radius-pill); padding: 2px var(--space-2) 2px var(--space-3); font-size: 12px; font-weight: 600; }
+.mk-chip button { font: inherit; border: 0; background: transparent; color: inherit; cursor: pointer; padding: 0 4px; }
+.fld select, .fld textarea { font: inherit; padding: 0 var(--space-3); border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface-raised); color: var(--ink); }
+.fld select { height: 36px; }
+.fld textarea { padding: var(--space-2) var(--space-3); min-height: 64px; resize: vertical; }
+.fld select:disabled, .fld textarea:disabled { background: var(--surface); color: var(--ink-muted); }
+.fld select.is-invalid, .fld textarea.is-invalid { border-color: var(--danger); }
+.mk-row2 { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3); }
+.mk-meta { font-size: 12px; color: var(--ink-muted); }
+.mk-link { color: var(--brand); font-weight: 600; text-decoration: none; }
+
+.mk-kpis3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-4); }
+.mk-filters { display: flex; flex-wrap: wrap; gap: var(--space-1); }
+.mk-filters button { font: inherit; font-size: 12px; font-weight: 600; padding: 4px var(--space-3); border-radius: var(--radius-pill); border: 1px solid var(--line); background: var(--surface-raised); color: var(--ink-muted); cursor: pointer; }
+.mk-filters button[aria-pressed="true"] { background: var(--brand-soft); border-color: var(--brand); color: var(--brand); }
+.mk-hist { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-2); border-top: 1px solid var(--line); padding-top: var(--space-3); }
+.mk-hist li { display: flex; flex-direction: column; font-size: 13px; }
+.mk-hist small { color: var(--ink-muted); font-size: 12px; }
+.mk-dialog-back { position: fixed; inset: 0; background: color-mix(in srgb, var(--nav) 45%, transparent); display: grid; place-items: center; z-index: 5; }
+.mk-dialog { background: var(--surface-raised); border: 1px solid var(--line); border-radius: var(--radius-md); padding: var(--space-6); width: 420px; max-width: calc(100% - 32px); display: flex; flex-direction: column; gap: var(--space-3); }
+.mk-dialog h3 { margin: 0; font-size: 16px; }
+.mk-radio { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-2); border: 0; padding: 0; margin: 0; }
+.mk-radio legend { font-size: 12px; font-weight: 600; color: var(--ink-muted); margin-bottom: var(--space-1); }
+.mk-radio label { display: flex; gap: var(--space-2); align-items: center; border: 1px solid var(--line); border-radius: var(--radius-md); padding: var(--space-2) var(--space-3); }
+.mk-radio.is-invalid label { border-color: var(--danger); }
+
+.mk-vers { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-1); }
+.mk-vers button { font: inherit; width: 100%; display: grid; grid-template-columns: 40px 1fr auto; gap: var(--space-2); align-items: center; text-align: left; border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface-raised); color: var(--ink); padding: var(--space-2) var(--space-3); cursor: pointer; }
+.mk-vers button[aria-current="true"] { border-color: var(--brand); background: var(--brand-soft); }
+.mk-sub { font-size: 12px; color: var(--ink-muted); }
+.mk-back { font: inherit; border: 0; background: none; color: var(--brand); font-weight: 600; padding: 0; cursor: pointer; text-align: left; }
+
+.mk-dialog-wide { width: 520px; }
+.mk-step { font-size: 12px; font-weight: 600; color: var(--ink-muted); }
+.mk-prev { width: 100%; border-collapse: collapse; font-size: 13px; }
+.mk-prev caption { text-align: left; font-size: 12px; font-weight: 600; color: var(--ink-muted); padding-bottom: var(--space-1); }
+.mk-prev th, .mk-prev td { padding: 6px var(--space-2); border-bottom: 1px solid var(--line); text-align: left; }
+.mk-prev th { font-size: 12px; color: var(--ink-muted); font-weight: 600; }
+.mk-prev td.num, .mk-prev th.num { text-align: right; font-variant-numeric: tabular-nums; }
+.mk-prev tfoot td { font-weight: 700; border-bottom: 0; }
+.mk-prev-wrap { max-height: 220px; overflow: auto; }
+.mk-job { border-top: 1px solid var(--line); padding-top: var(--space-3); display: flex; flex-direction: column; gap: var(--space-2); }
+.mk-job-head { display: flex; justify-content: space-between; align-items: center; }
+.mk-job-head b { font-size: 15px; }
+.mk-radio-1 { grid-template-columns: 1fr 1fr; }
+.mk-dis { opacity: .6; }
+.mk-panel .mk-actions { flex-wrap: wrap; }
+.mk-ok { background: var(--success-soft); color: var(--success); }
+.mk-confirm { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-2); }
+.mk-confirm li { padding: var(--space-2) var(--space-3); border-radius: var(--radius-md); background: var(--surface); font-size: 13px; }
+.mk-confirm li.warn { background: var(--warning-soft); color: var(--warning); }
+.mk-confirm li.strong { background: var(--brand-soft); color: var(--ink); font-weight: 600; }
+.mk-sum { font-size: 13px; color: var(--ink-muted); background: var(--surface); border-radius: var(--radius-md); padding: var(--space-2) var(--space-3); }
+.mk-sum b { color: var(--ink); }
+.sk-table td.num, .sk-table th.num { text-align: right; }
+.mk-kpis3 .sk-kpi-danger .sk-kpi-value { color: var(--danger); }
+</style>
+<style>
+.gd-month { display:flex; align-items:center; gap: var(--space-2); }
+.gd-month b { min-width: 120px; text-align:center; }
+.gd-sug td { background: var(--warning-soft); }
+.gd-tag { display:inline-block; font-size: 11px; font-weight: 600; padding: 1px 6px; border-radius: 999px; background: var(--info-soft); color: var(--info); margin-left: 6px; }
+.gd-muted { color: var(--ink-muted); }
+.gd-check { display:flex; gap: var(--space-2); align-items:center; font-size: 13px; }
+.gd-cats { list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap: var(--space-1); }
+.gd-cats li { display:flex; justify-content:space-between; align-items:center; border:1px solid var(--line); border-radius: var(--radius-md); padding: var(--space-2) var(--space-3); }
+.gd-cats li > span:first-child { display:flex; flex-direction:column; min-width:0; }
+.gd-cats li > span.sk-row { flex-wrap: nowrap; flex-shrink: 0; }
+.gd-cats li { gap: var(--space-2); }
+.gd-btn-sm { font: inherit; font-size: 12px; font-weight: 600; height: 26px; padding: 0 var(--space-2); border-radius: var(--radius-sm); border: 1px solid var(--line); background: var(--surface-raised); color: var(--ink); cursor: pointer; }
+.gd-btn-danger { color: var(--danger); }
+.gd-rule { background: var(--info-soft); color: var(--info); border-radius: var(--radius-md); padding: var(--space-2) var(--space-3); font-size: 13px; }
+</style>
+<style>
+.us-status{font-size:12px;font-weight:600;padding:2px 8px;border-radius:999px;border:1px solid var(--line)}
+.us-pending{color:var(--warning)}
+.us-off{color:var(--ink-muted)}
+.us-link{font-family:ui-monospace,monospace;font-size:12px;word-break:break-all;background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:8px}
+.us-form{display:flex;flex-direction:column;gap:var(--space-3)}
+.us-form label{display:flex;flex-direction:column;gap:4px;font-weight:600;font-size:13px}
+.us-form input,.us-form select{font:inherit;height:36px;padding:0 10px;border:1px solid var(--line);border-radius:6px;background:var(--surface-raised)}
+.us-err{color:var(--danger);font-size:12px;font-weight:400}
+.us-note{font-size:12px;color:var(--ink-muted)}
+.us-actions{display:flex;gap:var(--space-2);flex-wrap:wrap}
+.us-auth{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:var(--space-4)}
+.us-card{width:100%;max-width:420px;background:var(--surface-raised);border:1px solid var(--line);border-radius:var(--radius-md);padding:var(--space-5,24px);display:flex;flex-direction:column;gap:var(--space-3)}
+.us-you{font-size:12px;color:var(--ink-muted);margin-left:4px}
+</style>
+</head>
+<body>
+<nav class="mk-bar" aria-label="Mockup durumları">
+  <span>Mockup 0024 · Kullanıcı yönetimi ·</span>
+  <a href="#liste">Liste</a>
+  <a href="#yukleniyor">Yükleniyor</a>
+  <a href="#hata">Hata</a>
+  <a href="#yalniz-siz">Yalnız siz</a>
+  <a href="#davet-bos">Davet · boş</a>
+  <a href="#davet-hata">Davet · e-posta kullanılamıyor</a>
+  <a href="#davet-kaydediliyor">Davet · kaydediliyor</a>
+  <a href="#davet-hazir">Davet · bağlantı hazır</a>
+  <a href="#kullanici">Kullanıcı · etkin</a>
+  <a href="#kapat-onay">Erişimi kapat · onay</a>
+  <a href="#kendiniz">Kendiniz</a>
+  <a href="#son-sahip">Son sahip</a>
+  <a href="#kapali">Erişim kapalı</a>
+  <a href="#cakisma">Çakışma</a>
+  <a href="#bekleyen">Bekleyen davet</a>
+  <a href="#rol-disi">Satış · Ayarlar pasif</a>
+  <a href="#davet-sayfa">Davet sayfası · form</a>
+  <a href="#davet-sayfa-hata">Davet sayfası · parola hatası</a>
+  <a href="#davet-sayfa-gonderiliyor">Davet sayfası · gönderiliyor</a>
+  <a href="#davet-gecersiz">Davet sayfası · geçersiz bağlantı</a>
+  <a href="#oturum-bitti">Giriş · oturum sona erdi</a>
+</nav>
+
+<section class="mk-view" id="v-liste" hidden>
+<div class="sk-shell">
+  <nav class="sk-nav" aria-label="Ana menü">
+    <div class="sk-nav-brand">ŞİRKET <b>KARNESİ</b></div>
+    <a href="#liste">Karne</a><a href="#liste">Teklif Hattı</a><a href="#liste">İş ve Gelir Planı</a><a href="#liste" >Giderler</a><a href="#liste">Hedefler</a><a href="#liste" aria-current="page">Ayarlar</a>
+  </nav>
+  <div>
+    <div class="sk-topbar"><span>Boreas Mühendislik A.Ş.</span><span class="sk-user">Ayşe Demir (Sahip) <span class="sk-avatar">AD</span></span></div>
+    <main class="ct">
+<div class="mk-left"><div class="mk-head"><div><div class="sk-kpi-eyebrow">Ayarlar</div><h2>Kullanıcılar</h2><div class="sk-cell-id">Ekibinizi davet edin, rollerini yönetin</div></div><div class="mk-tools"><button class="sk-btn sk-btn-primary" type="button">Kullanıcı davet et</button></div></div><div class="sk-table-wrap"><table class="sk-table"><caption class="mk-sr">Kullanıcılar</caption><thead><tr><th scope="col">Ad</th><th scope="col">E-posta</th><th scope="col">Rol</th><th scope="col">Durum</th></tr></thead><tbody><tr tabindex="0"><td>Ayşe Demir<span class="us-you">(siz)</span></td><td>ayse.demir@boreas.example</td><td>Sahip</td><td><span class="us-status">Etkin</span></td></tr><tr tabindex="0"><td>Mert Kaya</td><td>mert.kaya@boreas.example</td><td>Sahip</td><td><span class="us-status">Etkin</span></td></tr><tr tabindex="0"><td>Derya Akın</td><td>derya.akin@boreas.example</td><td>Finans</td><td><span class="us-status">Etkin</span></td></tr><tr tabindex="0"><td>Gizem Yalın</td><td>gizem.yalin@boreas.example</td><td>Satış</td><td><span class="us-status">Etkin</span></td></tr><tr tabindex="0"><td>Can Öztürk</td><td>can.ozturk@boreas.example</td><td>Satış</td><td><span class="us-status us-pending">Davet bekliyor</span> <span class=us-note>15.12.2026'ya kadar</span></td></tr><tr tabindex="0"><td>Selin Arslan</td><td>selin.arslan@boreas.example</td><td>Görüntüleyici</td><td><span class="us-status us-off">Erişim kapalı</span></td></tr></tbody></table></div></div>
+    </main>
+  </div>
+</div>
+</section>
+<section class="mk-view" id="v-yukleniyor" hidden>
+<div class="sk-shell">
+  <nav class="sk-nav" aria-label="Ana menü">
+    <div class="sk-nav-brand">ŞİRKET <b>KARNESİ</b></div>
+    <a href="#yukleniyor">Karne</a><a href="#yukleniyor">Teklif Hattı</a><a href="#yukleniyor">İş ve Gelir Planı</a><a href="#yukleniyor" >Giderler</a><a href="#yukleniyor">Hedefler</a><a href="#yukleniyor" aria-current="page">Ayarlar</a>
+  </nav>
+  <div>
+    <div class="sk-topbar"><span>Boreas Mühendislik A.Ş.</span><span class="sk-user">Ayşe Demir (Sahip) <span class="sk-avatar">AD</span></span></div>
+    <main class="ct">
+<div class="mk-left"><div class="mk-head"><div><div class="sk-kpi-eyebrow">Ayarlar</div><h2>Kullanıcılar</h2><div class="sk-cell-id">Ekibinizi davet edin, rollerini yönetin</div></div><div class="mk-tools"><button class="sk-btn sk-btn-primary" type="button">Kullanıcı davet et</button></div></div><div class="sk-skeleton" style="height:280px" aria-busy="true"></div></div>
+    </main>
+  </div>
+</div>
+</section>
+<section class="mk-view" id="v-hata" hidden>
+<div class="sk-shell">
+  <nav class="sk-nav" aria-label="Ana menü">
+    <div class="sk-nav-brand">ŞİRKET <b>KARNESİ</b></div>
+    <a href="#hata">Karne</a><a href="#hata">Teklif Hattı</a><a href="#hata">İş ve Gelir Planı</a><a href="#hata" >Giderler</a><a href="#hata">Hedefler</a><a href="#hata" aria-current="page">Ayarlar</a>
+  </nav>
+  <div>
+    <div class="sk-topbar"><span>Boreas Mühendislik A.Ş.</span><span class="sk-user">Ayşe Demir (Sahip) <span class="sk-avatar">AD</span></span></div>
+    <main class="ct">
+<div class="mk-left"><div class="mk-head"><div><div class="sk-kpi-eyebrow">Ayarlar</div><h2>Kullanıcılar</h2><div class="sk-cell-id">Ekibinizi davet edin, rollerini yönetin</div></div><div class="mk-tools"><button class="sk-btn sk-btn-primary" type="button">Kullanıcı davet et</button></div></div><div class="sk-state sk-state-error" role="alert"><h3>Kullanıcılar yüklenemedi</h3><p>Bağlantınızı kontrol edip tekrar deneyin.</p><button class="sk-btn" type="button">Yeniden dene</button></div></div>
+    </main>
+  </div>
+</div>
+</section>
+<section class="mk-view" id="v-yalniz-siz" hidden>
+<div class="sk-shell">
+  <nav class="sk-nav" aria-label="Ana menü">
+    <div class="sk-nav-brand">ŞİRKET <b>KARNESİ</b></div>
+    <a href="#yalniz-siz">Karne</a><a href="#yalniz-siz">Teklif Hattı</a><a href="#yalniz-siz">İş ve Gelir Planı</a><a href="#yalniz-siz" >Giderler</a><a href="#yalniz-siz">Hedefler</a><a href="#yalniz-siz" aria-current="page">Ayarlar</a>
+  </nav>
+  <div>
+    <div class="sk-topbar"><span>Boreas Mühendislik A.Ş.</span><span class="sk-user">Ayşe Demir (Sahip) <span class="sk-avatar">AD</span></span></div>
+    <main class="ct">
+<div class="mk-left"><div class="mk-head"><div><div class="sk-kpi-eyebrow">Ayarlar</div><h2>Kullanıcılar</h2><div class="sk-cell-id">Ekibinizi davet edin, rollerini yönetin</div></div><div class="mk-tools"><button class="sk-btn sk-btn-primary" type="button">Kullanıcı davet et</button></div></div><div class="sk-table-wrap"><table class="sk-table"><caption class="mk-sr">Kullanıcılar</caption><thead><tr><th scope="col">Ad</th><th scope="col">E-posta</th><th scope="col">Rol</th><th scope="col">Durum</th></tr></thead><tbody><tr tabindex="0"><td>Ayşe Demir<span class="us-you">(siz)</span></td><td>ayse.demir@boreas.example</td><td>Sahip</td><td><span class="us-status">Etkin</span></td></tr></tbody></table></div><p class="us-note">Ekibinizi davet ederek başlayın: satış ve finans çalışanları kendi ekranlarında çalışır.</p></div>
+    </main>
+  </div>
+</div>
+</section>
+<section class="mk-view" id="v-davet-bos" hidden>
+<div class="sk-shell">
+  <nav class="sk-nav" aria-label="Ana menü">
+    <div class="sk-nav-brand">ŞİRKET <b>KARNESİ</b></div>
+    <a href="#davet-bos">Karne</a><a href="#davet-bos">Teklif Hattı</a><a href="#davet-bos">İş ve Gelir Planı</a><a href="#davet-bos" >Giderler</a><a href="#davet-bos">Hedefler</a><a href="#davet-bos" aria-current="page">Ayarlar</a>
+  </nav>
+  <div>
+    <div class="sk-topbar"><span>Boreas Mühendislik A.Ş.</span><span class="sk-user">Ayşe Demir (Sahip) <span class="sk-avatar">AD</span></span></div>
+    <main class="ct">
+<div class="mk-split"><div class="mk-left"><div class="mk-head"><div><div class="sk-kpi-eyebrow">Ayarlar</div><h2>Kullanıcılar</h2><div class="sk-cell-id">Ekibinizi davet edin, rollerini yönetin</div></div><div class="mk-tools"><button class="sk-btn sk-btn-primary" type="button">Kullanıcı davet et</button></div></div><div class="sk-table-wrap"><table class="sk-table"><caption class="mk-sr">Kullanıcılar</caption><thead><tr><th scope="col">Ad</th><th scope="col">E-posta</th><th scope="col">Rol</th><th scope="col">Durum</th></tr></thead><tbody><tr tabindex="0"><td>Ayşe Demir<span class="us-you">(siz)</span></td><td>ayse.demir@boreas.example</td><td>Sahip</td><td><span class="us-status">Etkin</span></td></tr><tr tabindex="0"><td>Mert Kaya</td><td>mert.kaya@boreas.example</td><td>Sahip</td><td><span class="us-status">Etkin</span></td></tr><tr tabindex="0"><td>Derya Akın</td><td>derya.akin@boreas.example</td><td>Finans</td><td><span class="us-status">Etkin</span></td></tr><tr tabindex="0"><td>Gizem Yalın</td><td>gizem.yalin@boreas.example</td><td>Satış</td><td><span class="us-status">Etkin</span></td></tr><tr tabindex="0"><td>Can Öztürk</td><td>can.ozturk@boreas.example</td><td>Satış</td><td><span class="us-status us-pending">Davet bekliyor</span> <span class=us-note>15.12.2026'ya kadar</span></td></tr><tr tabindex="0"><td>Selin Arslan</td><td>selin.arslan@boreas.example</td><td>Görüntüleyici</td><td><span class="us-status us-off">Erişim kapalı</span></td></tr></tbody></table></div></div><aside class="mk-panel" aria-label="Kullanıcı davet et"><div class="mk-panel-head"><h3>Kullanıcı davet et</h3><button class="mk-x" type="button" aria-label="Paneli kapat">×</button></div><form class="us-form"><label>Ad<input value=""></label><label>E-posta<input value=""></label><label>Rol<select><option>Sahip</option><option selected>Satış</option><option>Finans</option><option>Görüntüleyici</option></select></label><p class="us-note">Bağlantıyı kişiye kendiniz iletirsiniz; 7 gün geçerlidir.</p><div class="us-actions"><button class="sk-btn sk-btn-primary" type="button">Davet et</button><button class="sk-btn" type="button">Vazgeç</button></div></form></aside></div>
+    </main>
+  </div>
+</div>
+</section>
+<section class="mk-view" id="v-davet-hata" hidden>
+<div class="sk-shell">
+  <nav class="sk-nav" aria-label="Ana menü">
+    <div class="sk-nav-brand">ŞİRKET <b>KARNESİ</b></div>
+    <a href="#davet-hata">Karne</a><a href="#davet-hata">Teklif Hattı</a><a href="#davet-hata">İş ve Gelir Planı</a><a href="#davet-hata" >Giderler</a><a href="#davet-hata">Hedefler</a><a href="#davet-hata" aria-current="page">Ayarlar</a>
+  </nav>
+  <div>
+    <div class="sk-topbar"><span>Boreas Mühendislik A.Ş.</span><span class="sk-user">Ayşe Demir (Sahip) <span class="sk-avatar">AD</span></span></div>
+    <main class="ct">
+<div class="mk-split"><div class="mk-left"><div class="mk-head"><div><div class="sk-kpi-eyebrow">Ayarlar</div><h2>Kullanıcılar</h2><div class="sk-cell-id">Ekibinizi davet edin, rollerini yönetin</div></div><div class="mk-tools"><button class="sk-btn sk-btn-primary" type="button">Kullanıcı davet et</button></div></div><div class="sk-table-wrap"><table class="sk-table"><caption class="mk-sr">Kullanıcılar</caption><thead><tr><th scope="col">Ad</th><th scope="col">E-posta</th><th scope="col">Rol</th><th scope="col">Durum</th></tr></thead><tbody><tr tabindex="0"><td>Ayşe Demir<span class="us-you">(siz)</span></td><td>ayse.demir@boreas.example</td><td>Sahip</td><td><span class="us-status">Etkin</span></td></tr><tr tabindex="0"><td>Mert Kaya</td><td>mert.kaya@boreas.example</td><td>Sahip</td><td><span class="us-status">Etkin</span></td></tr><tr tabindex="0"><td>Derya Akın</td><td>derya.akin@boreas.example</td><td>Finans</td><td><span class="us-status">Etkin</span></td></tr><tr tabindex="0"><td>Gizem Yalın</td><td>gizem.yalin@boreas.example</td><td>Satış</td><td><span class="us-status">Etkin</span></td></tr><tr tabindex="0"><td>Can Öztürk</td><td>can.ozturk@boreas.example</td><td>Satış</td><td><span class="us-status us-pending">Davet bekliyor</span> <span class=us-note>15.12.2026'ya kadar</span></td></tr><tr tabindex="0"><td>Selin Arslan</td><td>selin.arslan@boreas.example</td><td>Görüntüleyici</td><td><span class="us-status us-off">Erişim kapalı</span></td></tr></tbody></table></div></div><aside class="mk-panel" aria-label="Kullanıcı davet et"><div class="mk-panel-head"><h3>Kullanıcı davet et</h3><button class="mk-x" type="button" aria-label="Paneli kapat">×</button></div><form class="us-form"><label>Ad<input value="Ece Polat"></label><label>E-posta<input value="ece.polat@boreas.example" aria-invalid="true"><span class="us-err">Bu e-posta kullanılamıyor.</span></label><label>Rol<select><option>Sahip</option><option selected>Satış</option><option>Finans</option><option>Görüntüleyici</option></select></label><p class="us-note">Bağlantıyı kişiye kendiniz iletirsiniz; 7 gün geçerlidir.</p><div class="us-actions"><button class="sk-btn sk-btn-primary" type="button">Davet et</button><button class="sk-btn" type="button">Vazgeç</button></div></form></aside></div>
+    </main>
+  </div>
+</div>
+</section>
+<section class="mk-view" id="v-davet-kaydediliyor" hidden>
+<div class="sk-shell">
+  <nav class="sk-nav" aria-label="Ana menü">
+    <div class="sk-nav-brand">ŞİRKET <b>KARNESİ</b></div>
+    <a href="#davet-kaydediliyor">Karne</a><a href="#davet-kaydediliyor">Teklif Hattı</a><a href="#davet-kaydediliyor">İş ve Gelir Planı</a><a href="#davet-kaydediliyor" >Giderler</a><a href="#davet-kaydediliyor">Hedefler</a><a href="#davet-kaydediliyor" aria-current="page">Ayarlar</a>
+  </nav>
+  <div>
+    <div class="sk-topbar"><span>Boreas Mühendislik A.Ş.</span><span class="sk-user">Ayşe Demir (Sahip) <span class="sk-avatar">AD</span></span></div>
+    <main class="ct">
+<div class="mk-split"><div class="mk-left"><div class="mk-head"><div><div class="sk-kpi-eyebrow">Ayarlar</div><h2>Kullanıcılar</h2><div class="sk-cell-id">Ekibinizi davet edin, rollerini yönetin</div></div><div class="mk-tools"><button class="sk-btn sk-btn-primary" type="button">Kullanıcı davet et</button></div></div><div class="sk-table-wrap"><table class="sk-table"><caption class="mk-sr">Kullanıcılar</caption><thead><tr><th scope="col">Ad</th><th scope="col">E-posta</th><th scope="col">Rol</th><th scope="col">Durum</th></tr></thead><tbody><tr tabindex="0"><td>Ayşe Demir<span class="us-you">(siz)</span></td><td>ayse.demir@boreas.example</td><td>Sahip</td><td><span class="us-status">Etkin</span></td></tr><tr tabindex="0"><td>Mert Kaya</td><td>mert.kaya@boreas.example</td><td>Sahip</td><td><span class="us-status">Etkin</span></td></tr><tr tabindex="0"><td>Derya Akın</td><td>derya.akin@boreas.example</td><td>Finans</td><td><span class="us-status">Etkin</span></td></tr><tr tabindex="0"><td>Gizem Yalın</td><td>gizem.yalin@boreas.example</td><td>Satış</td><td><span class="us-status">Etkin</span></td></tr><tr tabindex="0"><td>Can Öztürk</td><td>can.ozturk@boreas.example</td><td>Satış</td><td><span class="us-status us-pending">Davet bekliyor</span> <span class=us-note>15.12.2026'ya kadar</span></td></tr><tr tabindex="0"><td>Selin Arslan</td><td>selin.arslan@boreas.example</td><td>Görüntüleyici</td><td><span class="us-status us-off">Erişim kapalı</span></td></tr></tbody></table></div></div><aside class="mk-panel" aria-label="Kullanıcı davet et" aria-busy="true"><div class="mk-panel-head"><h3>Kullanıcı davet et</h3><button class="mk-x" type="button" aria-label="Paneli kapat">×</button></div><p role="status">Davet oluşturuluyor…</p><div class="sk-skeleton" style="height:120px"></div></aside></div>
+    </main>
+  </div>
+</div>
+</section>
+<section class="mk-view" id="v-davet-hazir" hidden>
+<div class="sk-shell">
+  <nav class="sk-nav" aria-label="Ana menü">
+    <div class="sk-nav-brand">ŞİRKET <b>KARNESİ</b></div>
+    <a href="#davet-hazir">Karne</a><a href="#davet-hazir">Teklif Hattı</a><a href="#davet-hazir">İş ve Gelir Planı</a><a href="#davet-hazir" >Giderler</a><a href="#davet-hazir">Hedefler</a><a href="#davet-hazir" aria-current="page">Ayarlar</a>
+  </nav>
+  <div>
+    <div class="sk-topbar"><span>Boreas Mühendislik A.Ş.</span><span class="sk-user">Ayşe Demir (Sahip) <span class="sk-avatar">AD</span></span></div>
+    <main class="ct">
+<div class="mk-split"><div class="mk-left"><div class="mk-head"><div><div class="sk-kpi-eyebrow">Ayarlar</div><h2>Kullanıcılar</h2><div class="sk-cell-id">Ekibinizi davet edin, rollerini yönetin</div></div><div class="mk-tools"><button class="sk-btn sk-btn-primary" type="button">Kullanıcı davet et</button></div></div><div class="sk-table-wrap"><table class="sk-table"><caption class="mk-sr">Kullanıcılar</caption><thead><tr><th scope="col">Ad</th><th scope="col">E-posta</th><th scope="col">Rol</th><th scope="col">Durum</th></tr></thead><tbody><tr tabindex="0"><td>Ayşe Demir<span class="us-you">(siz)</span></td><td>ayse.demir@boreas.example</td><td>Sahip</td><td><span class="us-status">Etkin</span></td></tr><tr tabindex="0"><td>Mert Kaya</td><td>mert.kaya@boreas.example</td><td>Sahip</td><td><span class="us-status">Etkin</span></td></tr><tr tabindex="0"><td>Derya Akın</td><td>derya.akin@boreas.example</td><td>Finans</td><td><span class="us-status">Etkin</span></td></tr><tr tabindex="0"><td>Gizem Yalın</td><td>gizem.yalin@boreas.example</td><td>Satış</td><td><span class="us-status">Etkin</span></td></tr><tr tabindex="0"><td>Can Öztürk</td><td>can.ozturk@boreas.example</td><td>Satış</td><td><span class="us-status us-pending">Davet bekliyor</span> <span class=us-note>15.12.2026'ya kadar</span></td></tr><tr tabindex="0"><td>Selin Arslan</td><td>selin.arslan@boreas.example</td><td>Görüntüleyici</td><td><span class="us-status us-off">Erişim kapalı</span></td></tr></tbody></table></div></div><aside class="mk-panel" aria-label="Can Öztürk davet edildi"><div class="mk-panel-head"><h3>Can Öztürk davet edildi</h3><button class="mk-x" type="button" aria-label="Paneli kapat">×</button></div><p class="ix-ok" role="status">Davet hazır. Bağlantıyı Can Öztürk'e iletin.</p><p class="us-link">https://karne.example/davet/q8Zt3vKp0LmN7xYb2RcW9dEf4GhJ6sUa1oTiPkMn5Q</p><div class="us-actions"><button class="sk-btn sk-btn-primary" type="button">Bağlantıyı kopyala</button><button class="sk-btn" type="button">Kapat</button></div><p class="us-note">Bağlantı yalnız şimdi görünür; 7 gün geçerlidir. Kaybolursa "Yeni bağlantı" ile yenisini üretin.</p></aside></div>
+    </main>
+  </div>
+</div>
+</section>
+<section class="mk-view" id="v-kullanici" hidden>
+<div class="sk-shell">
+  <nav class="sk-nav" aria-label="Ana menü">
+    <div class="sk-nav-brand">ŞİRKET <b>KARNESİ</b></div>
+    <a href="#kullanici">Karne</a><a href="#kullanici">Teklif Hattı</a><a href="#kullanici">İş ve Gelir Planı</a><a href="#kullanici" >Giderler</a><a href="#kullanici">Hedefler</a><a href="#kullanici" aria-current="page">Ayarlar</a>
+  </nav>
+  <div>
+    <div class="sk-topbar"><span>Boreas Mühendislik A.Ş.</span><span class="sk-user">Ayşe Demir (Sahip) <span class="sk-avatar">AD</span></span></div>
+    <main class="ct">
+<div class="mk-split"><div class="mk-left"><div class="mk-head"><div><div class="sk-kpi-eyebrow">Ayarlar</div><h2>Kullanıcılar</h2><div class="sk-cell-id">Ekibinizi davet edin, rollerini yönetin</div></div><div class="mk-tools"><button class="sk-btn sk-btn-primary" type="button">Kullanıcı davet et</button></div></div><div class="sk-table-wrap"><table class="sk-table"><caption class="mk-sr">Kullanıcılar</caption><thead><tr><th scope="col">Ad</th><th scope="col">E-posta</th><th scope="col">Rol</th><th scope="col">Durum</th></tr></thead><tbody><tr tabindex="0"><td>Ayşe Demir<span class="us-you">(siz)</span></td><td>ayse.demir@boreas.example</td><td>Sahip</td><td><span class="us-status">Etkin</span></td></tr><tr tabindex="0"><td>Mert Kaya</td><td>mert.kaya@boreas.example</td><td>Sahip</td><td><span class="us-status">Etkin</span></td></tr><tr tabindex="0"><td>Derya Akın</td><td>derya.akin@boreas.example</td><td>Finans</td><td><span class="us-status">Etkin</span></td></tr><tr class="is-selected" aria-current="true" tabindex="0"><td>Gizem Yalın</td><td>gizem.yalin@boreas.example</td><td>Satış</td><td><span class="us-status">Etkin</span></td></tr><tr tabindex="0"><td>Can Öztürk</td><td>can.ozturk@boreas.example</td><td>Satış</td><td><span class="us-status us-pending">Davet bekliyor</span> <span class=us-note>15.12.2026'ya kadar</span></td></tr><tr tabindex="0"><td>Selin Arslan</td><td>selin.arslan@boreas.example</td><td>Görüntüleyici</td><td><span class="us-status us-off">Erişim kapalı</span></td></tr></tbody></table></div></div><aside class="mk-panel" aria-label="Gizem Yalın"><div class="mk-panel-head"><h3>Gizem Yalın</h3><button class="mk-x" type="button" aria-label="Paneli kapat">×</button></div><form class="us-form"><label>Rol<select><option>Sahip</option><option selected>Satış</option><option>Finans</option><option>Görüntüleyici</option></select></label><div class="us-actions"><button class="sk-btn sk-btn-primary" type="button">Kaydet</button><button class="sk-btn" type="button">Erişimi kapat</button></div></form></aside></div>
+    </main>
+  </div>
+</div>
+</section>
+<section class="mk-view" id="v-kapat-onay" hidden>
+<div class="sk-shell">
+  <nav class="sk-nav" aria-label="Ana menü">
+    <div class="sk-nav-brand">ŞİRKET <b>KARNESİ</b></div>
+    <a href="#kapat-onay">Karne</a><a href="#kapat-onay">Teklif Hattı</a><a href="#kapat-onay">İş ve Gelir Planı</a><a href="#kapat-onay" >Giderler</a><a href="#kapat-onay">Hedefler</a><a href="#kapat-onay" aria-current="page">Ayarlar</a>
+  </nav>
+  <div>
+    <div class="sk-topbar"><span>Boreas Mühendislik A.Ş.</span><span class="sk-user">Ayşe Demir (Sahip) <span class="sk-avatar">AD</span></span></div>
+    <main class="ct">
+<div class="mk-split"><div class="mk-left"><div class="mk-head"><div><div class="sk-kpi-eyebrow">Ayarlar</div><h2>Kullanıcılar</h2><div class="sk-cell-id">Ekibinizi davet edin, rollerini yönetin</div></div><div class="mk-tools"><button class="sk-btn sk-btn-primary" type="button">Kullanıcı davet et</button></div></div><div class="sk-table-wrap"><table class="sk-table"><caption class="mk-sr">Kullanıcılar</caption><thead><tr><th scope="col">Ad</th><th scope="col">E-posta</th><th scope="col">Rol</th><th scope="col">Durum</th></tr></thead><tbody><tr tabindex="0"><td>Ayşe Demir<span class="us-you">(siz)</span></td><td>ayse.demir@boreas.example</td><td>Sahip</td><td><span class="us-status">Etkin</span></td></tr><tr tabindex="0"><td>Mert Kaya</td><td>mert.kaya@boreas.example</td><td>Sahip</td><td><span class="us-status">Etkin</span></td></tr><tr tabindex="0"><td>Derya Akın</td><td>derya.akin@boreas.example</td><td>Finans</td><td><span class="us-status">Etkin</span></td></tr><tr class="is-selected" aria-current="true" tabindex="0"><td>Gizem Yalın</td><td>gizem.yalin@boreas.example</td><td>Satış</td><td><span class="us-status">Etkin</span></td></tr><tr tabindex="0"><td>Can Öztürk</td><td>can.ozturk@boreas.example</td><td>Satış</td><td><span class="us-status us-pending">Davet bekliyor</span> <span class=us-note>15.12.2026'ya kadar</span></td></tr><tr tabindex="0"><td>Selin Arslan</td><td>selin.arslan@boreas.example</td><td>Görüntüleyici</td><td><span class="us-status us-off">Erişim kapalı</span></td></tr></tbody></table></div></div><aside class="mk-panel" aria-label="Gizem Yalın"><div class="mk-panel-head"><h3>Gizem Yalın</h3><button class="mk-x" type="button" aria-label="Paneli kapat">×</button></div><div class="sk-state" role="alertdialog" aria-label="Erişimi kapat"><p><b>Gizem Yalın artık giriş yapamaz.</b> Kayıtları ve geçmişi korunur.</p><div class="us-actions"><button class="sk-btn sk-btn-danger" type="button">Erişimi kapat</button><button class="sk-btn" type="button">Vazgeç</button></div></div></aside></div>
+    </main>
+  </div>
+</div>
+</section>
+<section class="mk-view" id="v-kendiniz" hidden>
+<div class="sk-shell">
+  <nav class="sk-nav" aria-label="Ana menü">
+    <div class="sk-nav-brand">ŞİRKET <b>KARNESİ</b></div>
+    <a href="#kendiniz">Karne</a><a href="#kendiniz">Teklif Hattı</a><a href="#kendiniz">İş ve Gelir Planı</a><a href="#kendiniz" >Giderler</a><a href="#kendiniz">Hedefler</a><a href="#kendiniz" aria-current="page">Ayarlar</a>
+  </nav>
+  <div>
+    <div class="sk-topbar"><span>Boreas Mühendislik A.Ş.</span><span class="sk-user">Ayşe Demir (Sahip) <span class="sk-avatar">AD</span></span></div>
+    <main class="ct">
+<div class="mk-split"><div class="mk-left"><div class="mk-head"><div><div class="sk-kpi-eyebrow">Ayarlar</div><h2>Kullanıcılar</h2><div class="sk-cell-id">Ekibinizi davet edin, rollerini yönetin</div></div><div class="mk-tools"><button class="sk-btn sk-btn-primary" type="button">Kullanıcı davet et</button></div></div><div class="sk-table-wrap"><table class="sk-table"><caption class="mk-sr">Kullanıcılar</caption><thead><tr><th scope="col">Ad</th><th scope="col">E-posta</th><th scope="col">Rol</th><th scope="col">Durum</th></tr></thead><tbody><tr class="is-selected" aria-current="true" tabindex="0"><td>Ayşe Demir<span class="us-you">(siz)</span></td><td>ayse.demir@boreas.example</td><td>Sahip</td><td><span class="us-status">Etkin</span></td></tr><tr tabindex="0"><td>Mert Kaya</td><td>mert.kaya@boreas.example</td><td>Sahip</td><td><span class="us-status">Etkin</span></td></tr><tr tabindex="0"><td>Derya Akın</td><td>derya.akin@boreas.example</td><td>Finans</td><td><span class="us-status">Etkin</span></td></tr><tr tabindex="0"><td>Gizem Yalın</td><td>gizem.yalin@boreas.example</td><td>Satış</td><td><span class="us-status">Etkin</span></td></tr><tr tabindex="0"><td>Can Öztürk</td><td>can.ozturk@boreas.example</td><td>Satış</td><td><span class="us-status us-pending">Davet bekliyor</span> <span class=us-note>15.12.2026'ya kadar</span></td></tr><tr tabindex="0"><td>Selin Arslan</td><td>selin.arslan@boreas.example</td><td>Görüntüleyici</td><td><span class="us-status us-off">Erişim kapalı</span></td></tr></tbody></table></div></div><aside class="mk-panel" aria-label="Ayşe Demir (siz)"><div class="mk-panel-head"><h3>Ayşe Demir (siz)</h3><button class="mk-x" type="button" aria-label="Paneli kapat">×</button></div><p class="us-note">Rol: Sahip</p><p class="us-note">Kendi rolünüzü ya da erişiminizi değiştiremezsiniz; başka bir sahip değiştirebilir.</p></aside></div>
+    </main>
+  </div>
+</div>
+</section>
+<section class="mk-view" id="v-son-sahip" hidden>
+<div class="sk-shell">
+  <nav class="sk-nav" aria-label="Ana menü">
+    <div class="sk-nav-brand">ŞİRKET <b>KARNESİ</b></div>
+    <a href="#son-sahip">Karne</a><a href="#son-sahip">Teklif Hattı</a><a href="#son-sahip">İş ve Gelir Planı</a><a href="#son-sahip" >Giderler</a><a href="#son-sahip">Hedefler</a><a href="#son-sahip" aria-current="page">Ayarlar</a>
+  </nav>
+  <div>
+    <div class="sk-topbar"><span>Boreas Mühendislik A.Ş.</span><span class="sk-user">Ayşe Demir (Sahip) <span class="sk-avatar">AD</span></span></div>
+    <main class="ct">
+<div class="mk-split"><div class="mk-left"><div class="mk-head"><div><div class="sk-kpi-eyebrow">Ayarlar</div><h2>Kullanıcılar</h2><div class="sk-cell-id">Ekibinizi davet edin, rollerini yönetin</div></div><div class="mk-tools"><button class="sk-btn sk-btn-primary" type="button">Kullanıcı davet et</button></div></div><div class="sk-table-wrap"><table class="sk-table"><caption class="mk-sr">Kullanıcılar</caption><thead><tr><th scope="col">Ad</th><th scope="col">E-posta</th><th scope="col">Rol</th><th scope="col">Durum</th></tr></thead><tbody><tr tabindex="0"><td>Ayşe Demir<span class="us-you">(siz)</span></td><td>ayse.demir@boreas.example</td><td>Sahip</td><td><span class="us-status">Etkin</span></td></tr><tr class="is-selected" aria-current="true" tabindex="0"><td>Mert Kaya</td><td>mert.kaya@boreas.example</td><td>Sahip</td><td><span class="us-status">Etkin</span></td></tr><tr tabindex="0"><td>Derya Akın</td><td>derya.akin@boreas.example</td><td>Finans</td><td><span class="us-status">Etkin</span></td></tr><tr tabindex="0"><td>Gizem Yalın</td><td>gizem.yalin@boreas.example</td><td>Satış</td><td><span class="us-status">Etkin</span></td></tr><tr tabindex="0"><td>Can Öztürk</td><td>can.ozturk@boreas.example</td><td>Satış</td><td><span class="us-status us-pending">Davet bekliyor</span> <span class=us-note>15.12.2026'ya kadar</span></td></tr><tr tabindex="0"><td>Selin Arslan</td><td>selin.arslan@boreas.example</td><td>Görüntüleyici</td><td><span class="us-status us-off">Erişim kapalı</span></td></tr></tbody></table></div></div><aside class="mk-panel" aria-label="Mert Kaya"><div class="mk-panel-head"><h3>Mert Kaya</h3><button class="mk-x" type="button" aria-label="Paneli kapat">×</button></div><form class="us-form"><label>Rol<select><option>Sahip</option><option>Satış</option><option selected>Finans</option><option>Görüntüleyici</option></select></label><p class="us-err" role="alert">Kurumda en az bir etkin sahip kalmalı.</p><div class="us-actions"><button class="sk-btn sk-btn-primary" type="button">Kaydet</button><button class="sk-btn" type="button">Erişimi kapat</button></div></form></aside></div>
+    </main>
+  </div>
+</div>
+</section>
+<section class="mk-view" id="v-kapali" hidden>
+<div class="sk-shell">
+  <nav class="sk-nav" aria-label="Ana menü">
+    <div class="sk-nav-brand">ŞİRKET <b>KARNESİ</b></div>
+    <a href="#kapali">Karne</a><a href="#kapali">Teklif Hattı</a><a href="#kapali">İş ve Gelir Planı</a><a href="#kapali" >Giderler</a><a href="#kapali">Hedefler</a><a href="#kapali" aria-current="page">Ayarlar</a>
+  </nav>
+  <div>
+    <div class="sk-topbar"><span>Boreas Mühendislik A.Ş.</span><span class="sk-user">Ayşe Demir (Sahip) <span class="sk-avatar">AD</span></span></div>
+    <main class="ct">
+<div class="mk-split"><div class="mk-left"><div class="mk-head"><div><div class="sk-kpi-eyebrow">Ayarlar</div><h2>Kullanıcılar</h2><div class="sk-cell-id">Ekibinizi davet edin, rollerini yönetin</div></div><div class="mk-tools"><button class="sk-btn sk-btn-primary" type="button">Kullanıcı davet et</button></div></div><div class="sk-table-wrap"><table class="sk-table"><caption class="mk-sr">Kullanıcılar</caption><thead><tr><th scope="col">Ad</th><th scope="col">E-posta</th><th scope="col">Rol</th><th scope="col">Durum</th></tr></thead><tbody><tr tabindex="0"><td>Ayşe Demir<span class="us-you">(siz)</span></td><td>ayse.demir@boreas.example</td><td>Sahip</td><td><span class="us-status">Etkin</span></td></tr><tr tabindex="0"><td>Mert Kaya</td><td>mert.kaya@boreas.example</td><td>Sahip</td><td><span class="us-status">Etkin</span></td></tr><tr tabindex="0"><td>Derya Akın</td><td>derya.akin@boreas.example</td><td>Finans</td><td><span class="us-status">Etkin</span></td></tr><tr tabindex="0"><td>Gizem Yalın</td><td>gizem.yalin@boreas.example</td><td>Satış</td><td><span class="us-status">Etkin</span></td></tr><tr tabindex="0"><td>Can Öztürk</td><td>can.ozturk@boreas.example</td><td>Satış</td><td><span class="us-status us-pending">Davet bekliyor</span> <span class=us-note>15.12.2026'ya kadar</span></td></tr><tr class="is-selected" aria-current="true" tabindex="0"><td>Selin Arslan</td><td>selin.arslan@boreas.example</td><td>Görüntüleyici</td><td><span class="us-status us-off">Erişim kapalı</span></td></tr></tbody></table></div></div><aside class="mk-panel" aria-label="Selin Arslan"><div class="mk-panel-head"><h3>Selin Arslan</h3><button class="mk-x" type="button" aria-label="Paneli kapat">×</button></div><p class="us-note">Rol: Görüntüleyici · Erişim kapalı</p><p class="us-note">Giriş yapamaz; kayıtları ve geçmişi korunur.</p><div class="us-actions"><button class="sk-btn" type="button">Erişimi aç</button></div></aside></div>
+    </main>
+  </div>
+</div>
+</section>
+<section class="mk-view" id="v-cakisma" hidden>
+<div class="sk-shell">
+  <nav class="sk-nav" aria-label="Ana menü">
+    <div class="sk-nav-brand">ŞİRKET <b>KARNESİ</b></div>
+    <a href="#cakisma">Karne</a><a href="#cakisma">Teklif Hattı</a><a href="#cakisma">İş ve Gelir Planı</a><a href="#cakisma" >Giderler</a><a href="#cakisma">Hedefler</a><a href="#cakisma" aria-current="page">Ayarlar</a>
+  </nav>
+  <div>
+    <div class="sk-topbar"><span>Boreas Mühendislik A.Ş.</span><span class="sk-user">Ayşe Demir (Sahip) <span class="sk-avatar">AD</span></span></div>
+    <main class="ct">
+<div class="mk-split"><div class="mk-left"><div class="mk-head"><div><div class="sk-kpi-eyebrow">Ayarlar</div><h2>Kullanıcılar</h2><div class="sk-cell-id">Ekibinizi davet edin, rollerini yönetin</div></div><div class="mk-tools"><button class="sk-btn sk-btn-primary" type="button">Kullanıcı davet et</button></div></div><div class="sk-table-wrap"><table class="sk-table"><caption class="mk-sr">Kullanıcılar</caption><thead><tr><th scope="col">Ad</th><th scope="col">E-posta</th><th scope="col">Rol</th><th scope="col">Durum</th></tr></thead><tbody><tr tabindex="0"><td>Ayşe Demir<span class="us-you">(siz)</span></td><td>ayse.demir@boreas.example</td><td>Sahip</td><td><span class="us-status">Etkin</span></td></tr><tr tabindex="0"><td>Mert Kaya</td><td>mert.kaya@boreas.example</td><td>Sahip</td><td><span class="us-status">Etkin</span></td></tr><tr class="is-selected" aria-current="true" tabindex="0"><td>Derya Akın</td><td>derya.akin@boreas.example</td><td>Finans</td><td><span class="us-status">Etkin</span></td></tr><tr tabindex="0"><td>Gizem Yalın</td><td>gizem.yalin@boreas.example</td><td>Satış</td><td><span class="us-status">Etkin</span></td></tr><tr tabindex="0"><td>Can Öztürk</td><td>can.ozturk@boreas.example</td><td>Satış</td><td><span class="us-status us-pending">Davet bekliyor</span> <span class=us-note>15.12.2026'ya kadar</span></td></tr><tr tabindex="0"><td>Selin Arslan</td><td>selin.arslan@boreas.example</td><td>Görüntüleyici</td><td><span class="us-status us-off">Erişim kapalı</span></td></tr></tbody></table></div></div><aside class="mk-panel" aria-label="Derya Akın"><div class="mk-panel-head"><h3>Derya Akın</h3><button class="mk-x" type="button" aria-label="Paneli kapat">×</button></div><form class="us-form"><label>Rol<select><option>Sahip</option><option>Satış</option><option selected>Finans</option><option>Görüntüleyici</option></select></label><p class="us-err" role="alert">Bu kullanıcı başka biri tarafından değiştirildi. Liste yenilendi.</p><div class="us-actions"><button class="sk-btn sk-btn-primary" type="button">Kaydet</button><button class="sk-btn" type="button">Erişimi kapat</button></div></form></aside></div>
+    </main>
+  </div>
+</div>
+</section>
+<section class="mk-view" id="v-bekleyen" hidden>
+<div class="sk-shell">
+  <nav class="sk-nav" aria-label="Ana menü">
+    <div class="sk-nav-brand">ŞİRKET <b>KARNESİ</b></div>
+    <a href="#bekleyen">Karne</a><a href="#bekleyen">Teklif Hattı</a><a href="#bekleyen">İş ve Gelir Planı</a><a href="#bekleyen" >Giderler</a><a href="#bekleyen">Hedefler</a><a href="#bekleyen" aria-current="page">Ayarlar</a>
+  </nav>
+  <div>
+    <div class="sk-topbar"><span>Boreas Mühendislik A.Ş.</span><span class="sk-user">Ayşe Demir (Sahip) <span class="sk-avatar">AD</span></span></div>
+    <main class="ct">
+<div class="mk-split"><div class="mk-left"><div class="mk-head"><div><div class="sk-kpi-eyebrow">Ayarlar</div><h2>Kullanıcılar</h2><div class="sk-cell-id">Ekibinizi davet edin, rollerini yönetin</div></div><div class="mk-tools"><button class="sk-btn sk-btn-primary" type="button">Kullanıcı davet et</button></div></div><div class="sk-table-wrap"><table class="sk-table"><caption class="mk-sr">Kullanıcılar</caption><thead><tr><th scope="col">Ad</th><th scope="col">E-posta</th><th scope="col">Rol</th><th scope="col">Durum</th></tr></thead><tbody><tr tabindex="0"><td>Ayşe Demir<span class="us-you">(siz)</span></td><td>ayse.demir@boreas.example</td><td>Sahip</td><td><span class="us-status">Etkin</span></td></tr><tr tabindex="0"><td>Mert Kaya</td><td>mert.kaya@boreas.example</td><td>Sahip</td><td><span class="us-status">Etkin</span></td></tr><tr tabindex="0"><td>Derya Akın</td><td>derya.akin@boreas.example</td><td>Finans</td><td><span class="us-status">Etkin</span></td></tr><tr tabindex="0"><td>Gizem Yalın</td><td>gizem.yalin@boreas.example</td><td>Satış</td><td><span class="us-status">Etkin</span></td></tr><tr class="is-selected" aria-current="true" tabindex="0"><td>Can Öztürk</td><td>can.ozturk@boreas.example</td><td>Satış</td><td><span class="us-status us-pending">Davet bekliyor</span> <span class=us-note>15.12.2026'ya kadar</span></td></tr><tr tabindex="0"><td>Selin Arslan</td><td>selin.arslan@boreas.example</td><td>Görüntüleyici</td><td><span class="us-status us-off">Erişim kapalı</span></td></tr></tbody></table></div></div><aside class="mk-panel" aria-label="Can Öztürk"><div class="mk-panel-head"><h3>Can Öztürk</h3><button class="mk-x" type="button" aria-label="Paneli kapat">×</button></div><p class="us-note">Satış · Davet bekliyor · 15.12.2026'ya kadar geçerli</p><div class="us-actions"><button class="sk-btn" type="button">Yeni bağlantı</button><button class="sk-btn" type="button">Daveti geri al</button></div><p class="us-note">Yeni bağlantı eskisini geçersiz kılar.</p></aside></div>
+    </main>
+  </div>
+</div>
+</section>
+<section class="mk-view" id="v-rol-disi" hidden>
+<div class="sk-shell">
+  <nav class="sk-nav" aria-label="Ana menü">
+    <div class="sk-nav-brand">ŞİRKET <b>KARNESİ</b></div>
+    <a href="#rol-disi">Karne</a><a href="#rol-disi">Teklif Hattı</a><a href="#rol-disi">İş ve Gelir Planı</a><a href="#rol-disi" aria-current="page">Giderler</a><a href="#rol-disi">Hedefler</a><a aria-disabled="true">Ayarlar</a>
+  </nav>
+  <div>
+    <div class="sk-topbar"><span>Boreas Mühendislik A.Ş.</span><span class="sk-user">Gizem Yalın (Satış) <span class="sk-avatar">GY</span></span></div>
+    <main class="ct">
+<div class="mk-split"><div class="mk-left"><div class="mk-head"><div><div class="sk-kpi-eyebrow">Giderler</div><h2>Aylık giderler</h2><div class="sk-cell-id">Tüm tutarlar KDV hariç</div></div><div class="mk-tools"><div class="gd-month"><button class="sk-btn" type="button" aria-label="Önceki ay">‹</button><b>Aralık 2026</b><button class="sk-btn" type="button" aria-label="Sonraki ay">›</button></div></div></div><div class="sk-table-wrap"><table class="sk-table"><caption style="text-align:left;padding:12px 16px;font-weight:600">Önerilen tekrarlı giderler <span class="gd-muted" style="font-weight:400">· onaylanana kadar toplama girmez</span></caption><thead><tr><th scope="col">Tarih</th><th scope="col">Kategori</th><th scope="col">Açıklama</th><th scope="col" class="num">Tutar</th><th scope="col" class="num"><span class="mk-sr">İşlem</span></th></tr></thead><tbody><tr class="gd-sug"><td>15.12.2026</td><td>Ofis ve operasyon</td><td>Yazılım abonelikleri</td><td class="num"><span class="sk-amount">₺4.500</span></td><td class="num"><span class="sk-row" style="justify-content:flex-end"><button class="gd-btn-sm" type="button">Onayla</button><button class="gd-btn-sm" type="button">Bu ay atla</button></span></td></tr><tr class="gd-sug"><td>20.12.2026</td><td>Taşeron / dış hizmet</td><td>Muhasebe danışmanlığı</td><td class="num"><span class="sk-amount">₺12.000</span></td><td class="num"><span class="sk-row" style="justify-content:flex-end"><button class="gd-btn-sm" type="button">Onayla</button><button class="gd-btn-sm" type="button">Bu ay atla</button></span></td></tr></tbody></table></div><div class="sk-table-wrap"><table class="sk-table"><caption class="mk-sr">Aralık 2026 giderleri</caption><thead><tr><th scope="col">Tarih</th><th scope="col">Kategori</th><th scope="col">Açıklama</th><th scope="col" class="num">Tutar</th></tr></thead><tbody><tr tabindex="0"><td>01.12.2026</td><td>Ofis ve operasyon</td><td>Ofis kirası<span class="gd-tag">Tekrarlı</span></td><td class="num"><span class="sk-amount">₺46.000</span></td></tr><tr tabindex="0"><td>03.12.2026</td><td>Personel</td><td>Aralık maaşları<span class="gd-tag">Tekrarlı</span></td><td class="num"><span class="sk-amount">₺310.000</span></td></tr><tr class="is-selected" aria-current="true" tabindex="0"><td>05.12.2026</td><td>Taşeron / dış hizmet</td><td>Saha montaj ekibi</td><td class="num"><span class="sk-amount">₺92.000</span></td></tr><tr tabindex="0"><td>08.12.2026</td><td>Pazarlama</td><td>Fuar standı</td><td class="num"><span class="sk-amount">₺30.000</span></td></tr></tbody><tfoot><tr><td colspan="3">Ay toplamı</td><td class="num"><span class="sk-amount">₺478.000</span></td></tr></tfoot></table></div><div class="sk-table-wrap"><table class="sk-table"><caption style="text-align:left;padding:12px 16px;font-weight:600">Kategoriye göre</caption><thead><tr><th scope="col">Kategori</th><th scope="col" class="num">Tutar</th><th scope="col" class="num">Pay</th></tr></thead><tbody><tr><td>Personel</td><td class="num"><span class="sk-amount">₺310.000</span></td><td class="num">%64</td></tr><tr><td>Taşeron / dış hizmet</td><td class="num"><span class="sk-amount">₺92.000</span></td><td class="num">%19</td></tr><tr><td>Ofis ve operasyon</td><td class="num"><span class="sk-amount">₺46.000</span></td><td class="num">%9</td></tr><tr><td>Pazarlama</td><td class="num"><span class="sk-amount">₺30.000</span></td><td class="num">%6</td></tr></tbody></table></div></div></div>
+    </main>
+  </div>
+</div>
+</section>
+<section class="mk-view" id="v-davet-sayfa" hidden><div class="us-auth"><div class="us-card"><div class="sk-nav-brand" style="color:var(--ink)">ŞİRKET <b style="color:var(--accent,#2b59e6)">KARNESİ</b></div><p class="us-note">Boreas Mühendislik A.Ş.</p><h2 style="margin:0">Can Öztürk, Şirket Karnesi'ne davet edildiniz</h2><form class="us-form"><label>E-posta<input value="can.ozturk@boreas.example" readonly></label><label>Parola<input type="password" value=""></label><label>Parola (tekrar)<input type="password" value=""></label><p class="us-note">En az 12 karakter.</p><button class="sk-btn sk-btn-primary" type="button">Hesabı oluştur</button></form></div></div></section>
+<section class="mk-view" id="v-davet-sayfa-hata" hidden><div class="us-auth"><div class="us-card"><div class="sk-nav-brand" style="color:var(--ink)">ŞİRKET <b style="color:var(--accent,#2b59e6)">KARNESİ</b></div><p class="us-note">Boreas Mühendislik A.Ş.</p><h2 style="margin:0">Can Öztürk, Şirket Karnesi'ne davet edildiniz</h2><form class="us-form"><label>E-posta<input value="can.ozturk@boreas.example" readonly></label><label>Parola<input type="password" value="••••••••••••"></label><label>Parola (tekrar)<input type="password" value="••••••••"></label><p class="us-note">En az 12 karakter.</p><p class="us-err" role="alert">Parolalar eşleşmiyor.</p><button class="sk-btn sk-btn-primary" type="button">Hesabı oluştur</button></form></div></div></section>
+<section class="mk-view" id="v-davet-sayfa-gonderiliyor" hidden><div class="us-auth"><div class="us-card"><div class="sk-nav-brand" style="color:var(--ink)">ŞİRKET <b style="color:var(--accent,#2b59e6)">KARNESİ</b></div><p class="us-note">Boreas Mühendislik A.Ş.</p><h2 style="margin:0">Can Öztürk, Şirket Karnesi'ne davet edildiniz</h2><form class="us-form"><label>E-posta<input value="can.ozturk@boreas.example" readonly></label><label>Parola<input type="password" value="••••••••••••"></label><label>Parola (tekrar)<input type="password" value="••••••••••••"></label><p class="us-note">En az 12 karakter.</p><button class="sk-btn sk-btn-primary" type="button" disabled>Hesap oluşturuluyor…</button></form></div></div></section>
+<section class="mk-view" id="v-davet-gecersiz" hidden><div class="us-auth"><div class="us-card"><div class="sk-nav-brand" style="color:var(--ink)">ŞİRKET <b style="color:var(--accent,#2b59e6)">KARNESİ</b></div><div class="sk-state sk-state-error" role="alert"><h3>Davet bağlantısı geçerli değil</h3><p>Bu davet bağlantısı geçerli değil. Davet edenden yeni bağlantı isteyin.</p></div><a class="kc-link" href="#">Giriş ekranına dön</a></div></div></section>
+<section class="mk-view" id="v-oturum-bitti" hidden><div class="us-auth"><div class="us-card"><div class="sk-nav-brand" style="color:var(--ink)">ŞİRKET <b style="color:var(--accent,#2b59e6)">KARNESİ</b></div><p class="sk-state" role="status" style="margin:0">Oturumunuz sona erdi. Yeniden giriş yapın.</p><form class="us-form"><label>E-posta<input></label><label>Parola<input type="password"></label><button class="sk-btn sk-btn-primary" type="button">Giriş yap</button></form></div></div></section>
+<script>
+(function () {
+  var names = ["liste", "yukleniyor", "hata", "yalniz-siz", "davet-bos", "davet-hata", "davet-kaydediliyor", "davet-hazir", "kullanici", "kapat-onay", "kendiniz", "son-sahip", "kapali", "cakisma", "bekleyen", "rol-disi", "davet-sayfa", "davet-sayfa-hata", "davet-sayfa-gonderiliyor", "davet-gecersiz", "oturum-bitti"];
+  function show() {
+    var h = location.hash.replace('#', '');
+    if (names.indexOf(h) < 0) h = names[0];
+    names.forEach(function (n) { document.getElementById('v-' + n).hidden = (n !== h); });
+    document.querySelectorAll('.mk-bar a').forEach(function (a) { a.setAttribute('aria-current', a.getAttribute('href') === '#' + h ? 'true' : 'false'); });
+  }
+  window.addEventListener('hashchange', show);
+  show();
+})();
+</script>
+</body>
+</html>

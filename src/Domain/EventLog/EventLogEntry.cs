@@ -3,6 +3,7 @@ using CompanyScorecard.Domain.Expenses;
 using CompanyScorecard.Domain.Jobs;
 using CompanyScorecard.Domain.Quotes;
 using CompanyScorecard.Domain.Targets;
+using CompanyScorecard.Domain.Users;
 
 namespace CompanyScorecard.Domain.EventLog;
 
@@ -37,6 +38,12 @@ public sealed class EventLogEntry : ITenantOwned
 
     /// <summary>Bir gider aktarımı (spec 0023); varlık kimliği aktarımın kendi kimliğidir.</summary>
     public const string ExpenseImportEntityType = "expense_import";
+
+    /// <summary>Bir kullanıcı (spec 0024).</summary>
+    public const string UserEntityType = "user";
+
+    /// <summary>Bir kullanıcı daveti (spec 0024).</summary>
+    public const string UserInvitationEntityType = "user_invitation";
 
     public const int EntityTypeMaxLength = 32;
 
@@ -120,6 +127,12 @@ public sealed class EventLogEntry : ITenantOwned
 
     /// <summary>Aktarılan kayıt sayısı (spec 0021 Req 10): yalnız aktarım olayında.</summary>
     public int? ItemCount { get; private init; }
+
+    /// <summary>Rol değişikliğinde eski rol; davette davet edilen rol (spec 0024).</summary>
+    public UserRole? FromRole { get; private init; }
+
+    /// <summary>Rol değişikliğinde yeni rol (spec 0024).</summary>
+    public UserRole? ToRole { get; private init; }
 
     /// <summary>İşlemi yapan kullanıcı.</summary>
     public Guid UserId { get; private init; }
@@ -538,6 +551,141 @@ public sealed class EventLogEntry : ITenantOwned
             userId,
             now
         );
+
+    /// <summary>Kullanıcı davet edildi (spec 0024 Req 10): davet kimliği ve rol (<see cref="ToRole"/>).</summary>
+    public static EventLogEntry UserInvited(
+        UserInvitation invitation,
+        Guid userId,
+        DateTimeOffset now
+    ) =>
+        UserEvent(
+            EventLogType.UserInvited,
+            UserInvitationEntityType,
+            invitation.OrganizationId,
+            invitation.Id,
+            userId,
+            now,
+            toRole: invitation.Role
+        );
+
+    public static EventLogEntry UserInvitationRenewed(
+        UserInvitation invitation,
+        Guid userId,
+        DateTimeOffset now
+    ) =>
+        UserEvent(
+            EventLogType.UserInvitationRenewed,
+            UserInvitationEntityType,
+            invitation.OrganizationId,
+            invitation.Id,
+            userId,
+            now
+        );
+
+    public static EventLogEntry UserInvitationRevoked(
+        UserInvitation invitation,
+        Guid userId,
+        DateTimeOffset now
+    ) =>
+        UserEvent(
+            EventLogType.UserInvitationRevoked,
+            UserInvitationEntityType,
+            invitation.OrganizationId,
+            invitation.Id,
+            userId,
+            now
+        );
+
+    /// <summary>Davet kabul edildi: olayın kullanıcısı yeni kullanıcı, ilgili kimlik davet.</summary>
+    public static EventLogEntry UserInvitationAccepted(
+        UserInvitation invitation,
+        User user,
+        DateTimeOffset now
+    ) =>
+        UserEvent(
+            EventLogType.UserInvitationAccepted,
+            UserEntityType,
+            invitation.OrganizationId,
+            user.Id,
+            user.Id,
+            now,
+            toRole: user.Role,
+            relatedEntityId: invitation.Id
+        );
+
+    public static EventLogEntry UserRoleChanged(
+        User user,
+        UserRole from,
+        Guid userId,
+        DateTimeOffset now
+    ) =>
+        UserEvent(
+            EventLogType.UserRoleChanged,
+            UserEntityType,
+            user.OrganizationId,
+            user.Id,
+            userId,
+            now,
+            from,
+            user.Role
+        );
+
+    public static EventLogEntry UserDeactivated(User user, Guid userId, DateTimeOffset now) =>
+        UserEvent(
+            EventLogType.UserDeactivated,
+            UserEntityType,
+            user.OrganizationId,
+            user.Id,
+            userId,
+            now
+        );
+
+    public static EventLogEntry UserReactivated(User user, Guid userId, DateTimeOffset now) =>
+        UserEvent(
+            EventLogType.UserReactivated,
+            UserEntityType,
+            user.OrganizationId,
+            user.Id,
+            userId,
+            now
+        );
+
+    private static EventLogEntry UserEvent(
+        EventLogType type,
+        string entityType,
+        Guid organizationId,
+        Guid entityId,
+        Guid userId,
+        DateTimeOffset now,
+        UserRole? fromRole = null,
+        UserRole? toRole = null,
+        Guid? relatedEntityId = null
+    )
+    {
+        if (organizationId == Guid.Empty)
+        {
+            throw new ArgumentException("Kurum kimliği boş olamaz.", nameof(organizationId));
+        }
+
+        if (userId == Guid.Empty)
+        {
+            throw new ArgumentException("Kullanıcı kimliği boş olamaz.", nameof(userId));
+        }
+
+        return new EventLogEntry
+        {
+            Id = Guid.CreateVersion7(now),
+            OrganizationId = organizationId,
+            EntityType = entityType,
+            EntityId = entityId,
+            Type = type,
+            FromRole = fromRole,
+            ToRole = toRole,
+            RelatedEntityId = relatedEntityId,
+            UserId = userId,
+            OccurredAt = now,
+        };
+    }
 
     /// <summary>
     /// Giderler Excel'den aktarıldı (spec 0023 Req 6): sayı, kullanıcı, zaman. Her giderin kendi "gider eklendi" olayı

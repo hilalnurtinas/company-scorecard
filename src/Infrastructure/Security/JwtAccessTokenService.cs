@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Security.Claims;
 using System.Text;
 using CompanyScorecard.Application.Common.Persistence;
@@ -34,6 +35,10 @@ public sealed class JwtAccessTokenService(IOptions<JwtOptions> options, TimeProv
                 new Claim(SessionClaimTypes.UserId, user.UserId.ToString()),
                 new Claim(SessionClaimTypes.OrganizationId, user.OrganizationId.ToString()),
                 new Claim(SessionClaimTypes.Role, user.Role.ToName()),
+                new Claim(
+                    SessionClaimTypes.SessionVersion,
+                    user.SessionVersion.ToString(CultureInfo.InvariantCulture)
+                ),
                 new Claim(JwtRegisteredClaimNames.Jti, Guid.CreateVersion7(now).ToString()),
             ]),
             SigningCredentials = new SigningCredentials(

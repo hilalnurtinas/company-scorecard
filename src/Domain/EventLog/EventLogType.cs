@@ -46,4 +46,25 @@ public enum EventLogType
 
     /// <summary>Giderler Excel'den aktarıldı (spec 0023): yalnız sayı, açıklama yok.</summary>
     ExpensesImported = 20,
+
+    /// <summary>Kullanıcı davet edildi (spec 0024): davet kimliği ve rol; e-posta, ad ve bağlantı yok.</summary>
+    UserInvited = 21,
+
+    /// <summary>Davet bağlantısı yenilendi (spec 0024).</summary>
+    UserInvitationRenewed = 22,
+
+    /// <summary>Davet geri alındı (spec 0024).</summary>
+    UserInvitationRevoked = 23,
+
+    /// <summary>Davet kabul edildi, kullanıcı oluştu (spec 0024): ilgili kimlik yeni kullanıcı.</summary>
+    UserInvitationAccepted = 24,
+
+    /// <summary>Kullanıcının rolü değişti (spec 0024): eski → yeni rol.</summary>
+    UserRoleChanged = 25,
+
+    /// <summary>Kullanıcının erişimi kapatıldı (spec 0024).</summary>
+    UserDeactivated = 26,
+
+    /// <summary>Kullanıcının erişimi açıldı (spec 0024).</summary>
+    UserReactivated = 27,
 }

@@ -48,6 +48,9 @@ export type SetTargetRequest = components['schemas']['SetTargetRequest'];
 /** Hedefin kapsamı: ay ya da elle çeyrek hedefi (spec 0015). */
 export type TargetScope = TargetDetail['scope'];
 export type Assignee = components['schemas']['Assignee'];
+export type UserListItem = components['schemas']['UserListItem'];
+export type InvitationLink = components['schemas']['InvitationLink'];
+export type InvitationInfo = components['schemas']['InvitationInfo'];
 export type ExpenseMonth = components['schemas']['ExpenseMonth'];
 export type Expense = components['schemas']['Expense'];
 export type ExpenseSuggestion = components['schemas']['ExpenseSuggestion'];
@@ -62,6 +65,7 @@ export type QuoteImportResult = components['schemas']['QuoteImportResult'];
 export type ExpenseImportPreview = components['schemas']['ExpenseImportPreview'];
 
 const LOGIN_PATH = '/api/auth/login';
+const SESSION_EXPIRED_CODE = 'auth.session_expired';
 
 /** Oturum token'ını ekler; giriş dışındaki her 401'de oturumu düşürür (SessionGuard → giriş). */
 const sessionMiddleware: Middleware = {
@@ -72,8 +76,18 @@ const sessionMiddleware: Middleware = {
     }
     return request;
   },
-  onResponse({ response, schemaPath }) {
-    if (response.status === 401 && schemaPath !== LOGIN_PATH) session.clear();
+  async onResponse({ response, schemaPath }) {
+    if (response.status !== 401 || schemaPath === LOGIN_PATH) return response;
+    // Spec 0024 Req 8: rol değiştiyse ya da erişim kapandıysa giriş ekranı nedenini söyler.
+    const code = await response
+      .clone()
+      .json()
+      .then((body: unknown) =>
+        typeof body === 'object' && body !== null && 'code' in body ? body.code : undefined,
+      )
+      .catch(() => undefined);
+    if (code === SESSION_EXPIRED_CODE) session.expire();
+    else session.clear();
     return response;
   },
 };

@@ -24,6 +24,9 @@ public sealed class ScorecardDbContext(
 
     public DbSet<User> Users => Set<User>();
 
+    /// <summary>Kullanıcı davetleri (spec 0024).</summary>
+    public DbSet<UserInvitation> UserInvitations => Set<UserInvitation>();
+
     public DbSet<Customer> Customers => Set<Customer>();
 
     public DbSet<Quote> Quotes => Set<Quote>();
@@ -76,6 +79,11 @@ public sealed class ScorecardDbContext(
             .Entity<User>()
             .HasQueryFilter(u =>
                 CurrentOrganizationId != null && u.OrganizationId == CurrentOrganizationId
+            );
+        modelBuilder
+            .Entity<UserInvitation>()
+            .HasQueryFilter(i =>
+                CurrentOrganizationId != null && i.OrganizationId == CurrentOrganizationId
             );
         modelBuilder
             .Entity<Customer>()

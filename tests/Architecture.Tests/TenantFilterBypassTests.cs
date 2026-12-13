@@ -3,15 +3,17 @@ using System.Text.RegularExpressions;
 namespace CompanyScorecard.Architecture.Tests;
 
 /// <summary>
-/// ADR-0006: kiracı filtresi yalnız <c>IUserCredentialLookup.FindByEmailAsync</c> içinde atlanır; ham
-/// SQL ile filtre atlanmaz (<c>docs/conventions.md</c>, Known traps).
+/// ADR-0006 ve ADR-0008: kiracı filtresi yalnız <c>IUserCredentialLookup.FindByEmailAsync</c> ve
+/// <c>IInvitationLookup</c> (davet bağlantısı, bekleyen davet e-postası) içinde atlanır; ham SQL ile filtre atlanmaz
+/// (<c>docs/conventions.md</c>, Known traps).
 /// </summary>
 public sealed partial class TenantFilterBypassTests
 {
-    private const string AllowedFile = "src/Persistence/Repositories/UserCredentialLookup.cs";
+    private const string CredentialFile = "src/Persistence/Repositories/UserCredentialLookup.cs";
+    private const string InvitationFile = "src/Persistence/Repositories/InvitationLookup.cs";
 
     [Fact]
-    public void IgnoreQueryFilters_UsedOnlyInUserCredentialLookup()
+    public void IgnoreQueryFilters_UsedOnlyInTheTwoLookups()
     {
         var hits = SourceFiles()
             .Where(f =>
@@ -19,12 +21,19 @@ public sealed partial class TenantFilterBypassTests
                     .Contains("IgnoreQueryFilters", StringComparison.Ordinal)
             )
             .Select(f => f.RelativePath)
+            .Order(StringComparer.Ordinal)
             .ToList();
 
-        hits.ShouldBe([AllowedFile]);
-        var allowed = File.ReadAllText(Path.Combine(RepositoryRoot(), AllowedFile));
-        IgnoreQueryFiltersCall().Count(allowed).ShouldBe(1, "istisna tek bir çağrıdır");
-        allowed.ShouldContain("FindByEmailAsync");
+        hits.ShouldBe([InvitationFile, CredentialFile]);
+        var credential = File.ReadAllText(Path.Combine(RepositoryRoot(), CredentialFile));
+        IgnoreQueryFiltersCall().Count(credential).ShouldBe(1, "ADR-0006 istisnası tek çağrıdır");
+        credential.ShouldContain("FindByEmailAsync");
+        var invitation = File.ReadAllText(Path.Combine(RepositoryRoot(), InvitationFile));
+        IgnoreQueryFiltersCall()
+            .Count(invitation)
+            .ShouldBe(3, "ADR-0008: davet + kurum adı birleşimi, bekleyen e-posta");
+        invitation.ShouldContain("FindByTokenHashAsync");
+        invitation.ShouldContain("IsEmailPendingAsync");
     }
 
     [Fact]

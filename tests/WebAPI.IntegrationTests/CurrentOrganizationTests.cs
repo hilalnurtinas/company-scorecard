@@ -143,6 +143,7 @@ public sealed class CurrentOrganizationTests(ApiFactory factory)
     [Theory]
     [InlineData(SessionClaimTypes.OrganizationId)]
     [InlineData(SessionClaimTypes.UserId)]
+    [InlineData(SessionClaimTypes.SessionVersion)]
     public async Task CurrentOrganization_TokenMissingSessionClaim_Unauthorized(string missingClaim)
     {
         using var client = factory.CreateClient();
@@ -151,6 +152,7 @@ public sealed class CurrentOrganizationTests(ApiFactory factory)
             [SessionClaimTypes.UserId] = Guid.NewGuid().ToString(),
             [SessionClaimTypes.OrganizationId] = factory.TenantA.OrganizationId.ToString(),
             [SessionClaimTypes.Role] = UserRoleNames.Owner,
+            [SessionClaimTypes.SessionVersion] = "1",
         };
         claims.Remove(missingClaim);
         using var request = ApiClient.CurrentOrganizationRequest(SignedToken(claims));
@@ -173,6 +175,7 @@ public sealed class CurrentOrganizationTests(ApiFactory factory)
             [SessionClaimTypes.UserId] = factory.TenantA.UserId.ToString(),
             [SessionClaimTypes.OrganizationId] = factory.TenantA.OrganizationId.ToString(),
             [SessionClaimTypes.Role] = UserRoleNames.Owner,
+            [SessionClaimTypes.SessionVersion] = "1",
         };
         using var request = ApiClient.CurrentOrganizationRequest(SignedToken(claims));
 

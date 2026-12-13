@@ -3,6 +3,7 @@ import { LoginPage } from './auth/LoginPage';
 import { SessionGuard } from './auth/SessionGuard';
 import { CustomersPage } from './customers/CustomersPage';
 import { ExpensesPage } from './expenses/ExpensesPage';
+import { InvitationPage } from './invitations/InvitationPage';
 import { QuotesPage } from './quotes/QuotesPage';
 import { RevenuePlanPage } from './revenue/RevenuePlanPage';
 import {
@@ -15,6 +16,7 @@ import {
   type TargetPanelRoute,
 } from './router';
 import { ScorecardPage } from './scorecard/ScorecardPage';
+import { UsersPage } from './settings/UsersPage';
 import { useCurrentOrganization } from './scorecard/useCurrentOrganization';
 import { useScorecard, type ScorecardState } from './scorecard/useScorecard';
 import { AppShell } from './shell/AppShell';
@@ -143,6 +145,18 @@ function ExpensesRoute({
   );
 }
 
+function UsersRoute() {
+  const current = useCurrentOrganization();
+  return (
+    <AppShell
+      organization={current.status === 'ready' ? current.organization : undefined}
+      loading={current.status === 'loading'}
+    >
+      <UsersPage />
+    </AppShell>
+  );
+}
+
 export function App() {
   const route = matchRoute(usePathname());
   // Bilinmeyen adres Karne'ye, `/teklif-hatti` Teklifler sekmesine gider (geçmişe yazılmaz).
@@ -154,6 +168,7 @@ export function App() {
   }, [redirectTo]);
 
   if (route.name === 'login') return <LoginPage />;
+  if (route.name === 'invitation') return <InvitationPage />;
   if (route.name === 'unknown' || route.name === 'redirect') return null;
   return (
     <SessionGuard>
@@ -163,6 +178,7 @@ export function App() {
       {route.name === 'revenue' && <RevenueRoute lineId={route.lineId} />}
       {route.name === 'targets' && <TargetsRoute year={route.year} panel={route.panel} />}
       {route.name === 'expenses' && <ExpensesRoute period={route.period} panel={route.panel} />}
+      {route.name === 'users' && <UsersRoute />}
     </SessionGuard>
   );
 }

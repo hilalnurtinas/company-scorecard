@@ -6,7 +6,9 @@ import {
   PIPELINE_PATH,
   QUOTES_PATH,
   REVENUE_PATH,
+  SETTINGS_PATH,
   TARGETS_PATH,
+  USERS_PATH,
   usePathname,
 } from '../router';
 
@@ -18,7 +20,8 @@ export const ROLE_LABELS: Record<Role, string> = {
 };
 
 // Karne, Teklif Hattı (teklifler spec 0006, müşteriler spec 0005), İş ve Gelir Planı (spec 0012) ve
-// Hedefler (spec 0015) ve Giderler (spec 0019) çalışır; Ayarlar görünür ama pasif (çalışmayan bağlantı yok).
+// Hedefler (spec 0015) ve Giderler (spec 0019) çalışır; Ayarlar yalnız Sahip'te etkin (spec 0024 Req 1), diğer
+// rollerde görünür ama pasif.
 
 /** Ad soyaddan baş harfler (gösterim metni — Türkçe büyük harf). */
 export function initials(name: string): string {
@@ -44,6 +47,7 @@ export function AppShell({ organization, loading, children }: AppShellProps) {
   const revenueActive = pathname === REVENUE_PATH || pathname.startsWith(`${REVENUE_PATH}/`);
   const targetsActive = pathname === TARGETS_PATH || pathname.startsWith(`${TARGETS_PATH}/`);
   const expensesActive = pathname === EXPENSES_PATH || pathname.startsWith(`${EXPENSES_PATH}/`);
+  const settingsActive = pathname === SETTINGS_PATH || pathname.startsWith(`${SETTINGS_PATH}/`);
   return (
     <div className="sk-shell">
       <nav className="sk-nav" aria-label="Ana menü">
@@ -103,7 +107,20 @@ export function AppShell({ organization, loading, children }: AppShellProps) {
         >
           Hedefler
         </a>
-        <a aria-disabled="true">Ayarlar</a>
+        {organization?.role === 'owner' ? (
+          <a
+            href={USERS_PATH}
+            aria-current={settingsActive ? 'page' : undefined}
+            onClick={(event) => {
+              event.preventDefault();
+              navigate(USERS_PATH);
+            }}
+          >
+            Ayarlar
+          </a>
+        ) : (
+          <a aria-disabled="true">Ayarlar</a>
+        )}
       </nav>
       <div className="app-main">
         <header className="sk-topbar" aria-busy={loading}>

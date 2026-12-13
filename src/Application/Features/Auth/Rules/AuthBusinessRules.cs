@@ -18,7 +18,8 @@ public sealed class AuthBusinessRules(IPasswordHashService passwordHashService) 
     )
     {
         var valid = passwordHashService.Verify(credential?.PasswordHash, password);
-        if (!valid || credential is null)
+        // Erişimi kapalı kullanıcı yanlış parolayla aynı iletiyi alır (spec 0024 Req 7: hesap varlığı sızdırılmaz).
+        if (!valid || credential is null || !credential.IsActive)
         {
             throw new InvalidCredentialsException();
         }
