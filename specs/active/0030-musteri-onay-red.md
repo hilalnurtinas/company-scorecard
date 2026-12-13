@@ -3,10 +3,10 @@
 - Status: Draft
 - Mode: lite
 - Plan: `specs/plans/0030-plan.md`
-- Self-critique: pending
+- Self-critique: done
 - Source: kullanıcı talebi "müşteri giriş paneli (tekliflerin onaylanacağı vs alan)" (hilalnurtinas, 2026-12-13);
   spec 0029'un bölme kararıyla ayrılan (B) parçası; netleştirme kararları — hilalnurtinas, 2026-12-13 (7 önerinin
-  tümü kabul); hassas alan 1, 3, 4, 6
+  tümü kabul); öz-eleştiri kararları (7 öneri) — hilalnurtinas, 2026-12-13; hassas alan 1, 3, 4, 6
 
 ## Intent
 Satış Sorumlusu teklifi müşteri bağlantısıyla iletiyor (spec 0029), ama müşterinin "evet" ya da "hayır"ı hâlâ
@@ -22,11 +22,16 @@ yazışma, e-imza ve hukuki bağlayıcılık.
    "Onayla" ya da "Reddet"i seçer. Karar yalnız sayfa teklif içeriğini gösterirken verilebilir: bağlantı geçerli
    (0029 Req 5), teklif GÖNDERİLDİ ve bağlı sürüm hâlâ geçerli sürüm (0029 Req 6). Diğer durumlarda 0029'un iletileri
    aynen görünür, karar bölümü görünmez; sunucu bu durumlarda karar isteğini 0029'daki iletinin karşılığıyla reddeder
-   ve hiçbir şey yazmaz.
+   ve hiçbir şey yazmaz. Teklifin geçerlilik tarihi geçmiş olsa da karar alınır (bağlantı süresi ondan bağımsızdır,
+   0029). Karar, teklif durumu ve geçerli sürüm denetimiyle tutarlı yazılır: satışın eşzamanlı bir durum geçişiyle
+   (revizyon, yeni sürüm gönderimi, kapanış) yarışırsa önce tamamlanan geçerlidir; durum önce değiştiyse karar
+   reddedilir ve hiçbir şey yazılmaz.
 2. **Karar formu:** "Ad soyad" zorunludur (boşlukları kırpılmış 1–100 karakter); "Teklifi (TKF-…, R…, tutar KDV
-   hariç) okudum." kutusu zorunludur. Redde "Gerekçe (isteğe bağlı)" alanı vardır (en çok 500 karakter, sayaçlı);
+   hariç) okudum." kutusu zorunludur. Redde "Gerekçe (isteğe bağlı)" alanı vardır (en çok 500 karakter, sayaçlı;
+   yalnız boşluktan oluşan gerekçe boş sayılır);
    onayda gerekçe alanı yoktur. "Vazgeç" formu kapatır, hiçbir şey yazmaz. Eksik alanda gönderilmez; alanın altında
    ileti görünür ("Ad soyadınızı yazın.", "Göndermeden önce kutuyu işaretleyin."). Sunucu aynı kuralları uygular;
+   ad soyadda Türkçe harfler ve noktalama kabul edilir, kontrol karakterleri (satır sonu dahil) reddedilir;
    ad ve gerekçe düz metin olarak saklanır ve gösterilir (biçimlendirme/HTML yorumlanmaz).
 3. **Sürüm başına tek, değişmez karar:** bir teklifin her sürümü için en çok bir müşteri kararı vardır. Karar salt
    eklemedir: değiştirilemez, geri alınamaz, silinemez (hassas alan 3; kurum silme yolu tek istisna, invariant 3).
@@ -47,7 +52,8 @@ yazışma, e-imza ve hukuki bağlayıcılık.
    oluşturulmamış ve kararı olmayan teklifte bölüm görünmez. Karar bilgisi teklif kapandıktan ya da revize edildikten
    sonra da panelde kalır. Yol gösterici metin: onayda "Teklifi kapatmak için "Kazanıldı"yı kullanın.", redde
    "Pazarlık için "Revize et", kapatmak için "Kaybedildi"yi kullanın." — yalnız teklif GÖNDERİLDİ iken ve yalnız bu
-   düğmeleri gören rollere.
+   düğmeleri gören rollere. Panelin "Geçmiş" listesinde karar "Müşteri onayladı · R<n>" ya da "Müşteri reddetti ·
+   R<n>" olarak, kullanıcı adı yerine "Müşteri bağlantısı" ile görünür (müşterinin adı yazılmaz).
 7. **Teklif Hattı listesi:** geçerli sürümü için müşteri kararı olan **açık** (GÖNDERİLDİ) teklifin Durum hücresinde,
    rozetin altında düz metin "Müşteri onayladı" ya da "Müşteri reddetti" görünür (rozet değil; Badge eşleme tablosunda
    karşılığı yok). Kapanmış tekliflerde görünmez.
@@ -58,7 +64,9 @@ yazışma, e-imza ve hukuki bağlayıcılık.
    oturumlu uçlar başka kurumun teklifi için "bulunamadı" döner.
 10. **Kayıt ve KVKK:** karar EventLog'a yazılır (teklif, sürüm, onay/red; ad soyad ve gerekçe yok). Ad soyad ve
     gerekçe kişisel/ticari veridir: uygulama loglarına, hata iletilerine ve EventLog'a yazılmaz; yalnız iç panelde ve
-    kararın verildiği bağlantının müşteri sayfasında görünür. Bağlantı ve özeti 0029'daki gibi hiçbir yere yazılmaz.
+    o sürüme bağlı geçerli bağlantının müşteri sayfasında (Req 4) görünür. Ayrı bir saklama süresi yoktur: teklifle
+    birlikte kurum silinene kadar kalır (ADR-0007 kurum silme yolu). Bağlantı ve özeti 0029'daki gibi hiçbir yere
+    yazılmaz.
 11. **Hız:** karar gönderimi < 2 sn'de sonuçlanır; müşteri sayfası 0029 Req 9 gibi < 2 sn'de açılır.
 
 ## User experience
@@ -93,6 +101,8 @@ yazışma, e-imza ve hukuki bağlayıcılık.
 - Hız sınırı yok (0029 ve B-14 ile aynı karar): yazma yalnız geçerli 256 bit bağlantıyla ve sürüm başına bir kez
   mümkün.
 - Mockup Artifacts'a yayımlanmaz (0007'den beri insan kararı).
+- Karne, teklif hattı toplamları ve kazanma oranı değişmez: müşteri kararı hiçbir hesaba girmez; kazanma oranı yalnız
+  teklif durumundan gelir.
 - Split: gerek yok — tek kullanıcı yeteneği (müşteri kararı) ve onun iç görünümü; kriter sayısı 10.
 - Dışarıda: kararın teklif durumunu otomatik değiştirmesi; müşteri hesabı/girişi; e-posta, bildirim ya da karne/özet
   e-postasında karar; müşterinin revizyon talebi, yorum ya da yazışması; kararı geri alma/değiştirme; e-imza, kimlik
@@ -104,12 +114,15 @@ yazışma, e-imza ve hukuki bağlayıcılık.
   değişmez; EventLog'a ad ve gerekçe olmadan olay düşer.
 - [ ] AC-2 — Red: gerekçeli ve gerekçesiz red kaydedilir; sayfa "Reddiniz alındı" ve (varsa) gerekçeyi gösterir;
   teklif durumu değişmez; EventLog olayı ad ve gerekçe içermez.
-- [ ] AC-3 — Doğrulama (sınırlar): boş ya da yalnız boşluk ad, 101 karakter ad, işaretsiz kutu, 501 karakter gerekçe
-  reddedilir ve hiçbir şey yazılmaz (sunucuda da); 1 ve 100 karakter ad, 500 karakter gerekçe kabul edilir; HTML
+- [ ] AC-3 — Doğrulama (sınırlar): boş ya da yalnız boşluk ad, 101 karakter ad, kontrol karakteri (satır sonu dahil)
+  içeren ad, işaretsiz kutu, 501 karakter gerekçe
+  reddedilir ve hiçbir şey yazılmaz (sunucuda da); 1 ve 100 karakter ad, 500 karakter gerekçe ve
+  Türkçe harfli ad kabul edilir; yalnız boşluk gerekçe boş kaydedilir ve panelde "—" görünür; HTML
   içeren ad/gerekçe düz metin görünür.
 - [ ] AC-4 — Tek karar: aynı sürüme ikinci karar (ardışık ve eşzamanlı iki istek) kabul edilmez, tek kayıt kalır;
   ikinci istekte sayfa "Bu teklif için karar zaten verilmiş." ve mevcut kararı gösterir; "Yeni bağlantı" sonrası yeni
-  bağlantı aynı kararı gösterir, yeni karar alınmaz.
+  bağlantı aynı kararı gösterir, yeni karar alınmaz; kararla eşzamanlı bir durum geçişinde (revizyon, kapanış) önce
+  tamamlanan geçerlidir ve durum önce değiştiyse karar yazılmaz.
 - [ ] AC-5 — Durum kuralı: geçersiz (yok, süresi dolmuş, geri alınmış, yenilenmiş) bağlantıda, REVİZYONDA'ya geçmiş,
   yeni sürümü gönderilmiş ve kapanmış teklifte karar bölümü görünmez ve sunucu karar isteğini 0029'un iletisinin
   karşılığıyla reddeder, hiçbir şey yazmaz.
@@ -118,7 +131,8 @@ yazışma, e-imza ve hukuki bağlayıcılık.
   kararlarını siler, başka kurumunkine dokunmaz.
 - [ ] AC-7 — İç görünüm: panelde "Müşteri kararı" bölümü karar bekleniyor / onaylandı / reddedildi (gerekçeli,
   gerekçesiz) durumlarını, kapanmış ve revize edilmiş teklifte geçmiş kararı gösterir; listede açık teklif için
-  "Müşteri onayladı/reddetti" düz metni görünür, kapalıda görünmez; dört rol de görür, yol gösterici metni yalnız
+  "Müşteri onayladı/reddetti" düz metni görünür, kapalıda görünmez; panel "Geçmiş"i kararı "Müşteri bağlantısı"
+  aktörüyle, adsız gösterir; dört rol de görür, yol gösterici metni yalnız
   Sahip ve Satış görür.
 - [ ] AC-8 — İzolasyon: bağlantı yalnız kendi kurumunun, kendi teklifinin bağlı sürümüne karar yazar; oturumsuz uç
   kurum, teklif ve sürüm kimliğini kabul etmez; karar bilgisini döndüren oturumlu uçlar başka kurumun teklifi için
