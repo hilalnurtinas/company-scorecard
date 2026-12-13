@@ -58,7 +58,8 @@ public sealed class MigraDocQuoteDocumentRenderer : IQuoteDocumentRenderer
         setup.FooterDistance = Unit.FromCentimeter(1);
         var width = Unit.FromCentimeter(21 - 4);
 
-        var org = section.AddParagraph(Breakable(d.OrganizationName.ToUpper(TurkishCulture)));
+        var org = section.AddParagraph();
+        AddWrapped(org, d.OrganizationName.ToUpper(TurkishCulture), 10, true, width.Point);
         org.Format.Font.Size = 10;
         org.Format.Font.Bold = true;
         org.Format.Font.Color = Muted;
@@ -106,19 +107,20 @@ public sealed class MigraDocQuoteDocumentRenderer : IQuoteDocumentRenderer
 
         if (d.Note is not null)
         {
+            // Req 7: art arda boş satırlar teke iner; 40 satıra kadar not tek sayfaya sığar, uzunu taşar.
             var heading = section.AddParagraph("NOT");
             heading.Format.Font.Size = 8.5;
             heading.Format.Font.Bold = true;
             heading.Format.Font.Color = Muted;
             heading.Format.SpaceBefore = Unit.FromPoint(14);
             heading.Format.SpaceAfter = Unit.FromPoint(4);
-            foreach (var line in d.Note.ReplaceLineEndings("\n").Split('\n'))
+            foreach (var line in NoteLines(d.Note))
             {
-                var note = section.AddParagraph(Breakable(line));
-                // 2.000 karakterlik not da tek sayfaya sığar (Req 7, AC-5): 8 pt, sabit satır aralığı.
-                note.Format.Font.Size = 8;
+                var note = section.AddParagraph();
+                AddWrapped(note, line, NoteFontSize, false, width.Point);
+                note.Format.Font.Size = NoteFontSize;
                 note.Format.LineSpacingRule = LineSpacingRule.Exactly;
-                note.Format.LineSpacing = Unit.FromPoint(10.5);
+                note.Format.LineSpacing = Unit.FromPoint(NoteLeading);
             }
         }
 
@@ -145,29 +147,87 @@ public sealed class MigraDocQuoteDocumentRenderer : IQuoteDocumentRenderer
         row.BottomPadding = Unit.FromPoint(3);
         var dt = row.Cells[0].AddParagraph(label);
         dt.Format.Font.Color = Muted;
-        row.Cells[1].AddParagraph(Breakable(value));
+        AddWrapped(row.Cells[1].AddParagraph(), value, 10, false, FieldValueWidth);
+    }
+
+    private const double NoteFontSize = 8;
+    private const double NoteLeading = 9.5;
+
+    /// <summary>Alan değeri sütununun yazı genişliği: 17 − 3,6 cm, hücre iç boşlukları düşülmüş.</summary>
+    private static readonly double FieldValueWidth =
+        Unit.FromCentimeter(17 - 3.6).Point - Unit.FromMillimeter(2.5).Point;
+
+    private static readonly XGraphics Measure = XGraphics.CreateMeasureContext(
+        new XSize(2000, 2000),
+        XGraphicsUnit.Point,
+        XPageDirection.Downwards
+    );
+    private static readonly Lock MeasureLock = new();
+
+    /// <summary>Notun satırları: satır sonları birleşik, art arda boş satırlar teke indirilmiş (Req 7).</summary>
+    public static IReadOnlyList<string> NoteLines(string note)
+    {
+        var lines = new List<string>();
+        foreach (var line in note.ReplaceLineEndings("\n").Split('\n'))
+        {
+            var blank = string.IsNullOrWhiteSpace(line);
+            if (blank && lines.Count > 0 && string.IsNullOrWhiteSpace(lines[^1]))
+                continue;
+            lines.Add(blank ? "" : line);
+        }
+        return lines;
     }
 
     /// <summary>
-    /// Boşluksuz uzun dizilerde satır kaydırma noktası: her 24 karakterde bir sıfır genişlikli boşluk (U+200B).
-    /// MigraDoc yalnız boşlukta kaydırır; konu ya da not tek uzun kelimeyse sayfadan taşardı (Req 7).
+    /// Metni paragrafa yazar. MigraDoc yalnız boşlukta kaydırır: satır genişliğini aşan boşluksuz bir dizi (ör.
+    /// 200 karakterlik tek kelime) ölçülerek sığan parçalara bölünür ve araya satır sonu konur. Satıra sığan
+    /// dizilere (IBAN, e-posta) hiçbir şey eklenmez; metne görünmez karakter girmez (Req 7; review 1 M-2).
     /// </summary>
-    private static string Breakable(string text)
+    private static void AddWrapped(
+        Paragraph paragraph,
+        string text,
+        double size,
+        bool bold,
+        double width
+    )
     {
-        const int run = 24;
-        var builder = new System.Text.StringBuilder(text.Length + text.Length / run);
-        var since = 0;
-        foreach (var ch in text)
+        var font = new XFont(
+            EmbeddedFontResolver.FamilyName,
+            size,
+            bold ? XFontStyleEx.Bold : XFontStyleEx.Regular
+        );
+        var limit = width * 0.97;
+        var tokens = text.Split(' ');
+        for (var i = 0; i < tokens.Length; i++)
         {
-            since = char.IsWhiteSpace(ch) ? 0 : since + 1;
-            if (since > run)
+            if (i > 0)
+                paragraph.AddText(" ");
+            var token = tokens[i];
+            if (Width(token, font) <= limit)
             {
-                builder.Append('​');
-                since = 1;
+                paragraph.AddText(token);
+                continue;
             }
-            builder.Append(ch);
+            var start = 0;
+            for (var end = 1; end <= token.Length; end++)
+            {
+                if (end == token.Length || Width(token[start..(end + 1)], font) > limit)
+                {
+                    paragraph.AddText(token[start..end]);
+                    if (end < token.Length)
+                        paragraph.AddLineBreak();
+                    start = end;
+                }
+            }
         }
-        return builder.ToString();
+    }
+
+    private static double Width(string text, XFont font)
+    {
+        lock (MeasureLock)
+        {
+            return Measure.MeasureString(text, font).Width;
+        }
     }
 
     private static void DrawWatermark(XGraphics gfx, double width, double height)

@@ -58,10 +58,37 @@ public sealed class QuotePdfRendererTests
         return (pdf.NumberOfPages, text, pdf);
     }
 
-    private static string Watermark(PdfDocument pdf) =>
-        string.Concat(pdf.GetPage(1).Letters.Where(l => l.PointSize >= 50).Select(l => l.Value));
+    private static string Watermark(PdfDocument pdf, int page = 1) =>
+        string.Concat(pdf.GetPage(page).Letters.Where(l => l.PointSize >= 50).Select(l => l.Value));
 
-    private static string Normalize(string text) => text.Replace("​", "", StringComparison.Ordinal);
+    /// <summary>Filigran dışındaki her harf sayfanın içinde (sağdan, alttan taşma yok).</summary>
+    private static void LettersInsidePage(PdfDocument pdf)
+    {
+        foreach (var page in pdf.GetPages())
+        {
+            page.Width.ShouldBe(A4Width, 1);
+            page.Height.ShouldBe(A4Height, 1);
+            foreach (var letter in page.Letters.Where(l => l.PointSize < 50))
+            {
+                letter.BoundingBox.Left.ShouldBeGreaterThanOrEqualTo(0);
+                letter.BoundingBox.Right.ShouldBeLessThanOrEqualTo(A4Width);
+                letter.BoundingBox.Bottom.ShouldBeGreaterThanOrEqualTo(0);
+            }
+        }
+    }
+
+    private static string Squash(string text) =>
+        text.Replace(" ", "", StringComparison.Ordinal).Replace("\n", "", StringComparison.Ordinal);
+
+    // Spec 0027 Req 7: en kötü başlık (200 karakterlik unvan ve konu, en büyük tutar).
+    private static QuoteDocument Worst(string note, bool draft = true) =>
+        Sample(
+            subject: new string('Ş', 200),
+            note: note,
+            amount: "₺999.999.999.999,99",
+            customer: new string('Ç', 200),
+            draft: draft
+        );
 
     [Fact]
     public void Renders_fields_in_order()
@@ -141,21 +168,69 @@ public sealed class QuotePdfRendererTests
         );
         using var _ = pdf;
         pages.ShouldBe(1);
-        var page = pdf.GetPage(1);
-        page.Width.ShouldBe(A4Width, 1);
-        page.Height.ShouldBe(A4Height, 1);
-        // Filigran (96 pt, döndürülmüş) dışındaki her harf sayfanın içinde.
-        foreach (var letter in page.Letters.Where(l => l.PointSize < 50))
-        {
-            letter.BoundingBox.Left.ShouldBeGreaterThanOrEqualTo(0);
-            letter.BoundingBox.Right.ShouldBeLessThanOrEqualTo(A4Width);
-            letter.BoundingBox.Bottom.ShouldBeGreaterThanOrEqualTo(0);
-        }
-        Normalize(text).ShouldContain("₺999.999.999.999,99");
-        Normalize(text)
-            .Replace(" ", "", StringComparison.Ordinal)
-            .Replace("\n", "", StringComparison.Ordinal)
-            .ShouldContain(note.Replace(" ", "", StringComparison.Ordinal));
+        LettersInsidePage(pdf);
+        text.ShouldContain("₺999.999.999.999,99");
+        text.ShouldNotContain("\u200B");
+        Squash(text).ShouldContain(Squash(note));
+    }
+
+    [Fact]
+    public void Forty_line_note_fits_one_page_under_the_longest_header()
+    {
+        // Belgede 40 görünen satır (kaymayan 48 karakterlik satırlar; spec Req 7 netleştirmesi), ≈2.000 karakter.
+        var note = string.Join(
+            "\n",
+            Enumerable
+                .Range(1, 40)
+                .Select(i => $"{i}. madde ödeme koşulu teslim süresi garanti şartı montaj"[..48])
+        );
+
+        var (pages, text, pdf) = Open(Worst(note));
+        using var _ = pdf;
+        pages.ShouldBe(1);
+        LettersInsidePage(pdf);
+        text.ShouldContain("40. madde");
+        text.ShouldContain("Sayfa 1 / 1");
+    }
+
+    [Fact]
+    public void Consecutive_blank_note_lines_collapse()
+    {
+        MigraDocQuoteDocumentRenderer
+            .NoteLines("a\r\n\n \n\t\nb\n\nc")
+            .ShouldBe(["a", "", "b", "", "c"]);
+        var (pages, text, pdf) = Open(Sample(note: "Başı" + new string('\n', 1500) + "Sonu"));
+        using var _ = pdf;
+        pages.ShouldBe(1);
+        text.ShouldContain("Sonu");
+    }
+
+    [Fact]
+    public void Note_longer_than_forty_lines_overflows_with_footer_and_watermark_on_every_page()
+    {
+        var note = string.Join("\n", Enumerable.Range(1, 90).Select(i => $"{i}. satır"));
+
+        var (pages, text, pdf) = Open(Worst(note));
+        using var _ = pdf;
+        pages.ShouldBe(2);
+        LettersInsidePage(pdf);
+        text.ShouldContain("90. satır");
+        text.ShouldContain("Sayfa 1 / 2");
+        text.ShouldContain("Sayfa 2 / 2");
+        Watermark(pdf, 1).ShouldBe("TASLAK");
+        Watermark(pdf, 2).ShouldBe("TASLAK");
+    }
+
+    [Fact]
+    public void Iban_and_email_in_note_are_copied_verbatim()
+    {
+        const string iban = "TR330006100519786457841326";
+        const string email = "muhasebe.departmani@boreas-muhendislik.example";
+        var (_, text, pdf) = Open(Sample(note: $"Ödeme: {iban}\nFatura: {email}"));
+        using var _ = pdf;
+        text.ShouldContain(iban);
+        text.ShouldContain(email);
+        text.ShouldNotContain("\u200B");
     }
 
     [Fact]
@@ -168,8 +243,8 @@ public sealed class QuotePdfRendererTests
             )
         );
         using var _ = pdf;
-        Normalize(text).ShouldContain("Çağrı Işıklı İnşaat Ürün Şti.");
-        Normalize(text).ShouldContain("Güneş paneli değişimi — ÇĞIİÖŞÜ çğıiöşü");
-        Normalize(text).ShouldContain("BOREAS MÜHENDİSLİK A.Ş.");
+        text.ShouldContain("Çağrı Işıklı İnşaat Ürün Şti.");
+        text.ShouldContain("Güneş paneli değişimi — ÇĞIİÖŞÜ çğıiöşü");
+        text.ShouldContain("BOREAS MÜHENDİSLİK A.Ş.");
     }
 }
