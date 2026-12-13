@@ -139,6 +139,7 @@ function DecisionForm({
   const [sendError, setSendError] = useState(false);
   const nameRef = useRef<HTMLInputElement>(null);
   const chooserRef = useRef<HTMLButtonElement>(null);
+  const submitRef = useRef<HTMLButtonElement>(null);
   const pending = useRef(false);
   const cancelled = useRef(false);
 
@@ -147,6 +148,11 @@ function DecisionForm({
     if (kind !== undefined) nameRef.current?.focus();
     else if (cancelled.current) chooserRef.current?.focus();
   }, [kind]);
+
+  // Gönderme hatasından sonra odak, yeniden etkinleşen gönder düğmesine döner (VERIFY 1 F-5); commit içinde.
+  useLayoutEffect(() => {
+    if (sendError && !busy) submitRef.current?.focus();
+  }, [sendError, busy]);
 
   const revision = quote.revision ?? '';
   if (kind === undefined) {
@@ -317,6 +323,7 @@ function DecisionForm({
       )}
       <div className="mt-actions">
         <button
+          ref={submitRef}
           className="sk-btn sk-btn-primary"
           type="button"
           disabled={busy}

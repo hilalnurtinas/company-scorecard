@@ -174,6 +174,8 @@ describe('SharedQuoteDecision', () => {
     expect(screen.getByLabelText('Gerekçe (isteğe bağlı)')).toHaveValue('Pahalı');
     expect(screen.getByRole('checkbox')).toBeChecked();
     expect(screen.getByRole('button', { name: 'Reddi gönder' })).toBeEnabled();
+    // Odak gövdeye düşmez: yeniden denemek için gönder düğmesine döner (VERIFY 1 F-5).
+    expect(screen.getByRole('button', { name: 'Reddi gönder' })).toHaveFocus();
   });
 
   it('karar zaten verilmişken iken "Bu teklif için karar zaten verilmiş." ve mevcut karar görünür', async () => {
