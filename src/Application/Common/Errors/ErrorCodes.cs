@@ -18,6 +18,12 @@ public static class ErrorCodes
     public const string QuoteConcurrencyConflict = "quote.concurrency_conflict";
     public const string QuoteInvalidTransition = "quote.invalid_transition";
     public const string QuoteNotEditable = "quote.not_editable";
+
+    /// <summary>Müşteri bağlantısı yalnız GÖNDERİLDİ teklif için (spec 0029 Req 1).</summary>
+    public const string QuoteShareNotSent = "quote.share_not_sent";
+
+    /// <summary>Aynı teklif için eşzamanlı bağlantı oluşturma (spec 0029 Req 3).</summary>
+    public const string QuoteShareConcurrencyConflict = "quote.share_concurrency_conflict";
     public const string RevenueLineConcurrencyConflict = "revenue_line.concurrency_conflict";
     public const string RevenueLineAlreadyCollected = "revenue_line.already_collected";
     public const string RevenueLineNotCollected = "revenue_line.not_collected";

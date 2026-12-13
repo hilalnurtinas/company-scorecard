@@ -8,6 +8,7 @@ using CompanyScorecard.Application.Features.Imports.Quotes;
 using CompanyScorecard.Application.Features.Jobs.Rules;
 using CompanyScorecard.Application.Features.Organizations.Rules;
 using CompanyScorecard.Application.Features.Quotes.Rules;
+using CompanyScorecard.Application.Features.Quotes.ShareLinks;
 using CompanyScorecard.Application.Features.Scorecard.Rules;
 using CompanyScorecard.Application.Features.Targets.Rules;
 using CompanyScorecard.Application.Features.Users.Rules;
@@ -47,6 +48,7 @@ public static class ApplicationServiceRegistration
         services.AddScoped<CustomerImportValidation>();
         services.AddScoped<QuoteImportValidation>();
         services.AddScoped<ExpenseImportValidation>();
+        services.AddScoped<SharedQuoteResolver>();
         return services;
     }
 }
