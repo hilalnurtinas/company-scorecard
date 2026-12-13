@@ -24,6 +24,7 @@
         <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
         <PackageReference Include="Testcontainers.PostgreSql" />
         <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
+        <PackageReference Include="PdfPig" />
     </ItemGroup>
     <ItemGroup>
         <Using Include="Xunit" />
