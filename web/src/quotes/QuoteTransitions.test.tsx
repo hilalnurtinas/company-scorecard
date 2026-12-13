@@ -49,6 +49,8 @@ function transitionApi(
     if (path === '/api/quotes/summary') return json(200, SUMMARY_OPEN);
     if (path === '/api/quotes') return json(200, quotePage([QUOTE_041, QUOTE_040]));
     if (path.endsWith('/history')) return json(200, []);
+    // Spec 0029: etkin müşteri bağlantısı yok.
+    if (path.endsWith('/share-link')) return new Response(null, { status: 204 });
     if (path.endsWith('/revisions')) {
       const { amount, amountWhole, subject, sentDate } = options.quote() as Record<string, string>;
       return json(200, [{ revision: 'R0', subject, amount, amountWhole, sentDate, state: 'sent' }]);
@@ -261,6 +263,7 @@ describe('QuoteTransitions', () => {
     });
     expect(within(panel).getByText('GÖNDERİLDİ')).toHaveClass('sk-badge-info');
     await within(panel).findByRole('list', { name: 'Sürümler' });
+    await within(panel).findByRole('button', { name: 'Bağlantı oluştur' });
     expect(
       within(panel)
         .getAllByRole('button')
@@ -272,6 +275,7 @@ describe('QuoteTransitions', () => {
       'Revize et',
       'Kaybedildi',
       'Vazgeçildi',
+      'Bağlantı oluştur',
       'R0₺1.250.000,50 · gönderim 03.12.2026gönderildi',
     ]);
     expect(screen.queryByText('Bu teklifi yalnız görüntüleyebilirsiniz.')).not.toBeInTheDocument();

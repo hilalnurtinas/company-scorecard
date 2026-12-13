@@ -176,4 +176,8 @@ describe('router', () => {
     expect(expensePath('2026-12', id)).toBe(`/giderler/2026-12/${id}`);
     expect(expenseCategoriesPath('2026-12')).toBe('/giderler/2026-12/kategoriler');
   });
+
+  it('müşteri teklif adresi eşlendiğinde iken oturumsuz sayfa rotası döner (spec 0029)', () => {
+    expect(matchRoute('/musteri-teklif')).toEqual({ name: 'sharedQuote' });
+  });
 });

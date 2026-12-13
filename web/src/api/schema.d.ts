@@ -229,6 +229,25 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/quotes/{id}/share-link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Etkin müşteri bağlantısının durumu (dört rol; yoksa 204; spec 0029) */
+        get: operations["getQuoteShareLink"];
+        put?: never;
+        /** Müşteri bağlantısı oluştur ya da yenile (Sahip, Satış; yalnız GÖNDERİLDİ; spec 0029) */
+        post: operations["createQuoteShareLink"];
+        /** Müşteri bağlantısını geri al (Sahip, Satış; spec 0029) */
+        delete: operations["revokeQuoteShareLink"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/quotes/{id}/win": {
         parameters: {
             query?: never;
@@ -895,6 +914,40 @@ export interface paths {
         put?: never;
         /** Giderleri aktarır: yeniden doğrular, hep-ya-hiç yazar; geçersiz satır ya da onaysız olası tekrar 422 (Sahip, Finans) */
         post: operations["importExpenses"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/shared-quotes/view": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Müşteri bağlantısının teklif sayfası (anonim; spec 0029) */
+        post: operations["viewSharedQuote"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/shared-quotes/pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Müşteri bağlantısının bağlı sürüm PDF'i (anonim; spec 0029) */
+        post: operations["getSharedQuotePdf"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1846,6 +1899,42 @@ export interface components {
             /** Format: int32 */
             moreDuplicateCount: number;
         };
+        /** @description Müşteri bağlantısı; yalnız bu yanıtta görünür (spec 0029 Req 2). Önyüz /musteri-teklif#<token> adresini kurar. */
+        QuoteShareLinkCreated: {
+            token: string;
+            revision: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            expiresAt: string;
+        };
+        QuoteShareLinkStatus: {
+            revision: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            expiresAt: string;
+            createdByName: string;
+        };
+        /** @description Müşteri bağlantısı gövdede: yol ve sorgu dizesi istek loglarına düşer */
+        SharedQuoteRequest: {
+            token?: string;
+        };
+        SharedQuote: {
+            /** @enum {string} */
+            state: "open" | "updated" | "closed";
+            organizationName: string;
+            number?: string;
+            revision?: string;
+            /** Format: date */
+            quoteDate?: string;
+            /** Format: date */
+            validUntil?: string;
+            customerTitle?: string;
+            subject?: string;
+            amount?: string;
+            note?: string;
+        };
     };
     responses: never;
     parameters: never;
@@ -2635,6 +2724,158 @@ export interface operations {
                 };
             };
             /** @description Teklif ya da sürüm yok ya da başka kurumun (aynı yanıt) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    getQuoteShareLink: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Etkin bağlantı (bağlantının kendisi yok) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuoteShareLinkStatus"];
+                };
+            };
+            /** @description Etkin bağlantı yok */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Oturum yok, süresi dolmuş ya da oturum sona erdi (auth.session_expired) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Teklif bu kurumda yok */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    createQuoteShareLink: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Bağlantı yalnız bu yanıtta; eski bağlantı geri alındı */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuoteShareLinkCreated"];
+                };
+            };
+            /** @description Oturum yok, süresi dolmuş ya da oturum sona erdi (auth.session_expired) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Yalnız Sahip ve Satış */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Teklif bu kurumda yok */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Teklif GÖNDERİLDİ değil (quote.share_not_sent) ya da eşzamanlı oluşturma (quote.share_concurrency_conflict) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    revokeQuoteShareLink: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Geri alındı */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Oturum yok, süresi dolmuş ya da oturum sona erdi (auth.session_expired) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Yalnız Sahip ve Satış */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Teklif bu kurumda yok ya da etkin bağlantı yok */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -5291,6 +5532,72 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ExpenseImportResult"];
+                };
+            };
+        };
+    };
+    viewSharedQuote: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SharedQuoteRequest"];
+            };
+        };
+        responses: {
+            /** @description Durum ve kurum adı; teklif alanları yalnız open'da */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SharedQuote"];
+                };
+            };
+            /** @description Bağlantı geçerli değil: yok, süresi dolmuş, geri alınmış ya da yenilenmiş (aynı yanıt) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    getSharedQuotePdf: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SharedQuoteRequest"];
+            };
+        };
+        responses: {
+            /** @description Tek sayfalık A4 PDF (spec 0027 belgesi) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": unknown;
+                };
+            };
+            /** @description Bağlantı geçerli değil: yok, süresi dolmuş, geri alınmış ya da yenilenmiş (aynı yanıt) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
         };

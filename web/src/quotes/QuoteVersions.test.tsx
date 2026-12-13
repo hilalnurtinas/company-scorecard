@@ -107,7 +107,7 @@ describe('QuoteVersions', () => {
     const headings = within(form)
       .getAllByRole('heading', { level: 4 })
       .map((h) => h.textContent);
-    expect(headings).toEqual(['Sürümler', 'Geçmiş']);
+    expect(headings).toEqual(['Müşteri bağlantısı', 'Sürümler', 'Geçmiş']);
   });
 
   it('kapalı teklifte iken gönderilmemiş sürüm "gönderilmedi" olarak kalır ve hiçbir sürüm bilgi rozetli değildir', async () => {

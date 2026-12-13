@@ -4,6 +4,7 @@ import { SessionGuard } from './auth/SessionGuard';
 import { CustomersPage } from './customers/CustomersPage';
 import { ExpensesPage } from './expenses/ExpensesPage';
 import { InvitationPage } from './invitations/InvitationPage';
+import { SharedQuotePage } from './shared-quote/SharedQuotePage';
 import { QuotesPage } from './quotes/QuotesPage';
 import { RevenuePlanPage } from './revenue/RevenuePlanPage';
 import {
@@ -169,6 +170,7 @@ export function App() {
 
   if (route.name === 'login') return <LoginPage />;
   if (route.name === 'invitation') return <InvitationPage />;
+  if (route.name === 'sharedQuote') return <SharedQuotePage />;
   if (route.name === 'unknown' || route.name === 'redirect') return null;
   return (
     <SessionGuard>

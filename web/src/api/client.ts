@@ -51,6 +51,7 @@ export type Assignee = components['schemas']['Assignee'];
 export type UserListItem = components['schemas']['UserListItem'];
 export type InvitationLink = components['schemas']['InvitationLink'];
 export type InvitationInfo = components['schemas']['InvitationInfo'];
+export type SharedQuote = components['schemas']['SharedQuote'];
 export type ExpenseMonth = components['schemas']['ExpenseMonth'];
 export type Expense = components['schemas']['Expense'];
 export type ExpenseSuggestion = components['schemas']['ExpenseSuggestion'];
