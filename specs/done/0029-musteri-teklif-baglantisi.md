@@ -1,6 +1,6 @@
 # Spec 0029 — Müşteri teklif bağlantısı
 
-- Status: In progress
+- Status: Shipped
 - Mode: lite
 - Plan: `specs/plans/0029-plan.md`
 - Self-critique: done
@@ -86,32 +86,32 @@ müşterinin birden çok teklifini bir arada görmesi.
 - Mockup Artifacts'a yayımlanmaz.
 
 ## Acceptance criteria
-- [ ] AC-1 — Oluşturma: Sahip ve Satış GÖNDERİLDİ bir teklif için bağlantı oluşturur; yanıt bağlantıyı bir kez verir,
+- [x] AC-1 — Oluşturma: Sahip ve Satış GÖNDERİLDİ bir teklif için bağlantı oluşturur; yanıt bağlantıyı bir kez verir,
   veritabanında yalnız özeti vardır; bağlantı geçerli sürüme bağlıdır; EventLog'a olay düşer (bağlantısız).
-- [ ] AC-2 — Durum kuralı: TASLAK, REVİZYONDA ve kapalı tekliflerde oluşturma reddedilir ve panel nedeni gösterir;
+- [x] AC-2 — Durum kuralı: TASLAK, REVİZYONDA ve kapalı tekliflerde oluşturma reddedilir ve panel nedeni gösterir;
   Finans ve Görüntüleyici oluşturma ve geri almada 403 alır, bölümü salt okunur görür.
-- [ ] AC-3 — Müşteri sayfası: geçerli bağlantı oturumsuz açılır, Req 4'teki alanları bağlı sürümün değerleriyle
+- [x] AC-3 — Müşteri sayfası: geçerli bağlantı oturumsuz açılır, Req 4'teki alanları bağlı sürümün değerleriyle
   gösterir, iletişim/sorumlu/durum/olay göstermez; "PDF indir" bağlı sürümün belgesini indirir.
-- [ ] AC-4 — Tek etkin bağlantı: "Yeni bağlantı" sonrası eski bağlantı geçersiz iletisi verir, yenisi açılır;
+- [x] AC-4 — Tek etkin bağlantı: "Yeni bağlantı" sonrası eski bağlantı geçersiz iletisi verir, yenisi açılır;
   "Bağlantıyı geri al" sonrası bağlantı geçersizdir; ikisi de EventLog'a yazılır.
-- [ ] AC-5 — Süre: 30 günü geçen bağlantı (saat ileri alınarak) geçersiz iletisi verir; olmayan, süresi dolmuş, geri
+- [x] AC-5 — Süre: 30 günü geçen bağlantı (saat ileri alınarak) geçersiz iletisi verir; olmayan, süresi dolmuş, geri
   alınmış ve yenilenmiş bağlantı aynı iletiyi ve aynı yanıtı verir.
-- [ ] AC-6 — Teklif değişti: bağlı sürümden sonra revizyon açılınca ve yeni sürüm gönderilince "güncellendi", teklif
+- [x] AC-6 — Teklif değişti: bağlı sürümden sonra revizyon açılınca ve yeni sürüm gönderilince "güncellendi", teklif
   kapanınca "artık açık değil" görünür; ikisinde de numara, tutar, durum görünmez.
-- [ ] AC-7 — İzolasyon: bağlantı yalnız kendi teklifini açar; başka kurumun teklifi için oturumlu uçlar "bulunamadı"
+- [x] AC-7 — İzolasyon: bağlantı yalnız kendi teklifini açar; başka kurumun teklifi için oturumlu uçlar "bulunamadı"
   döner; oturumsuz uç kurum kimliği kabul etmez.
-- [ ] AC-8 — KVKK ve loglar: bağlantı, özeti, unvan, konu, not ve tutar uygulama loglarında ve hata yanıtlarında yoktur;
+- [x] AC-8 — KVKK ve loglar: bağlantı, özeti, unvan, konu, not ve tutar uygulama loglarında ve hata yanıtlarında yoktur;
   müşteri açılışı hiçbir kayıt yazmaz.
-- [ ] AC-9 — Arayüz durumları: panel bölümünün ve müşteri sayfasının User experience'taki her durumu mockup'la aynı
+- [x] AC-9 — Arayüz durumları: panel bölümünün ve müşteri sayfasının User experience'taki her durumu mockup'la aynı
   anlamda görünür; "Kopyalandı" ve hatalar duyurulur; müşteri sayfası 390×844'te yatay kaydırmasız okunur.
-- [ ] AC-10 — Hız: müşteri sayfası < 2 sn'de açılır.
+- [x] AC-10 — Hız: müşteri sayfası < 2 sn'de açılır.
 
 ## Definition of Done
-- [ ] Every acceptance criterion mapped to proof (test or reproducible observation)
-- [ ] `scripts/check` green
-- [ ] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
-- [ ] Docs / ADRs updated if behavior or architecture changed
-- [ ] Spec moved to `specs/done/` (it becomes immutable there)
+- [x] Every acceptance criterion mapped to proof (test or reproducible observation)
+- [x] `scripts/check` green
+- [x] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
+- [x] Docs / ADRs updated if behavior or architecture changed
+- [x] Spec moved to `specs/done/` (it becomes immutable there)
 
 ## Scorecard (fill at ship — honest numbers make the process improvable)
 | Metric | Value |
