@@ -34,6 +34,52 @@ export function initials(name: string): string {
     .toLocaleUpperCase('tr-TR');
 }
 
+// Spec 0026: menü ikonları (dekoratif, aria-hidden; bağlantının erişilebilir adı metindir). 24×24, çizgi.
+const ICON_PATHS = {
+  scorecard: 'M4 19V9m6 10V5m6 14v-7m4 7H3',
+  pipeline: 'M4 5h16l-6 7v6l-4 2v-8L4 5z',
+  revenue: 'M3 17l5-5 4 4 8-8m0 0h-5m5 0v5',
+  expenses: 'M4 7h16v12H4zM4 7l2-3h12l2 3M9 12h6',
+  targets:
+    'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zm0-5a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm0-3.5a.5.5 0 1 0 0-1 .5.5 0 0 0 0 1z',
+  settings:
+    'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zm7.4-3a7.4 7.4 0 0 0-.1-1.3l2-1.6-2-3.4-2.4 1a7.6 7.6 0 0 0-2.2-1.3L14.4 3h-4l-.4 2.4a7.6 7.6 0 0 0-2.2 1.3l-2.4-1-2 3.4 2 1.6a7.4 7.4 0 0 0 0 2.6l-2 1.6 2 3.4 2.4-1a7.6 7.6 0 0 0 2.2 1.3l.4 2.4h4l.4-2.4a7.6 7.6 0 0 0 2.2-1.3l2.4 1 2-3.4-2-1.6c.1-.4.1-.9.1-1.3z',
+} as const;
+
+function NavIcon({ name }: { name: keyof typeof ICON_PATHS }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      focusable="false"
+    >
+      <path d={ICON_PATHS[name]} />
+    </svg>
+  );
+}
+
+/** Marka işareti (spec 0026): yükselen çubuklar — karne. Dekoratif. */
+export function BrandMark() {
+  return (
+    <span className="sk-nav-mark" aria-hidden="true">
+      <svg
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2.4"
+        strokeLinecap="round"
+      >
+        <path d="M6 18v-5M12 18V8M18 18V5" />
+      </svg>
+    </span>
+  );
+}
+
 interface AppShellProps {
   /** Kurum ve kullanıcı; yüklenirken ya da hata varken yok. */
   organization: CurrentOrganization | undefined;
@@ -52,7 +98,10 @@ export function AppShell({ organization, loading, children }: AppShellProps) {
     <div className="sk-shell">
       <nav className="sk-nav" aria-label="Ana menü">
         <div className="sk-nav-brand">
-          ŞİRKET <b>KARNESİ</b>
+          <BrandMark />
+          <span>
+            ŞİRKET <b>KARNESİ</b>
+          </span>
         </div>
         <a
           href="/"
@@ -63,6 +112,7 @@ export function AppShell({ organization, loading, children }: AppShellProps) {
             navigate('/');
           }}
         >
+          <NavIcon name="scorecard" />
           Karne
         </a>
         <a
@@ -73,6 +123,7 @@ export function AppShell({ organization, loading, children }: AppShellProps) {
             navigate(QUOTES_PATH);
           }}
         >
+          <NavIcon name="pipeline" />
           Teklif Hattı
         </a>
         <a
@@ -83,6 +134,7 @@ export function AppShell({ organization, loading, children }: AppShellProps) {
             navigate(REVENUE_PATH);
           }}
         >
+          <NavIcon name="revenue" />
           İş ve Gelir Planı
         </a>
         {/* Spec 0019 Req 1: "Giderler" artık pasif değildir; tüm rollere açıktır. */}
@@ -94,6 +146,7 @@ export function AppShell({ organization, loading, children }: AppShellProps) {
             navigate(EXPENSES_PATH);
           }}
         >
+          <NavIcon name="expenses" />
           Giderler
         </a>
         {/* Spec 0015 Req 1: "Hedefler" artık "yakında" değildir; tüm rollere açıktır. */}
@@ -105,6 +158,7 @@ export function AppShell({ organization, loading, children }: AppShellProps) {
             navigate(TARGETS_PATH);
           }}
         >
+          <NavIcon name="targets" />
           Hedefler
         </a>
         {organization?.role === 'owner' ? (
@@ -116,10 +170,14 @@ export function AppShell({ organization, loading, children }: AppShellProps) {
               navigate(USERS_PATH);
             }}
           >
+            <NavIcon name="settings" />
             Ayarlar
           </a>
         ) : (
-          <a aria-disabled="true">Ayarlar</a>
+          <a aria-disabled="true">
+            <NavIcon name="settings" />
+            Ayarlar
+          </a>
         )}
       </nav>
       <div className="app-main">

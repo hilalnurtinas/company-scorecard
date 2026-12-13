@@ -22,8 +22,12 @@ bakışta okutan, sakin ve sayı odaklı bir arayüz. Kaynak: domain brief v1.0 
 - **Yerleşim:** solda sabit koyu yan menü (`nav`, 220px; 560px altında içeriğin üstünde yatay
   şerit — `Sidebar`), üstte sayfa başlığı ve kullanıcı
   (ad + rol + avatar), içerik `surface` zemin üzerinde `space-6` kenar boşluğuyla.
-- **Kartlar:** `surface-raised`, 1px `line` kenar, `radius-md`, gölge yok. Tek istisna karnenin
-  ilk kahraman kartı: `nav` zeminli, `on-nav` metinli, altında `brand` ilerleme çubuğu.
+- **Kartlar:** `surface-raised`, 1px `line` kenar, `radius-lg` (12px), dinlenmede `shadow-sm`; üzerine gelinen
+  kart `shadow-md`, diyalog ve giriş kartı `shadow-lg` (spec 0026; önceki "gölge yok" ilkesinin yerine). KPI
+  kartlarının üstünde 3px `brand` çizgi (gecikme ve negatif net kartında `danger`). Karnenin ilk kahraman kartı:
+  `nav` → `nav-2` degrade zemin, `on-nav` metin, altında `brand-strong` → `brand` degrade ilerleme çubuğu.
+- **Yan menü:** `nav` → `nav-2` dikey degrade; markanın önünde `brand` işaret karesi; her öğenin önünde 18px
+  çizgi ikon (aria-hidden; ad metindir); etkin öğe `radius-md` yuvarlak `brand` zemin.
 - **Kahraman sayılar:** dört kart yan yana (masaüstü), mobilde 2×2; `eyebrow` etiket + `hero-number`
   + tek satır `meta` açıklama.
 - **Tablolar:** başlık satırı `eyebrow` stilinde ve `ink-muted`; satırlar `line` ile ayrılır;
