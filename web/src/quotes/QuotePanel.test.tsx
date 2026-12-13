@@ -386,6 +386,41 @@ describe('QuotePanel', () => {
     },
   );
 
+  // Spec 0029 AC-2 (VERIFY 1 F-2): rol panelde bölüme doğru bağlanır — Finans ve Görüntüleyici etkin bağlantının
+  // durumunu görür ama oluşturma, yenileme, geri alma düğmesi görmez; Sahip görür (karşı örnek).
+  it.each([
+    ['finance', false],
+    ['viewer', false],
+    ['owner', true],
+  ] as const)(
+    '%s rolünde GÖNDERİLDİ panelde iken müşteri bağlantısı düğmeleri: %s',
+    async (role, writer) => {
+      const active = {
+        revision: 'R0',
+        createdAt: '2026-12-05T07:00:00Z',
+        expiresAt: '2027-01-04T07:00:00Z',
+        createdByName: 'Gizem Yalın',
+      };
+      const fake = quoteApi(role, {
+        quote: (request) =>
+          new URL(request.url).pathname.endsWith('/share-link')
+            ? json(200, active)
+            : json(200, QUOTE_041_SENT),
+      });
+      mockFetch(fake.handler);
+      renderAt(QUOTE_PATH);
+
+      await screen.findByRole('heading', { name: QUOTE_041.subject });
+      const panel = screen.getByRole('region', { name: 'Teklif' });
+      expect(await within(panel).findByText('Etkin · R0')).toBeVisible();
+      const buttons = ['Bağlantı oluştur', 'Yeni bağlantı', 'Bağlantıyı geri al'].filter(
+        (name) => within(panel).queryByRole('button', { name }) !== null,
+      );
+      expect(buttons).toEqual(writer ? ['Yeni bağlantı', 'Bağlantıyı geri al'] : []);
+      expect(writes(fake.requests)).toHaveLength(0);
+    },
+  );
+
   it('kayıtlı sorumlu artık Satış değilken iken seçenek korunur ve sorumlu değiştirilmeden kaydedilir', async () => {
     const former = { id: 'dddddddd-dddd-4ddd-8ddd-dddddddddddd', name: 'Eski Satışçı' };
     const quote = { ...QUOTE_041, assigneeId: former.id, assigneeName: former.name };

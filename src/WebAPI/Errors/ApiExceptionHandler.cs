@@ -173,6 +173,15 @@ public sealed class ApiExceptionHandler(ILogger<ApiExceptionHandler> logger) : I
                     user.Message
                 );
                 break;
+            // Müşteri teklif bağlantısı (spec 0029): gönderilmemiş teklif ve eşzamanlı oluşturma 409; ileti olduğu gibi.
+            case QuoteShareConflictException share:
+                await ApiProblemWriter.WriteAsync(
+                    httpContext,
+                    StatusCodes.Status409Conflict,
+                    share.Code,
+                    share.Message
+                );
+                break;
             case ExpenseConflictException conflict:
                 await ApiProblemWriter.WriteAsync(
                     httpContext,

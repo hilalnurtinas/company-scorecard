@@ -45,6 +45,12 @@ public sealed class EventLogEntry : ITenantOwned
     /// <summary>Bir kullanıcı daveti (spec 0024).</summary>
     public const string UserInvitationEntityType = "user_invitation";
 
+    /// <summary>
+    /// Bir müşteri teklif bağlantısı (spec 0029); ilgili kimlik teklif, sürüm <see cref="RevisionNo"/>. Ayrı varlık
+    /// türü: teklif Geçmiş'i yalnız teklif olaylarını okur (plan 0029 R3).
+    /// </summary>
+    public const string QuoteShareLinkEntityType = "quote_share_link";
+
     public const int EntityTypeMaxLength = 32;
 
     private EventLogEntry() { }
@@ -649,6 +655,48 @@ public sealed class EventLogEntry : ITenantOwned
             userId,
             now
         );
+
+    /// <summary>
+    /// Müşteri bağlantısı olayı (spec 0029 Req 8): bağlantı kimliği, teklif (ilgili kimlik) ve bağlı sürüm. Bağlantı ve
+    /// özeti yazılmaz.
+    /// </summary>
+    public static EventLogEntry QuoteShareLinkEvent(
+        EventLogType type,
+        QuoteShareLink link,
+        Guid userId,
+        DateTimeOffset now
+    )
+    {
+        if (
+            type
+            is not (
+                EventLogType.QuoteShareLinkCreated
+                or EventLogType.QuoteShareLinkRenewed
+                or EventLogType.QuoteShareLinkRevoked
+            )
+        )
+        {
+            throw new ArgumentOutOfRangeException(nameof(type), "Bağlantı olayı değil.");
+        }
+
+        if (userId == Guid.Empty)
+        {
+            throw new ArgumentException("Kullanıcı kimliği boş olamaz.", nameof(userId));
+        }
+
+        return new EventLogEntry
+        {
+            Id = Guid.CreateVersion7(now),
+            OrganizationId = link.OrganizationId,
+            EntityType = QuoteShareLinkEntityType,
+            EntityId = link.Id,
+            Type = type,
+            RelatedEntityId = link.QuoteId,
+            RevisionNo = link.RevisionNo,
+            UserId = userId,
+            OccurredAt = now,
+        };
+    }
 
     private static EventLogEntry UserEvent(
         EventLogType type,

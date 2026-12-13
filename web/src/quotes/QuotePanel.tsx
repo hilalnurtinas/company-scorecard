@@ -32,6 +32,7 @@ import { JobSection } from './JobSection';
 import { QuoteHistory } from './QuoteHistory';
 import { UNSAVED_CHANGES_HINT } from './messages';
 import { currentPdfRevision, QuotePdfButton } from './QuotePdfButton';
+import { QuoteShareLinkSection } from './QuoteShareLinkSection';
 import { lossReasonLabel, QuoteTransitions, TRANSITION_CONFLICT_MESSAGE } from './QuoteTransitions';
 import { QuoteVersions, useVersionView, VersionView } from './QuoteVersions';
 import { QuoteStatusBadge } from './QuoteStatusBadge';
@@ -537,6 +538,7 @@ function ReadOnlyQuote({ quote, onClose }: { quote: Quote; onClose: () => void }
       </dl>
       <QuotePdfButton quote={quote} {...currentPdfRevision(quote)} />
       <p className="cs-note">Bu teklifi yalnız görüntüleyebilirsiniz.</p>
+      <QuoteShareLinkSection quote={quote} canWrite={false} />
       <QuoteHistory quoteId={quote.id} version={quote.version} />
     </section>
   );
@@ -751,6 +753,7 @@ function QuoteDetails({
             </div>
           )}
         {quote.status === 'won' && <JobSection quoteId={quote.id} version={quote.version} />}
+        <QuoteShareLinkSection quote={quote} canWrite={!readOnlyRole} />
         <QuoteVersions
           quote={quote}
           state={revisions.state}
@@ -1115,6 +1118,7 @@ function RevisionForm({
             onReload={onReload}
           />
         </div>
+        <QuoteShareLinkSection quote={quote} canWrite />
         <QuoteVersions
           quote={quote}
           state={{ status: 'ready', revisions }}
@@ -1494,6 +1498,7 @@ function QuoteForm({
           Vazgeç
         </button>
       </div>
+      {quote !== undefined && <QuoteShareLinkSection quote={quote} canWrite />}
       {quote !== undefined && <QuoteHistory quoteId={quote.id} version={quote.version} />}
     </form>
   );

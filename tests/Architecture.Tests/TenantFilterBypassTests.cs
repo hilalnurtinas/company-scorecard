@@ -3,17 +3,18 @@ using System.Text.RegularExpressions;
 namespace CompanyScorecard.Architecture.Tests;
 
 /// <summary>
-/// ADR-0006 ve ADR-0008: kiracı filtresi yalnız <c>IUserCredentialLookup.FindByEmailAsync</c> ve
-/// <c>IInvitationLookup</c> (davet bağlantısı, bekleyen davet e-postası) içinde atlanır; ham SQL ile filtre atlanmaz
-/// (<c>docs/conventions.md</c>, Known traps).
+/// ADR-0006, ADR-0008 ve ADR-0010: kiracı filtresi yalnız <c>IUserCredentialLookup.FindByEmailAsync</c>,
+/// <c>IInvitationLookup</c> (davet bağlantısı, bekleyen davet e-postası) ve <c>IQuoteShareLinkLookup</c> (müşteri
+/// teklif bağlantısı) içinde atlanır; ham SQL ile filtre atlanmaz (<c>docs/conventions.md</c>, Known traps).
 /// </summary>
 public sealed partial class TenantFilterBypassTests
 {
     private const string CredentialFile = "src/Persistence/Repositories/UserCredentialLookup.cs";
     private const string InvitationFile = "src/Persistence/Repositories/InvitationLookup.cs";
+    private const string ShareLinkFile = "src/Persistence/Repositories/QuoteShareLinkLookup.cs";
 
     [Fact]
-    public void IgnoreQueryFilters_UsedOnlyInTheTwoLookups()
+    public void IgnoreQueryFilters_UsedOnlyInTheThreeLookups()
     {
         var hits = SourceFiles()
             .Where(f =>
@@ -24,7 +25,7 @@ public sealed partial class TenantFilterBypassTests
             .Order(StringComparer.Ordinal)
             .ToList();
 
-        hits.ShouldBe([InvitationFile, CredentialFile]);
+        hits.ShouldBe([InvitationFile, ShareLinkFile, CredentialFile]);
         var credential = File.ReadAllText(Path.Combine(RepositoryRoot(), CredentialFile));
         IgnoreQueryFiltersCall().Count(credential).ShouldBe(1, "ADR-0006 istisnası tek çağrıdır");
         credential.ShouldContain("FindByEmailAsync");
@@ -34,6 +35,11 @@ public sealed partial class TenantFilterBypassTests
             .ShouldBe(3, "ADR-0008: davet + kurum adı birleşimi, bekleyen e-posta");
         invitation.ShouldContain("FindByTokenHashAsync");
         invitation.ShouldContain("IsEmailPendingAsync");
+        var shareLink = File.ReadAllText(Path.Combine(RepositoryRoot(), ShareLinkFile));
+        IgnoreQueryFiltersCall()
+            .Count(shareLink)
+            .ShouldBe(1, "ADR-0010: müşteri bağlantısı özetiyle tek arama");
+        shareLink.ShouldContain("FindByTokenHashAsync");
     }
 
     [Fact]

@@ -169,7 +169,7 @@ describe('Kazanılmış teklif paneli ve İş bölümü', () => {
         within(panel)
           .getAllByRole('heading', { level: 4 })
           .map((heading) => heading.textContent),
-      ).toEqual(['İş', 'Sürümler', 'Geçmiş']);
+      ).toEqual(['İş', 'Müşteri bağlantısı', 'Sürümler', 'Geçmiş']);
       const history = await within(panel).findByRole('list', { name: 'Geçmiş' });
       expect(history).toHaveTextContent('Kazanıldı · İŞ-001');
     },

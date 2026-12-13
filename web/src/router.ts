@@ -75,6 +75,9 @@ export const USERS_PATH = `${SETTINGS_PATH}/kullanicilar`;
 /** Davet sayfası (spec 0024 Req 4): bağlantı fragment'ta (`/davet#<token>`), sunucuya gitmez. */
 export const INVITATION_PATH = '/davet';
 
+/** Müşteri teklif sayfası (spec 0029 Req 4; oturumsuz): bağlantı fragment'ta (`/musteri-teklif#<token>`). */
+export const SHARED_QUOTE_PATH = '/musteri-teklif';
+
 /** Giderler ekranı (spec 0019 Req 1); aysız adres sunucunun "bu ay"ını açar. */
 export const EXPENSES_PATH = '/giderler';
 
@@ -123,6 +126,7 @@ export type Route =
   | { name: 'expenses'; period: string | undefined; panel: ExpensePanelRoute }
   | { name: 'users' }
   | { name: 'invitation' }
+  | { name: 'sharedQuote' }
   | { name: 'unknown' };
 
 const YEAR = /^[1-9]\d{3}$/;
@@ -149,6 +153,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export function matchRoute(pathname: string): Route {
   if (pathname === '/login') return { name: 'login' };
   if (pathname === INVITATION_PATH) return { name: 'invitation' };
+  if (pathname === SHARED_QUOTE_PATH) return { name: 'sharedQuote' };
   if (pathname === SETTINGS_PATH) return { name: 'redirect', to: USERS_PATH };
   if (pathname === USERS_PATH) return { name: 'users' };
   if (pathname === '/') return { name: 'scorecard' };

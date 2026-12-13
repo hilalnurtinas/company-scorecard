@@ -692,6 +692,169 @@ body {
   white-space: nowrap;
 }
 
+/* Müşteri teklif bağlantısı — spec 0029, mockup 0029 #teklif-baglanti-*. */
+.qt-link-box {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.qt-link-row {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+}
+.qt-link-input {
+  flex: 1;
+  min-width: 0;
+  height: 34px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 12px;
+}
+.qt-link-ok {
+  min-height: 16px;
+  font-size: 12px;
+  color: var(--success);
+}
+.qt-link-confirm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  font-size: 13px;
+}
+
+/* Müşteri sayfası — spec 0029 Req 4, mockup 0029 #musteri-*. Uygulama menüsü yok; telefonda okunur. */
+.mt {
+  min-height: 100vh;
+  background: var(--surface);
+  padding: 40px 16px 80px;
+  color: var(--ink);
+}
+.mt-wrap {
+  max-width: 720px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+.mt-org {
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+}
+.mt-card {
+  background: var(--surface-raised);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  padding: 28px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+.mt-card h1 {
+  margin: 0;
+  font-size: 22px;
+  line-height: 28px;
+}
+.mt-no {
+  color: var(--ink-muted);
+  font-size: 13px;
+}
+.mt-dl {
+  display: grid;
+  grid-template-columns: 140px 1fr;
+  gap: 8px 16px;
+  margin: 0;
+  font-size: 14px;
+}
+.mt-dl dt {
+  color: var(--ink-muted);
+}
+.mt-dl dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.mt-amount {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--space-2);
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+}
+.mt-amount b {
+  font-size: 22px;
+}
+.mt-amount small {
+  color: var(--ink-muted);
+  margin-left: 6px;
+}
+.mt-note h2 {
+  margin: 0 0 4px;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+}
+.mt-note p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 20px;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+.mt-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+}
+.mt-actions-center {
+  justify-content: center;
+  margin-top: var(--space-3);
+}
+.mt-msg {
+  text-align: center;
+  padding: 40px 28px;
+}
+.mt-msg h1 {
+  font-size: 18px;
+}
+.mt-msg p {
+  margin: 8px 0 0;
+  color: var(--ink-muted);
+}
+.mt-foot {
+  font-size: 12px;
+  color: var(--ink-muted);
+  text-align: center;
+}
+@media (max-width: 560px) {
+  .mt-card {
+    padding: 20px;
+  }
+  .mt-dl {
+    grid-template-columns: 1fr;
+    gap: 2px;
+  }
+  .mt-dl dd {
+    margin-bottom: 8px;
+  }
+}
+
 /* Sürümler ve eski sürüm görünümü — mockup 0008 #teklif-surumler, #teklif-eski-surum. Sürüm
    görünümü açıkken panel gizli kalır (kaydedilmemiş değerler korunur). */
 .cs-panel[hidden] {

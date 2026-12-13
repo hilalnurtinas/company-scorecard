@@ -38,6 +38,9 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
     /// <summary>Kullanıcı deposunun sahip sayımı kancaları (review 0024 H-1 yarış testi).</summary>
     public OwnerCountHooks OwnerCountHooks { get; } = new();
 
+    /// <summary>Müşteri bağlantısı yarış testleri (spec 0029 review 1 M-1).</summary>
+    public ShareLinkHooks ShareLinkHooks { get; } = new();
+
     public FakeTimeProvider Clock { get; } =
         new(new DateTimeOffset(2026, 12, 6, 9, 0, 0, TimeSpan.Zero));
 
@@ -192,6 +195,16 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
                 (IUserRepository)ActivatorUtilities.CreateInstance(sp, users.ImplementationType!),
                 sp.GetRequiredService<ITenantContext>(),
                 OwnerCountHooks
+            ));
+
+            // Yarış testleri (spec 0029 review 1 M-1): bağlantı deposu açık bağlantıları okuduktan sonra buluşur.
+            var links = services.Single(d => d.ServiceType == typeof(IQuoteShareLinkRepository));
+            services.Remove(links);
+            services.AddScoped<IQuoteShareLinkRepository>(sp => new HookedQuoteShareLinkRepository(
+                (IQuoteShareLinkRepository)
+                    ActivatorUtilities.CreateInstance(sp, links.ImplementationType!),
+                sp.GetRequiredService<ITenantContext>(),
+                ShareLinkHooks
             ));
         });
     }

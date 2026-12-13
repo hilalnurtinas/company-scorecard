@@ -15,4 +15,13 @@ public static class PersistenceErrors
                 SqlState: PostgresErrorCodes.UniqueViolation,
                 ConstraintName: CustomerConfiguration.TitleKeyIndexName,
             };
+
+    /// <summary>Teklif başına tek açık müşteri bağlantısı indeksi ihlali (<c>23505</c>; spec 0029 Req 3).</summary>
+    public static bool IsDuplicateOpenShareLink(DbUpdateException exception) =>
+        exception.InnerException
+            is PostgresException
+            {
+                SqlState: PostgresErrorCodes.UniqueViolation,
+                ConstraintName: QuoteShareLinkConfiguration.OpenPerQuoteIndexName,
+            };
 }
