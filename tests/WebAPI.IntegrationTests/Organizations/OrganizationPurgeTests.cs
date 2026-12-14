@@ -78,6 +78,24 @@ public sealed class OrganizationPurgeTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Purge_WithClosedJobs_DeletesEverything_OtherOrganizationUnchanged()
+    {
+        // Spec 0031 (review round 1 F-4): kapalı işler (TAMAMLANDI ve İPTAL), kapatan kullanıcı
+        // (`fk_jobs_users_closed_by`, NO ACTION) ve iş olayları; tetikleyiciler UPDATE'i reddeder, silme yalnız DELETE.
+        var purged = await SeedChainWithClosedJobsAsync("Kapalı İşli Silinen A.Ş.");
+        var kept = await SeedChainWithClosedJobsAsync("Kapalı İşli Kalan A.Ş.");
+        await using var connection = await OpenAsync();
+        (await ClosedJobStatusesAsync(connection, purged)).ShouldBe(["Cancelled", "Completed"]);
+        var keptBefore = await CountRowsAsync(connection, kept);
+
+        await PurgeAsync(connection, purged, "KVKK-2026-031");
+
+        (await CountRowsAsync(connection, purged)).ShouldAllBe(pair => pair.Value == 0);
+        (await CountRowsAsync(connection, kept)).ShouldBe(keptBefore);
+        (await ClosedJobStatusesAsync(connection, kept)).ShouldBe(["Cancelled", "Completed"]);
+    }
+
+    [Fact]
     public async Task Delete_OutsidePurge_RejectedOnEveryAppendOnlyTable()
     {
         var organizationId = await SeedChainAsync("Silme Denemesi A.Ş.");
@@ -740,6 +758,111 @@ public sealed class OrganizationPurgeTests : IAsyncLifetime
         }
 
         return organization.Id;
+    }
+
+    /// <summary>
+    /// <see cref="SeedChainAsync"/> zinciri + kapalı işler (spec 0031): geri alınmış satırlı ilk iş İPTAL, tahsil
+    /// edilmiş ikinci iş TAMAMLANDI, ikisinin de olayı. Ortak tohum değişmez (Down ve UPDATE testleri ona dayanır).
+    /// </summary>
+    private async Task<Guid> SeedChainWithClosedJobsAsync(string name)
+    {
+        var organizationId = await SeedChainAsync(name);
+        Guid cancelledJobId;
+        Guid customerId;
+        Guid userId;
+        await using (var db = CreateContext(organizationId))
+        {
+            var first = await db.Jobs.SingleAsync();
+            (cancelledJobId, customerId) = (first.Id, first.CustomerId);
+            userId = (await db.Users.SingleAsync()).Id;
+        }
+
+        await SeedClosedJobsAsync(organizationId, cancelledJobId, customerId, userId);
+        return organizationId;
+    }
+
+    private async Task SeedClosedJobsAsync(
+        Guid organizationId,
+        Guid cancelledJobId,
+        Guid customerId,
+        Guid userId
+    )
+    {
+        var today = new DateOnly(2026, 12, 11);
+        var secondQuote = Quote.Create(
+            organizationId,
+            new QuoteNumber(2026, 3),
+            customerId,
+            userId,
+            new QuoteContent(
+                "Tamamlanan",
+                new QuoteAmount(40m),
+                new DateOnly(2026, 11, 1),
+                null,
+                null
+            ),
+            Now
+        );
+        var completed = Job.OpenFromQuote(
+            organizationId,
+            new JobNumber(2),
+            secondQuote.Id,
+            customerId,
+            40m,
+            new DateOnly(2026, 11, 5),
+            AllocationTemplate.OneTime,
+            null,
+            new Period(2026, 11),
+            Now
+        );
+        await using (var db = CreateContext(organizationId))
+        {
+            db.Quotes.Add(secondQuote);
+            db.Jobs.Add(completed);
+            await db.SaveChangesAsync();
+        }
+
+        await using (var db = CreateContext(organizationId))
+        {
+            var line = await db.RevenueLines.SingleAsync(l => l.JobId == completed.Id);
+            line.Collect(40m, today, null, userId, Now, today, new DateOnly(2026, 11, 5));
+            await db.SaveChangesAsync();
+
+            var job = await db.Jobs.SingleAsync(j => j.Id == completed.Id);
+            var lines = await db.RevenueLines.Where(l => l.JobId == job.Id).ToListAsync();
+            job.Complete(lines, userId, today, Now);
+            db.EventLog.Add(EventLogEntry.JobTransitioned(job, lines));
+            await db.SaveChangesAsync();
+        }
+
+        await using (var db = CreateContext(organizationId))
+        {
+            var job = await db.Jobs.SingleAsync(j => j.Id == cancelledJobId);
+            var lines = await db.RevenueLines.Where(l => l.JobId == job.Id).ToListAsync();
+            job.Cancel("İptal gerekçesi", userId, today, Now);
+            db.EventLog.Add(EventLogEntry.JobTransitioned(job, lines));
+            await db.SaveChangesAsync();
+        }
+    }
+
+    private static async Task<List<string>> ClosedJobStatusesAsync(
+        NpgsqlConnection connection,
+        Guid organizationId
+    )
+    {
+        await using var command = new NpgsqlCommand(
+            "SELECT status FROM jobs WHERE organization_id = @id AND status <> 'Active' ORDER BY status",
+            connection
+        );
+        command.Parameters.AddWithValue("id", organizationId);
+        var statuses = new List<string>();
+        await using var reader = await command.ExecuteReaderAsync();
+        while (await reader.ReadAsync())
+        {
+            statuses.Add(reader.GetString(0));
+        }
+
+        return statuses;
     }
 
     private static User NewUser(Guid organizationId) =>
