@@ -3,6 +3,7 @@ using CompanyScorecard.Domain.Customers;
 using CompanyScorecard.Domain.Jobs;
 using CompanyScorecard.Domain.Organizations;
 using CompanyScorecard.Domain.Quotes;
+using CompanyScorecard.Domain.Users;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
@@ -22,12 +23,34 @@ internal sealed class JobConfiguration : IEntityTypeConfiguration<Job>
 
     public const string QuoteIndexName = "ux_jobs_quote_id";
 
+    /// <summary>Kapalı işin satırı yazılamaz (plan 0031 R2, <c>revenue_lines</c> tetikleyicisi).</summary>
+    public const string LineOfClosedJobSqlState = "SCJ01";
+
+    /// <summary>Tahsil bekleyen satırı olan iş tamamlanamaz (plan 0031 R2, <c>jobs</c> tetikleyicisi).</summary>
+    public const string OpenLinesSqlState = "SCJ02";
+
+    /// <summary>Kapalı iş değiştirilemez (plan 0031 R2, R3; <c>jobs</c> tetikleyicisi).</summary>
+    public const string ClosedJobSqlState = "SCJ03";
+
     public void Configure(EntityTypeBuilder<Job> builder)
     {
         builder.ToTable(TableName, table =>
         {
             table.HasCheckConstraint("ck_jobs_contract_amount_positive", "contract_amount > 0");
             table.HasCheckConstraint("ck_jobs_installments_positive", "installments > 0");
+
+            // Spec 0031: AKTİF ⇔ kapanış alanları boş; İPTAL ⇔ gerekçe dolu (1–500); TAMAMLANDI ⇔ gerekçe boş.
+            table.HasCheckConstraint(
+                "ck_jobs_closure_fields",
+                "(status = 'Active') = (closed_on IS NULL AND closed_at IS NULL AND closed_by IS NULL)"
+                    + " AND (status = 'Active' OR (closed_on IS NOT NULL AND closed_at IS NOT NULL"
+                    + " AND closed_by IS NOT NULL))"
+            );
+            table.HasCheckConstraint(
+                "ck_jobs_cancel_reason",
+                "(status = 'Cancelled') = (cancel_reason IS NOT NULL)"
+                    + " AND (cancel_reason IS NULL OR char_length(cancel_reason) BETWEEN 1 AND 500)"
+            );
         });
         builder.HasKey(j => j.Id);
         builder.Property(j => j.Id).ValueGeneratedNever();
@@ -48,6 +71,12 @@ internal sealed class JobConfiguration : IEntityTypeConfiguration<Job>
             .HasColumnType("date")
             .IsRequired();
         builder.Property(j => j.CreatedAt).IsRequired();
+
+        // Kapanış bilgisi ve gerekçe (spec 0031): bir kez yazılır; kapalı işin UPDATE'ini tetikleyici reddeder.
+        builder.Property(j => j.CancelReason).HasMaxLength(Job.CancelReasonMaxLength);
+
+        // İyimser kilit: PostgreSQL sistem sütunu xmin (docs/conventions.md, Eşzamanlılık).
+        builder.Property(j => j.Version).IsRowVersion();
 
         builder
             .HasIndex(j => new { j.OrganizationId, j.Sequence })
@@ -80,6 +109,13 @@ internal sealed class JobConfiguration : IEntityTypeConfiguration<Job>
             .HasOne<Customer>()
             .WithMany()
             .HasForeignKey(j => j.CustomerId)
+            .OnDelete(DeleteBehavior.NoAction);
+
+        // NO ACTION: işi kapatan kullanıcı tek başına silinemez.
+        builder
+            .HasOne<User>()
+            .WithMany()
+            .HasForeignKey(j => j.ClosedBy)
             .OnDelete(DeleteBehavior.NoAction);
     }
 }

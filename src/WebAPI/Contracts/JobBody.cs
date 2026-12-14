@@ -32,16 +32,27 @@ public sealed class JobBody
 
     public required IReadOnlyList<RevenueLineBody> Lines { get; init; }
 
+    /// <summary>İyimser sürüm (spec 0031); geçiş isteğinde geri gönderilir.</summary>
+    public required uint Version { get; init; }
+
+    /// <summary>Yalnız kapalı işte: kapanış günü (kurum takvimi).</summary>
+    public DateOnly? ClosedOn { get; init; }
+
+    /// <summary>Yalnız kapalı işte: kapatan kullanıcının adı.</summary>
+    public string? ClosedBy { get; init; }
+
+    /// <summary>Yalnız İPTAL: gerekçe (olay kaydında saklanmaz).</summary>
+    public string? CancelReason { get; init; }
+
+    /// <summary>Sunucunun hesapladığı satır özeti (spec 0031, plan R8).</summary>
+    public required JobLineSummaryBody LineSummary { get; init; }
+
     public static JobBody From(JobResponse job) =>
         new()
         {
             Id = job.Id,
             Number = job.Number,
-            Status = job.Status switch
-            {
-                JobStatus.Active => JobStatusName.Active,
-                _ => throw new InvalidOperationException("Bilinmeyen iş durumu."),
-            },
+            Status = ToName(job.Status),
             ContractAmount = job.ContractAmount,
             WonDate = job.WonDate,
             Template = ToName(job.Template),
@@ -58,6 +69,26 @@ public sealed class JobBody
                     OverdueDays = l.OverdueDays,
                 }),
             ],
+            Version = job.Version,
+            ClosedOn = job.ClosedOn,
+            ClosedBy = job.ClosedBy,
+            CancelReason = job.CancelReason,
+            LineSummary = new JobLineSummaryBody
+            {
+                CollectedCount = job.LineSummary.CollectedCount,
+                CollectedAmount = job.LineSummary.CollectedAmount,
+                OpenCount = job.LineSummary.OpenCount,
+                OpenAmount = job.LineSummary.OpenAmount,
+            },
+        };
+
+    public static JobStatusName ToName(JobStatus status) =>
+        status switch
+        {
+            JobStatus.Active => JobStatusName.Active,
+            JobStatus.Completed => JobStatusName.Completed,
+            JobStatus.Cancelled => JobStatusName.Cancelled,
+            _ => throw new InvalidOperationException("Bilinmeyen iş durumu."),
         };
 
     public static RevenueLineStatusName ToName(RevenueLineDisplayStatus status) =>
@@ -66,6 +97,7 @@ public sealed class JobBody
             RevenueLineDisplayStatus.Pending => RevenueLineStatusName.Pending,
             RevenueLineDisplayStatus.Overdue => RevenueLineStatusName.Overdue,
             RevenueLineDisplayStatus.Collected => RevenueLineStatusName.Collected,
+            RevenueLineDisplayStatus.Cancelled => RevenueLineStatusName.Cancelled,
             _ => throw new InvalidOperationException("Bilinmeyen satır durumu."),
         };
 
@@ -94,6 +126,21 @@ public sealed class RevenueLineBody
     public int? OverdueDays { get; init; }
 }
 
+/// <summary>
+/// <c>contracts/openapi.json</c> → <c>JobLineSummary</c> (spec 0031 Req 4, 5): tahsil edilmiş ve tahsil edilmemiş satır
+/// sayısı ve tutarı (tam tutar, değişmez kültür); önyüz toplamaz.
+/// </summary>
+public sealed class JobLineSummaryBody
+{
+    public required int CollectedCount { get; init; }
+
+    public required string CollectedAmount { get; init; }
+
+    public required int OpenCount { get; init; }
+
+    public required string OpenAmount { get; init; }
+}
+
 /// <summary>Dağıtım şablonunun dış adı. 1'den başlar: 0 "yok" demektir ve isteğe bağlı alanlarda yazılmaz.</summary>
 [JsonConverter(typeof(JsonStringEnumConverter<AllocationTemplateName>))]
 public enum AllocationTemplateName
@@ -105,12 +152,18 @@ public enum AllocationTemplateName
     EqualInstallments,
 }
 
-/// <summary>İş durumunun dış adı (<c>active</c>).</summary>
+/// <summary>İş durumunun dış adı (<c>active</c> · <c>completed</c> · <c>cancelled</c>; spec 0031).</summary>
 [JsonConverter(typeof(JsonStringEnumConverter<JobStatusName>))]
 public enum JobStatusName
 {
     [JsonStringEnumMemberName("active")]
     Active = 1,
+
+    [JsonStringEnumMemberName("completed")]
+    Completed,
+
+    [JsonStringEnumMemberName("cancelled")]
+    Cancelled,
 }
 
 /// <summary>
@@ -128,4 +181,8 @@ public enum RevenueLineStatusName
 
     [JsonStringEnumMemberName("collected")]
     Collected,
+
+    /// <summary>İptal edilmiş işin tahsil edilmemiş satırı (spec 0031; saklanmaz).</summary>
+    [JsonStringEnumMemberName("cancelled")]
+    Cancelled,
 }

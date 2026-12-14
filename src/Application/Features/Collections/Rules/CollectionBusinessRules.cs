@@ -76,6 +76,27 @@ public sealed class CollectionBusinessRules(ITenantContext tenantContext) : Base
         }
     }
 
+    /// <summary>
+    /// Kapalı (TAMAMLANDI ya da İPTAL) işin satırında tahsilat ve önizlemesi 409 <c>revenue_line.job_closed</c> (spec
+    /// 0031 Req 9, AC-6); tahsil edilmiş satır ve sürüm denetiminden önce.
+    /// </summary>
+    public void EnsureJobActiveForCollect(JobStatus jobStatus)
+    {
+        if (jobStatus != JobStatus.Active)
+        {
+            throw RevenueLineJobClosedException.OnCollect();
+        }
+    }
+
+    /// <summary>Kapalı işin satırında tahsilatı geri alma 409 <c>revenue_line.job_closed</c> (spec 0031 Req 9).</summary>
+    public void EnsureJobActiveForReverse(JobStatus jobStatus)
+    {
+        if (jobStatus != JobStatus.Active)
+        {
+            throw RevenueLineJobClosedException.OnReverse();
+        }
+    }
+
     /// <summary>Kullanıcının açtığı sürüm güncel değilse tahsilat reddedilir (Req 13).</summary>
     public void EnsureVersionIsCurrent(RevenueLine line, uint expectedVersion)
     {

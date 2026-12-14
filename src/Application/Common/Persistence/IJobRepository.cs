@@ -25,9 +25,25 @@ public interface IJobRepository
     /// ya da başka kurumunsa <c>null</c>.
     /// </summary>
     Task<JobView?> GetByQuoteIdAsync(Guid quoteId, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Geçiş için iş (izlenir) ve tüm satırları (spec 0031); yoksa ya da başka kurumunsa <c>null</c>. Açık bir zincir
+    /// transaction'ına katılır.
+    /// </summary>
+    Task<Job?> GetForUpdateAsync(Guid jobId, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// İşi, kullanıcının açtığı <paramref name="expectedVersion"/> sürümüne karşı kaydeder (olay aynı kayıtta); arada
+    /// başkası işi değiştirmişse ya da eşzamanlı bir satır işlemi tamamlamayı geçersiz kılmışsa hiçbir şey yazılmaz
+    /// (<c>JobConcurrencyConflictException</c>).
+    /// </summary>
+    Task UpdateAsync(Job job, uint expectedVersion, CancellationToken cancellationToken);
 }
 
-/// <summary>İşin okuma görünümü (izlenmez).</summary>
+/// <summary>
+/// İşin okuma görünümü (izlenmez). Spec 0031: sürüm (iyimser kilit), kapanış günü, kapatanın adı (kiracı filtreli
+/// birleşim; e-posta yok) ve iptal gerekçesi.
+/// </summary>
 public sealed record JobView(
     Guid Id,
     string Number,
@@ -37,7 +53,11 @@ public sealed record JobView(
     AllocationTemplate Template,
     int Installments,
     Domain.Common.Period StartPeriod,
-    IReadOnlyList<RevenueLineView> Lines
+    IReadOnlyList<RevenueLineView> Lines,
+    uint Version,
+    DateOnly? ClosedOn,
+    string? ClosedByName,
+    string? CancelReason
 );
 
 /// <summary>

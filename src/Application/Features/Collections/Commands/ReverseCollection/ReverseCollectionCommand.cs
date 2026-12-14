@@ -16,7 +16,8 @@ namespace CompanyScorecard.Application.Features.Collections.Commands.ReverseColl
 /// kaydı (gerekçe, geri alınan not) eklenir ve "Tahsilat geri alındı" olayı satırın sürüm denetimli
 /// kaydında yazılır; biri yazılamazsa hiçbiri yazılmaz. Sıra: bulunamadı (başka kurumun satırı aynı
 /// yanıt) → tahsil edilmemiş (409 <c>revenue_line.not_collected</c>) → sürüm (409). Gerekçe ve not olay
-/// kaydına, loglara ve hata yanıtına yazılmaz (Req 7). İş ve teklif yalnız okunur. Kurum kimliği taşımaz
+/// kaydına, loglara ve hata yanıtına yazılmaz (Req 7). Spec 0031: kapalı işin satırında, tahsil edilmemiş satırdan
+/// önce 409 <c>revenue_line.job_closed</c>. İş ve teklif yalnız okunur. Kurum kimliği taşımaz
 /// (yasak 6).
 /// </summary>
 public sealed record ReverseCollectionCommand(Guid Id, string? Reason, uint Version)
@@ -59,9 +60,10 @@ public sealed class ReverseCollectionCommandHandler(
         await chain.ExecuteAsync(
             async token =>
             {
-                var (line, jobNumber, _) = rules.EnsureFound(
+                var (line, jobNumber, _, jobStatus) = rules.EnsureFound(
                     await lines.GetForUpdateAsync(request.Id, token)
                 );
+                rules.EnsureJobActiveForReverse(jobStatus);
                 rules.EnsureCollected(line);
                 rules.EnsureVersionIsCurrent(line, request.Version);
 

@@ -82,4 +82,10 @@ public enum EventLogType
 
     /// <summary>Müşteri teklifi reddetti (spec 0030): teklif ve sürüm; ad ve gerekçe yok, kullanıcısız.</summary>
     CustomerRejected = 32,
+
+    /// <summary>İş tamamlandı (spec 0031): iş no, AKTİF → TAMAMLANDI; gerekçe yok.</summary>
+    JobCompleted = 33,
+
+    /// <summary>İş iptal edildi (spec 0031): iş no, AKTİF → İPTAL, düşen satır sayısı ve tutarı; gerekçe yok.</summary>
+    JobCancelled = 34,
 }

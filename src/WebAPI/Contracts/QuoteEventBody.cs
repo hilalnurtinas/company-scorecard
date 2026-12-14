@@ -33,7 +33,7 @@ public sealed class QuoteEventBody
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? Revision { get; init; }
 
-    /// <summary>Kazanma olayında açılan işin numarası; diğerlerinde yazılmaz.</summary>
+    /// <summary>Kazanma olayında açılan işin, iş olaylarında kapanan işin numarası; diğerlerinde yazılmaz.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? JobNumber { get; init; }
 
@@ -59,6 +59,8 @@ public sealed class QuoteEventBody
                 EventLogType.Won => QuoteEventTypeName.Won,
                 EventLogType.CustomerApproved => QuoteEventTypeName.CustomerApproved,
                 EventLogType.CustomerRejected => QuoteEventTypeName.CustomerRejected,
+                EventLogType.JobCompleted => QuoteEventTypeName.JobCompleted,
+                EventLogType.JobCancelled => QuoteEventTypeName.JobCancelled,
                 _ => throw new InvalidOperationException("Bilinmeyen olay türü."),
             },
             FromStatus = view.FromStatus is { } from ? QuoteBody.ToName(from) : default,
@@ -109,4 +111,12 @@ public enum QuoteEventTypeName
     /// <summary>Müşteri bağlantıdan reddetti (spec 0030); aktör "Müşteri bağlantısı".</summary>
     [JsonStringEnumMemberName("customer_rejected")]
     CustomerRejected,
+
+    /// <summary>Teklifin işi tamamlandı (spec 0031); teklif KAZANILDI kalır.</summary>
+    [JsonStringEnumMemberName("job_completed")]
+    JobCompleted,
+
+    /// <summary>Teklifin işi iptal edildi (spec 0031); gerekçe yok, teklif KAZANILDI kalır.</summary>
+    [JsonStringEnumMemberName("job_cancelled")]
+    JobCancelled,
 }

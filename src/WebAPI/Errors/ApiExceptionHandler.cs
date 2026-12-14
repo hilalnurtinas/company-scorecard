@@ -151,6 +151,41 @@ public sealed class ApiExceptionHandler(ILogger<ApiExceptionHandler> logger) : I
                     ProblemTitles.RevenueLineNotCollected
                 );
                 break;
+            // Spec 0031: kapalı işin satırında tahsilat ve geri alma; ileti işleme göre (tahsil / geri al).
+            case RevenueLineJobClosedException jobClosed:
+                await ApiProblemWriter.WriteAsync(
+                    httpContext,
+                    StatusCodes.Status409Conflict,
+                    ErrorCodes.RevenueLineJobClosed,
+                    jobClosed.Message
+                );
+                break;
+            // İş geçişleri (spec 0031): kapalı iş, tahsil bekleyen satır, çakışma (ileti denenen geçişe göre). Gerekçe
+            // hiçbir iletiye girmez.
+            case JobClosedException:
+                await ApiProblemWriter.WriteAsync(
+                    httpContext,
+                    StatusCodes.Status409Conflict,
+                    ErrorCodes.JobClosed,
+                    ProblemTitles.JobClosed
+                );
+                break;
+            case JobHasOpenLinesException:
+                await ApiProblemWriter.WriteAsync(
+                    httpContext,
+                    StatusCodes.Status409Conflict,
+                    ErrorCodes.JobHasOpenLines,
+                    ProblemTitles.JobHasOpenLines
+                );
+                break;
+            case JobConcurrencyConflictException jobConflict:
+                await ApiProblemWriter.WriteAsync(
+                    httpContext,
+                    StatusCodes.Status409Conflict,
+                    ErrorCodes.JobConcurrencyConflict,
+                    jobConflict.Message
+                );
+                break;
             // Yalnız hedef yolu (spec 0015): TargetRepository sürüm uyuşmazlığını ve aynı dönemin eşzamanlı
             // ilk konmasını (23505) buna çevirir.
             case TargetConcurrencyConflictException:

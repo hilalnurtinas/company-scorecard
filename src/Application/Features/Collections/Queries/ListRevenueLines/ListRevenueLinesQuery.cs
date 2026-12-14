@@ -14,7 +14,8 @@ namespace CompanyScorecard.Application.Features.Collections.Queries.ListRevenueL
 /// Kurumun gelir planı satırları (dört rol; spec 0012 Req 1–3): süzgeç <c>open</c> (varsayılan) ·
 /// <c>overdue</c> · <c>collected</c> · <c>all</c>; arama iş no ve müşteride Türkçe karaktere duyarsız; sıra
 /// dönem → iş no → oluşma sırası; 50'lik sayfa. Durum ve gecikme günü kurumun bugününe göre hesaplanır
-/// (<see cref="RevenueLineState"/>); süzgeç aynı kuralı veritabanında uygular.
+/// (<see cref="RevenueLineState"/>); süzgeç aynı kuralı veritabanında uygular. Spec 0031 Req 8: iptal edilmiş işin
+/// tahsil edilmemiş satırı yalnız <c>all</c>'da, İPTAL olarak görünür.
 /// </summary>
 public sealed record ListRevenueLinesQuery(string? Search, string? Status, int Page)
     : IRequest<RevenueLinePageResponse>,
@@ -91,7 +92,12 @@ public sealed class ListRevenueLinesQueryHandler(
             [
                 .. result.Items.Select(view =>
                 {
-                    var state = RevenueLineState.Of(view.Status, view.Period, today);
+                    var state = RevenueLineState.Of(
+                        view.Status,
+                        view.Period,
+                        today,
+                        view.JobStatus
+                    );
                     return new RevenueLineItemResponse(
                         view.Id,
                         view.JobNumber,

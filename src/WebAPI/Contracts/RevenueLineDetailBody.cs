@@ -54,6 +54,9 @@ public sealed class RevenueLineDetailBody
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public ReversalPreviewBody ReversalPreview { get; init; } = null!;
 
+    /// <summary>İşin durumu (spec 0031 Req 9): kapalı işte tahsilat ve geri alma yoktur.</summary>
+    public required JobStatusName JobStatus { get; init; }
+
     public static RevenueLineDetailBody From(RevenueLineDetailResponse line) =>
         new()
         {
@@ -76,6 +79,7 @@ public sealed class RevenueLineDetailBody
             ReversalPreview = line.ReversalPreview is { } preview
                 ? ReversalPreviewBody.From(preview)
                 : null!,
+            JobStatus = JobBody.ToName(line.JobStatus),
         };
 }
 
