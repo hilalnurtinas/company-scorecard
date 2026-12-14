@@ -3,8 +3,10 @@ using CompanyScorecard.Application.Common.Persistence;
 using CompanyScorecard.Domain.Common;
 using CompanyScorecard.Domain.EventLog;
 using CompanyScorecard.Domain.Jobs;
+using CompanyScorecard.Persistence.Configurations;
 using CompanyScorecard.Persistence.Contexts;
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 
 namespace CompanyScorecard.Persistence.Repositories;
 
@@ -32,9 +34,14 @@ internal sealed class RevenueLineRepository(ScorecardDbContext dbContext) : IRev
         var query = Rows();
         query = filter switch
         {
-            RevenueLineFilter.Open => query.Where(r => r.Status == RevenueLineStatus.Pending),
+            // Spec 0031 Req 8: iptal edilmiş işin tahsil edilmemiş satırı Açık ve GECİKTİ'de görünmez.
+            RevenueLineFilter.Open => query.Where(r =>
+                r.Status == RevenueLineStatus.Pending && r.JobStatus != JobStatus.Cancelled
+            ),
             RevenueLineFilter.Overdue => query.Where(r =>
-                r.Status == RevenueLineStatus.Pending && r.Period < currentMonth
+                r.Status == RevenueLineStatus.Pending
+                && r.Period < currentMonth
+                && r.JobStatus != JobStatus.Cancelled
             ),
             RevenueLineFilter.Collected => query.Where(r =>
                 r.Status == RevenueLineStatus.Collected
@@ -66,7 +73,8 @@ internal sealed class RevenueLineRepository(ScorecardDbContext dbContext) : IRev
                 r.Period,
                 r.Amount,
                 r.Status,
-                r.CollectedDate
+                r.CollectedDate,
+                r.JobStatus
             ))
             .ToListAsync(cancellationToken);
         return new RevenueLinePageResult(items, total, organizationTotal);
@@ -80,9 +88,21 @@ internal sealed class RevenueLineRepository(ScorecardDbContext dbContext) : IRev
         var monthStart = currentMonth.FirstDay;
         var nextMonthStart = currentMonth.AddMonths(1).FirstDay;
 
-        // Tek sorgu: koşullu toplamlar (SUM/COUNT … FILTER) tek gruplamada.
-        var summary = await dbContext
-            .RevenueLines.AsNoTracking()
+        // Tek sorgu: koşullu toplamlar (SUM/COUNT … FILTER) tek gruplamada. Spec 0031 (plan R5): iptal edilmiş işin
+        // tahsil edilmemiş satırları geciken ve bekleyene girmez; tahsil edilmiş satırları gerçekleşmede kalır.
+        var summary = await (
+            from line in dbContext.RevenueLines.AsNoTracking()
+            join job in dbContext.Jobs.AsNoTracking() on line.JobId equals job.Id
+            select new
+            {
+                line.Amount,
+                line.CollectedDate,
+                line.Period,
+                line.Status,
+                Open = line.Status == RevenueLineStatus.Pending
+                    && job.Status != JobStatus.Cancelled,
+            }
+        )
             .GroupBy(l => 1)
             .Select(g => new CollectionSummaryView(
                 g.Where(l =>
@@ -96,12 +116,10 @@ internal sealed class RevenueLineRepository(ScorecardDbContext dbContext) : IRev
                     && l.CollectedDate >= monthStart
                     && l.CollectedDate < nextMonthStart
                 ),
-                g.Where(l => l.Status == RevenueLineStatus.Pending && l.Period < currentMonth)
-                    .Sum(l => l.Amount),
-                g.Count(l => l.Status == RevenueLineStatus.Pending && l.Period < currentMonth),
-                g.Where(l => l.Status == RevenueLineStatus.Pending && l.Period >= currentMonth)
-                    .Sum(l => l.Amount),
-                g.Count(l => l.Status == RevenueLineStatus.Pending && l.Period >= currentMonth)
+                g.Where(l => l.Open && l.Period < currentMonth).Sum(l => l.Amount),
+                g.Count(l => l.Open && l.Period < currentMonth),
+                g.Where(l => l.Open && l.Period >= currentMonth).Sum(l => l.Amount),
+                g.Count(l => l.Open && l.Period >= currentMonth)
             ))
             .SingleOrDefaultAsync(cancellationToken);
         return summary ?? new CollectionSummaryView(0, 0, 0, 0, 0, 0);
@@ -133,15 +151,17 @@ internal sealed class RevenueLineRepository(ScorecardDbContext dbContext) : IRev
                 row.CollectedNote,
                 user == null ? null : user.FullName,
                 row.CollectedAt,
-                row.Version
+                row.Version,
+                row.JobStatus
             )
         ).SingleOrDefaultAsync(cancellationToken);
 
     public async Task<IReadOnlyList<RevenueLineEventView>> ListEventsAsync(
         Guid id,
         CancellationToken cancellationToken
-    ) =>
-        await (
+    )
+    {
+        var lineEvents = await (
             from entry in dbContext.EventLog.AsNoTracking()
             join user in dbContext.Users.AsNoTracking() on entry.UserId equals user.Id
             // Gerekçe olay kaydında değil geri alma kaydındadır (spec 0013 Req 7): ilgili varlıkla birleşir.
@@ -160,21 +180,63 @@ internal sealed class RevenueLineRepository(ScorecardDbContext dbContext) : IRev
                 entry.EntityType == EventLogEntry.RevenueLineEntityType
                 && (entry.EntityId == id || entry.RelatedEntityId == id)
             orderby entry.OccurredAt, entry.Sequence
-            select new RevenueLineEventView(
-                entry.Type,
-                entry.EntityId,
-                entry.RelatedEntityId,
-                entry.Amount,
-                entry.RemainingAmount,
-                entry.Period,
-                entry.Date,
-                entry.PastMonthCorrection,
-                entry.OccurredAt,
-                user.FullName,
-                reversal == null ? null : reversal.Reason,
-                related == null ? null : related.Amount
-            )
+            select new
+            {
+                entry.Sequence,
+                View = new RevenueLineEventView(
+                    entry.Type,
+                    entry.EntityId,
+                    entry.RelatedEntityId,
+                    entry.Amount,
+                    entry.RemainingAmount,
+                    entry.Period,
+                    entry.Date,
+                    entry.PastMonthCorrection,
+                    entry.OccurredAt,
+                    user.FullName,
+                    reversal == null ? null : reversal.Reason,
+                    related == null ? null : related.Amount,
+                    null
+                ),
+            }
         ).ToListAsync(cancellationToken);
+
+        // Spec 0031 Req 11 (plan R6): satırın işinin geçiş olayları (varlık iş); gerekçe olayda yoktur.
+        var jobEvents = await (
+            from line in dbContext.RevenueLines.AsNoTracking()
+            join entry in dbContext.EventLog.AsNoTracking() on line.JobId equals entry.EntityId
+            join user in dbContext.Users.AsNoTracking() on entry.UserId equals user.Id
+            where line.Id == id && entry.EntityType == EventLogEntry.JobEntityType
+            select new
+            {
+                entry.Sequence,
+                View = new RevenueLineEventView(
+                    entry.Type,
+                    entry.EntityId,
+                    entry.RelatedEntityId,
+                    entry.Amount,
+                    null,
+                    null,
+                    null,
+                    null,
+                    entry.OccurredAt,
+                    user.FullName,
+                    null,
+                    null,
+                    entry.JobNumber
+                ),
+            }
+        ).ToListAsync(cancellationToken);
+
+        return
+        [
+            .. lineEvents
+                .Concat(jobEvents)
+                .OrderBy(e => e.View.OccurredAt)
+                .ThenBy(e => e.Sequence)
+                .Select(e => e.View),
+        ];
+    }
 
     public async Task<CollectableLine?> GetForUpdateAsync(
         Guid id,
@@ -193,9 +255,14 @@ internal sealed class RevenueLineRepository(ScorecardDbContext dbContext) : IRev
         var job = await dbContext
             .Jobs.AsNoTracking()
             .Where(j => j.Id == line.JobId)
-            .Select(j => new { j.Number, j.WonDate })
+            .Select(j => new
+            {
+                j.Number,
+                j.WonDate,
+                j.Status,
+            })
             .SingleAsync(cancellationToken);
-        return new CollectableLine(line, job.Number, job.WonDate);
+        return new CollectableLine(line, job.Number, job.WonDate, job.Status);
     }
 
     public void Add(RevenueLine remainder) => dbContext.RevenueLines.Add(remainder);
@@ -218,10 +285,28 @@ internal sealed class RevenueLineRepository(ScorecardDbContext dbContext) : IRev
         {
             throw new RevenueLineConcurrencyConflictException();
         }
+        catch (DbUpdateException exception) when (IsJobClosed(exception))
+        {
+            // Plan 0031 R2: eşzamanlı bir iş geçişi satırın işini bu arada kapattı.
+            throw new RevenueLineConcurrencyConflictException();
+        }
     }
 
-    public Task SaveAsync(CancellationToken cancellationToken) =>
-        dbContext.SaveChangesAsync(cancellationToken);
+    public async Task SaveAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            await dbContext.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateException exception) when (IsJobClosed(exception))
+        {
+            throw new RevenueLineConcurrencyConflictException();
+        }
+    }
+
+    private static bool IsJobClosed(DbUpdateException exception) =>
+        exception.InnerException
+            is PostgresException { SqlState: JobConfiguration.LineOfClosedJobSqlState };
 
     /// <summary>Satır + işi (numara, sıra, kazanma tarihi, arama anahtarı) + müşteri; hepsi kiracı süzgeçli.</summary>
     private IQueryable<LineRow> Rows() =>
@@ -245,6 +330,7 @@ internal sealed class RevenueLineRepository(ScorecardDbContext dbContext) : IRev
             JobSearchKey = job.SearchKey,
             WonDate = job.WonDate,
             QuoteId = job.QuoteId,
+            JobStatus = job.Status,
             CustomerTitle = customer.Title,
             CustomerSearchKey = customer.SearchKey,
         };
@@ -285,6 +371,8 @@ internal sealed class RevenueLineRepository(ScorecardDbContext dbContext) : IRev
         public DateOnly WonDate { get; init; }
 
         public Guid QuoteId { get; init; }
+
+        public JobStatus JobStatus { get; init; }
 
         public string CustomerTitle { get; init; } = string.Empty;
 

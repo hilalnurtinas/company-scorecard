@@ -27,6 +27,18 @@ public static class ErrorCodes
     public const string RevenueLineConcurrencyConflict = "revenue_line.concurrency_conflict";
     public const string RevenueLineAlreadyCollected = "revenue_line.already_collected";
     public const string RevenueLineNotCollected = "revenue_line.not_collected";
+
+    /// <summary>Satırın işi kapalı: tahsilat ve geri alma yok (spec 0031 Req 9).</summary>
+    public const string RevenueLineJobClosed = "revenue_line.job_closed";
+
+    /// <summary>İş kapalı: ikinci geçiş yok (spec 0031 Req 1).</summary>
+    public const string JobClosed = "job.closed";
+
+    /// <summary>Tahsil bekleyen satırı olan iş tamamlanamaz (spec 0031 Req 3).</summary>
+    public const string JobHasOpenLines = "job.has_open_lines";
+
+    /// <summary>İş, kullanıcı işlem yaparken değişti (spec 0031 Req 13).</summary>
+    public const string JobConcurrencyConflict = "job.concurrency_conflict";
     public const string TargetConcurrencyConflict = "target.concurrency_conflict";
     public const string ExpenseConcurrencyConflict = "expense.concurrency_conflict";
 

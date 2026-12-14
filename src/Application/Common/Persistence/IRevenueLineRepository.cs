@@ -35,7 +35,7 @@ public interface IRevenueLineRepository
     /// <summary>
     /// Özet (tek sorgu, süzgeçten bağımsız): tahsilat tarihi <paramref name="currentMonth"/>'ta olan
     /// tahsilatlar (BR-9), GECİKTİ (BEKLİYOR, dönem &lt; bu ay) ve bekleyen (BEKLİYOR, dönem ≥ bu ay)
-    /// satırların toplamı ve sayısı, kuruşuyla.
+    /// satırların toplamı ve sayısı, kuruşuyla. Spec 0031: iptal edilmiş işin satırları geciken ve bekleyene girmez.
     /// </summary>
     Task<CollectionSummaryView> GetSummaryAsync(
         Period currentMonth,
@@ -48,7 +48,7 @@ public interface IRevenueLineRepository
     /// <summary>
     /// Satırın olayları, eskiden yeniye, işlemi yapanın adıyla: satırın kendi olayları ve satırı ilgili
     /// varlık olarak anan bölme olayı (bölünerek oluşan satır); geri alma olayında geri alma kaydının
-    /// gerekçesiyle (spec 0013).
+    /// gerekçesiyle (spec 0013). Spec 0031: satırın işinin geçiş olayları (iş numarasıyla).
     /// </summary>
     Task<IReadOnlyList<RevenueLineEventView>> ListEventsAsync(
         Guid id,
@@ -101,7 +101,8 @@ public sealed record RevenueLineListView(
     Period Period,
     decimal Amount,
     RevenueLineStatus Status,
-    DateOnly? CollectedDate
+    DateOnly? CollectedDate,
+    JobStatus JobStatus
 );
 
 public sealed record RevenueLinePageResult(
@@ -135,7 +136,8 @@ public sealed record RevenueLineDetailView(
     string? Note,
     string? CollectedByName,
     DateTimeOffset? CollectedAt,
-    uint Version
+    uint Version,
+    JobStatus JobStatus
 );
 
 /// <summary>
@@ -156,8 +158,18 @@ public sealed record RevenueLineEventView(
     string UserName,
     string? Reason,
     // Bölme olayında yeni (kalan) satırın bugünkü tutarı (spec 0013 Req 2; review round 1 F-1).
-    decimal? RelatedLineAmount = null
+    decimal? RelatedLineAmount = null,
+    // İş geçişi olayında işin numarası (spec 0031 Req 11).
+    string? JobNumber = null
 );
 
-/// <summary>Tahsil edilecek satır (izlenir) ve işinin numarası ile kazanma tarihi (yalnız okunur).</summary>
-public sealed record CollectableLine(RevenueLine Line, string JobNumber, DateOnly WonDate);
+/// <summary>
+/// Tahsil edilecek satır (izlenir) ve işinin numarası, kazanma tarihi ve durumu (yalnız okunur; spec 0031: kapalı
+/// işte tahsilat ve geri alma yok).
+/// </summary>
+public sealed record CollectableLine(
+    RevenueLine Line,
+    string JobNumber,
+    DateOnly WonDate,
+    JobStatus JobStatus
+);

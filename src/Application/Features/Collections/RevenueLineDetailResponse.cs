@@ -9,7 +9,8 @@ namespace CompanyScorecard.Application.Features.Collections;
 /// Satır paneli (spec 0012 Req 5): tutarlar değişmez kültürde tam tutar (<c>416666.83</c>), dönem
 /// <c>YYYY-AA</c>; durum ve gecikme günü kurumun bugününe göre hesaplanır (<see cref="RevenueLineState"/>);
 /// tahsil edilmiş satırda tarih, not, kaydedenin adı ve kayıt zamanı; geçmiş eskiden yeniye. Spec 0013:
-/// tahsil edilmiş satırda geri almanın etkisi (<see cref="ReversalPreview"/>; önyüz hesaplamaz — yasak 7).
+/// tahsil edilmiş satırda geri almanın etkisi (<see cref="ReversalPreview"/>; önyüz hesaplamaz — yasak 7). Spec 0031:
+/// işin durumu (<see cref="JobStatus"/>); iptal edilmiş işin tahsil edilmemiş satırı İPTAL; işin geçiş olayları.
 /// </summary>
 public sealed record RevenueLineDetailResponse(
     Guid Id,
@@ -28,7 +29,8 @@ public sealed record RevenueLineDetailResponse(
     DateTimeOffset? CollectedAt,
     uint Version,
     IReadOnlyList<RevenueLineEventResponse> Events,
-    ReversalPreviewResponse? ReversalPreview
+    ReversalPreviewResponse? ReversalPreview,
+    JobStatus JobStatus
 )
 {
     public static RevenueLineDetailResponse From(
@@ -37,7 +39,7 @@ public sealed record RevenueLineDetailResponse(
         DateOnly today
     )
     {
-        var state = RevenueLineState.Of(view.Status, view.Period, today);
+        var state = RevenueLineState.Of(view.Status, view.Period, today, view.JobStatus);
         return new RevenueLineDetailResponse(
             view.Id,
             view.JobNumber,
@@ -55,7 +57,8 @@ public sealed record RevenueLineDetailResponse(
             view.CollectedAt,
             view.Version,
             [.. events.Select(e => RevenueLineEventResponse.From(e, view.Id))],
-            ReversalPreviewResponse.Of(view, events, today)
+            ReversalPreviewResponse.Of(view, events, today),
+            view.JobStatus
         );
     }
 }
@@ -80,7 +83,12 @@ public sealed record ReversalPreviewResponse(
         DateOnly today
     )
     {
-        if (view.Status != RevenueLineStatus.Collected || view.CollectedDate is not { } date)
+        // Spec 0031 Req 9: kapalı işin satırında geri alma yoktur, etkisi de gösterilmez.
+        if (
+            view.Status != RevenueLineStatus.Collected
+            || view.CollectedDate is not { } date
+            || view.JobStatus != JobStatus.Active
+        )
         {
             return null;
         }
@@ -114,6 +122,12 @@ public enum RevenueLineEventKind
 
     /// <summary>Tahsilat gerekçeyle geri alındı (spec 0013).</summary>
     CollectionReversed,
+
+    /// <summary>Satırın işi tamamlandı (spec 0031).</summary>
+    JobCompleted,
+
+    /// <summary>Satırın işi iptal edildi (spec 0031); gerekçe yok.</summary>
+    JobCancelled,
 }
 
 /// <summary>
@@ -130,7 +144,8 @@ public sealed record RevenueLineEventResponse(
     DateOnly? Date,
     bool? Partial,
     bool? PastMonthCorrection,
-    string? Reason
+    string? Reason,
+    string? JobNumber = null
 )
 {
     public static RevenueLineEventResponse From(RevenueLineEventView view, Guid lineId) =>
@@ -170,6 +185,20 @@ public sealed record RevenueLineEventResponse(
                 null,
                 view.PastMonthCorrection ?? false,
                 view.Reason
+            ),
+            EventLogType.JobCompleted or EventLogType.JobCancelled => new(
+                view.Type == EventLogType.JobCompleted
+                    ? RevenueLineEventKind.JobCompleted
+                    : RevenueLineEventKind.JobCancelled,
+                view.OccurredAt,
+                view.UserName,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                view.JobNumber
             ),
             _ => throw new InvalidOperationException("Bilinmeyen satır olayı."),
         };

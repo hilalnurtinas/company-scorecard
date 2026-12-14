@@ -95,10 +95,18 @@ internal sealed class ScorecardReadModel(
         CancellationToken cancellationToken
     )
     {
-        // Tek sorgu: dönem başına kuruşlu toplam, veritabanında.
-        var totals = await dbContext
-            .RevenueLines.AsNoTracking()
-            .Where(l => l.Status == RevenueLineStatus.Pending && l.Period >= from && l.Period <= to)
+        // Tek sorgu: dönem başına kuruşlu toplam, veritabanında. Spec 0031 (BR-17, plan R5): iptal edilmiş işin
+        // tahsil edilmemiş satırları planlı gelire girmez.
+        var totals = await (
+            from l in dbContext.RevenueLines.AsNoTracking()
+            join j in dbContext.Jobs.AsNoTracking() on l.JobId equals j.Id
+            where
+                l.Status == RevenueLineStatus.Pending
+                && j.Status != JobStatus.Cancelled
+                && l.Period >= @from
+                && l.Period <= to
+            select l
+        )
             .GroupBy(l => l.Period)
             .Select(g => new { Period = g.Key, Total = g.Sum(l => l.Amount) })
             .ToListAsync(cancellationToken);

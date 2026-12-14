@@ -8,7 +8,11 @@ using NArchitecture.Core.CrossCuttingConcerns.Exception.Types;
 
 namespace CompanyScorecard.Application.Features.Jobs.Rules;
 
-/// <summary>Jobs modülünün kuralları (spec 0011): oturum, bulunamadı ve dağıtım girdileri.</summary>
+/// <summary>
+/// Jobs modülünün kuralları (spec 0011): oturum, bulunamadı ve dağıtım girdileri. Spec 0031: geçişte iş AKTİF
+/// (<see cref="EnsureActive"/>), sürüm güncel (<see cref="EnsureVersionIsCurrent"/>), tamamlamada tahsil bekleyen satır
+/// yok (<see cref="EnsureNoOpenLines"/>); iptal gerekçesi mesajları.
+/// </summary>
 public sealed class JobBusinessRules(ITenantContext tenantContext) : BaseBusinessRules
 {
     /// <summary>Alan adları (istekteki <c>installments</c>, <c>startPeriod</c>).</summary>
@@ -24,6 +28,13 @@ public sealed class JobBusinessRules(ITenantContext tenantContext) : BaseBusines
         "Başlangıç dönemi kazanma ayından önce olamaz.";
 
     public const string StartTooFarAheadMessage = "Başlangıç dönemi en fazla 12 ay ileri olabilir.";
+
+    /// <summary>İptal gerekçesi alanı (istekteki <c>reason</c>; spec 0031 AC-5).</summary>
+    public const string ReasonField = "Reason";
+
+    public const string ReasonRequiredMessage = "İptal gerekçesini yazın.";
+
+    public const string ReasonTooLongMessage = "Gerekçe en fazla 500 karakter olabilir.";
 
     /// <summary>Kurum ve kullanıcı yalnız oturumdan gelir (yasak 6); oturum yoksa 401.</summary>
     public (Guid OrganizationId, Guid UserId) EnsureSession()
@@ -88,5 +99,32 @@ public sealed class JobBusinessRules(ITenantContext tenantContext) : BaseBusines
                     Errors = [.. g.Select(e => e.Item2)],
                 }),
         ]);
+    }
+
+    /// <summary>Kapalı işte ikinci geçiş 409 <c>job.closed</c> (spec 0031 Req 1, AC-6); sürümden önce denetlenir.</summary>
+    public void EnsureActive(Job job)
+    {
+        if (job.Status != JobStatus.Active)
+        {
+            throw new JobClosedException();
+        }
+    }
+
+    /// <summary>Kullanıcının açtığı sürüm güncel değilse geçiş reddedilir (spec 0031 Req 13).</summary>
+    public void EnsureVersionIsCurrent(Job job, uint expectedVersion, JobStatus attempted)
+    {
+        if (job.Version != expectedVersion)
+        {
+            throw new JobConcurrencyConflictException(attempted);
+        }
+    }
+
+    /// <summary>Tahsil bekleyen (BEKLİYOR ya da GECİKTİ) satır varken tamamlama 409 <c>job.has_open_lines</c> (Req 3).</summary>
+    public void EnsureNoOpenLines(Job job)
+    {
+        if (job.Lines.Any(l => l.Status != RevenueLineStatus.Collected))
+        {
+            throw new JobHasOpenLinesException();
+        }
     }
 }

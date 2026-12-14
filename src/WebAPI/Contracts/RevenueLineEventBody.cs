@@ -32,6 +32,9 @@ public sealed class RevenueLineEventBody
     /// <summary>Yalnız collection_reversed: geri alma gerekçesi.</summary>
     public string? Reason { get; init; }
 
+    /// <summary>Yalnız job_completed ve job_cancelled: işin numarası (spec 0031).</summary>
+    public string? JobNumber { get; init; }
+
     public static RevenueLineEventBody From(RevenueLineEventResponse view) =>
         new()
         {
@@ -42,6 +45,8 @@ public sealed class RevenueLineEventBody
                 RevenueLineEventKind.SplitCreated => RevenueLineEventTypeName.SplitCreated,
                 RevenueLineEventKind.CollectionReversed =>
                     RevenueLineEventTypeName.CollectionReversed,
+                RevenueLineEventKind.JobCompleted => RevenueLineEventTypeName.JobCompleted,
+                RevenueLineEventKind.JobCancelled => RevenueLineEventTypeName.JobCancelled,
                 _ => throw new InvalidOperationException("Bilinmeyen satır olayı."),
             },
             OccurredAt = view.OccurredAt,
@@ -52,6 +57,7 @@ public sealed class RevenueLineEventBody
             Partial = view.Partial,
             PastMonthCorrection = view.PastMonthCorrection,
             Reason = view.Reason,
+            JobNumber = view.JobNumber,
         };
 }
 
@@ -73,4 +79,12 @@ public enum RevenueLineEventTypeName
 
     [JsonStringEnumMemberName("collection_reversed")]
     CollectionReversed,
+
+    /// <summary>Satırın işi tamamlandı (spec 0031).</summary>
+    [JsonStringEnumMemberName("job_completed")]
+    JobCompleted,
+
+    /// <summary>Satırın işi iptal edildi (spec 0031).</summary>
+    [JsonStringEnumMemberName("job_cancelled")]
+    JobCancelled,
 }

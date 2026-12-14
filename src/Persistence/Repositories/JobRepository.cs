@@ -12,7 +12,8 @@ namespace CompanyScorecard.Persistence.Repositories;
 /// İşler (spec 0011); her sorgu (sayaç artırması dahil) kiracı filtresinden geçer — filtre atlanmaz, ham
 /// SQL yok. Numara: kurum sayacı satırı <c>ExecuteUpdate</c> ile atomik artırılır (satır kilidi
 /// eşzamanlıları commit'e kadar sıraya koyar) ve iş aynı transaction'da eklenir (0006 deseni, plan R6).
-/// Açık bir zincir transaction'ı varsa ona katılır (plan R2); yoksa kendi transaction'ını açar.
+/// Açık bir zincir transaction'ı varsa ona katılır (plan R2); yoksa kendi transaction'ını açar. Spec 0031: geçiş
+/// <c>xmin</c> sürüm denetimlidir; veritabanı tetikleyicisinin retleri (<c>SCJ02</c>, <c>SCJ03</c>) çakışmaya çevrilir.
 /// </summary>
 internal sealed class JobRepository(ScorecardDbContext dbContext) : IJobRepository
 {
@@ -62,6 +63,15 @@ internal sealed class JobRepository(ScorecardDbContext dbContext) : IJobReposito
                 j.Template,
                 j.Installments,
                 j.StartPeriod,
+                j.Version,
+                j.ClosedOn,
+                j.CancelReason,
+
+                // Kapatanın yalnız adı (spec 0031 Req 10); kullanıcı da kiracı süzgeçlidir.
+                ClosedByName = dbContext
+                    .Users.Where(u => u.Id == j.ClosedBy)
+                    .Select(u => u.FullName)
+                    .FirstOrDefault(),
             })
             .SingleOrDefaultAsync(cancellationToken);
         if (job is null)
@@ -85,8 +95,40 @@ internal sealed class JobRepository(ScorecardDbContext dbContext) : IJobReposito
             job.Template,
             job.Installments,
             job.StartPeriod,
-            lines
+            lines,
+            job.Version,
+            job.ClosedOn,
+            job.ClosedByName,
+            job.CancelReason
         );
+    }
+
+    public Task<Job?> GetForUpdateAsync(Guid jobId, CancellationToken cancellationToken) =>
+        dbContext
+            .Jobs.Include(j => j.Lines)
+            .SingleOrDefaultAsync(j => j.Id == jobId, cancellationToken);
+
+    public async Task UpdateAsync(
+        Job job,
+        uint expectedVersion,
+        CancellationToken cancellationToken
+    )
+    {
+        ArgumentNullException.ThrowIfNull(job);
+        dbContext.Entry(job).Property(j => j.Version).OriginalValue = expectedVersion;
+        try
+        {
+            await dbContext.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            throw new JobConcurrencyConflictException(job.Status);
+        }
+        catch (DbUpdateException exception) when (IsTransitionRejected(exception))
+        {
+            // Plan 0031 R2: eşzamanlı satır işlemi tamamlamayı geçersiz kıldı ya da iş bu arada kapandı.
+            throw new JobConcurrencyConflictException(job.Status);
+        }
     }
 
     /// <summary>
@@ -149,6 +191,13 @@ internal sealed class JobRepository(ScorecardDbContext dbContext) : IJobReposito
             {
                 SqlState: PostgresErrorCodes.UniqueViolation,
                 ConstraintName: JobCounterConfiguration.KeyName,
+            };
+
+    private static bool IsTransitionRejected(DbUpdateException exception) =>
+        exception.InnerException
+            is PostgresException
+            {
+                SqlState: JobConfiguration.OpenLinesSqlState or JobConfiguration.ClosedJobSqlState,
             };
 
     private static bool IsQuoteJobViolation(DbUpdateException exception) =>

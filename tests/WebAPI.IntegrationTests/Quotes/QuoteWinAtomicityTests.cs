@@ -321,6 +321,16 @@ public sealed class QuoteWinAtomicityTests(ApiFactory factory)
             Guid quoteId,
             CancellationToken cancellationToken
         ) => inner.GetByQuoteIdAsync(quoteId, cancellationToken);
+
+        // Spec 0031: iş geçişi metotları aynen geçer (bu test yalnız kazanmayı sınar).
+        public Task<Job?> GetForUpdateAsync(Guid jobId, CancellationToken cancellationToken) =>
+            inner.GetForUpdateAsync(jobId, cancellationToken);
+
+        public Task UpdateAsync(
+            Job job,
+            uint expectedVersion,
+            CancellationToken cancellationToken
+        ) => inner.UpdateAsync(job, expectedVersion, cancellationToken);
     }
 
     /// <summary>
