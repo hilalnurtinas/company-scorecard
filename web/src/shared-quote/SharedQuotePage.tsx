@@ -1,9 +1,10 @@
 // Müşteri teklif sayfası — spec 0029 Req 4–6, mockup 0029 #musteri-* (teklif · yükleniyor · geçersiz · güncellendi ·
-// kapalı · hata · PDF hatası). Oturumsuz, uygulama menüsü yok. Bağlantı adresin fragment'ındadır
+// kapalı · hata · PDF hatası); spec 0030: teklifin altında müşteri kararı (SharedQuoteDecision). Oturumsuz, uygulama menüsü yok. Bağlantı adresin fragment'ındadır
 // (`/musteri-teklif#<token>`: sunucuya gitmez) ve gövdeyle gönderilir (ADR-0010).
 import { useEffect, useRef, useState } from 'react';
 import { api, type SharedQuote } from '../api/client';
 import { formatAmountFull, formatDate } from '../quotes/formatAmount';
+import { SharedQuoteDecision } from './SharedQuoteDecision';
 
 export const SHARED_INVALID_TITLE = 'Bu bağlantı geçerli değil';
 export const SHARED_INVALID_TEXT = 'Teklifi gönderen kişiden yeni bağlantı isteyin.';
@@ -20,7 +21,7 @@ type State =
   | { kind: 'loading' }
   | { kind: 'invalid' }
   | { kind: 'error' }
-  | { kind: 'loaded'; quote: SharedQuote };
+  | { kind: 'loaded'; quote: SharedQuote; alreadyDecided?: boolean; submitted?: boolean };
 
 // Bağlantı base64url'dir; bozuk bir yüzde kodlaması sayfayı düşürmesin (davet sayfasıyla aynı, review 0024 L-3).
 function readToken(): string {
@@ -119,7 +120,18 @@ export function SharedQuotePage() {
           <Message role="status" title={SHARED_CLOSED_TITLE} text={SHARED_CLOSED_TEXT} />
         )}
         {state.kind === 'loaded' && state.quote.state === 'open' && (
-          <Offer quote={state.quote} token={token} />
+          <Offer
+            quote={state.quote}
+            token={token}
+            alreadyDecided={state.alreadyDecided === true}
+            submitted={state.submitted === true}
+            onPage={(page, alreadyDecided) => {
+              setState({ kind: 'loaded', quote: page, alreadyDecided, submitted: true });
+            }}
+            onInvalid={() => {
+              setState({ kind: 'invalid' });
+            }}
+          />
         )}
         <div className="mt-foot">{SHARED_FOOTER}</div>
       </div>
@@ -147,7 +159,16 @@ function Message({
   );
 }
 
-function Offer({ quote, token }: { quote: SharedQuote; token: string }) {
+interface OfferProps {
+  quote: SharedQuote;
+  token: string;
+  alreadyDecided: boolean;
+  submitted: boolean;
+  onPage: (page: SharedQuote, alreadyDecided: boolean) => void;
+  onInvalid: () => void;
+}
+
+function Offer({ quote, token, alreadyDecided, submitted, onPage, onInvalid }: OfferProps) {
   return (
     <article className="mt-card" aria-labelledby="mt-title">
       <div>
@@ -190,6 +211,14 @@ function Offer({ quote, token }: { quote: SharedQuote; token: string }) {
       <SharedPdfButton
         token={token}
         fileName={`${quote.number ?? 'teklif'}-${quote.revision ?? ''}.pdf`}
+      />
+      <SharedQuoteDecision
+        quote={quote}
+        token={token}
+        alreadyDecided={alreadyDecided}
+        submitted={submitted}
+        onPage={onPage}
+        onInvalid={onInvalid}
       />
     </article>
   );

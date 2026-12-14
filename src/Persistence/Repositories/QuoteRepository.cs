@@ -122,6 +122,23 @@ internal sealed class QuoteRepository(ScorecardDbContext dbContext) : IQuoteRepo
         return new QuoteRevisionsView(quoteStatus, revisions);
     }
 
+    public async Task<IReadOnlyList<CustomerDecisionView>> ListDecisionsAsync(
+        Guid quoteId,
+        CancellationToken cancellationToken
+    ) =>
+        await dbContext
+            .CustomerDecisions.AsNoTracking()
+            .Where(d => d.QuoteId == quoteId)
+            .OrderBy(d => d.RevisionNo)
+            .Select(d => new CustomerDecisionView(
+                d.Kind,
+                d.RevisionNo,
+                d.Name,
+                d.Reason,
+                d.DecidedAt
+            ))
+            .ToListAsync(cancellationToken);
+
     public async Task<Quote> AddWithNextNumberAsync(
         Guid organizationId,
         int year,
@@ -316,6 +333,14 @@ internal sealed class QuoteRepository(ScorecardDbContext dbContext) : IQuoteRepo
             )
             .DefaultIfEmpty()
         from job in dbContext.Jobs.AsNoTracking().Where(j => j.QuoteId == quote.Id).DefaultIfEmpty()
+        from decision in dbContext
+            .CustomerDecisions.AsNoTracking()
+            .Where(d =>
+                d.QuoteId == quote.Id
+                && d.RevisionNo == quote.CurrentRevisionNo
+                && quote.Status == QuoteStatus.Sent
+            )
+            .DefaultIfEmpty()
         where revision.RevisionNo == quote.CurrentRevisionNo
         select new QuoteRow
         {
@@ -346,6 +371,7 @@ internal sealed class QuoteRepository(ScorecardDbContext dbContext) : IQuoteRepo
             DraftRevisionNo = draft == null ? null : draft.RevisionNo,
             DraftAmount = draft == null ? null : draft.Amount,
             JobNumber = job == null ? null : job.Number,
+            CustomerDecision = decision == null ? null : decision.Kind,
         };
 
     private static readonly System.Linq.Expressions.Expression<Func<QuoteRow, QuoteView>> ToView =
@@ -372,7 +398,8 @@ internal sealed class QuoteRepository(ScorecardDbContext dbContext) : IQuoteRepo
             r.ClosingNote,
             r.DraftRevisionNo,
             r.DraftAmount,
-            r.JobNumber
+            r.JobNumber,
+            r.CustomerDecision
         );
 
     private static bool IsCounterKeyViolation(DbUpdateException exception) =>
@@ -459,5 +486,7 @@ internal sealed class QuoteRepository(ScorecardDbContext dbContext) : IQuoteRepo
         public decimal? DraftAmount { get; init; }
 
         public string? JobNumber { get; init; }
+
+        public CustomerDecisionKind? CustomerDecision { get; init; }
     }
 }

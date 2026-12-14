@@ -28,6 +28,7 @@ public static class PersistenceServiceRegistration
         services.AddScoped<IInvitationAcceptance, InvitationAcceptance>();
         services.AddScoped<IQuoteShareLinkLookup, QuoteShareLinkLookup>();
         services.AddScoped<ISharedQuoteReader, SharedQuoteReader>();
+        services.AddScoped<ISharedQuoteDecisionWriter, SharedQuoteDecisionWriter>();
         services.AddScoped<IQuoteShareLinkRepository, QuoteShareLinkRepository>();
         services.AddScoped<IUserSessionLookup, UserSessionLookup>();
         services.AddScoped<IOrganizationRepository, OrganizationRepository>();

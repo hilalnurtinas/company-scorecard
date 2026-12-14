@@ -35,6 +35,18 @@ Mimari test izinli dosyaları ve çağrı sayılarını sabitler: `UserCredentia
 - **Filtresiz ayrı paylaşım tablosu:** ADR-0006'da ertelenen ayrı kimlik tablosu ile aynı maliyet.
 - **Müşteri hesabı (beşinci rol):** parola, kullanıcı yönetimi ve kurum ilişkisi gerektirir; spec 0029 kararıyla v2.
 
+## Update — spec 0030 (müşteri onayı/reddi; hilalnurtinas, plan 0030 onayıyla, 2026-12-13)
+Revisit trigger'ın öngördüğü oturumsuz yazma geldi. Karar değişmez, genişler:
+- Kurum yine yalnız `IQuoteShareLinkLookup.FindByTokenHashAsync` ile bulunur; döndürdüğü alanlar **değişmez**. Yeni bir
+  `IgnoreQueryFilters` ya da ham SQL yoktur; mimari testin izinli dosyaları ve sayıları aynı kalır.
+- Müşteri kararı `SharedQuoteDecisionWriter`'da, `InvitationAcceptance` deseniyle bağlantının kurumuna bağlı ayrı bir
+  `ScorecardDbContext` ile, kiracı filtresi altında yazılır. Kurum, teklif ve sürüm kimliği istemciden alınmaz.
+- "Oturumsuz uçlar hiçbir şey yazmaz" cümlesinin tek istisnası bu karar yazımıdır (karar kaydı + EventLog olayı).
+- Yarış: karar tablosundaki `BEFORE INSERT` tetikleyicisi teklif satırını `FOR SHARE` ile kilitler ve teklifin
+  GÖNDERİLDİ olduğunu, kararın sürümünün geçerli sürüm olduğunu doğrular; durum geçişiyle önce tamamlanan geçerlidir.
+  Tekil `(quote_id, revision_no)` indeksi sürüm başına ikinci kararı reddeder.
+- EventLog'da müşteri kararı olayı kullanıcısızdır (`user_id` yalnız bu olay türlerinde boş; denetim kısıtı).
+
 ## Revisit triggers
 - Spec B (onay/red) oturumsuz bir yazma getirdiğinde: yazma yine kurumun bağlamıyla, bu ADR güncellenerek.
 - Müşteri hesabı ya da çoklu teklif görünümü istendiğinde.

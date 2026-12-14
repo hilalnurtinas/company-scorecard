@@ -38,6 +38,9 @@ public sealed class ScorecardDbContext(
     /// <summary>Müşteri teklif bağlantıları (spec 0029).</summary>
     public DbSet<QuoteShareLink> QuoteShareLinks => Set<QuoteShareLink>();
 
+    /// <summary>Müşteri kararları (spec 0030): salt ekleme, sürüm başına tek.</summary>
+    public DbSet<CustomerDecision> CustomerDecisions => Set<CustomerDecision>();
+
     /// <summary>Salt ekleme olay kaydı (spec 0007).</summary>
     public DbSet<EventLogEntry> EventLog => Set<EventLogEntry>();
 
@@ -102,6 +105,11 @@ public sealed class ScorecardDbContext(
             .Entity<QuoteShareLink>()
             .HasQueryFilter(l =>
                 CurrentOrganizationId != null && l.OrganizationId == CurrentOrganizationId
+            );
+        modelBuilder
+            .Entity<CustomerDecision>()
+            .HasQueryFilter(d =>
+                CurrentOrganizationId != null && d.OrganizationId == CurrentOrganizationId
             );
         modelBuilder
             .Entity<QuoteRevision>()

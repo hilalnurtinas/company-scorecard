@@ -220,7 +220,7 @@ namespace CompanyScorecard.Persistence.Migrations
                         .HasColumnType("character varying(32)")
                         .HasColumnName("type");
 
-                    b.Property<Guid>("UserId")
+                    b.Property<Guid?>("UserId")
                         .HasColumnType("uuid")
                         .HasColumnName("user_id");
 
@@ -239,6 +239,8 @@ namespace CompanyScorecard.Persistence.Migrations
                     b.ToTable("event_log", null, t =>
                         {
                             t.HasCheckConstraint("ck_event_log_quote_to_status", "entity_type <> 'quote' OR to_status IS NOT NULL");
+
+                            t.HasCheckConstraint("ck_event_log_user_unless_customer_decision", "(user_id IS NULL) = (entity_type = 'customer_decision')");
                         });
                 });
 
@@ -727,6 +729,70 @@ namespace CompanyScorecard.Persistence.Migrations
                         .HasName("pk_organizations");
 
                     b.ToTable("organizations", (string)null);
+                });
+
+            modelBuilder.Entity("CompanyScorecard.Domain.Quotes.CustomerDecision", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("DecidedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("decided_at");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("kind");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("name");
+
+                    b.Property<Guid>("OrganizationId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("organization_id");
+
+                    b.Property<Guid>("QuoteId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("quote_id");
+
+                    b.Property<string>("Reason")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("reason");
+
+                    b.Property<int>("RevisionNo")
+                        .HasColumnType("integer")
+                        .HasColumnName("revision_no");
+
+                    b.Property<Guid>("ShareLinkId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("share_link_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_customer_decisions");
+
+                    b.HasIndex("OrganizationId")
+                        .HasDatabaseName("ix_customer_decisions_organization_id");
+
+                    b.HasIndex("ShareLinkId")
+                        .HasDatabaseName("ix_customer_decisions_share_link_id");
+
+                    b.HasIndex("QuoteId", "RevisionNo")
+                        .IsUnique()
+                        .HasDatabaseName("ix_customer_decisions_one_per_revision");
+
+                    b.ToTable("customer_decisions", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_customer_decisions_name_length", "char_length(name) BETWEEN 1 AND 100");
+
+                            t.HasCheckConstraint("ck_customer_decisions_reason_only_on_reject", "reason IS NULL OR kind = 'Rejected'");
+                        });
                 });
 
             modelBuilder.Entity("CompanyScorecard.Domain.Quotes.Quote", b =>
@@ -1269,7 +1335,6 @@ namespace CompanyScorecard.Persistence.Migrations
                         .WithMany()
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.NoAction)
-                        .IsRequired()
                         .HasConstraintName("fk_event_log_users_user_id");
                 });
 
@@ -1419,6 +1484,30 @@ namespace CompanyScorecard.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_revenue_lines_organizations_organization_id");
+                });
+
+            modelBuilder.Entity("CompanyScorecard.Domain.Quotes.CustomerDecision", b =>
+                {
+                    b.HasOne("CompanyScorecard.Domain.Organizations.Organization", null)
+                        .WithMany()
+                        .HasForeignKey("OrganizationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_customer_decisions_organizations_organization_id");
+
+                    b.HasOne("CompanyScorecard.Domain.Quotes.Quote", null)
+                        .WithMany()
+                        .HasForeignKey("QuoteId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired()
+                        .HasConstraintName("fk_customer_decisions_quotes_quote_id");
+
+                    b.HasOne("CompanyScorecard.Domain.Quotes.QuoteShareLink", null)
+                        .WithMany()
+                        .HasForeignKey("ShareLinkId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired()
+                        .HasConstraintName("fk_customer_decisions_quote_share_links_share_link_id");
                 });
 
             modelBuilder.Entity("CompanyScorecard.Domain.Quotes.Quote", b =>

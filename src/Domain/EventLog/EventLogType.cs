@@ -76,4 +76,10 @@ public enum EventLogType
 
     /// <summary>Müşteri teklif bağlantısı geri alındı (spec 0029).</summary>
     QuoteShareLinkRevoked = 30,
+
+    /// <summary>Müşteri teklifi onayladı (spec 0030): teklif ve sürüm; ad ve gerekçe yok, kullanıcısız.</summary>
+    CustomerApproved = 31,
+
+    /// <summary>Müşteri teklifi reddetti (spec 0030): teklif ve sürüm; ad ve gerekçe yok, kullanıcısız.</summary>
+    CustomerRejected = 32,
 }

@@ -57,6 +57,8 @@ public sealed class QuoteEventBody
                 EventLogType.RevisionOpened => QuoteEventTypeName.RevisionOpened,
                 EventLogType.RevisionSent => QuoteEventTypeName.RevisionSent,
                 EventLogType.Won => QuoteEventTypeName.Won,
+                EventLogType.CustomerApproved => QuoteEventTypeName.CustomerApproved,
+                EventLogType.CustomerRejected => QuoteEventTypeName.CustomerRejected,
                 _ => throw new InvalidOperationException("Bilinmeyen olay türü."),
             },
             FromStatus = view.FromStatus is { } from ? QuoteBody.ToName(from) : default,
@@ -99,4 +101,12 @@ public enum QuoteEventTypeName
 
     [JsonStringEnumMemberName("won")]
     Won,
+
+    /// <summary>Müşteri bağlantıdan onayladı (spec 0030); aktör "Müşteri bağlantısı".</summary>
+    [JsonStringEnumMemberName("customer_approved")]
+    CustomerApproved,
+
+    /// <summary>Müşteri bağlantıdan reddetti (spec 0030); aktör "Müşteri bağlantısı".</summary>
+    [JsonStringEnumMemberName("customer_rejected")]
+    CustomerRejected,
 }

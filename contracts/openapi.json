@@ -3,7 +3,7 @@
   "info": {
     "title": "Şirket Karnesi API",
     "version": "0.1.0",
-    "description": "Spec 0004 walking skeleton + spec 0005 müşteri kartı + spec 0006 teklif + spec 0007 durum geçişleri + spec 0008 revizyon zinciri + spec 0011 teklif kazanma + spec 0012 tahsilat sözleşmesi. Önyüz istemcisi bu dosyadan üretilir; backend'in ürettiği OpenAPI bu sözleşmeyi kapsamalıdır (sözleşme testi). + spec 0013 tahsilatı geri alma + spec 0015 aylık hedefler + spec 0019 giderler + spec 0027 teklif PDF'i + spec 0029 müşteri teklif bağlantısı"
+    "description": "Spec 0004 walking skeleton + spec 0005 müşteri kartı + spec 0006 teklif + spec 0007 durum geçişleri + spec 0008 revizyon zinciri + spec 0011 teklif kazanma + spec 0012 tahsilat sözleşmesi. Önyüz istemcisi bu dosyadan üretilir; backend'in ürettiği OpenAPI bu sözleşmeyi kapsamalıdır (sözleşme testi). + spec 0013 tahsilatı geri alma + spec 0015 aylık hedefler + spec 0019 giderler + spec 0027 teklif PDF'i + spec 0029 müşteri teklif bağlantısı + spec 0030 müşteri onayı/reddi"
   },
   "paths": {
     "/api/auth/login": {
@@ -4815,6 +4815,108 @@
           }
         }
       }
+    },
+    "/api/shared-quotes/decision": {
+      "post": {
+        "operationId": "decideSharedQuote",
+        "summary": "Müşteri bağlantısından onay ya da red (anonim; spec 0030)",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SharedQuoteDecisionRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Sonuç ve sayfanın güncel hali: recorded · already_decided (sürüme karar zaten verilmiş; hiçbir şey yazılmadı) · not_open (teklif güncellendi ya da kapandı; hiçbir şey yazılmadı)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SharedQuoteDecisionResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Doğrulama hatası: karar, ad soyad, gerekçe ya da okudum kutusu (iletiler girilen değeri içermez)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Bağlantı geçerli değil: yok, süresi dolmuş, geri alınmış ya da yenilenmiş (aynı yanıt)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/quotes/{id}/customer-decisions": {
+      "get": {
+        "operationId": "getQuoteCustomerDecisions",
+        "summary": "Teklifin müşteri kararları ve bekleyen sürüm (spec 0030)",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Kararlar (sürüm sırasıyla) ve bekleyen sürüm",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QuoteCustomerDecisions"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Oturum yok ya da süresi dolmuş",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Teklif yok ya da başka kurumun (aynı yanıt)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -4947,6 +5049,14 @@
           "jobNumber": {
             "type": "string",
             "description": "Kazanılmış teklifte işin numarası (İŞ-001); diğerlerinde yok"
+          },
+          "customerDecision": {
+            "type": "string",
+            "enum": [
+              "approved",
+              "rejected"
+            ],
+            "description": "GÖNDERİLDİ teklifte geçerli sürümün müşteri kararı (spec 0030); yoksa yazılmaz"
           }
         }
       },
@@ -5339,7 +5449,9 @@
               "abandoned",
               "revision_opened",
               "revision_sent",
-              "won"
+              "won",
+              "customer_approved",
+              "customer_rejected"
             ]
           },
           "fromStatus": {
@@ -7641,6 +7753,136 @@
           },
           "note": {
             "type": "string"
+          },
+          "decision": {
+            "$ref": "#/components/schemas/SharedQuoteDecision"
+          }
+        }
+      },
+      "SharedQuoteDecisionRequest": {
+        "type": "object",
+        "description": "Bağlantı gövdede; kurum, teklif ve sürüm kimliği alınmaz",
+        "properties": {
+          "token": {
+            "type": "string"
+          },
+          "decision": {
+            "type": "string",
+            "description": "approve · reject; başka bir değer doğrulama hatasıdır"
+          },
+          "name": {
+            "type": "string",
+            "description": "Ad soyad (1–100, satır sonu yok)"
+          },
+          "reason": {
+            "type": "string",
+            "description": "Yalnız redde, isteğe bağlı (en çok 500)"
+          },
+          "confirmed": {
+            "type": "boolean",
+            "description": "\"Teklifi okudum\" kutusu"
+          }
+        }
+      },
+      "SharedQuoteDecision": {
+        "type": "object",
+        "required": [
+          "kind",
+          "decidedAt",
+          "name",
+          "revision"
+        ],
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "approved",
+              "rejected"
+            ]
+          },
+          "decidedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "name": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string",
+            "description": "Yalnız redde, varsa"
+          }
+        }
+      },
+      "SharedQuoteDecisionResult": {
+        "type": "object",
+        "required": [
+          "outcome",
+          "page"
+        ],
+        "properties": {
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "recorded",
+              "already_decided",
+              "not_open"
+            ]
+          },
+          "page": {
+            "$ref": "#/components/schemas/SharedQuote"
+          }
+        }
+      },
+      "CustomerDecision": {
+        "type": "object",
+        "required": [
+          "kind",
+          "revision",
+          "name",
+          "decidedAt"
+        ],
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "approved",
+              "rejected"
+            ]
+          },
+          "revision": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string",
+            "description": "Yalnız redde, varsa"
+          },
+          "decidedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "QuoteCustomerDecisions": {
+        "type": "object",
+        "required": [
+          "decisions"
+        ],
+        "properties": {
+          "decisions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CustomerDecision"
+            }
+          },
+          "waitingRevision": {
+            "type": "string",
+            "description": "Karar beklenen sürüm (GÖNDERİLDİ, geçerli sürüme bağlı etkin bağlantı, karar yok); yoksa yazılmaz"
           }
         }
       }

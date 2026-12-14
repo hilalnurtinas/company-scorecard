@@ -1,3 +1,6 @@
+using System.Net;
+using System.Net.Http.Json;
+using System.Text.Json;
 using CompanyScorecard.Domain.Users;
 using CompanyScorecard.WebAPI.IntegrationTests.Customers;
 using CompanyScorecard.WebAPI.IntegrationTests.Infrastructure;
@@ -9,6 +12,70 @@ namespace CompanyScorecard.WebAPI.IntegrationTests.Quotes;
 [Trait("Category", "Integration")]
 public sealed class QuoteListTests(ApiFactory factory)
 {
+    /// <summary>
+    /// Spec 0030 AC-7: GÖNDERİLDİ teklifin geçerli sürümüne müşteri kararı verilince listede karar türü görünür (ad
+    /// yok); teklif kapanınca ya da revize edilince görünmez.
+    /// </summary>
+    [Fact]
+    public async Task Open_quote_lists_customer_decision_closed_does_not()
+    {
+        using var client = factory.CreateClient();
+        var token = CustomerRequests.NewToken();
+        var owner = await client.TokenForAsync(factory, factory.TenantA);
+        var customerId = await client.CreateCustomerIdAsync(owner, $"Karar Liste {token}");
+        var today = factory.Today();
+        var approved = await client.SentAsync(owner, customerId, $"Onaylı {token}", today, today);
+        var rejected = await client.SentAsync(
+            owner,
+            customerId,
+            $"Reddedilen {token}",
+            today,
+            today
+        );
+        var waiting = await client.SentAsync(owner, customerId, $"Bekleyen {token}", today, today);
+        var anonymous = factory.CreateClient();
+        foreach (var (quote, decision) in new[] { (approved, "approve"), (rejected, "reject") })
+        {
+            var link = (
+                await QuoteShareLinkTests.CreateLinkOkAsync(client, owner, quote.Id())
+            ).Text("token");
+            using var response = await anonymous.PostAsJsonAsync(
+                "/api/shared-quotes/decision",
+                new
+                {
+                    token = link,
+                    decision,
+                    name = "Liste Kişisi",
+                    confirmed = true,
+                }
+            );
+            response.StatusCode.ShouldBe(HttpStatusCode.OK);
+        }
+
+        Dictionary<Guid, JsonElement> Items(JsonElement page) =>
+            page.Items().ToDictionary(item => item.Id());
+
+        var list = Items(await client.ListQuotesOkAsync(owner, customerId: customerId));
+        list[approved.Id()].Text("customerDecision").ShouldBe("approved");
+        list[rejected.Id()].Text("customerDecision").ShouldBe("rejected");
+        list[waiting.Id()].Has("customerDecision").ShouldBeFalse();
+        (await client.ListQuotesOkAsync(owner, customerId: customerId))
+            .GetRawText()
+            .ShouldNotContain("Liste Kişisi");
+
+        var lost = await client.GetQuoteOkAsync(owner, rejected.Id());
+        _ = await client.TransitionOkAsync(owner, lost, "lost", today, "price");
+        _ = await client.OpenRevisionOkAsync(
+            owner,
+            await client.GetQuoteOkAsync(owner, approved.Id()),
+            today
+        );
+
+        var after = Items(await client.ListQuotesOkAsync(owner, customerId: customerId));
+        after[rejected.Id()].Has("customerDecision").ShouldBeFalse();
+        after[approved.Id()].Has("customerDecision").ShouldBeFalse();
+    }
+
     [Fact]
     public async Task ListQuotes_LastChangedOrder_Paged()
     {

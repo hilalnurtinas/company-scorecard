@@ -4,6 +4,7 @@ using CompanyScorecard.Application.Features.Quotes.Commands.TransitionQuote;
 using CompanyScorecard.Application.Features.Quotes.Commands.UpdateQuote;
 using CompanyScorecard.Application.Features.Quotes.Commands.WinQuote;
 using CompanyScorecard.Application.Features.Quotes.Queries.GetQuote;
+using CompanyScorecard.Application.Features.Quotes.Queries.GetQuoteCustomerDecisions;
 using CompanyScorecard.Application.Features.Quotes.Queries.GetQuoteHistory;
 using CompanyScorecard.Application.Features.Quotes.Queries.GetQuoteRevisionPdf;
 using CompanyScorecard.Application.Features.Quotes.Queries.GetQuoteRevisions;
@@ -195,6 +196,21 @@ public sealed class QuotesController(ISender sender) : ControllerBase
     {
         var result = await sender.Send(new GetQuoteHistoryQuery(id), cancellationToken);
         return Ok(result.Select(QuoteEventBody.From).ToList());
+    }
+
+    [HttpGet("{id:guid}/customer-decisions")]
+    [EndpointName("getQuoteCustomerDecisions")]
+    [EndpointSummary("Teklifin müşteri kararları ve bekleyen sürüm (spec 0030)")]
+    [ProducesResponseType<QuoteCustomerDecisionsBody>(StatusCodes.Status200OK, "application/json")]
+    [ProducesResponseType<ApiProblem>(StatusCodes.Status401Unauthorized, ApiProblem.ContentType)]
+    [ProducesResponseType<ApiProblem>(StatusCodes.Status404NotFound, ApiProblem.ContentType)]
+    public async Task<ActionResult<QuoteCustomerDecisionsBody>> CustomerDecisions(
+        Guid id,
+        CancellationToken cancellationToken
+    )
+    {
+        var result = await sender.Send(new GetQuoteCustomerDecisionsQuery(id), cancellationToken);
+        return Ok(QuoteCustomerDecisionsBody.From(result));
     }
 
     [HttpGet("{id:guid}/revisions")]

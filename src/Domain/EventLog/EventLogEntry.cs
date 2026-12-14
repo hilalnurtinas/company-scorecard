@@ -51,6 +51,12 @@ public sealed class EventLogEntry : ITenantOwned
     /// </summary>
     public const string QuoteShareLinkEntityType = "quote_share_link";
 
+    /// <summary>
+    /// Bir müşteri kararı (spec 0030); ilgili kimlik teklif, sürüm <see cref="RevisionNo"/>. Kullanıcısızdır
+    /// (<see cref="UserId"/> yok): kararı oturumsuz müşteri verir.
+    /// </summary>
+    public const string CustomerDecisionEntityType = "customer_decision";
+
     public const int EntityTypeMaxLength = 32;
 
     private EventLogEntry() { }
@@ -140,8 +146,8 @@ public sealed class EventLogEntry : ITenantOwned
     /// <summary>Rol değişikliğinde yeni rol (spec 0024).</summary>
     public UserRole? ToRole { get; private init; }
 
-    /// <summary>İşlemi yapan kullanıcı.</summary>
-    public Guid UserId { get; private init; }
+    /// <summary>İşlemi yapan kullanıcı; yalnız müşteri kararı olayında yok (spec 0030, plan R3).</summary>
+    public Guid? UserId { get; private init; }
 
     /// <summary>İşlem zamanı: sunucu saati (enjekte edilen <see cref="TimeProvider"/>).</summary>
     public DateTimeOffset OccurredAt { get; private init; }
@@ -695,6 +701,35 @@ public sealed class EventLogEntry : ITenantOwned
             RevisionNo = link.RevisionNo,
             UserId = userId,
             OccurredAt = now,
+        };
+    }
+
+    /// <summary>
+    /// Müşteri kararı olayı (spec 0030 Req 10): karar kimliği, teklif (ilgili kimlik), sürüm ve tür. Ad soyad, gerekçe
+    /// ve bağlantı yazılmaz; kullanıcı yoktur.
+    /// </summary>
+    public static EventLogEntry CustomerDecided(CustomerDecision decision)
+    {
+        ArgumentNullException.ThrowIfNull(decision);
+        return new EventLogEntry
+        {
+            Id = Guid.CreateVersion7(decision.DecidedAt),
+            OrganizationId = decision.OrganizationId,
+            EntityType = CustomerDecisionEntityType,
+            EntityId = decision.Id,
+            Type = decision.Kind switch
+            {
+                CustomerDecisionKind.Approved => EventLogType.CustomerApproved,
+                CustomerDecisionKind.Rejected => EventLogType.CustomerRejected,
+                _ => throw new ArgumentOutOfRangeException(
+                    nameof(decision),
+                    "Karar türü bilinmiyor."
+                ),
+            },
+            RelatedEntityId = decision.QuoteId,
+            RevisionNo = decision.RevisionNo,
+            UserId = null,
+            OccurredAt = decision.DecidedAt,
         };
     }
 

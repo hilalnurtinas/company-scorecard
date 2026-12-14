@@ -404,6 +404,12 @@ function QuoteRow({
       <td>
         {/* Kazanılmış teklif: "KAZANILDI → İŞ-001" (spec 0011 Req 14). */}
         <QuoteStatusBadge quote={quote} />
+        {/* Spec 0030 Req 7: açık teklifte müşteri kararı düz metin (Badge eşlemesinde karşılığı yok). */}
+        {quote.status === 'sent' && quote.customerDecision !== undefined && (
+          <span className="sk-cell-id">
+            {quote.customerDecision === 'approved' ? 'Müşteri onayladı' : 'Müşteri reddetti'}
+          </span>
+        )}
       </td>
       {/* Yaş yalnız açık tekliflerde gelir; kapalı ve kazanılmış teklifte "—" (spec 0011 Req 14). */}
       <td>{quote.ageDays === undefined ? '—' : `${quote.ageDays} g`}</td>
