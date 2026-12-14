@@ -1,6 +1,6 @@
 # Spec 0030 — Müşteri onayı/reddi
 
-- Status: In progress
+- Status: Shipped
 - Mode: lite
 - Plan: `specs/plans/0030-plan.md`
 - Self-critique: done
@@ -109,46 +109,46 @@ yazışma, e-imza ve hukuki bağlayıcılık.
   doğrulama, IP/cihaz kaydı; kısmi onay (kalem bazında); kararın PDF'e eklenmesi; müşteri açılışının izlenmesi.
 
 ## Acceptance criteria
-- [ ] AC-1 — Onay: geçerli bağlantıda GÖNDERİLDİ teklif için ad soyad ve okudum kutusuyla onay kaydedilir; bağlı
+- [x] AC-1 — Onay: geçerli bağlantıda GÖNDERİLDİ teklif için ad soyad ve okudum kutusuyla onay kaydedilir; bağlı
   sürüme yazılır; sayfa "Onayınız alındı" + tarih-saat, ad, sürümü gösterir; teklifin durumu, tutarı ve sürümleri
   değişmez; EventLog'a ad ve gerekçe olmadan olay düşer.
-- [ ] AC-2 — Red: gerekçeli ve gerekçesiz red kaydedilir; sayfa "Reddiniz alındı" ve (varsa) gerekçeyi gösterir;
+- [x] AC-2 — Red: gerekçeli ve gerekçesiz red kaydedilir; sayfa "Reddiniz alındı" ve (varsa) gerekçeyi gösterir;
   teklif durumu değişmez; EventLog olayı ad ve gerekçe içermez.
-- [ ] AC-3 — Doğrulama (sınırlar): boş ya da yalnız boşluk ad, 101 karakter ad, kontrol karakteri (satır sonu dahil)
+- [x] AC-3 — Doğrulama (sınırlar): boş ya da yalnız boşluk ad, 101 karakter ad, kontrol karakteri (satır sonu dahil)
   içeren ad, işaretsiz kutu, 501 karakter gerekçe
   reddedilir ve hiçbir şey yazılmaz (sunucuda da); 1 ve 100 karakter ad, 500 karakter gerekçe ve
   Türkçe harfli ad kabul edilir; yalnız boşluk gerekçe boş kaydedilir ve panelde "—" görünür; HTML
   içeren ad/gerekçe düz metin görünür.
-- [ ] AC-4 — Tek karar: aynı sürüme ikinci karar (ardışık ve eşzamanlı iki istek) kabul edilmez, tek kayıt kalır;
+- [x] AC-4 — Tek karar: aynı sürüme ikinci karar (ardışık ve eşzamanlı iki istek) kabul edilmez, tek kayıt kalır;
   ikinci istekte sayfa "Bu teklif için karar zaten verilmiş." ve mevcut kararı gösterir; "Yeni bağlantı" sonrası yeni
   bağlantı aynı kararı gösterir, yeni karar alınmaz; kararla eşzamanlı bir durum geçişinde (revizyon, kapanış) önce
   tamamlanan geçerlidir ve durum önce değiştiyse karar yazılmaz.
-- [ ] AC-5 — Durum kuralı: geçersiz (yok, süresi dolmuş, geri alınmış, yenilenmiş) bağlantıda, REVİZYONDA'ya geçmiş,
+- [x] AC-5 — Durum kuralı: geçersiz (yok, süresi dolmuş, geri alınmış, yenilenmiş) bağlantıda, REVİZYONDA'ya geçmiş,
   yeni sürümü gönderilmiş ve kapanmış teklifte karar bölümü görünmez ve sunucu karar isteğini 0029'un iletisinin
   karşılığıyla reddeder, hiçbir şey yazmaz.
-- [ ] AC-6 — Salt ekleme: müşteri kararı kaydı domain'de değiştirme metodu olmadan, kayıt anında koruyucuyla ve
+- [x] AC-6 — Salt ekleme: müşteri kararı kaydı domain'de değiştirme metodu olmadan, kayıt anında koruyucuyla ve
   veritabanında UPDATE, DELETE, TRUNCATE'i reddeden tetikleyiciyle korunur; kurum silme yolu (ADR-0007) kurumun
   kararlarını siler, başka kurumunkine dokunmaz.
-- [ ] AC-7 — İç görünüm: panelde "Müşteri kararı" bölümü karar bekleniyor / onaylandı / reddedildi (gerekçeli,
+- [x] AC-7 — İç görünüm: panelde "Müşteri kararı" bölümü karar bekleniyor / onaylandı / reddedildi (gerekçeli,
   gerekçesiz) durumlarını, kapanmış ve revize edilmiş teklifte geçmiş kararı gösterir; listede açık teklif için
   "Müşteri onayladı/reddetti" düz metni görünür, kapalıda görünmez; panel "Geçmiş"i kararı "Müşteri bağlantısı"
   aktörüyle, adsız gösterir; dört rol de görür, yol gösterici metni yalnız
   Sahip ve Satış görür.
-- [ ] AC-8 — İzolasyon: bağlantı yalnız kendi kurumunun, kendi teklifinin bağlı sürümüne karar yazar; oturumsuz uç
+- [x] AC-8 — İzolasyon: bağlantı yalnız kendi kurumunun, kendi teklifinin bağlı sürümüne karar yazar; oturumsuz uç
   kurum, teklif ve sürüm kimliğini kabul etmez; karar bilgisini döndüren oturumlu uçlar başka kurumun teklifi için
   "bulunamadı" döner.
-- [ ] AC-9 — KVKK ve loglar: ad soyad, gerekçe, bağlantı ve özeti uygulama loglarında, hata yanıtlarında ve
+- [x] AC-9 — KVKK ve loglar: ad soyad, gerekçe, bağlantı ve özeti uygulama loglarında, hata yanıtlarında ve
   EventLog'da yoktur.
-- [ ] AC-10 — Arayüz durumları ve hız: User experience'taki her müşteri ve panel durumu mockup'la aynı anlamda
+- [x] AC-10 — Arayüz durumları ve hız: User experience'taki her müşteri ve panel durumu mockup'la aynı anlamda
   görünür; hatalar ve sonuç duyurulur, gönderme hatasında girilen değerler korunur; müşteri sayfası form ve sonuç
   dahil 390×844'te yatay kaydırmasız; karar gönderimi < 2 sn.
 
 ## Definition of Done
-- [ ] Every acceptance criterion mapped to proof (test or reproducible observation)
-- [ ] `scripts/check` green
-- [ ] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
-- [ ] Docs / ADRs updated if behavior or architecture changed
-- [ ] Spec moved to `specs/done/` (it becomes immutable there)
+- [x] Every acceptance criterion mapped to proof (test or reproducible observation)
+- [x] `scripts/check` green
+- [x] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
+- [x] Docs / ADRs updated if behavior or architecture changed
+- [x] Spec moved to `specs/done/` (it becomes immutable there)
 
 ## Scorecard (fill at ship — honest numbers make the process improvable)
 | Metric | Value |
