@@ -1,6 +1,6 @@
 # Spec 0031 — İş durum geçişleri
 
-- Status: Draft
+- Status: Approved
 - Mode: lite
 - Plan: `specs/plans/0031-plan.md`
 - Self-critique: done
