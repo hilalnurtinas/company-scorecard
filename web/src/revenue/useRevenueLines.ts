@@ -212,7 +212,9 @@ async function collectOutcome<T>(
       response.status === 404 ||
       (response.status === 409 &&
         (error?.code === 'revenue_line.concurrency_conflict' ||
-          error?.code === 'revenue_line.already_collected'))
+          error?.code === 'revenue_line.already_collected' ||
+          // Spec 0031 Req 9, 13: satırın işi bu arada kapandı — satır yeniden açılınca görülür.
+          error?.code === 'revenue_line.job_closed'))
     ) {
       return { kind: 'conflict' };
     }
@@ -304,7 +306,9 @@ export async function reverseCollection(
       response.status === 404 ||
       (response.status === 409 &&
         (error?.code === 'revenue_line.concurrency_conflict' ||
-          error?.code === 'revenue_line.not_collected'))
+          error?.code === 'revenue_line.not_collected' ||
+          // Spec 0031 Req 9, 13: satırın işi bu arada kapandı — satır yeniden açılınca görülür.
+          error?.code === 'revenue_line.job_closed'))
     ) {
       return { kind: 'conflict' };
     }

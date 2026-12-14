@@ -9,12 +9,13 @@ import {
   QUOTE_040,
   QUOTE_041,
   QUOTE_041_SENT,
+  QUOTE_041_WON,
   quotePage,
   SELIM,
   SUMMARY_OPEN,
 } from '../test/quotes';
 import { freezeClock, renderAt, signIn } from '../test/render';
-import { formatTimestamp } from './QuoteHistory';
+import { eventLabel, formatTimestamp } from './QuoteHistory';
 
 type Role = 'owner' | 'sales' | 'finance' | 'viewer';
 
@@ -143,6 +144,35 @@ describe('QuoteHistory', () => {
       ['Müşteri onayladı · R0', 'Müşteri bağlantısı · 13.12.2026 14:20'],
       ['Müşteri reddetti · R0', 'Müşteri bağlantısı · 13.12.2026 14:20'],
     ]);
+  });
+
+  it('iş geçişinde iken "İş tamamlandı · İŞ-001" / "İş iptal edildi · İŞ-001" ve işlemi yapan görünür; gerekçe Geçmiş\'te yoktur (spec 0031 Req 11)', async () => {
+    const jobEvent = (type: string) => ({
+      type,
+      jobNumber: 'İŞ-001',
+      occurredAt: '2026-12-06T09:30:00Z',
+      userName: SELIM.name,
+    });
+    mockFetch(
+      historyApi(
+        'viewer',
+        () => QUOTE_041_WON,
+        () => json(200, [CREATED, jobEvent('job_completed'), jobEvent('job_cancelled')]),
+      ).handler,
+    );
+    renderAt(`${LIST_PATH}/${QUOTE_041_WON.id}`);
+
+    await screen.findByRole('list', { name: 'Geçmiş' });
+    expect(historyItems().slice(1)).toEqual([
+      ['İş tamamlandı · İŞ-001', 'Selim Boreas · 06.12.2026 12:30'],
+      ['İş iptal edildi · İŞ-001', 'Selim Boreas · 06.12.2026 12:30'],
+    ]);
+  });
+
+  it('iş numarası olmayan iş olayında iken yalnız "İş tamamlandı" / "İş iptal edildi" gösterilir', () => {
+    const base = { occurredAt: '2026-12-06T09:30:00Z', userName: SELIM.name };
+    expect(eventLabel({ ...base, type: 'job_completed' })).toBe('İş tamamlandı');
+    expect(eventLabel({ ...base, type: 'job_cancelled' })).toBe('İş iptal edildi');
   });
 
   it('vazgeçilen teklifte iken "Vazgeçildi · gün" gösterir', async () => {

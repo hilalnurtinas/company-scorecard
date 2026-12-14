@@ -68,10 +68,12 @@ interface QuoteHistoryProps {
   quoteId: string;
   /** Teklifin sürümü: geçişten sonra değişir, Geçmiş yeniden yüklenir. */
   version: number;
+  /** İş geçişinden sonra artar: Geçmiş yeniden yüklenir (spec 0031 Req 11). */
+  reloadKey?: number;
 }
 
-export function QuoteHistory({ quoteId, version }: QuoteHistoryProps) {
-  const { state, retry } = useQuoteHistory(quoteId, version);
+export function QuoteHistory({ quoteId, version, reloadKey = 0 }: QuoteHistoryProps) {
+  const { state, retry } = useQuoteHistory(quoteId, version, reloadKey);
   return (
     <div className="qt-hist-block">
       <h4 className="sk-kpi-eyebrow qt-hist-title">Geçmiş</h4>

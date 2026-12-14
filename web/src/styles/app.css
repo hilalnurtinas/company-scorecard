@@ -1051,6 +1051,14 @@ body {
   max-height: none;
   overflow: visible;
 }
+/* İş geçiş düğmeleri ve pasif "İşi tamamla" açıklaması — mockup 0031 #is-aktif-bekleyen. */
+.qt-job .cs-actions {
+  margin-top: var(--space-3);
+}
+.qt-job .cs-hint {
+  display: block;
+  margin-top: var(--space-1);
+}
 
 /* İş ve Gelir Planı — mockup 0012 (docs/design/mockups/0012/index.html): tutar sütunu sağa,
    boş durumdaki bağlantı düğmesi. */
