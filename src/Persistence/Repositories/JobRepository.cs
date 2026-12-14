@@ -129,6 +129,31 @@ internal sealed class JobRepository(ScorecardDbContext dbContext) : IJobReposito
             // Plan 0031 R2: eşzamanlı satır işlemi tamamlamayı geçersiz kıldı ya da iş bu arada kapandı.
             throw new JobConcurrencyConflictException(job.Status);
         }
+
+        // Plan 0031 R2 (AC-7): işin satırı artık bu transaction'da kilitli — satır yazımı (tetikleyicinin FOR SHARE'i)
+        // commit'e kadar bekler; kilitten önce commit olan satır işlemi ise yeni okumada görünür. Satırlar geçişin
+        // okuduğu hâlden farklıysa (ör. iptal okunduktan sonra tahsil edilen satır) geçiş eski veriye dayanır: hiçbir
+        // şey yazılmaz.
+        var current = await dbContext
+            .RevenueLines.AsNoTracking()
+            .Where(l => l.JobId == job.Id)
+            .Select(l => new
+            {
+                l.Id,
+                l.Status,
+                l.Amount,
+            })
+            .ToListAsync(cancellationToken);
+        var read = job.Lines.Select(l => new
+        {
+            l.Id,
+            l.Status,
+            l.Amount,
+        });
+        if (!current.ToHashSet().SetEquals(read))
+        {
+            throw new JobConcurrencyConflictException(job.Status);
+        }
     }
 
     /// <summary>
