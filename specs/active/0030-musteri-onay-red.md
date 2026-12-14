@@ -153,8 +153,8 @@ yazışma, e-imza ve hukuki bağlayıcılık.
 ## Scorecard (fill at ship — honest numbers make the process improvable)
 | Metric | Value |
 |---|---|
-| Spec revisions | |
-| Fix rounds | |
-| Review findings: real / noise / deferred | |
-| Regressions introduced | |
-| Bugs escaped to production | |
+| Spec revisions | 0 |
+| Fix rounds | 3 |
+| Review findings: real / noise / deferred | 11 / 4 / 2 (review 1–4 + VERIFY 1–2; B-39, B-40 R-06 sınırı) |
+| Regressions introduced | 0 |
+| Bugs escaped to production | 0 (henüz canlıda değil) |
