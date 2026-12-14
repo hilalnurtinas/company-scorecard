@@ -420,7 +420,11 @@ function isJob(data: Job | undefined): data is Job {
   return data !== undefined && typeof data.number === 'string' && Array.isArray(data.lines);
 }
 
-/** GET /api/quotes/{id}/job — kazanılmış teklifin işi ve gelir planı (spec 0011 Req 13; tüm roller). */
+/**
+ * GET /api/quotes/{id}/job — kazanılmış teklifin işi ve gelir planı (spec 0011 Req 13; tüm roller).
+ * `replace` geçişten sonra sunucunun döndürdüğü işi gösterir (spec 0031); `retry` yeniden yükler
+ * ("İşi yeniden aç", "Yeniden dene").
+ */
 export function useQuoteJob(id: string, version: number) {
   const [attempt, setAttempt] = useState(0);
   const [state, setState] = useState<QuoteJobState>({ status: 'loading' });
@@ -446,5 +450,82 @@ export function useQuoteJob(id: string, version: number) {
     setAttempt((n) => n + 1);
   }, []);
 
-  return { state, retry };
+  /** Geçişten sonraki iş (sunucu yanıtı) gösterilir; yeni istek atmaz. */
+  const replace = useCallback((job: Job) => {
+    setState({ status: 'ready', job });
+  }, []);
+
+  return { state, retry, replace };
+}
+
+/** 403: rol işi kapatamaz (Satış, Görüntüleyici; spec 0031 Req 2) — bağlantı hatası değildir. */
+export const JOB_FORBIDDEN_MESSAGE = 'Bu işlem için yetkiniz yok.';
+
+export type JobTransitionOutcome =
+  | { kind: 'ok'; job: Job }
+  | { kind: 'invalid'; reason: string[]; other: string[] }
+  | { kind: 'conflict' }
+  | { kind: 'error' };
+
+/**
+ * Geçiş yanıtı → diyalog sonucu. 400 alan hatası (`reason`) alanın yanında, diğerleri uyarıda;
+ * 404 ve 409 (`job.concurrency_conflict`, `job.closed`, `job.has_open_lines`) çakışmadır (spec
+ * 0031 Req 13): iş yeniden açılarak güncel hali görülür.
+ */
+async function jobTransitionOutcome(
+  request: Promise<{ data?: Job; error?: unknown; response: Response }>,
+): Promise<JobTransitionOutcome> {
+  try {
+    const result = await request;
+    const { data, response } = result;
+    // Gövde okunamazsa (vekil sayfası, boş yanıt) hata nesnesi olmayabilir.
+    const error = result.error as ProblemDetails | undefined;
+    if (data !== undefined) return isJob(data) ? { kind: 'ok', job: data } : { kind: 'error' };
+    if (response.status === 400 && error?.errors !== undefined) {
+      const reason: string[] = [];
+      const other: string[] = [];
+      for (const [key, messages] of Object.entries(error.errors)) {
+        if (key.replace(/^\$\./, '').toLowerCase() === 'reason') reason.push(...messages);
+        else other.push(...messages);
+      }
+      return { kind: 'invalid', reason: [...new Set(reason)], other };
+    }
+    if (response.status === 403) {
+      return { kind: 'invalid', reason: [], other: [JOB_FORBIDDEN_MESSAGE] };
+    }
+    if (
+      response.status === 404 ||
+      (response.status === 409 &&
+        (error?.code === 'job.concurrency_conflict' ||
+          error?.code === 'job.closed' ||
+          error?.code === 'job.has_open_lines'))
+    ) {
+      return { kind: 'conflict' };
+    }
+    return { kind: 'error' };
+  } catch {
+    // Ağ hatası, okunamayan yanıt.
+    return { kind: 'error' };
+  }
+}
+
+/** POST /api/jobs/{id}/complete — iş TAMAMLANDI olur; iş ve olay tek işlemde (spec 0031 Req 3, 12). */
+export function completeJob(id: string, version: number): Promise<JobTransitionOutcome> {
+  return jobTransitionOutcome(
+    api.POST('/api/jobs/{id}/complete', { params: { path: { id } }, body: { version } }),
+  );
+}
+
+/**
+ * POST /api/jobs/{id}/cancel — iş gerekçeyle İPTAL olur (spec 0031 Req 5, 12). Gerekçe kurallarının
+ * son sözü sunucuda (400 `errors.reason`).
+ */
+export function cancelJob(
+  id: string,
+  reason: string,
+  version: number,
+): Promise<JobTransitionOutcome> {
+  return jobTransitionOutcome(
+    api.POST('/api/jobs/{id}/cancel', { params: { path: { id } }, body: { reason, version } }),
+  );
 }

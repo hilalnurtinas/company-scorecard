@@ -102,6 +102,7 @@ export const DETAIL_001 = {
   status: 'overdue',
   overdueDays: 6,
   version: 7,
+  jobStatus: 'active',
   events: [],
 };
 
@@ -117,6 +118,7 @@ export const DETAIL_004 = {
   amount: LINE_004.amount,
   status: 'pending',
   version: 2,
+  jobStatus: 'active',
   events: [],
 };
 
@@ -136,6 +138,7 @@ export const DETAIL_003 = {
   collectedBy: 'Derya Akın',
   collectedAt: '2026-12-02T11:20:00Z',
   version: 4,
+  jobStatus: 'active',
   events: [
     {
       type: 'collected',
@@ -251,6 +254,7 @@ export const DETAIL_003_REVERSED = {
   status: 'overdue',
   overdueDays: 36,
   version: 5,
+  jobStatus: 'active',
   events: [
     ...DETAIL_003.events,
     {
