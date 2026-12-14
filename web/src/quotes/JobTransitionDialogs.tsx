@@ -24,6 +24,8 @@ export const COMPLETE_ERROR_MESSAGE = 'İş tamamlanamadı. Bağlantınızı kon
 export const CANCEL_ERROR_MESSAGE = 'İş iptal edilemedi. Bağlantınızı kontrol edip tekrar deneyin.';
 export const COMPLETE_CONFLICT_MESSAGE = 'Bu iş siz işlem yaparken değişti. İş tamamlanmadı.';
 export const CANCEL_CONFLICT_MESSAGE = 'Bu iş siz işlem yaparken değişti. İş iptal edilmedi.';
+export const JOB_COMPLETED_MESSAGE = 'İş tamamlandı.';
+export const JOB_CANCELLED_MESSAGE = 'İş iptal edildi.';
 export const REASON_REQUIRED_MESSAGE = 'İptal gerekçesini yazın.';
 export const REASON_TOO_LONG_MESSAGE = 'Gerekçe en fazla 500 karakter olabilir.';
 /** Gerekçe üst sınırı (kırpılmış; spec 0031 Req 5) — sunucu da aynı kuralı uygular. */

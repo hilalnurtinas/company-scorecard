@@ -257,9 +257,10 @@ export type QuoteHistoryState =
 
 /**
  * GET /api/quotes/{id}/history — olay kaydı, sunucunun sırasıyla (eskiden yeniye). `version`
- * değişince (geçişten sonra) yeniden yüklenir; yenilemede önceki satırlar ekranda kalır.
+ * değişince (geçişten sonra) ya da `reloadKey` değişince (iş geçişinden sonra; teklifin sürümü
+ * değişmez — spec 0031 Req 11) yeniden yüklenir; yenilemede önceki satırlar ekranda kalır.
  */
-export function useQuoteHistory(id: string, version: number) {
+export function useQuoteHistory(id: string, version: number, reloadKey = 0) {
   const [attempt, setAttempt] = useState(0);
   const [state, setState] = useState<QuoteHistoryState>({ status: 'loading' });
 
@@ -277,7 +278,7 @@ export function useQuoteHistory(id: string, version: number) {
     return () => {
       active = false;
     };
-  }, [id, version, attempt]);
+  }, [id, version, reloadKey, attempt]);
 
   const retry = useCallback(() => {
     setState({ status: 'loading' });

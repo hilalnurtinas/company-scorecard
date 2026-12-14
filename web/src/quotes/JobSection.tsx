@@ -1,8 +1,13 @@
 // Kazanılmış teklifin "İş" bölümü — spec 0011 Req 13 (satır durumları spec 0012 Req 14), UX (mockup 0011 #teklif-kazanildi,
-// #teklif-kazanildi-salt-okunur-rol). Salt okunur; tüm roller görür. Tutarlar ve dönemler
-// sunucudan gelir, önyüz yalnız biçimlendirir (docs/architecture.md, yasak 7).
-import type { Job } from '../api/client';
+// #teklif-kazanildi-salt-okunur-rol). Tüm roller görür. Spec 0031 Req 2, 10 (mockup 0031 #is-*): AKTİF
+// işte Sahip ve Finans "İşi tamamla" ve "İşi iptal et" düğmelerini görür (Satış, Görüntüleyici ve
+// kapalı işte düğme yok); kapalı işte kapanış günü, kapatan ve (İPTAL'de) gerekçe görünür. Tutarlar,
+// dönemler ve satır özeti sunucudan gelir, önyüz yalnız biçimlendirir (docs/architecture.md, yasak 7).
+import type { ReactNode } from 'react';
+import type { Job, Role } from '../api/client';
 import { formatAmountFull, formatDate, formatPeriod } from './formatAmount';
+import { JobTransitionActions, type JobTransition } from './JobTransitionDialogs';
+import { canTransitionJob } from './permissions';
 import { useQuoteJob } from './useQuotes';
 
 /** İş durumu rozeti (Badge README; BR-5, spec 0031). */
@@ -45,10 +50,27 @@ interface JobSectionProps {
   quoteId: string;
   /** Teklifin sürümü: değişince iş yeniden yüklenir. */
   version: number;
+  /** Teklifin müşterisi (geçiş diyaloğunun özeti; spec 0031 Req 4, 5). */
+  customerTitle: string;
+  /** Kullanıcının rolü: geçiş düğmeleri yalnız Sahip ve Finans için (spec 0031 Req 2). */
+  role: Role | undefined;
+  /** Geçiş diyaloğu açılıp kapandı (açıkken panelin Esc'i çalışmaz). */
+  onDialogChange?: (open: boolean) => void;
+  /** Geçiş yazıldı (spec 0031 UX "Başarı"): panel durum mesajını gösterir, Geçmiş'i yeniler. */
+  onTransitioned?: (job: Job, transition: JobTransition) => void;
 }
 
-export function JobSection({ quoteId, version }: JobSectionProps) {
-  const { state, retry } = useQuoteJob(quoteId, version);
+const NO_OP = () => undefined;
+
+export function JobSection({
+  quoteId,
+  version,
+  customerTitle,
+  role,
+  onDialogChange = NO_OP,
+  onTransitioned,
+}: JobSectionProps) {
+  const { state, retry, replace } = useQuoteJob(quoteId, version);
   return (
     <section className="qt-job" aria-label="İş">
       <h4 className="sk-kpi-eyebrow qt-hist-title">İş</h4>
@@ -66,13 +88,39 @@ export function JobSection({ quoteId, version }: JobSectionProps) {
           </button>
         </div>
       )}
-      {state.status === 'ready' && <JobDetails job={state.job} />}
+      {state.status === 'ready' && (
+        <JobDetails
+          job={state.job}
+          actions={
+            state.job.status === 'active' && canTransitionJob(role) ? (
+              <JobTransitionActions
+                job={state.job}
+                customerTitle={customerTitle}
+                onOpenChange={onDialogChange}
+                onTransitioned={(job, transition) => {
+                  // Sunucunun döndürdüğü iş: yeni rozet, kapanış bilgisi ve satır rozetleri.
+                  replace(job);
+                  onTransitioned?.(job, transition);
+                }}
+                onReload={retry}
+              />
+            ) : null
+          }
+        />
+      )}
     </section>
   );
 }
 
-function JobDetails({ job }: { job: Job }) {
+function JobDetails({ job, actions }: { job: Job; actions: ReactNode }) {
   const status = JOB_STATUS[job.status];
+  // Kapanış: "14.12.2026 · Derya Akın" (spec 0031 Req 10; tarih kurum takviminde, sunucudan).
+  const closure =
+    job.closedOn === undefined
+      ? undefined
+      : job.closedBy === undefined
+        ? formatDate(job.closedOn)
+        : `${formatDate(job.closedOn)} · ${job.closedBy}`;
   return (
     <>
       <div className="qt-job-head">
@@ -88,7 +136,26 @@ function JobDetails({ job }: { job: Job }) {
         <dd>{formatDate(job.wonDate)}</dd>
         <dt>Dağıtım</dt>
         <dd>{templateLabel(job)}</dd>
+        {job.status === 'completed' && closure !== undefined && (
+          <>
+            <dt>Tamamlanma</dt>
+            <dd>{closure}</dd>
+          </>
+        )}
+        {job.status === 'cancelled' && closure !== undefined && (
+          <>
+            <dt>İptal</dt>
+            <dd>{closure}</dd>
+          </>
+        )}
+        {job.status === 'cancelled' && job.cancelReason !== undefined && (
+          <>
+            <dt>Gerekçe</dt>
+            <dd>{job.cancelReason}</dd>
+          </>
+        )}
       </dl>
+      {actions}
       <div className="qt-prev-wrap">
         <table className="qt-prev">
           <caption>Gelir planı</caption>
