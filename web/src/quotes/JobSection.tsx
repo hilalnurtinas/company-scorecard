@@ -17,6 +17,11 @@ const JOB_STATUS: Record<Job['status'], { label: string; className: string }> = 
   cancelled: { label: 'İPTAL', className: 'sk-badge' },
 };
 
+/** İş durumu rozeti (gelir planı satır paneli "İş durumu"; spec 0031 Req 9). */
+export function jobBadge(status: Job['status']): { label: string; className: string } {
+  return JOB_STATUS[status];
+}
+
 /**
  * Gelir planı satırı rozeti (Badge README; spec 0012 Req 2, 14): durum ve gecikme günü sunucudan
  * gelir (GECİKTİ saklanmaz, sunucu hesaplar — yasak 7); önyüz yalnız etiketler.

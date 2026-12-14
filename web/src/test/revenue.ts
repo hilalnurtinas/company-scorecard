@@ -329,3 +329,52 @@ export const DETAIL_001_PARTIAL_PAST = {
     splitRemainderAmount: '166666.83',
   },
 };
+
+/** İŞ-006 · Aralık 2026 — iptal edilmiş işin tahsil edilmemiş satırı: İPTAL (spec 0031 Req 6). */
+export const LINE_006_CANCELLED = {
+  id: 'd0000006-0000-4000-8000-000000000006',
+  jobNumber: 'İŞ-006',
+  customerTitle: 'Şimşek Elektrik Taahhüt',
+  period: '2026-12',
+  amount: '105000.00',
+  amountWhole: '105000',
+  status: 'cancelled',
+} as const;
+
+/** LINE_006_CANCELLED'ın paneli: iş İPTAL, satır İPTAL; Geçmiş'te iş olayı (spec 0031 Req 9, 11). */
+export const DETAIL_006_CANCELLED = {
+  id: LINE_006_CANCELLED.id,
+  jobNumber: LINE_006_CANCELLED.jobNumber,
+  customerTitle: LINE_006_CANCELLED.customerTitle,
+  quoteId: 'c0000013-0000-4000-8000-000000000013',
+  quoteNumber: 'TKF-2026-013',
+  wonDate: '2026-10-10',
+  period: LINE_006_CANCELLED.period,
+  amount: LINE_006_CANCELLED.amount,
+  status: 'cancelled',
+  version: 3,
+  jobStatus: 'cancelled',
+  events: [
+    {
+      type: 'job_cancelled',
+      jobNumber: 'İŞ-006',
+      occurredAt: '2026-12-06T07:05:00Z',
+      userName: 'Derya Akın',
+    },
+  ],
+};
+
+/** DETAIL_003'ün işi tamamlanmış hali: satır TAHSİL EDİLDİ, iş TAMAMLANDI (spec 0031 Req 9). */
+export const DETAIL_003_JOB_COMPLETED = {
+  ...DETAIL_003,
+  jobStatus: 'completed',
+  events: [
+    ...DETAIL_003.events,
+    {
+      type: 'job_completed',
+      jobNumber: 'İŞ-003',
+      occurredAt: '2026-12-06T07:02:00Z',
+      userName: 'Derya Akın',
+    },
+  ],
+};

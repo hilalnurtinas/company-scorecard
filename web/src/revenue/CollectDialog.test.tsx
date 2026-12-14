@@ -614,6 +614,14 @@ describe('Tahsilat kaydet diyaloğu', () => {
     expect(await within(dialog).findByRole('alert')).toHaveTextContent(COLLECT_CONFLICT_MESSAGE);
   });
 
+  it('satırın işi bu arada kapandığında iken (409 revenue_line.job_closed) önizleme çakışma gösterir, bağlantı hatası değil (spec 0031 Req 13)', async () => {
+    const { dialog } = await openDialog({
+      preview: () => json(409, { title: 'Çakışma', status: 409, code: 'revenue_line.job_closed' }),
+    });
+
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent(COLLECT_CONFLICT_MESSAGE);
+  });
+
   it('Vazgeç ile iken hiçbir şey yazılmaz; odak "Tahsil edildi" düğmesine döner, satır GECİKTİ kalır', async () => {
     const opened = await openDialog();
     const { dialog, panel, trigger, user, requests } = opened;

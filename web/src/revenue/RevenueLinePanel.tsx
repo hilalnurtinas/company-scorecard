@@ -2,12 +2,13 @@
 // #satir-*, #tahsilat-basari). Durum, gün sayısı, tutarlar ve olaylar sunucudan gelir; önyüz yalnız
 // biçimlendirir (docs/architecture.md, yasak 7). "Tahsil edildi" yalnız Sahip ve Finans için,
 // BEKLİYOR ve GECİKTİ satırda çizilir; "Tahsilatı geri al" (spec 0013 Req 1, 8, mockup 0013
-// #satir-*, #geri-alma-basari) yalnız Sahip ve Finans için TAHSİL EDİLDİ satırda. Yetkinin son
-// sözü sunucuda.
+// #satir-*, #geri-alma-basari) yalnız Sahip ve Finans için TAHSİL EDİLDİ satırda. Kapalı işin
+// (TAMAMLANDI, İPTAL) satırında iki düğme de yoktur; "İş durumu" ve açıklama görünür (spec 0031
+// Req 9, mockup 0031 #gelir-plani-*). Yetkinin son sözü sunucuda.
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { RevenueLineDetail, RevenueLineEvent, Role } from '../api/client';
 import { formatAmountFull, formatDate, formatPeriod } from '../quotes/formatAmount';
-import { lineBadge } from '../quotes/JobSection';
+import { jobBadge, lineBadge } from '../quotes/JobSection';
 import { formatTimestamp } from '../quotes/QuoteHistory';
 import { navigate, REVENUE_PATH } from '../router';
 import { CollectAction } from './CollectDialog';
@@ -17,6 +18,8 @@ import { useRevenueLine } from './useRevenueLines';
 
 export const COLLECTED_MESSAGE = 'Tahsilat kaydedildi.';
 export const REVERSED_MESSAGE = 'Tahsilat geri alındı.';
+export const JOB_CANCELLED_NOTE = 'İş iptal edildi; bu satır tahsil edilmez ve toplamlara girmez.';
+export const JOB_COMPLETED_NOTE = 'İş tamamlandı; bu satırın tahsilatı geri alınamaz.';
 
 /** "Tahsil edildi · ₺250.000,00 (kısmi)", "Bölündü · kalan … yeni satıra (Kasım 2026)", "Bölünerek oluştu · … (Kasım 2026 satırından)". */
 export function revenueEventLabel(event: RevenueLineEvent): string {
@@ -112,8 +115,9 @@ export function RevenueLinePanel({ id, role, onClose, onCollected }: RevenueLine
       <LineDetails
         key={`${line.id}:${String(line.version)}`}
         line={line}
-        canCollect={canCollect(role) && line.status !== 'collected'}
-        canReverse={canReverse(role) && line.status === 'collected'}
+        // Kapalı işin satırında tahsilat ve geri alma yok (spec 0031 Req 9).
+        canCollect={canCollect(role) && line.jobStatus === 'active' && line.status !== 'collected'}
+        canReverse={canReverse(role) && line.jobStatus === 'active' && line.status === 'collected'}
         onClose={onClose}
         onDialogChange={setDialogOpen}
         onCollected={(collected) => {
@@ -205,6 +209,16 @@ function LineDetails({
         <dd>{line.customerTitle}</dd>
         <dt>Teklif</dt>
         <dd>{line.quoteNumber}</dd>
+        {line.jobStatus !== 'active' && (
+          <>
+            <dt>İş durumu</dt>
+            <dd>
+              <span className={jobBadge(line.jobStatus).className}>
+                {jobBadge(line.jobStatus).label}
+              </span>
+            </dd>
+          </>
+        )}
         <dt>Dönem</dt>
         <dd>{formatPeriod(line.period)}</dd>
         <dt>Tutar</dt>
@@ -233,6 +247,8 @@ function LineDetails({
           </>
         )}
       </dl>
+      {line.jobStatus === 'cancelled' && <p className="cs-note">{JOB_CANCELLED_NOTE}</p>}
+      {line.jobStatus === 'completed' && <p className="cs-note">{JOB_COMPLETED_NOTE}</p>}
       {showCollect && (
         <div className="cs-actions">
           <CollectAction
