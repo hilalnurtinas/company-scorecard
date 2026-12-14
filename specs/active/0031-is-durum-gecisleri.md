@@ -3,10 +3,10 @@
 - Status: Draft
 - Mode: lite
 - Plan: `specs/plans/0031-plan.md`
-- Self-critique: pending
+- Self-critique: done
 - Source: kullanıcı talebi "iş durum geçişleri" (hilalnurtinas, 2026-12-14); BR-5'in spec 0011, 0012 ve 0013'te
   kapsam dışı bırakılan kısmı; netleştirme kararları — hilalnurtinas, 2026-12-14 (7 önerinin tümü kabul, tek spec);
-  hassas alan 1, 3, 4, 7
+  öz-eleştiri kararları (G1–G5) — hilalnurtinas, 2026-12-14; hassas alan 1, 3, 4, 7
 
 ## Intent
 Finans sorumlusu ve şirket sahibi, bir işin bittiğini ya da sözleşmenin düştüğünü sistemde işaretlemek istiyor.
@@ -26,8 +26,7 @@ planının düzenlenmesi, teklifsiz (doğrudan sözleşme) iş, kısmi iptal.
    reddeder. Kapalı işte düğme yoktur.
 3. **Tamamlama koşulu:** iş yalnız tüm gelir planı satırları TAHSİL EDİLDİ ise tamamlanır. BEKLİYOR ya da GECİKTİ
    satırı olan işte "İşi tamamla" pasif görünür ve altında "Tüm satırlar tahsil edilince tamamlanabilir · N satır
-   tahsil bekliyor" yazar [NEEDS CLARIFICATION: Tamamlanamayan işte "İşi tamamla" pasif ve açıklamalı mı görünsün, yoksa hiç görünmesin mi?];
-   sunucu böyle bir işte tamamlama isteğini "Tahsil bekleyen satır varken iş tamamlanamaz." ile reddeder ve hiçbir
+   tahsil bekliyor" yazar; sunucu böyle bir işte tamamlama isteğini "Tahsil bekleyen satır varken iş tamamlanamaz." ile reddeder ve hiçbir
    şey yazmaz. İş, tüm satırları tahsil edilince kendiliğinden tamamlanmaz.
 4. **Tamamlama diyaloğu** (tek adım): iş no, müşteri, sözleşme tutarı, satır sayısı; "Tüm satırlar tahsil edildi:
    ₺360.000,00."; "İş TAMAMLANDI olur; satırlarında tahsilat ve tahsilat geri alma yapılamaz."; "Bu işlem geri
@@ -44,13 +43,10 @@ planının düzenlenmesi, teklifsiz (doğrudan sözleşme) iş, kısmi iptal.
 7. **Hesaplanan değerler** (değişmez 4, saklanmaz): iptal edilen işin tahsil edilmemiş satırları şunlara girmez —
    gelir planı ekranının "Geciken tahsilat" ve "Bekleyen" kartları, karnenin geciken tahsilat kartı, karnenin ileri 3
    ay projeksiyonundaki planlı gelir (BR-17). Gerçekleşme değişmez: tahsil edilmiş satırlar tahsilat tarihinin ayında
-   kalır (nakit esası, BR-9). Hedefler, teklif hattı ve kazanma oranı değişmez; teklif KAZANILDI kalır
-   [NEEDS CLARIFICATION: Teklif listesindeki "KAZANILDI → İŞ-006" rozeti iş iptal edilince de aynen kalsın mı?].
-   İptal gerçekleşmeyi değiştirmediği için karnede "geçmiş ay değişti" işareti üretmez
-   [NEEDS CLARIFICATION: İptal, gecikmiş (geçmiş dönemli) satırları geciken tahsilattan düşürdüğü hâlde geçmiş ay işareti üretmesin mi?].
+   kalır (nakit esası, BR-9). Hedefler, teklif hattı ve kazanma oranı değişmez; teklif KAZANILDI kalır.
+   İptal gerçekleşmeyi değiştirmediği için karnede "geçmiş ay değişti" işareti üretmez.
 8. **Gelir planı süzgeçleri:** iptal edilen işin tahsil edilmemiş satırları "Açık" ve "GECİKTİ" süzgeçlerinde
-   görünmez, "Tümü"nde İPTAL rozetiyle görünür; tahsil edilmiş satırları "TAHSİL EDİLDİ" ve "Tümü"nde görünür
-   [NEEDS CLARIFICATION: İptal işin bekleyen satırları "Tümü" dışında hiçbir süzgeçte görünmesin mi, yoksa ayrı bir "İPTAL" süzgeci mi eklensin?].
+   görünmez, "Tümü"nde İPTAL rozetiyle görünür; tahsil edilmiş satırları "TAHSİL EDİLDİ" ve "Tümü"nde görünür.
 9. **Kapalı işte tahsilat:** TAMAMLANDI ya da İPTAL işin satırlarında "Tahsil edildi" ve "Tahsilatı geri al"
    düğmeleri görünmez; satır panelinde "İş durumu" satırı işin rozetini gösterir ve "İş iptal edildi; bu satır tahsil
    edilmez ve toplamlara girmez." ya da "İş tamamlandı; bu satırın tahsilatı geri alınamaz." yazar. Sunucu kapalı işin
@@ -58,15 +54,13 @@ planının düzenlenmesi, teklifsiz (doğrudan sözleşme) iş, kısmi iptal.
    geri alınamaz." ile reddeder ve hiçbir şey yazmaz.
 10. **Kapalı işin görünümü:** İş bölümünde rozet TAMAMLANDI (yeşil) ya da İPTAL (nötr) olur (Badge README); altında
     "Tamamlanma: <tarih> · <kişi>" ya da "İptal: <tarih> · <kişi>" ve "Gerekçe: <metin>" görünür. Kapanış tarihi işlemin
-    yapıldığı gündür (kurum takvimi), kullanıcı seçmez
-    [NEEDS CLARIFICATION: Kapanış tarihi işlem günü mü olsun, yoksa kullanıcı geçmiş bir tarih seçebilsin mi?].
+    yapıldığı gündür (kurum takvimi), kullanıcı seçmez.
     Görünüm tüm rollere açıktır; gerekçe de tüm rollere görünür.
 11. **Olay kaydı** (salt ekleme): her geçişte **"İş tamamlandı"** ya da **"İş iptal edildi"** olayı yazılır: işlemi
     yapan, işlem zamanı ve ek bilgi (iş no, eski → yeni durum; iptalde düşen satır sayısı ve tutarı). **Gerekçe olay
     kaydına girmez** (spec 0007 Req 7, 0013 deseni); iş kaydında bir kez saklanır, sonradan değiştirilemez. Gerekçe
     uygulama loglarına ve hata yanıtlarına yazılmaz. Olay, teklif panelinin ve işin satırlarının "Geçmiş"inde
-    "İş tamamlandı · İŞ-007" / "İş iptal edildi · İŞ-006" olarak görünür
-    [NEEDS CLARIFICATION: Geçiş olayı teklif panelinin ve satır panelinin Geçmiş'inde görünsün mü?].
+    "İş tamamlandı · İŞ-007" / "İş iptal edildi · İŞ-006" olarak görünür.
 12. **Hep-ya-hiç:** geçiş, kapanış bilgileri ve olay kaydı tek işlemde yazılır; biri yazılamazsa hiçbiri yazılmaz.
     Diyalog "Vazgeç", Esc ya da kapatmayla kapanırsa hiçbir şey yazılmaz.
 13. **Eşzamanlılık:** aynı işte eşzamanlı iki işlemden (iki geçiş; geçiş ile o işin bir satırındaki tahsilat ya da
@@ -129,6 +123,18 @@ planının düzenlenmesi, teklifsiz (doğrudan sözleşme) iş, kısmi iptal.
 - Kapsam dışı: geçişi geri alma / işi yeniden açma; kendiliğinden tamamlama; kısmi iptal ya da satır bazında iptal;
   sözleşme tutarını ya da gelir planını değiştirme; teklifsiz iş; iş listesi ekranı; toplu geçiş; bildirim/e-posta;
   karnede iptal edilen işler için ayrı gösterge; mobil giriş düzeni.
+
+## Öz-eleştiri kararları (hilalnurtinas, 2026-12-14)
+- **G1 — Pasif "İşi tamamla":** tamamlanamayan işte düğme gizlenmez, pasif ve açıklamalı görünür (Req 3); kullanıcı
+  hem eylemin varlığını hem neden yapamadığını görür; pasif görünüm spec 0028'den.
+- **G2 — Teklif rozeti değişmez:** iş iptal edilse de teklif "KAZANILDI → İŞ-NNN" kalır, kazanma oranı değişmez
+  (Req 7); teklif gerçekten kazanıldı, işin sonu İş bölümünde görünür.
+- **G3 — Geçmiş ay işareti yok:** iptal, gerçekleşmeyi ve hedefi değiştirmediği için karnede "geçmiş ay değişti"
+  işareti üretmez (Req 7; BR-12, BR-17).
+- **G4 — Süzgeçler:** iptal işin tahsil edilmemiş satırları yalnız "Tümü"nde İPTAL rozetiyle görünür; ayrı "İPTAL"
+  süzgeci yoktur (Req 8).
+- **G5 — Kapanış tarihi ve Geçmiş:** kapanış tarihi işlem günüdür, seçilmez (Req 10); geçiş olayı teklif panelinin
+  ve satır panelinin Geçmiş'inde görünür (Req 11).
 
 ## Acceptance criteria
 - [ ] AC-1 — Tamamlama: Sahip ve Finans, tüm satırları TAHSİL EDİLDİ olan AKTİF işi diyalogla tamamlar; iş TAMAMLANDI
