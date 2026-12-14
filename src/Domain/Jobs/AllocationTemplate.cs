@@ -10,10 +10,14 @@ public enum AllocationTemplate
     EqualInstallments = 2,
 }
 
-/// <summary>İş durumu (BR-5); bu spec'te yalnız AKTİF (geçişler sonraki spec'te).</summary>
+/// <summary>
+/// İş durumu (BR-5): AKTİF → TAMAMLANDI | İPTAL (spec 0031); TAMAMLANDI ve İPTAL son durumdur, geri alınmaz.
+/// </summary>
 public enum JobStatus
 {
     Active = 1,
+    Completed = 2,
+    Cancelled = 3,
 }
 
 /// <summary>

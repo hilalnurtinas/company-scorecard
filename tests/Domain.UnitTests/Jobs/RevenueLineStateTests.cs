@@ -100,6 +100,32 @@ public sealed class RevenueLineStateTests
             .ShouldBe(new RevenueLineState(RevenueLineDisplayStatus.Overdue, 9));
     }
 
+    /// <summary>
+    /// Spec 0031 — AC-3 (Req 6): iptal edilmiş işin tahsil edilmemiş satırı İPTAL görünür, GECİKTİ hesaplanmaz
+    /// (gün yok); tahsil edilmiş satırı TAHSİL EDİLDİ kalır; AKTİF ve tamamlanmış işte kural değişmez.
+    /// </summary>
+    [Fact]
+    public void RevenueLineState_CancelledJobPending_IsCancelled()
+    {
+        var today = new DateOnly(2026, 12, 9);
+        foreach (var period in new[] { November, new Period(2026, 12), new Period(2027, 3) })
+        {
+            RevenueLineState
+                .Of(RevenueLineStatus.Pending, period, today, JobStatus.Cancelled)
+                .ShouldBe(new RevenueLineState(RevenueLineDisplayStatus.Cancelled, null));
+        }
+
+        RevenueLineState
+            .Of(RevenueLineStatus.Collected, November, today, JobStatus.Cancelled)
+            .ShouldBe(new RevenueLineState(RevenueLineDisplayStatus.Collected, null));
+        RevenueLineState
+            .Of(RevenueLineStatus.Pending, November, today, JobStatus.Active)
+            .ShouldBe(new RevenueLineState(RevenueLineDisplayStatus.Overdue, 9));
+        RevenueLineState
+            .Of(RevenueLineStatus.Collected, November, today, JobStatus.Completed)
+            .ShouldBe(new RevenueLineState(RevenueLineDisplayStatus.Collected, null));
+    }
+
     [Fact]
     public void RevenueLine_NoStoredOverdueField()
     {
