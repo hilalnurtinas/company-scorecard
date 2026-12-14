@@ -566,7 +566,7 @@ describe('İş durum geçişleri', () => {
     });
   });
 
-  it('çakışmada iken "İşi yeniden aç" işi sunucudan yeniden yükler ve güncel hali gösterir (Req 13)', async () => {
+  it('çakışmada iken "İşi yeniden aç" işi sunucudan yeniden yükler ve güncel hali gösterir, odak panel başlığında (Req 13; review round 1 F-2)', async () => {
     let jobResponse: unknown = JOB_001_ALL_COLLECTED;
     const fake = wonApi('owner', () => json(200, jobResponse));
     const handler: Handler = (request) => {
@@ -577,7 +577,7 @@ describe('İş durum geçişleri', () => {
       }
       return fake.handler(request);
     };
-    const { job } = await open({ handler });
+    const { heading, job } = await open({ handler });
     const user = userEvent.setup();
 
     await user.click(within(job).getByRole('button', { name: 'İşi tamamla' }));
@@ -596,5 +596,7 @@ describe('İş durum geçişleri', () => {
       2,
     );
     expect(within(job).queryByRole('button')).not.toBeInTheDocument();
+    // Düğmeler ve diyalog DOM'dan kalktı: odak <body>'ye düşmez, panel başlığındadır.
+    expect(heading).toHaveFocus();
   });
 });

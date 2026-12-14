@@ -63,6 +63,11 @@ interface JobSectionProps {
   onDialogChange?: (open: boolean) => void;
   /** Geçiş yazıldı (spec 0031 UX "Başarı"): panel durum mesajını gösterir, Geçmiş'i yeniler. */
   onTransitioned?: (job: Job, transition: JobTransition) => void;
+  /**
+   * Çakışmadan sonra "İşi yeniden aç" seçildi: iş yeniden yüklenir, düğmeler ve diyalog DOM'dan kalkar; panel odağı
+   * kalıcı bir öğeye (başlık) verir, odak `<body>`'ye düşmez (review round 1 F-2).
+   */
+  onReloaded?: () => void;
 }
 
 const NO_OP = () => undefined;
@@ -74,6 +79,7 @@ export function JobSection({
   role,
   onDialogChange = NO_OP,
   onTransitioned,
+  onReloaded,
 }: JobSectionProps) {
   const { state, retry, replace } = useQuoteJob(quoteId, version);
   return (
@@ -107,7 +113,10 @@ export function JobSection({
                   replace(job);
                   onTransitioned?.(job, transition);
                 }}
-                onReload={retry}
+                onReload={() => {
+                  retry();
+                  onReloaded?.();
+                }}
               />
             ) : null
           }

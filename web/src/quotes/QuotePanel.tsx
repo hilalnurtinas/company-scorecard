@@ -789,6 +789,10 @@ function QuoteDetails({
               // Başarıda odak panel başlığına (spec 0031 Accessibility).
               headingRef.current?.focus();
             }}
+            onReloaded={() => {
+              // Çakışmadan sonra yeniden yüklemede de odak panel başlığına (review round 1 F-2).
+              headingRef.current?.focus();
+            }}
           />
         )}
         <QuoteShareLinkSection quote={quote} canWrite={!readOnlyRole} />
