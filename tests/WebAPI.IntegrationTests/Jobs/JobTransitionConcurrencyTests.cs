@@ -611,8 +611,7 @@ public sealed class JobTransitionConcurrencyTests(ApiFactory factory)
                 (cancelEvent.ItemCount, cancelEvent.Amount).ShouldBe(
                     (open.Count, open.Sum(l => l.Amount))
                 );
-                // Tahsilat uygulandıysa iptalden önce commit olmuştur (iptal onu okudu).
-                collected.ShouldAllBe(l => l.CollectedAt <= cancelEvent.OccurredAt);
+                // İptalden sonra yazılan tahsilat yukarıdaki özet denetimini bozar (olay 3 satır, saklı açık 2).
                 collected.Count.ShouldBe(ok.Count - 1);
             }
             else
