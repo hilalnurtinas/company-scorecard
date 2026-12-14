@@ -54,6 +54,13 @@ export function eventLabel(event: QuoteEvent): string {
       return event.revision === undefined
         ? 'Müşteri reddetti'
         : `Müşteri reddetti · ${event.revision}`;
+    // Spec 0031 Req 11: iş geçişi (gerekçe olayda yok).
+    case 'job_completed':
+      return event.jobNumber === undefined ? 'İş tamamlandı' : `İş tamamlandı · ${event.jobNumber}`;
+    case 'job_cancelled':
+      return event.jobNumber === undefined
+        ? 'İş iptal edildi'
+        : `İş iptal edildi · ${event.jobNumber}`;
   }
 }
 

@@ -5,9 +5,11 @@ import type { Job } from '../api/client';
 import { formatAmountFull, formatDate, formatPeriod } from './formatAmount';
 import { useQuoteJob } from './useQuotes';
 
-/** İş durumu rozeti (Badge README): v1'de iş yalnız AKTİF açılır. */
+/** İş durumu rozeti (Badge README; BR-5, spec 0031). */
 const JOB_STATUS: Record<Job['status'], { label: string; className: string }> = {
   active: { label: 'AKTİF', className: 'sk-badge sk-badge-info' },
+  completed: { label: 'TAMAMLANDI', className: 'sk-badge sk-badge-success' },
+  cancelled: { label: 'İPTAL', className: 'sk-badge' },
 };
 
 /**
@@ -28,6 +30,9 @@ export function lineBadge(line: Pick<Job['lines'][number], 'status' | 'overdueDa
       };
     case 'collected':
       return { label: 'TAHSİL EDİLDİ', className: 'sk-badge sk-badge-success' };
+    // Spec 0031 Req 6: iptal edilmiş işin tahsil edilmemiş satırı (saklanmaz, sunucu hesaplar).
+    case 'cancelled':
+      return { label: 'İPTAL', className: 'sk-badge' };
   }
 }
 

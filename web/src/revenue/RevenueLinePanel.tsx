@@ -31,6 +31,11 @@ export function revenueEventLabel(event: RevenueLineEvent): string {
       return `Bölünerek oluştu · ${amount} (${period} satırından)`;
     case 'collection_reversed':
       return `Tahsilat geri alındı · ${amount}${event.date === undefined ? '' : ` (${formatDate(event.date)})`}`;
+    // Spec 0031 Req 11: satırın işi kapandı.
+    case 'job_completed':
+      return `İş tamamlandı${event.jobNumber === undefined ? '' : ` · ${event.jobNumber}`}`;
+    case 'job_cancelled':
+      return `İş iptal edildi${event.jobNumber === undefined ? '' : ` · ${event.jobNumber}`}`;
   }
 }
 
