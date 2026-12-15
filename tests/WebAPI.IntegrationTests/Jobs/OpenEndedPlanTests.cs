@@ -376,6 +376,7 @@ public sealed class OpenEndedPlanTests(ApiFactory factory)
         }
 
         var state = await factory.JobStateAsync(tenant);
+        var logged = FailureLogs();
 
         // Mayıs: plan uzamaz; tahsil edilmemiş satırlar İPTAL.
         var may = await ReadJobAtAsync(Istanbul(2027, 5, 3, 9, 0, 0), tenant, quote);
@@ -385,6 +386,10 @@ public sealed class OpenEndedPlanTests(ApiFactory factory)
         may.JobLines().ShouldAllBe(l => l.Text("status") == "cancelled");
         (await factory.JobStateAsync(tenant)).ShouldBe(state);
         await ShouldHoldSumAsync(tenant, quote, 13);
+
+        // Kapalı iş uzatılmaya hiç denenmez (domain ve sorgu koruyucuları): veritabanı tetikleyicisine düşen bir
+        // deneme hata loglardı (VERIFY round 1 F-2).
+        FailureLogs().ShouldBe(logged);
     }
 
     [Fact]
