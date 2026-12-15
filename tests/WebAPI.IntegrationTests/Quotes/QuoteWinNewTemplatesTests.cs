@@ -248,7 +248,9 @@ public sealed class QuoteWinNewTemplatesTests(ApiFactory factory)
         job.ContractAmount.ShouldBe(1_250_000.50m);
         job.Installments.ShouldBe(2);
         job.StartPeriod.ToString().ShouldBe(today.Month());
-        job.Lines.OrderBy(l => l.Sequence)
+        // Ekleme sırası (Sequence) aynı milisaniyedeki UUIDv7'lerde belirsizdir (docs/conventions.md, Known traps);
+        // kullanıcının gördüğü dönem sırası aşağıda API yanıtında doğrulanır.
+        job.Lines.OrderBy(l => l.Period)
             .Select(l => (l.Period.ToString(), l.Amount, l.Status))
             .ShouldBe([
                 (today.Month(), 375_000.15m, RevenueLineStatus.Pending),
