@@ -540,6 +540,90 @@ public sealed partial class ForbiddenDependencyTests
             .ShouldBe(["GetSummaryAsync", "GetYearAsync", "ListOpenAsync"]);
     }
 
+    /// <summary>
+    /// Yasak 4 ve 5 (spec 0033 plan R2, ADR-0011): süresiz planın uzatması karneyi yazar yapmaz. Scorecard özellikleri
+    /// uzatma komutuna, Jobs'un komutlarına ve davranışına, iş deposuna ve zincir transaction'ına bağımlı değildir. Uzatma
+    /// komutunu yalnız Jobs'un pipeline davranışı gönderir (kaynak taraması: HTTP ucu ya da başka gönderici yok); komut
+    /// alan taşımaz (kurum kimliği istekten gelmez, yasak 6) ve rollü istek değildir (sistem eylemi); davranış
+    /// yetkilendirmeden sonra kaydedilir.
+    /// </summary>
+    [Fact]
+    public void Scorecard_DoesNotWrite()
+    {
+        const string command =
+            "CompanyScorecard.Application.Features.Jobs.Commands.ExtendOpenEndedPlans.ExtendOpenEndedPlansCommand";
+        string[] writes =
+        [
+            command,
+            "CompanyScorecard.Application.Features.Jobs.Commands",
+            "CompanyScorecard.Application.Features.Jobs.Behaviors",
+            "CompanyScorecard.Application.Common.Persistence.IJobRepository",
+            "CompanyScorecard.Application.Common.Persistence.IChainTransaction",
+        ];
+        var scorecard = Types
+            .InAssembly(Layers.Application)
+            .That()
+            .ResideInNamespace("CompanyScorecard.Application.Features.Scorecard");
+        scorecard.GetTypes().ShouldNotBeEmpty();
+
+        var result = scorecard.ShouldNot().HaveDependencyOnAny(writes).GetResult();
+
+        result.IsSuccessful.ShouldBeTrue(Describe(result));
+
+        // Denetimin kendisi: uzatmayı yazan Jobs işleyicisi bu bağımlılıkla yakalanır.
+        var control = Types
+            .InAssembly(Layers.Application)
+            .That()
+            .HaveName("ExtendOpenEndedPlansCommandHandler");
+        control.GetTypes().Count().ShouldBe(1);
+        control.Should().HaveDependencyOnAny(writes).GetResult().IsSuccessful.ShouldBeTrue();
+
+        // Komutu yalnız davranış gönderir (async gövde: kaynak taraması, CreateJobFromQuote deseni).
+        const string ownFolder = "src/Application/Features/Jobs/Commands/ExtendOpenEndedPlans/";
+        const string behavior =
+            "src/Application/Features/Jobs/Behaviors/OpenEndedHorizonBehavior.cs";
+        var mentions = TenantFilterBypassTests
+            .SourceFiles()
+            .Where(f => !f.RelativePath.StartsWith(ownFolder, StringComparison.Ordinal))
+            .Where(f =>
+                File.ReadAllText(f.FullPath)
+                    .Contains("ExtendOpenEndedPlansCommand", StringComparison.Ordinal)
+            )
+            .Select(f => f.RelativePath)
+            .ToList();
+        mentions.ShouldBe([behavior]);
+        File.ReadAllText(Path.Combine(TenantFilterBypassTests.RepositoryRoot(), behavior))
+            .ShouldContain("new ExtendOpenEndedPlansCommand()");
+
+        // Alansız, rolsüz sistem komutu.
+        var type = Layers.Application.GetType(command, throwOnError: true)!;
+        type.GetProperties(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance)
+            .Where(p => p.Name != "EqualityContract")
+            .ShouldBeEmpty();
+        type.GetConstructors().SelectMany(c => c.GetParameters()).ShouldBeEmpty();
+        typeof(NArchitecture.Core.Application.Pipelines.Authorization.ISecuredRequest)
+            .IsAssignableFrom(type)
+            .ShouldBeFalse();
+
+        // Kayıt sırası: yetki → kayan ufuk → doğrulama.
+        var registration = File.ReadAllText(
+            Path.Combine(
+                TenantFilterBypassTests.RepositoryRoot(),
+                "src/Application/ApplicationServiceRegistration.cs"
+            )
+        );
+        var authorization = registration.IndexOf(
+            "AddOpenBehavior(typeof(AuthorizationBehavior<,>))",
+            StringComparison.Ordinal
+        );
+        var horizon = registration.IndexOf(
+            "AddOpenBehavior(typeof(OpenEndedHorizonBehavior<,>))",
+            StringComparison.Ordinal
+        );
+        authorization.ShouldBeGreaterThanOrEqualTo(0);
+        horizon.ShouldBeGreaterThan(authorization);
+    }
+
     [GeneratedRegex(@"^(Get|Has)[A-Z]\w*Async$")]
     private static partial Regex ReadMethodName();
 

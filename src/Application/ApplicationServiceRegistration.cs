@@ -5,6 +5,7 @@ using CompanyScorecard.Application.Features.Expenses.Rules;
 using CompanyScorecard.Application.Features.Imports.Customers;
 using CompanyScorecard.Application.Features.Imports.Expenses;
 using CompanyScorecard.Application.Features.Imports.Quotes;
+using CompanyScorecard.Application.Features.Jobs.Behaviors;
 using CompanyScorecard.Application.Features.Jobs.Rules;
 using CompanyScorecard.Application.Features.Organizations.Rules;
 using CompanyScorecard.Application.Features.Quotes.Rules;
@@ -27,13 +28,16 @@ public static class ApplicationServiceRegistration
         var assembly = typeof(ApplicationServiceRegistration).Assembly;
 
         // AddNArchitecturePipelines kullanılmaz: önbellek, loglama ve transaction hatları bu dilimde
-        // gereksiz. Sıra: önce yetki (varsayılan reddet), sonra doğrulama.
+        // gereksiz. Sıra: önce yetki (varsayılan reddet), sonra süresiz planın kayan ufku (spec 0033, ADR-0011:
+        // yetkili oturumlu istekte handler'dan önce), sonra doğrulama.
         services.AddMediator(configuration =>
         {
             configuration.RegisterServicesFromAssembly(assembly);
             configuration.AddOpenBehavior(typeof(AuthorizationBehavior<,>));
+            configuration.AddOpenBehavior(typeof(OpenEndedHorizonBehavior<,>));
             configuration.AddOpenBehavior(typeof(RequestValidationBehavior<,>));
         });
+        services.AddScoped<OpenEndedHorizonScope>();
         services.AddValidatorsFromAssembly(assembly);
         services.AddScoped<AuthBusinessRules>();
         services.AddScoped<UserBusinessRules>();

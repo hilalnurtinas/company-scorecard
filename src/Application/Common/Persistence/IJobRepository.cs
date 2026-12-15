@@ -38,11 +38,35 @@ public interface IJobRepository
     /// (<c>JobConcurrencyConflictException</c>).
     /// </summary>
     Task UpdateAsync(Job job, uint expectedVersion, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Spec 0033 (plan R2): oturumun kurumunda planı <paramref name="horizon"/>'u kapsamayan (son satırının dönemi
+    /// ondan önce olan) AKTİF süresiz işlerin kimlikleri; kısmi indeksli ucuz sorgu, izlenmez, yazmaz.
+    /// </summary>
+    Task<IReadOnlyList<Guid>> ListOpenEndedDueAsync(
+        Domain.Common.Period horizon,
+        CancellationToken cancellationToken
+    );
+
+    /// <summary>
+    /// Spec 0033 (plan R4): açık transaction içinde AKTİF süresiz işin satırını kilitler (commit'e kadar; eşzamanlı
+    /// uzatma bekler) ve işi tüm satırlarıyla kilit altında yeniden okur (izlenir). İş yoksa, başka kurumunsa ya da
+    /// artık AKTİF değilse <c>null</c>. Açık transaction yoksa istisna.
+    /// </summary>
+    Task<Job?> LockOpenEndedForExtensionAsync(Guid jobId, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Spec 0033: uzatılan işi (yeni satırlar ve artan sözleşme tutarı) tek kayıtta yazar; açık transaction'a katılır.
+    /// </summary>
+    Task SaveOpenEndedExtensionAsync(Job job, CancellationToken cancellationToken);
+
+    /// <summary>İşi ve satırlarını izlemeden çıkarır (uzatma bittikten ya da düştükten sonra; istek temiz başlar).</summary>
+    void Detach(Job job);
 }
 
 /// <summary>
 /// İşin okuma görünümü (izlenmez). Spec 0031: sürüm (iyimser kilit), kapanış günü, kapatanın adı (kiracı filtreli
-/// birleşim; e-posta yok) ve iptal gerekçesi.
+/// birleşim; e-posta yok) ve iptal gerekçesi. Spec 0033: saklanan aylık bedel (yalnız süresizde).
 /// </summary>
 public sealed record JobView(
     Guid Id,
@@ -57,7 +81,8 @@ public sealed record JobView(
     uint Version,
     DateOnly? ClosedOn,
     string? ClosedByName,
-    string? CancelReason
+    string? CancelReason,
+    decimal? MonthlyAmount = null
 );
 
 /// <summary>

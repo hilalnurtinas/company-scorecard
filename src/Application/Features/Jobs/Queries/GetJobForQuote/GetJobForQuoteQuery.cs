@@ -23,7 +23,8 @@ public sealed record GetJobForQuoteQuery(Guid QuoteId) : IRequest<JobResponse>, 
 /// İş; tutarlar değişmez kültürde tam tutar (<c>416666.83</c>), dönem <c>YYYY-AA</c>. Spec 0031: sürüm (geçiş
 /// isteğinde geri gönderilir), kapanış günü, kapatanın adı, iptal gerekçesi ve satır özeti (sunucu hesaplar; önyüz
 /// toplamaz — yasak 7). Spec 0032 (plan R6): <see cref="MonthlyAmount"/> yalnız aylık tekrarlıda, sözleşme tutarı ÷
-/// açılıştaki satır sayısı (tam bölünür); satırlardan okunmaz — kısmi tahsilat satırı böler (BR-8).
+/// açılıştaki satır sayısı (tam bölünür); satırlardan okunmaz — kısmi tahsilat satırı böler (BR-8). Spec 0033 (plan
+/// R1): süresizde saklanan aylık bedel (sözleşme ÷ satır süresizde sabit değildir).
 /// </summary>
 public sealed record JobResponse(
     Guid Id,
@@ -80,11 +81,21 @@ public sealed record JobResponse(
                 open.Count,
                 JobCodes.Amount(open.Sum(l => l.Amount))
             ),
-            job.Template == AllocationTemplate.Recurring
-                ? JobCodes.Amount(job.ContractAmount / job.Installments)
-                : null
+            MonthlyAmountOf(job)
         );
     }
+
+    private static string? MonthlyAmountOf(JobView job) =>
+        job.Template switch
+        {
+            AllocationTemplate.Recurring => JobCodes.Amount(job.ContractAmount / job.Installments),
+            AllocationTemplate.RecurringOpenEnded when job.MonthlyAmount is { } monthly =>
+                JobCodes.Amount(monthly),
+            AllocationTemplate.RecurringOpenEnded => throw new InvalidOperationException(
+                "Süresiz işin aylık bedeli yok."
+            ),
+            _ => null,
+        };
 }
 
 /// <summary>

@@ -18,6 +18,10 @@ public sealed class JobBody
 
     public required JobStatusName Status { get; init; }
 
+    /// <summary>
+    /// Tam tutar, değişmez kültür; süresiz aylık tekrarlıda o ana kadar planlanan satırların toplamı, plan uzadıkça
+    /// artar (spec 0033).
+    /// </summary>
     public required string ContractAmount { get; init; }
 
     public required DateOnly WonDate { get; init; }
@@ -26,7 +30,7 @@ public sealed class JobBody
 
     /// <summary>
     /// Satır sayısı: tek seferlikte 1, eşit taksitte taksit, aylık tekrarlıda ay sayısı, elle şablonda satır
-    /// sayısı (iş açılışında).
+    /// sayısı (iş açılışında); süresizde ilk plandaki satır sayısı.
     /// </summary>
     public required int Installments { get; init; }
 
@@ -50,7 +54,10 @@ public sealed class JobBody
     /// <summary>Sunucunun hesapladığı satır özeti (spec 0031, plan R8).</summary>
     public required JobLineSummaryBody LineSummary { get; init; }
 
-    /// <summary>Yalnız aylık tekrarlı (spec 0032): aylık bedel = sözleşme tutarı ÷ ay sayısı, değişmez kültür.</summary>
+    /// <summary>
+    /// Yalnız aylık tekrarlı: aylık bedel, değişmez kültür (bitişlide sözleşme ÷ ay sayısı; süresizde saklanan bedel —
+    /// spec 0033).
+    /// </summary>
     public string? MonthlyAmount { get; init; }
 
     public static JobBody From(JobResponse job) =>
@@ -115,6 +122,7 @@ public sealed class JobBody
             AllocationTemplate.EqualInstallments => AllocationTemplateName.EqualInstallments,
             AllocationTemplate.Recurring => AllocationTemplateName.Recurring,
             AllocationTemplate.Manual => AllocationTemplateName.Manual,
+            AllocationTemplate.RecurringOpenEnded => AllocationTemplateName.RecurringOpenEnded,
             _ => throw new InvalidOperationException("Bilinmeyen dağıtım şablonu."),
         };
 }
@@ -167,6 +175,10 @@ public enum AllocationTemplateName
     /// <summary>Elle (spec 0032).</summary>
     [JsonStringEnumMemberName("manual")]
     Manual,
+
+    /// <summary>Süresiz aylık tekrarlı (spec 0033).</summary>
+    [JsonStringEnumMemberName("recurring_open_ended")]
+    RecurringOpenEnded,
 }
 
 /// <summary>İş durumunun dış adı (<c>active</c> · <c>completed</c> · <c>cancelled</c>; spec 0031).</summary>

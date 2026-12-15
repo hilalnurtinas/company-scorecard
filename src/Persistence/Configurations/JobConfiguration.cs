@@ -13,7 +13,9 @@ namespace CompanyScorecard.Persistence.Configurations;
 /// <summary>
 /// İşler (spec 0011). Numara kurum içinde benzersiz (<see cref="NumberIndexName"/>, BR-16); bir teklif
 /// için en fazla bir iş (<see cref="QuoteIndexName"/>, Req 7): eşzamanlı ikinci kazanmada son söz
-/// (plan R6). Para <c>numeric(18,2)</c>; dönem ayın ilk günü olarak <c>date</c>.
+/// (plan R6). Para <c>numeric(18,2)</c>; dönem ayın ilk günü olarak <c>date</c>. Spec 0033: aylık bedel yalnız süresiz
+/// aylık tekrarlıda dolu ve 0'dan büyük (<see cref="MonthlyAmountCheckName"/>); uzatılacak işler kurum başına AKTİF
+/// süresiz işlerin kısmi indeksiyle bulunur (<see cref="OpenEndedIndexName"/>, plan R2).
 /// </summary>
 internal sealed class JobConfiguration : IEntityTypeConfiguration<Job>
 {
@@ -22,6 +24,12 @@ internal sealed class JobConfiguration : IEntityTypeConfiguration<Job>
     public const string NumberIndexName = "ux_jobs_organization_id_sequence";
 
     public const string QuoteIndexName = "ux_jobs_quote_id";
+
+    /// <summary>Kurumun AKTİF süresiz işleri (spec 0033 plan R2): uzatma varlık sorgusu.</summary>
+    public const string OpenEndedIndexName = "ix_jobs_organization_id_open_ended_active";
+
+    /// <summary>Süresiz ⇔ aylık bedel dolu; dolu bedel 0'dan büyük (spec 0033 plan R1).</summary>
+    public const string MonthlyAmountCheckName = "ck_jobs_monthly_amount";
 
     /// <summary>Kapalı işin satırı yazılamaz (plan 0031 R2, <c>revenue_lines</c> tetikleyicisi).</summary>
     public const string LineOfClosedJobSqlState = "SCJ01";
@@ -51,6 +59,11 @@ internal sealed class JobConfiguration : IEntityTypeConfiguration<Job>
                 "(status = 'Cancelled') = (cancel_reason IS NOT NULL)"
                     + " AND (cancel_reason IS NULL OR char_length(cancel_reason) BETWEEN 1 AND 500)"
             );
+            table.HasCheckConstraint(
+                MonthlyAmountCheckName,
+                "(template = 'RecurringOpenEnded') = (monthly_amount IS NOT NULL)"
+                    + " AND (monthly_amount IS NULL OR monthly_amount > 0)"
+            );
         });
         builder.HasKey(j => j.Id);
         builder.Property(j => j.Id).ValueGeneratedNever();
@@ -61,6 +74,7 @@ internal sealed class JobConfiguration : IEntityTypeConfiguration<Job>
 
         // Para: numeric(18,2), float yok (docs/conventions.md, Para).
         builder.Property(j => j.ContractAmount).HasPrecision(18, 2).IsRequired();
+        builder.Property(j => j.MonthlyAmount).HasPrecision(18, 2);
         builder.Property(j => j.WonDate).IsRequired();
         builder.Property(j => j.Status).HasConversion<string>().HasMaxLength(32).IsRequired();
         builder.Property(j => j.Template).HasConversion<string>().HasMaxLength(32).IsRequired();
@@ -84,6 +98,10 @@ internal sealed class JobConfiguration : IEntityTypeConfiguration<Job>
             .HasDatabaseName(NumberIndexName);
         builder.HasIndex(j => j.QuoteId).IsUnique().HasDatabaseName(QuoteIndexName);
         builder.HasIndex(j => j.CustomerId);
+        builder
+            .HasIndex(j => j.OrganizationId, OpenEndedIndexName)
+            .HasDatabaseName(OpenEndedIndexName)
+            .HasFilter("template = 'RecurringOpenEnded' AND status = 'Active'");
 
         builder
             .HasMany(j => j.Lines)

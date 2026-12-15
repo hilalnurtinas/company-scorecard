@@ -53,14 +53,16 @@ public sealed record ManualLineInput(Period? Period, decimal? Amount);
 
 /// <summary>
 /// Dağıtım girdisi (spec 0032, plan): şablon; eşit taksitte taksit, aylık tekrarlıda ay sayısı
-/// (<see cref="Count"/>); başlangıç dönemi (elle şablonda dikkate alınmaz); elle şablonda satırlar
-/// (diğerlerinde dikkate alınmaz).
+/// (<see cref="Count"/>; süresizde dikkate alınmaz); başlangıç dönemi (elle şablonda dikkate alınmaz); elle
+/// şablonda satırlar (diğerlerinde dikkate alınmaz). Spec 0033: <see cref="CurrentMonth"/> kurumun saat dilimine
+/// göre bu ay — yalnız süresiz aylık tekrarlıda zorunlu (ilk planın son ayı), diğerlerinde dikkate alınmaz.
 /// </summary>
 public sealed record AllocationInput(
     AllocationTemplate Template,
     int? Count,
     Period? StartPeriod,
-    IReadOnlyList<ManualLineInput>? Lines = null
+    IReadOnlyList<ManualLineInput>? Lines = null,
+    Period? CurrentMonth = null
 );
 
 /// <summary>Planın bir satırı: dönem ve kuruşlu tutar.</summary>
@@ -103,7 +105,9 @@ public sealed record AllocationPlan(
 /// aylara düşer (gün değil <see cref="Period"/> üzerinden); başlangıç dönemi kazanma ayından önce olamaz, en
 /// fazla 12 ay ileri olabilir. Elle (1–24 satır): her dönem kazanma ayı ile +23 ay arası ve tekil, her tutar
 /// en az ₺0,01 ve en çok 2 ondalık, Σ tutar sözleşme tutarına tam eşit (otomatik düzeltme yok); satırlar
-/// dönem sırasına dizilir. Değişmez: üretilen her planda Σ satır = sözleşme tutarı.
+/// dönem sırasına dizilir. Süresiz aylık tekrarlı (spec 0033 Req 3): başlangıç döneminden ardışık aylara, her biri
+/// tam teklif tutarı; son satırın dönemi başlangıç + 11 ile kurumun bu ayı + 11'in büyüğü (ay sayısı dikkate
+/// alınmaz); sözleşme tutarı = tutar × satır sayısı. Değişmez: üretilen her planda Σ satır = sözleşme tutarı.
 /// </summary>
 public static class Allocation
 {
@@ -116,6 +120,12 @@ public static class Allocation
     public const int MinMonths = 2;
 
     public const int MaxMonths = 24;
+
+    /// <summary>
+    /// Süresiz planın ufku (spec 0033 Req 3, 4; BR-14): plan kurumun bu ayının 11 ay sonrasına kadar her ayı kapsar;
+    /// ilk plan başlangıçtan en az 12 aydır.
+    /// </summary>
+    public const int OpenEndedHorizonMonths = 11;
 
     /// <summary>Elle şablonda satır sayısı sınırları ve dönemin kazanma ayından en fazla uzaklığı (Req 4, 5).</summary>
     public const int MinManualLines = 1;
@@ -200,6 +210,20 @@ public static class Allocation
                     contractAmount = quoteAmount * months;
                 }
 
+                break;
+            case AllocationTemplate.RecurringOpenEnded:
+                if (input.CurrentMonth is not { } currentMonth)
+                {
+                    throw new ArgumentException(
+                        "Süresiz planda kurumun bu ayı zorunludur.",
+                        nameof(input)
+                    );
+                }
+
+                // Her satır tam aylık bedel; ay sayısı dikkate alınmaz. Sözleşme = bedel × satır (kuruş farkı yok).
+                var openEndedMonths = OpenEndedLineCount(startPeriod, currentMonth);
+                amounts = [.. Enumerable.Repeat(quoteAmount, openEndedMonths)];
+                contractAmount = quoteAmount * openEndedMonths;
                 break;
             default:
                 if (input.Count is not { } count || count is < MinInstallments or > MaxInstallments)
@@ -327,6 +351,25 @@ public static class Allocation
 
         return Valid(contractAmount, sorted);
     }
+
+    /// <summary>
+    /// Süresiz ilk planın satır sayısı: başlangıçtan max(başlangıç + 11, bu ay + 11)'e kadar ardışık aylar.
+    /// </summary>
+    private static int OpenEndedLineCount(Period start, Period currentMonth)
+    {
+        var horizon = currentMonth.AddMonths(OpenEndedHorizonMonths);
+        var last = start.AddMonths(OpenEndedHorizonMonths);
+        if (horizon > last)
+        {
+            last = horizon;
+        }
+
+        return MonthsBetween(start, last) + 1;
+    }
+
+    /// <summary><paramref name="from"/>'dan <paramref name="to"/>'ya ay farkı (aynı ay 0).</summary>
+    internal static int MonthsBetween(Period from, Period to) =>
+        ((to.Year * 12) + to.Month) - ((from.Year * 12) + from.Month);
 
     private static AllocationPlan Valid(decimal contractAmount, List<AllocationLine> lines)
     {

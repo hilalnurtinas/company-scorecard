@@ -13,6 +13,7 @@ public static class JobCodes
     public const string TemplateEqualInstallments = "equal_installments";
     public const string TemplateRecurring = "recurring";
     public const string TemplateManual = "manual";
+    public const string TemplateRecurringOpenEnded = "recurring_open_ended";
 
     private static readonly CultureInfo Turkish = CultureInfo.GetCultureInfo("tr-TR");
 
@@ -24,6 +25,7 @@ public static class JobCodes
         [TemplateEqualInstallments] = AllocationTemplate.EqualInstallments,
         [TemplateRecurring] = AllocationTemplate.Recurring,
         [TemplateManual] = AllocationTemplate.Manual,
+        [TemplateRecurringOpenEnded] = AllocationTemplate.RecurringOpenEnded,
     };
 
     /// <summary>Şablon kodu; tanımsız kod <c>false</c>.</summary>
