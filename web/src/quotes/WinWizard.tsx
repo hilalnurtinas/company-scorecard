@@ -453,7 +453,8 @@ export function WinWizard({ quote, onCancel, onDone, onReload }: WinWizardProps)
       {
         key,
         period: suggestedPeriod(last.period, date.slice(0, 7)),
-        amount: preview.status === 'ready' ? suggestedAmount(preview.preview.difference) : '',
+        // Öneri yalnız güncel önizlemenin kalanıdır; girdi değişip önizleme gelmediyse boş (review round 1 L-3).
+        amount: previewCurrent ? suggestedAmount(preview.preview.difference) : '',
       },
     ]);
   }

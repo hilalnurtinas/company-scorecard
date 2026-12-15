@@ -1126,6 +1126,49 @@ describe('Teklifi kazan sihirbazı · elle (spec 0032)', () => {
     expect(within(dialog).getByRole('button', { name: '1. satırı sil' })).toBeDisabled();
   });
 
+  it('"Satır ekle" iken önizleme henüz yeni girdilerle gelmediyse eski kalan önerilmez, tutar boş gelir; yeni önizleme gelince özet güncellenir (Req 4; review round 1 L-3)', async () => {
+    const late = deferred();
+    const server = manualServer({});
+    const { dialog, summary, user } = await openManual({
+      preview: async (request) => {
+        const body = (await request.clone().json()) as {
+          template: string;
+          lines?: { period: string; amount: string }[];
+        };
+        if (body.template === 'manual' && body.lines?.[0]?.amount === '750.000,30') {
+          return late.promise;
+        }
+        return server(request);
+      },
+    });
+    expect(terms(summary).Kalan).toBe('₺1.250.000,50');
+
+    fireEvent.change(within(dialog).getByLabelText('1. satır tutarı'), {
+      target: { value: '750.000,30' },
+    });
+    await user.click(within(dialog).getByRole('button', { name: 'Satır ekle' }));
+
+    expect(manualRows(dialog)).toEqual([
+      ['2026-12', '750.000,30'],
+      ['2027-01', ''],
+    ]);
+    late.resolve(
+      new Response(
+        JSON.stringify(
+          manualPreview('750000.30', '500000.20', {
+            'lines[1].amount': [AMOUNT_MIN],
+            lines: [totalMessage('kalan', '₺500.000,20')],
+          }),
+        ),
+        { status: 200, headers: { 'Content-Type': 'application/json' } },
+      ),
+    );
+    await waitFor(() => {
+      expect(terms(summary).Kalan).toBe('₺500.000,20');
+    });
+    expect(manualRows(dialog)[1]).toEqual(['2027-01', '']);
+  });
+
   it('"Satır ekle" iken sonraki ay kazanma ayından 23 aydan fazla ileriyse ya da önceki dönem boşsa yeni satırın dönemi boş; kalan pozitif değilse (fazla) tutar boş gelir (Req 4, AC-7)', async () => {
     const { dialog, summary, user } = await openManual({
       preview: manualServer({
