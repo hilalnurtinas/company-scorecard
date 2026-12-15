@@ -256,6 +256,7 @@ public sealed class OpenEndedPlanTests(ApiFactory factory)
         await using var march = factory.AtInstant(Istanbul(2027, 3, 5, 9, 0, 0));
         using var client = march.CreateClient();
         var owner = await client.TokenForAsync(factory, tenant);
+        var logged = FailureLogs();
 
         // 8 paralel okuma (iş, karne, gelir planı): her biri önce uzatır; iş satırı kilidi sıraya koyar.
         var reads = Enumerable
@@ -287,6 +288,10 @@ public sealed class OpenEndedPlanTests(ApiFactory factory)
         var job = await client.JobOkAsync(owner, quote.Id());
         Periods(job).ShouldBe(MonthsFrom("2026-12", 15));
         job.Text("contractAmount").ShouldBe("675000.00");
+
+        // Kilit sıraya koyar: bekleyen uzatmalar eklenecek ay bulmaz, xmin çakışmasına düşüp hata loglamaz
+        // (review round 1 L-2 — kilit çalışmasaydı kaybedenler "Süresiz plan uzatılamadı" yazardı).
+        FailureLogs().ShouldBe(logged);
     }
 
     [Theory]
