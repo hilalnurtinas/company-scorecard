@@ -1,6 +1,6 @@
 # Spec 0033 — Süresiz aylık tekrarlı dağıtım şablonu
 
-- Status: In progress
+- Status: Shipped
 - Mode: lite
 - Plan: `specs/plans/0033-plan.md`
 - Self-critique: done
@@ -99,31 +99,31 @@ Bilinçli olarak yapılmayanlar: süresiz işi **sonlandırma** (son ay seçip s
 - Split: sonlandırma ayrı spec (netleştirme 1, hilalnurtinas, 2026-12-15).
 
 ## Acceptance criteria
-- [ ] AC-1 — Sihirbaz: "Aylık tekrarlı"da Süre alt seçimi (Bitişli varsayılan) görünür; Bitişli 0032'nin
+- [x] AC-1 — Sihirbaz: "Aylık tekrarlı"da Süre alt seçimi (Bitişli varsayılan) görünür; Bitişli 0032'nin
   AC-2/AC-3 örnekleriyle aynı sonucu verir; Süresiz seçilince ay sayısı alanı görünmez ve odak sırasında
   yoktur, bilgi kutusu, 12 satırlık önizleme ve "· sonra her ay +₺45.000,00" notu gösterilir.
-- [ ] AC-2 — İlk plan: ₺45.000,00 bedelli süresiz kazanma, başlangıç 2026-12, bugün 2026-12 → 2026-12 …
+- [x] AC-2 — İlk plan: ₺45.000,00 bedelli süresiz kazanma, başlangıç 2026-12, bugün 2026-12 → 2026-12 …
   2027-11 arası 12 BEKLİYOR satır, her biri ₺45.000,00, sözleşme ₺540.000,00; başlangıç 12 ay ileri →
   12 satır başlangıçtan; geçen ay tarihli kazanma ve geçen ay başlangıç → 13 satır (geçen ay … bu ay +11).
-- [ ] AC-3 — Kayan ufuk: kurum takviminde 2027-02'ye gelindiğinde iş okunduğunda plan 2028-01'e kadar
+- [x] AC-3 — Kayan ufuk: kurum takviminde 2027-02'ye gelindiğinde iş okunduğunda plan 2028-01'e kadar
   14 satırdır ve sözleşme ₺630.000,00'dır; ay sınırında (kurum saat dilimiyle son gün 23:59 / ilk gün
   00:00) doğru aya göre uzar; aynı ayda tekrar okumak satır eklemez; Görüntüleyici'nin okuması da planı
   uzatır; uzatma "geçmiş ay değişti" işareti üretmez.
-- [ ] AC-4 — Uzatma güvenliği: eşzamanlı okumalar bir dönemi iki kez eklemez; uzatmada satır ve sözleşme
+- [x] AC-4 — Uzatma güvenliği: eşzamanlı okumalar bir dönemi iki kez eklemez; uzatmada satır ve sözleşme
   tutarından biri yazılamazsa ikisi de değişmez; her durumda satır toplamı = sözleşme tutarı; kısmi
   tahsilatla bölünmüş dönem yeniden eklenmez.
-- [ ] AC-5 — Kapalı iş: İPTAL edilmiş süresiz işin planı sonraki aylarda uzamaz ve tahsil edilmemiş
+- [x] AC-5 — Kapalı iş: İPTAL edilmiş süresiz işin planı sonraki aylarda uzamaz ve tahsil edilmemiş
   satırları İPTAL görünür; AKTİF süresiz iş TAMAMLANDI yapılamaz —
   tüm satırları tahsil edilmiş olsa bile sunucu reddeder ve "İşi tamamla" düğmesi görünmez (R-08).
-- [ ] AC-6 — Sonraki adımlar: uzatılan satırda tahsilat (kısmi bölme dahil), tahsilatı geri alma ve
+- [x] AC-6 — Sonraki adımlar: uzatılan satırda tahsilat (kısmi bölme dahil), tahsilatı geri alma ve
   GECİKTİ 0032 satırları gibi çalışır; karnenin ileri 3 aylık projeksiyonunun planlı geliri her ay
   süresiz işin bedelini içerir (iş 12 ay önce açılmış olsa da).
-- [ ] AC-7 — Olay kaydı: "Kazanıldı" olayı süresiz şablonu ve ilk satır sayısını taşır; uzatma olay
+- [x] AC-7 — Olay kaydı: "Kazanıldı" olayı süresiz şablonu ve ilk satır sayısını taşır; uzatma olay
   yazmaz; olay kaydı güncellenemez ve silinemez.
-- [ ] AC-8 — Görünüm: İş bölümünde "Aylık tekrarlı · süresiz × ₺45.000,00", "Sözleşme tutarı
+- [x] AC-8 — Görünüm: İş bölümünde "Aylık tekrarlı · süresiz × ₺45.000,00", "Sözleşme tutarı
   (planlanan)" ve "Süresiz; plan her ay bir ay uzar."; ekran durumları mockup 0033 sekmeleriyle aynı
   anlamdadır; Süre grubu klavyeyle kullanılır.
-- [ ] AC-9 — Hep-ya-hiç, yetki ve kiracı: süresiz kazanma 0032 AC-8 gibi hep-ya-hiç ve eşzamanlılık
+- [x] AC-9 — Hep-ya-hiç, yetki ve kiracı: süresiz kazanma 0032 AC-8 gibi hep-ya-hiç ve eşzamanlılık
   güvenlidir; Finans ve Görüntüleyici kazanamaz; başka kurumun teklifi "bulunamadı"; bir kurumun
   okuması başka kurumun işini uzatmaz.
 
