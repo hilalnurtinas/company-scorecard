@@ -294,6 +294,37 @@ public sealed class OpenEndedPlanTests(ApiFactory factory)
         FailureLogs().ShouldBe(logged);
     }
 
+    // VERIFY round 1 F-1: iki uzatma, uzatılacak işleri listeledikten sonra bariyerde buluşur ve kilide birlikte gelir —
+    // yarış her koşuda oluşur. Kilit sıraya koyar: her dönem bir kez, Σ = sözleşme, kaybeden hata loglamaz.
+    [Fact]
+    public async Task OpenEnded_RacedExtensions_LockSerializes()
+    {
+        var (_, tenant, quote) = await DecemberJobAsync("Süresiz Yarış");
+        var logged = FailureLogs();
+        await using var race = factory.WithFaultyJobs(Istanbul(2027, 3, 5, 9, 0, 0), "race");
+        using var client = race.CreateClient();
+        var owner = await client.TokenForAsync(factory, tenant);
+
+        var responses = await Task.WhenAll(
+            client.GetJobAsync(owner, quote.Id()),
+            client.ListLinesAsync(owner)
+        );
+        foreach (var response in responses)
+        {
+            using (response)
+            {
+                response.StatusCode.ShouldBe(
+                    HttpStatusCode.OK,
+                    await response.Content.ReadAsStringAsync()
+                );
+            }
+        }
+
+        var stored = await ShouldHoldSumAsync(tenant, quote, 15);
+        stored.ContractAmount.ShouldBe(675_000m);
+        FailureLogs().ShouldBe(logged);
+    }
+
     // Review round 1 L-1: kilidi alıp eklenecek ay bulamayan uzatma (yarışı kaybetmiş istek) işin sürümünü değiştirmez;
     // açık ekrandan gelen geçiş haksız 409 almaz.
     [Fact]
@@ -900,10 +931,13 @@ internal static class OpenEndedFaults
 
                 var original = services.Last(d => d.ServiceType == typeof(IJobRepository));
                 services.Remove(original);
+                // `race`: uygulama başına tek bariyer; iki uzatma listelemeden sonra buluşur (VERIFY round 1 F-1).
+                var gate = failure == "race" ? new RaceGate(2) : null;
                 services.AddScoped<IJobRepository>(provider => new FaultyJobRepository(
                     (IJobRepository)
                         ActivatorUtilities.CreateInstance(provider, original.ImplementationType!),
-                    failure
+                    failure,
+                    gate
                 ));
             })
         );
@@ -914,7 +948,8 @@ internal static class OpenEndedFaults
     /// (commit'ten önce) düşer; <c>contract-rejected</c> sözleşme tutarını 0 yapar, <c>line-rejected</c> eklenen bir
     /// satırın tutarını 0 yapar — veritabanı kısıtı aynı kaydın tamamını reddeder.
     /// </summary>
-    private sealed class FaultyJobRepository(IJobRepository inner, string failure) : IJobRepository
+    private sealed class FaultyJobRepository(IJobRepository inner, string failure, RaceGate? gate)
+        : IJobRepository
     {
         public async Task<Job> AddWithNextNumberAsync(
             Guid organizationId,
@@ -951,14 +986,22 @@ internal static class OpenEndedFaults
         ) => inner.UpdateAsync(job, expectedVersion, cancellationToken);
 
         // `stale-due`: yarışı kaybetmiş istek gibi, ufku dolu işi de uzatılacak sanır (kilit alınır, eklenecek ay yok).
-        public Task<IReadOnlyList<Guid>> ListOpenEndedDueAsync(
+        public async Task<IReadOnlyList<Guid>> ListOpenEndedDueAsync(
             Period horizon,
             CancellationToken cancellationToken
-        ) =>
-            inner.ListOpenEndedDueAsync(
+        )
+        {
+            var due = await inner.ListOpenEndedDueAsync(
                 failure == "stale-due" ? horizon.AddMonths(1200) : horizon,
                 cancellationToken
             );
+            if (gate is not null && due.Count > 0)
+            {
+                await gate.ArriveAsync();
+            }
+
+            return due;
+        }
 
         public Task<Job?> LockOpenEndedForExtensionAsync(
             Guid jobId,
@@ -991,5 +1034,27 @@ internal static class OpenEndedFaults
                 .GetType()
                 .GetProperty(property, BindingFlags.Public | BindingFlags.Instance)!
                 .SetValue(target, value);
+    }
+}
+
+/// <summary>
+/// Test bariyeri: <paramref name="parties"/> katılımcı gelene kadar bekletir, sonra hepsini birlikte bırakır; sonraki
+/// gelenler beklemez. Asılı kalmamak için 10 sn zaman aşımı (VERIFY round 1 F-1).
+/// </summary>
+internal sealed class RaceGate(int parties)
+{
+    private readonly TaskCompletionSource all = new(
+        TaskCreationOptions.RunContinuationsAsynchronously
+    );
+    private int arrived;
+
+    public Task ArriveAsync()
+    {
+        if (Interlocked.Increment(ref arrived) >= parties)
+        {
+            all.TrySetResult();
+        }
+
+        return all.Task.WaitAsync(TimeSpan.FromSeconds(10));
     }
 }
