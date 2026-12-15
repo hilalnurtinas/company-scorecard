@@ -24,7 +24,8 @@ public sealed record GetJobForQuoteQuery(Guid QuoteId) : IRequest<JobResponse>, 
 /// isteğinde geri gönderilir), kapanış günü, kapatanın adı, iptal gerekçesi ve satır özeti (sunucu hesaplar; önyüz
 /// toplamaz — yasak 7). Spec 0032 (plan R6): <see cref="MonthlyAmount"/> yalnız aylık tekrarlıda, sözleşme tutarı ÷
 /// açılıştaki satır sayısı (tam bölünür); satırlardan okunmaz — kısmi tahsilat satırı böler (BR-8). Spec 0033 (plan
-/// R1): süresizde saklanan aylık bedel (sözleşme ÷ satır süresizde sabit değildir).
+/// R1): süresizde saklanan aylık bedel (sözleşme ÷ satır süresizde sabit değildir). Spec 0034 (Req 8): sonlandırılmış
+/// süresizde son ay (<c>YYYY-AA</c>), sonlandırma günü ve sonlandıranın adı.
 /// </summary>
 public sealed record JobResponse(
     Guid Id,
@@ -41,7 +42,10 @@ public sealed record JobResponse(
     string? ClosedBy,
     string? CancelReason,
     JobLineSummaryResponse LineSummary,
-    string? MonthlyAmount
+    string? MonthlyAmount,
+    string? EndedPeriod,
+    DateOnly? EndedOn,
+    string? EndedBy
 )
 {
     /// <summary>Görünümden yanıt; satır durumu işin durumuyla kurumun bugününe göre (<see cref="RevenueLineState"/>).</summary>
@@ -81,7 +85,10 @@ public sealed record JobResponse(
                 open.Count,
                 JobCodes.Amount(open.Sum(l => l.Amount))
             ),
-            MonthlyAmountOf(job)
+            MonthlyAmountOf(job),
+            job.EndedPeriod?.ToString(),
+            job.EndedOn,
+            job.EndedByName
         );
     }
 

@@ -40,6 +40,26 @@ public static class JobCodes
     public static string Amount(decimal value) =>
         value.ToString("0.00", CultureInfo.InvariantCulture);
 
+    private static readonly string[] MonthNames =
+    [
+        "Ocak",
+        "Şubat",
+        "Mart",
+        "Nisan",
+        "Mayıs",
+        "Haziran",
+        "Temmuz",
+        "Ağustos",
+        "Eylül",
+        "Ekim",
+        "Kasım",
+        "Aralık",
+    ];
+
+    /// <summary>Mesaj içi dönem gösterimi (spec 0034 Req 2): Türkçe ay adı ve yıl, <c>Kasım 2026</c>.</summary>
+    public static string MonthLabel(Domain.Common.Period period) =>
+        $"{MonthNames[period.Month - 1]} {period.Year.ToString(CultureInfo.InvariantCulture)}";
+
     /// <summary>Mesaj içi gösterim: tr-TR, bin ayraçlı, kuruşlu, <c>₺</c> önde: <c>₺500.000,20</c>.</summary>
     public static string Display(decimal value) => "₺" + value.ToString("N2", Turkish);
 }

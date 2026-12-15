@@ -40,6 +40,9 @@ public static class ErrorCodes
     /// <summary>Süresiz aylık tekrarlı iş tamamlanamaz (spec 0033 Req 6).</summary>
     public const string JobOpenEnded = "job.open_ended";
 
+    /// <summary>İş sonlandırılamaz: süresiz değil, sonlandırılmış ya da kapalı (spec 0034 Req 1).</summary>
+    public const string JobCannotEnd = "job.cannot_end";
+
     /// <summary>İş, kullanıcı işlem yaparken değişti (spec 0031 Req 13).</summary>
     public const string JobConcurrencyConflict = "job.concurrency_conflict";
     public const string TargetConcurrencyConflict = "target.concurrency_conflict";
