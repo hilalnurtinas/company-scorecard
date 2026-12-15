@@ -293,6 +293,7 @@ public sealed class QuotesController(ISender sender) : ControllerBase
                 request.Template,
                 request.Installments,
                 request.StartPeriod,
+                ManualAllocationLineBody.ToRequest(request.Lines),
                 request.Version
             ),
             cancellationToken
@@ -300,10 +301,10 @@ public sealed class QuotesController(ISender sender) : ControllerBase
         return Ok(QuoteBody.From(result));
     }
 
-    [HttpGet("{id:guid}/win-preview")]
+    [HttpPost("{id:guid}/win-preview")]
     [EndpointName("previewQuoteWin")]
     [EndpointSummary(
-        "Kazanma gelir planı önizlemesi (Sahip, Satış; spec 0011 Req 6): hiçbir şey yazılmaz"
+        "Kazanma gelir planı önizlemesi (Sahip, Satış; spec 0011 Req 6, spec 0032 plan R2): hiçbir şey yazılmaz"
     )]
     [ProducesResponseType<AllocationPreviewBody>(StatusCodes.Status200OK, "application/json")]
     [ProducesResponseType<ApiProblem>(StatusCodes.Status400BadRequest, ApiProblem.ContentType)]
@@ -313,15 +314,19 @@ public sealed class QuotesController(ISender sender) : ControllerBase
     [ProducesResponseType<ApiProblem>(StatusCodes.Status409Conflict, ApiProblem.ContentType)]
     public async Task<ActionResult<AllocationPreviewBody>> WinPreview(
         Guid id,
-        [FromQuery, BindRequired] DateOnly date,
-        [FromQuery] string template,
-        [FromQuery] int? installments,
-        [FromQuery] string startPeriod,
+        [FromBody] WinPreviewRequest request,
         CancellationToken cancellationToken
     )
     {
         var result = await sender.Send(
-            new GetWinPreviewQuery(id, date, template, installments, startPeriod),
+            new GetWinPreviewQuery(
+                id,
+                request.Date,
+                request.Template,
+                request.Installments,
+                request.StartPeriod,
+                ManualAllocationLineBody.ToRequest(request.Lines)
+            ),
             cancellationToken
         );
         return Ok(AllocationPreviewBody.From(result));

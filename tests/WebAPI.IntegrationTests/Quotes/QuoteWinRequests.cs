@@ -24,6 +24,7 @@ internal static class QuoteWinRequests
         object body
     ) => client.SendAsync(HttpMethod.Post, $"{QuoteRequests.BasePath}/{id}/win", token, body);
 
+    /// <summary>Önizleme (spec 0032 plan R2: GET → POST, aynı alanlar gövdede).</summary>
     public static Task<HttpResponseMessage> PreviewWinAsync(
         this HttpClient client,
         string? token,
@@ -32,18 +33,32 @@ internal static class QuoteWinRequests
         string template,
         int? installments,
         string startPeriod
-    )
-    {
-        var query =
-            $"date={date.Iso()}&template={Uri.EscapeDataString(template)}"
-            + $"&startPeriod={Uri.EscapeDataString(startPeriod)}"
-            + (installments is { } n ? $"&installments={n}" : string.Empty);
-        return client.SendAsync(
-            HttpMethod.Get,
-            $"{QuoteRequests.BasePath}/{id}/win-preview?{query}",
-            token
+    ) =>
+        client.PreviewWinBodyAsync(
+            token,
+            id,
+            new Dictionary<string, object?>(StringComparer.Ordinal)
+            {
+                ["date"] = date.Iso(),
+                ["template"] = template,
+                ["installments"] = installments,
+                ["startPeriod"] = startPeriod,
+            }
         );
-    }
+
+    /// <summary>Önizleme, gövde olduğu gibi (elle satırlar için).</summary>
+    public static Task<HttpResponseMessage> PreviewWinBodyAsync(
+        this HttpClient client,
+        string? token,
+        Guid id,
+        object body
+    ) =>
+        client.SendAsync(
+            HttpMethod.Post,
+            $"{QuoteRequests.BasePath}/{id}/win-preview",
+            token,
+            body
+        );
 
     public static Task<HttpResponseMessage> GetJobAsync(
         this HttpClient client,

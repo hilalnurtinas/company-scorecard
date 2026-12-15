@@ -3,18 +3,31 @@ using CompanyScorecard.Application.Features.Quotes.Queries.GetWinPreview;
 namespace CompanyScorecard.WebAPI.Contracts;
 
 /// <summary>
-/// <c>contracts/openapi.json</c> → <c>AllocationPreview</c> (spec 0011 Req 6): oluşacak satırlar ve
-/// toplam; tutarlar değişmez kültürde tam tutar, önyüz yalnız biçimlendirir.
+/// <c>contracts/openapi.json</c> → <c>AllocationPreview</c> (spec 0011 Req 6; spec 0032 plan R3): oluşacak
+/// satırlar, toplam ve fark; tutarlar değişmez kültürde tam tutar, önyüz yalnız biçimlendirir.
 /// </summary>
 public sealed class AllocationPreviewBody
 {
-    /// <summary>Sözleşme tutarı = geçerli (son gönderilmiş) sürüm tutarı.</summary>
+    /// <summary>
+    /// Sözleşme tutarı = geçerli (son gönderilmiş) sürüm tutarı; aylık tekrarlıda tutar × ay sayısı.
+    /// </summary>
     public required string ContractAmount { get; init; }
 
     public required IReadOnlyList<AllocationLineBody> Lines { get; init; }
 
-    /// <summary>Satır toplamı (sözleşme tutarına eşit).</summary>
+    /// <summary>Satır toplamı (elle şablonda geçersiz satırlar 0 sayılır).</summary>
     public required string Total { get; init; }
+
+    /// <summary>
+    /// Sözleşme tutarı − satır toplamı, işaretli (elle şablonda kalan &gt; 0, fazla &lt; 0; diğerlerinde 0.00).
+    /// </summary>
+    public required string Difference { get; init; }
+
+    /// <summary>
+    /// Yalnız manual ve hata varken: satır hataları 200 yanıtında, alan → mesajlar (<c>lines</c>,
+    /// <c>lines[i].period</c>, <c>lines[i].amount</c>); kazanma aynı hatalarda 400.
+    /// </summary>
+    public IReadOnlyDictionary<string, string[]>? Errors { get; init; }
 
     public static AllocationPreviewBody From(AllocationPreviewResponse preview) =>
         new()
@@ -29,6 +42,8 @@ public sealed class AllocationPreviewBody
                 }),
             ],
             Total = preview.Total,
+            Difference = preview.Difference,
+            Errors = preview.Errors,
         };
 }
 
