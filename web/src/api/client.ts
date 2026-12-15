@@ -21,6 +21,7 @@ export type TransitionQuoteRequest = components['schemas']['TransitionQuoteReque
 export type LossReason = NonNullable<Quote['lossReason']>;
 export type Job = components['schemas']['Job'];
 export type RevenueLine = components['schemas']['RevenueLine'];
+export type JobEndPreview = components['schemas']['JobEndPreview'];
 export type AllocationPreview = components['schemas']['AllocationPreview'];
 export type WinQuoteRequest = components['schemas']['WinQuoteRequest'];
 /** Teklif listesinin durum süzgeci (`GET /api/quotes?status=`). */
