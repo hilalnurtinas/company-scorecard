@@ -47,8 +47,9 @@ export function lineBadge(line: Pick<Job['lines'][number], 'status' | 'overdueDa
 }
 
 /**
- * "Tek seferlik", "6 eşit aylık taksit" (spec 0011 Req 13), "Aylık tekrarlı · 12 ay × ₺45.000,00" ya
- * da "Elle · 2 satır" (spec 0032 Req 11). Ay/satır sayısı ve aylık bedel sunucudan; önyüz hesaplamaz.
+ * "Tek seferlik", "6 eşit aylık taksit" (spec 0011 Req 13), "Aylık tekrarlı · 12 ay × ₺45.000,00",
+ * "Elle · 2 satır" (spec 0032 Req 11) ya da "Aylık tekrarlı · süresiz × ₺45.000,00" (spec 0033 Req 8).
+ * Ay/satır sayısı ve aylık bedel sunucudan; önyüz hesaplamaz.
  */
 export function templateLabel(
   job: Pick<Job, 'template' | 'installments' | 'monthlyAmount'>,
@@ -64,6 +65,11 @@ export function templateLabel(
         : `Aylık tekrarlı · ${job.installments} ay × ${formatAmountFull(job.monthlyAmount)}`;
     case 'manual':
       return `Elle · ${job.installments} satır`;
+    case 'recurring_open_ended':
+      // Süresiz (spec 0033 Req 8): aylık bedel sunucunun saklanan bedelinden.
+      return job.monthlyAmount === undefined
+        ? 'Aylık tekrarlı · süresiz'
+        : `Aylık tekrarlı · süresiz × ${formatAmountFull(job.monthlyAmount)}`;
   }
 }
 
@@ -144,6 +150,7 @@ export function JobSection({
 
 function JobDetails({ job, actions }: { job: Job; actions: ReactNode }) {
   const status = JOB_STATUS[job.status];
+  const openEnded = job.template === 'recurring_open_ended';
   // Kapanış: "14.12.2026 · Derya Akın" (spec 0031 Req 10; tarih kurum takviminde, sunucudan).
   const closure =
     job.closedOn === undefined
@@ -158,9 +165,12 @@ function JobDetails({ job, actions }: { job: Job; actions: ReactNode }) {
         <span className={status.className}>{status.label}</span>
       </div>
       <dl className="cs-dl">
-        <dt>Sözleşme tutarı</dt>
+        {/* Süresiz işte sözleşme tutarı o ana kadar planlanan tutardır, plan uzadıkça artar
+            (spec 0033 Req 8); tutar sunucudan. */}
+        <dt>{openEnded ? 'Sözleşme tutarı (planlanan)' : 'Sözleşme tutarı'}</dt>
         <dd>
           <span className="sk-amount">{formatAmountFull(job.contractAmount)}</span>
+          {openEnded && <div className="qt-sub">Süresiz; plan her ay bir ay uzar.</div>}
         </dd>
         <dt>Kazanma tarihi</dt>
         <dd>{formatDate(job.wonDate)}</dd>
@@ -185,6 +195,10 @@ function JobDetails({ job, actions }: { job: Job; actions: ReactNode }) {
           </>
         )}
       </dl>
+      {/* İPTAL süresiz işin planı uzamaz (spec 0033 Req 6; mockup #teklif-kazanildi-suresiz-iptal). */}
+      {openEnded && job.status === 'cancelled' && (
+        <p className="cs-note">İş iptal edildi; plan artık uzamaz.</p>
+      )}
       {actions}
       <div className="qt-prev-wrap">
         <table className="qt-prev">

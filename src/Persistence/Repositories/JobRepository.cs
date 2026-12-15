@@ -1,5 +1,6 @@
 using CompanyScorecard.Application.Common.Errors;
 using CompanyScorecard.Application.Common.Persistence;
+using CompanyScorecard.Domain.Common;
 using CompanyScorecard.Domain.Jobs;
 using CompanyScorecard.Persistence.Configurations;
 using CompanyScorecard.Persistence.Contexts;
@@ -14,6 +15,8 @@ namespace CompanyScorecard.Persistence.Repositories;
 /// eşzamanlıları commit'e kadar sıraya koyar) ve iş aynı transaction'da eklenir (0006 deseni, plan R6).
 /// Açık bir zincir transaction'ı varsa ona katılır (plan R2); yoksa kendi transaction'ını açar. Spec 0031: geçiş
 /// <c>xmin</c> sürüm denetimlidir; veritabanı tetikleyicisinin retleri (<c>SCJ02</c>, <c>SCJ03</c>) çakışmaya çevrilir.
+/// Spec 0033 (plan R4): süresiz uzatma işin satırını <c>ExecuteUpdate</c> ile kilitler (sayaç deseni; ham SQL yok) ve
+/// son dönemi kilit altında yeniden okur — eşzamanlı ikinci uzatma bekler, sonra eklenecek ay bulmaz.
 /// </summary>
 internal sealed class JobRepository(ScorecardDbContext dbContext) : IJobRepository
 {
@@ -66,6 +69,7 @@ internal sealed class JobRepository(ScorecardDbContext dbContext) : IJobReposito
                 j.Version,
                 j.ClosedOn,
                 j.CancelReason,
+                j.MonthlyAmount,
 
                 // Kapatanın yalnız adı (spec 0031 Req 10); kullanıcı da kiracı süzgeçlidir.
                 ClosedByName = dbContext
@@ -99,7 +103,8 @@ internal sealed class JobRepository(ScorecardDbContext dbContext) : IJobReposito
             job.Version,
             job.ClosedOn,
             job.ClosedByName,
-            job.CancelReason
+            job.CancelReason,
+            job.MonthlyAmount
         );
     }
 
@@ -154,6 +159,81 @@ internal sealed class JobRepository(ScorecardDbContext dbContext) : IJobReposito
         {
             throw new JobConcurrencyConflictException(job.Status);
         }
+    }
+
+    public async Task<IReadOnlyList<Guid>> ListOpenEndedDueAsync(
+        Period horizon,
+        CancellationToken cancellationToken
+    ) =>
+        await dbContext
+            .Jobs.AsNoTracking()
+            .Where(j =>
+                j.Template == AllocationTemplate.RecurringOpenEnded && j.Status == JobStatus.Active
+            )
+            .Where(j => !dbContext.RevenueLines.Any(l => l.JobId == j.Id && l.Period >= horizon))
+            .OrderBy(j => j.Id)
+            .Select(j => j.Id)
+            .ToListAsync(cancellationToken);
+
+    public async Task<Job?> LockOpenEndedForExtensionAsync(
+        Guid jobId,
+        CancellationToken cancellationToken
+    )
+    {
+        if (dbContext.Database.CurrentTransaction is null)
+        {
+            throw new InvalidOperationException(
+                "Süresiz uzatma açık bir transaction içinde yürür."
+            );
+        }
+
+        // Satır kilidi (SELECT … FOR UPDATE yerine, kiracı süzgeçli): değer değişmez, kilit commit'e kadar tutulur.
+        // READ COMMITTED'te bekleyen ikinci uzatma, birincinin commit'inden sonra koşulu yeniden değerlendirir: iş bu
+        // arada kapandıysa 0 satır (kapalı işe dokunulmaz — 0031 tetikleyicileri, plan R5).
+        var locked = await dbContext
+            .Jobs.Where(j =>
+                j.Id == jobId
+                && j.Template == AllocationTemplate.RecurringOpenEnded
+                && j.Status == JobStatus.Active
+            )
+            .ExecuteUpdateAsync(
+                setters => setters.SetProperty(j => j.ContractAmount, j => j.ContractAmount),
+                cancellationToken
+            );
+        if (locked == 0)
+        {
+            return null;
+        }
+
+        // Kilit altında yeni okuma: eşzamanlı uzatmanın commit ettiği satırlar ve sözleşme tutarı görünür.
+        return await dbContext
+            .Jobs.Include(j => j.Lines)
+            .SingleAsync(j => j.Id == jobId, cancellationToken);
+    }
+
+    public async Task SaveOpenEndedExtensionAsync(Job job, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(job);
+        foreach (var line in job.Lines)
+        {
+            if (dbContext.Entry(line).State == EntityState.Detached)
+            {
+                dbContext.RevenueLines.Add(line);
+            }
+        }
+
+        await dbContext.SaveChangesAsync(cancellationToken);
+    }
+
+    public void Detach(Job job)
+    {
+        ArgumentNullException.ThrowIfNull(job);
+        foreach (var line in job.Lines)
+        {
+            dbContext.Entry(line).State = EntityState.Detached;
+        }
+
+        dbContext.Entry(job).State = EntityState.Detached;
     }
 
     /// <summary>

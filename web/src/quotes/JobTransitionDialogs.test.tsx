@@ -11,6 +11,7 @@ import {
   DORUKKAYA,
   JOB_001,
   JOB_001_ALL_COLLECTED,
+  JOB_001_OPEN_ENDED,
   JOB_001_CANCELLED,
   JOB_001_COMPLETED,
   JOB_001_PARTLY_COLLECTED,
@@ -116,6 +117,22 @@ describe('İş geçiş diyalogları', () => {
       expect(complete).toHaveAttribute('class', 'sk-btn sk-btn-primary');
       expect(complete).not.toHaveAttribute('aria-describedby');
       expect(screen.queryByText(/tahsil edilince tamamlanabilir/)).not.toBeInTheDocument();
+    });
+  });
+
+  describe('süresiz iş (spec 0033 Req 6, plan A-3)', () => {
+    it.each([
+      ['tahsil bekleyen satır varken', JOB_001_OPEN_ENDED],
+      [
+        'tüm satırlar peşin tahsil edilmişken',
+        { ...JOB_001_OPEN_ENDED, lineSummary: JOB_001_ALL_COLLECTED.lineSummary },
+      ],
+    ])('%s iken "İşi tamamla" ve açıklaması hiç çizilmez; "İşi iptal et" etkindir', (_, job) => {
+      renderActions(job);
+
+      expect(screen.queryByRole('button', { name: 'İşi tamamla' })).not.toBeInTheDocument();
+      expect(screen.queryByText(/tahsil edilince tamamlanabilir/)).not.toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'İşi iptal et' })).toBeEnabled();
     });
   });
 

@@ -37,6 +37,9 @@ public static class ErrorCodes
     /// <summary>Tahsil bekleyen satırı olan iş tamamlanamaz (spec 0031 Req 3).</summary>
     public const string JobHasOpenLines = "job.has_open_lines";
 
+    /// <summary>Süresiz aylık tekrarlı iş tamamlanamaz (spec 0033 Req 6).</summary>
+    public const string JobOpenEnded = "job.open_ended";
+
     /// <summary>İş, kullanıcı işlem yaparken değişti (spec 0031 Req 13).</summary>
     public const string JobConcurrencyConflict = "job.concurrency_conflict";
     public const string TargetConcurrencyConflict = "target.concurrency_conflict";

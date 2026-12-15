@@ -4967,7 +4967,7 @@
             }
           },
           "409": {
-            "description": "İş bu arada değişti (job.concurrency_conflict), kapalı (job.closed) ya da tahsil bekleyen satırı var (job.has_open_lines)",
+            "description": "İş bu arada değişti (job.concurrency_conflict), kapalı (job.closed) ya da tahsil bekleyen satırı var (job.has_open_lines); süresiz iş tamamlanamaz (job.open_ended, spec 0033)",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -5667,7 +5667,8 @@
               "one_time",
               "equal_installments",
               "recurring",
-              "manual"
+              "manual",
+              "recurring_open_ended"
             ],
             "description": "Kazanma olayında dağıtım şablonu"
           },
@@ -5780,11 +5781,11 @@
           },
           "template": {
             "type": "string",
-            "description": "one_time · equal_installments · recurring · manual; tanımsız değer 400"
+            "description": "one_time · equal_installments · recurring · manual · recurring_open_ended (süresiz aylık tekrarlı, spec 0033); tanımsız değer 400"
           },
           "installments": {
             "type": "integer",
-            "description": "equal_installments: taksit sayısı 2–12, her taksit en az 0.01; recurring: ay sayısı 2–24 (geçerli tutar aylık bedeldir, sözleşme = tutar × ay); diğerlerinde dikkate alınmaz"
+            "description": "equal_installments: taksit sayısı 2–12, her taksit en az 0.01; recurring: ay sayısı 2–24 (geçerli tutar aylık bedeldir, sözleşme = tutar × ay); diğerlerinde dikkate alınmaz; recurring_open_ended'da dikkate alınmaz"
           },
           "startPeriod": {
             "type": "string",
@@ -5930,7 +5931,7 @@
           },
           "contractAmount": {
             "type": "string",
-            "description": "Tam tutar, değişmez kültür"
+            "description": "Tam tutar, değişmez kültür; süresiz aylık tekrarlıda o ana kadar planlanan satırların toplamı, plan uzadıkça artar (spec 0033)"
           },
           "wonDate": {
             "type": "string",
@@ -5942,12 +5943,13 @@
               "one_time",
               "equal_installments",
               "recurring",
-              "manual"
+              "manual",
+              "recurring_open_ended"
             ]
           },
           "installments": {
             "type": "integer",
-            "description": "Satır sayısı: tek seferlikte 1, eşit taksitte taksit, aylık tekrarlıda ay sayısı, elle şablonda satır sayısı (iş açılışında)"
+            "description": "Satır sayısı: tek seferlikte 1, eşit taksitte taksit, aylık tekrarlıda ay sayısı, elle şablonda satır sayısı (iş açılışında); süresizde ilk plandaki satır sayısı"
           },
           "startPeriod": {
             "type": "string",
@@ -5981,7 +5983,7 @@
           },
           "monthlyAmount": {
             "type": "string",
-            "description": "Yalnız aylık tekrarlı (spec 0032): aylık bedel = sözleşme tutarı ÷ ay sayısı, değişmez kültür"
+            "description": "Yalnız aylık tekrarlı: aylık bedel, değişmez kültür (bitişlide sözleşme ÷ ay sayısı; süresizde saklanan bedel — spec 0033)"
           }
         }
       },
@@ -8201,11 +8203,11 @@
           },
           "template": {
             "type": "string",
-            "description": "one_time · equal_installments · recurring · manual; tanımsız değer 400"
+            "description": "one_time · equal_installments · recurring · manual · recurring_open_ended (süresiz aylık tekrarlı, spec 0033); tanımsız değer 400"
           },
           "installments": {
             "type": "integer",
-            "description": "equal_installments: taksit sayısı 2–12, her taksit en az 0.01; recurring: ay sayısı 2–24 (geçerli tutar aylık bedeldir, sözleşme = tutar × ay); diğerlerinde dikkate alınmaz"
+            "description": "equal_installments: taksit sayısı 2–12, her taksit en az 0.01; recurring: ay sayısı 2–24 (geçerli tutar aylık bedeldir, sözleşme = tutar × ay); diğerlerinde dikkate alınmaz; recurring_open_ended'da dikkate alınmaz"
           },
           "startPeriod": {
             "type": "string",

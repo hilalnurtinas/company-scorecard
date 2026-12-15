@@ -4,9 +4,9 @@ using CompanyScorecard.Application.Features.Jobs;
 namespace CompanyScorecard.WebAPI.Contracts;
 
 /// <summary>
-/// <c>contracts/openapi.json</c> → <c>WinQuoteRequest</c> (spec 0011, 0032). <see cref="Template"/> serbest
-/// dizedir (<c>one_time</c> · <c>equal_installments</c> · <c>recurring</c> · <c>manual</c>); tanımsız değer
-/// 400. <see cref="Version"/> teklifin açıldığı andaki sürümüdür.
+/// <c>contracts/openapi.json</c> → <c>WinQuoteRequest</c> (spec 0011, 0032, 0033). <see cref="Template"/> serbest
+/// dizedir (<c>one_time</c> · <c>equal_installments</c> · <c>recurring</c> · <c>manual</c> ·
+/// <c>recurring_open_ended</c>); tanımsız değer 400. <see cref="Version"/> teklifin açıldığı andaki sürümüdür.
 /// </summary>
 public sealed class WinQuoteRequest
 {
@@ -18,7 +18,8 @@ public sealed class WinQuoteRequest
 
     /// <summary>
     /// <c>equal_installments</c>: taksit sayısı 2–12, her taksit en az 0.01; <c>recurring</c>: ay sayısı 2–24
-    /// (geçerli tutar aylık bedeldir, sözleşme = tutar × ay); diğerlerinde dikkate alınmaz.
+    /// (geçerli tutar aylık bedeldir, sözleşme = tutar × ay); diğerlerinde dikkate alınmaz;
+    /// <c>recurring_open_ended</c>'da dikkate alınmaz.
     /// </summary>
     public int? Installments { get; init; }
 

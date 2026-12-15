@@ -334,8 +334,12 @@ export type WinField =
 export type WinFieldErrors = Partial<Record<WinField, string[]>>;
 const WIN_FIELDS = ['date', 'template', 'installments', 'startPeriod', 'lines'] as const;
 
-/** Dağıtım şablonu (spec 0011 Req 4, spec 0032 Req 1). */
-export type WinTemplate = 'one_time' | 'equal_installments' | 'recurring' | 'manual';
+/**
+ * Dağıtım şablonu (spec 0011 Req 4, spec 0032 Req 1). `recurring_open_ended`: süresiz aylık tekrarlı
+ * (spec 0033 Req 1); sihirbazda "Aylık tekrarlı" + Süre: Süresiz seçimidir, `installments` taşımaz.
+ */
+export type WinTemplate =
+  'one_time' | 'equal_installments' | 'recurring' | 'recurring_open_ended' | 'manual';
 
 /** Elle şablonun satırı: dönem (`YYYY-AA`, boşsa '') ve yazıldığı gibi tr-TR tutar. */
 export interface WinLine {
@@ -345,7 +349,7 @@ export interface WinLine {
 
 /**
  * Önizleme ve kazanma isteğinin ortak girdileri; yalnız seçili şablonun alanları gönderilir:
- * `installments` eşit taksitte taksit, aylık tekrarlıda ay sayısı; `lines` yalnız elle şablonda;
+ * `installments` eşit taksitte taksit, aylık tekrarlıda ay sayısı (süresizde yok); `lines` yalnız elle şablonda;
  * `startPeriod` elle şablonda gönderilmez (spec 0032 Req 8).
  */
 export interface WinParams {
@@ -504,8 +508,8 @@ export type JobTransitionOutcome =
 
 /**
  * Geçiş yanıtı → diyalog sonucu. 400 alan hatası (`reason`) alanın yanında, diğerleri uyarıda;
- * 404 ve 409 (`job.concurrency_conflict`, `job.closed`, `job.has_open_lines`) çakışmadır (spec
- * 0031 Req 13): iş yeniden açılarak güncel hali görülür.
+ * 404 ve 409 (`job.concurrency_conflict`, `job.closed`, `job.has_open_lines`, `job.open_ended` — spec
+ * 0033 A-3) çakışmadır (spec 0031 Req 13): iş yeniden açılarak güncel hali görülür.
  */
 async function jobTransitionOutcome(
   request: Promise<{ data?: Job; error?: unknown; response: Response }>,
@@ -533,7 +537,8 @@ async function jobTransitionOutcome(
       (response.status === 409 &&
         (error?.code === 'job.concurrency_conflict' ||
           error?.code === 'job.closed' ||
-          error?.code === 'job.has_open_lines'))
+          error?.code === 'job.has_open_lines' ||
+          error?.code === 'job.open_ended'))
     ) {
       return { kind: 'conflict' };
     }

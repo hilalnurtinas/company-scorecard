@@ -18,7 +18,8 @@ namespace CompanyScorecard.Application.Features.Quotes.Queries.GetWinPreview;
 /// tutarıdır (aylık tekrarlıda tutar × ay). Hiçbir şey yazılmaz. Önyüz tutar hesaplamaz (yasak 7): satırlar,
 /// toplam ve fark buradan gelir. Spec 0032 plan R3: elle şablonda tarih ve şablon geçerliyse satır hatalarına
 /// rağmen 200 — hatasız satırlar (dönem sırasıyla), toplam (geçersiz tutar 0), fark ve hatalar (kazanmanın 400
-/// anahtarlarıyla); diğer şablonlarda alan hatası 400.
+/// anahtarlarıyla); diğer şablonlarda alan hatası 400. Spec 0033: süresizde iş açıldığında yazılacak satırlar (kurumun bu
+/// ayına göre ilk plan) ve onların toplamı.
 /// </summary>
 public sealed record GetWinPreviewQuery(
     Guid Id,
@@ -69,7 +70,9 @@ public sealed class GetWinPreviewQueryHandler(
             await quotes.GetWithRevisionsAsync(request.Id, cancellationToken)
         );
         rules.EnsureWinnable(quote);
-        rules.EnsureWinDate(quote, request.Date, OrganizationClock.Today(timeProvider));
+        var today = OrganizationClock.Today(timeProvider);
+        rules.EnsureWinDate(quote, request.Date, today);
+        var currentMonth = Period.FromDate(today);
 
         var (template, startPeriod) = WinFieldsParser.Parse(request);
         var amount = quote.CurrentRevision.Amount;
@@ -81,7 +84,8 @@ public sealed class GetWinPreviewQueryHandler(
                     request.Installments,
                     startPeriod,
                     request.Lines,
-                    request.Date
+                    request.Date,
+                    currentMonth
                 )
                 : jobRules.EnsureAllocation(
                     amount,
@@ -89,7 +93,8 @@ public sealed class GetWinPreviewQueryHandler(
                     request.Installments,
                     startPeriod,
                     request.Lines,
-                    request.Date
+                    request.Date,
+                    currentMonth
                 );
         var plan = evaluation.Plan;
         return new AllocationPreviewResponse(

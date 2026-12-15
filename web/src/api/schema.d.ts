@@ -1226,7 +1226,7 @@ export interface components {
              * @description Kazanma olayında dağıtım şablonu
              * @enum {string}
              */
-            template?: "one_time" | "equal_installments" | "recurring" | "manual";
+            template?: "one_time" | "equal_installments" | "recurring" | "manual" | "recurring_open_ended";
             /** @description Kazanma olayında satır sayısı (tek seferlikte 1; aylık tekrarlıda ay sayısı) */
             installments?: number;
         };
@@ -1264,9 +1264,9 @@ export interface components {
              * @description Kazanma tarihi: bugünden ileri ve geçerli sürümün gönderim tarihinden önce olamaz
              */
             date: string;
-            /** @description one_time · equal_installments · recurring · manual; tanımsız değer 400 */
+            /** @description one_time · equal_installments · recurring · manual · recurring_open_ended (süresiz aylık tekrarlı, spec 0033); tanımsız değer 400 */
             template: string;
-            /** @description equal_installments: taksit sayısı 2–12, her taksit en az 0.01; recurring: ay sayısı 2–24 (geçerli tutar aylık bedeldir, sözleşme = tutar × ay); diğerlerinde dikkate alınmaz */
+            /** @description equal_installments: taksit sayısı 2–12, her taksit en az 0.01; recurring: ay sayısı 2–24 (geçerli tutar aylık bedeldir, sözleşme = tutar × ay); diğerlerinde dikkate alınmaz; recurring_open_ended'da dikkate alınmaz */
             installments?: number;
             /** @description YYYY-AA; kazanma ayından önce olamaz, en fazla 12 ay ileri; manual'da dikkate alınmaz */
             startPeriod?: string;
@@ -1318,13 +1318,13 @@ export interface components {
              * @enum {string}
              */
             status: "active" | "completed" | "cancelled";
-            /** @description Tam tutar, değişmez kültür */
+            /** @description Tam tutar, değişmez kültür; süresiz aylık tekrarlıda o ana kadar planlanan satırların toplamı, plan uzadıkça artar (spec 0033) */
             contractAmount: string;
             /** Format: date */
             wonDate: string;
             /** @enum {string} */
-            template: "one_time" | "equal_installments" | "recurring" | "manual";
-            /** @description Satır sayısı: tek seferlikte 1, eşit taksitte taksit, aylık tekrarlıda ay sayısı, elle şablonda satır sayısı (iş açılışında) */
+            template: "one_time" | "equal_installments" | "recurring" | "manual" | "recurring_open_ended";
+            /** @description Satır sayısı: tek seferlikte 1, eşit taksitte taksit, aylık tekrarlıda ay sayısı, elle şablonda satır sayısı (iş açılışında); süresizde ilk plandaki satır sayısı */
             installments: number;
             /** @description YYYY-AA */
             startPeriod: string;
@@ -1341,7 +1341,7 @@ export interface components {
             /** @description Yalnız İPTAL: gerekçe (olay kaydında saklanmaz — spec 0031 Req 11) */
             cancelReason?: string;
             lineSummary: components["schemas"]["JobLineSummary"];
-            /** @description Yalnız aylık tekrarlı (spec 0032): aylık bedel = sözleşme tutarı ÷ ay sayısı, değişmez kültür */
+            /** @description Yalnız aylık tekrarlı: aylık bedel, değişmez kültür (bitişlide sözleşme ÷ ay sayısı; süresizde saklanan bedel — spec 0033) */
             monthlyAmount?: string;
         };
         RevenueLineItem: {
@@ -2113,9 +2113,9 @@ export interface components {
              * @description Kazanma tarihi: bugünden ileri ve geçerli sürümün gönderim tarihinden önce olamaz
              */
             date: string;
-            /** @description one_time · equal_installments · recurring · manual; tanımsız değer 400 */
+            /** @description one_time · equal_installments · recurring · manual · recurring_open_ended (süresiz aylık tekrarlı, spec 0033); tanımsız değer 400 */
             template: string;
-            /** @description equal_installments: taksit sayısı 2–12, her taksit en az 0.01; recurring: ay sayısı 2–24 (geçerli tutar aylık bedeldir, sözleşme = tutar × ay); diğerlerinde dikkate alınmaz */
+            /** @description equal_installments: taksit sayısı 2–12, her taksit en az 0.01; recurring: ay sayısı 2–24 (geçerli tutar aylık bedeldir, sözleşme = tutar × ay); diğerlerinde dikkate alınmaz; recurring_open_ended'da dikkate alınmaz */
             installments?: number;
             /** @description YYYY-AA; kazanma ayından önce olamaz, en fazla 12 ay ileri; manual'da dikkate alınmaz */
             startPeriod?: string;
@@ -5921,7 +5921,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description İş bu arada değişti (job.concurrency_conflict), kapalı (job.closed) ya da tahsil bekleyen satırı var (job.has_open_lines) */
+            /** @description İş bu arada değişti (job.concurrency_conflict), kapalı (job.closed) ya da tahsil bekleyen satırı var (job.has_open_lines); süresiz iş tamamlanamaz (job.open_ended, spec 0033) */
             409: {
                 headers: {
                     [name: string]: unknown;

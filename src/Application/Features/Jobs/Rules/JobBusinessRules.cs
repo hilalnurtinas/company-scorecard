@@ -13,7 +13,8 @@ namespace CompanyScorecard.Application.Features.Jobs.Rules;
 /// Jobs modülünün kuralları (spec 0011): oturum, bulunamadı ve dağıtım girdileri. Spec 0031: geçişte iş AKTİF
 /// (<see cref="EnsureActive"/>), sürüm güncel (<see cref="EnsureVersionIsCurrent"/>), tamamlamada tahsil bekleyen satır
 /// yok (<see cref="EnsureNoOpenLines"/>); iptal gerekçesi mesajları. Spec 0032: aylık tekrarlı ve elle dağıtım
-/// mesajları, elle satır tutarı ayrıştırma.
+/// mesajları, elle satır tutarı ayrıştırma. Spec 0033: süresiz aylık tekrarlıda ilk plan kurumun bu ayına göre (ay sayısı
+/// dikkate alınmaz).
 /// </summary>
 public sealed class JobBusinessRules(ITenantContext tenantContext) : BaseBusinessRules
 {
@@ -85,6 +86,7 @@ public sealed class JobBusinessRules(ITenantContext tenantContext) : BaseBusines
     /// Dağıtım girdileri (spec 0011 Req 4, 5; spec 0032 Req 3, 5, 6, 9): değerlendirir; kurala uymayan her alan
     /// için Türkçe alan hatasıyla 400 (<c>installments</c>, <c>startPeriod</c>, <c>lines</c>,
     /// <c>lines[i].period</c>, <c>lines[i].amount</c>); uygunsa değerlendirme (plan Σ = sözleşme tutarı).
+    /// <paramref name="currentMonth"/> kurumun bu ayıdır (süresiz ilk planın son ayı; spec 0033 Req 3).
     /// </summary>
     public AllocationEvaluation EnsureAllocation(
         decimal quoteAmount,
@@ -92,7 +94,8 @@ public sealed class JobBusinessRules(ITenantContext tenantContext) : BaseBusines
         int? installments,
         Period? startPeriod,
         IReadOnlyList<ManualLineRequest>? lines,
-        DateOnly wonDate
+        DateOnly wonDate,
+        Period currentMonth
     )
     {
         var evaluation = EvaluateAllocation(
@@ -101,7 +104,8 @@ public sealed class JobBusinessRules(ITenantContext tenantContext) : BaseBusines
             installments,
             startPeriod,
             lines,
-            wonDate
+            wonDate,
+            currentMonth
         );
         if (evaluation.Errors.Count == 0)
         {
@@ -124,7 +128,7 @@ public sealed class JobBusinessRules(ITenantContext tenantContext) : BaseBusines
     /// Dağıtım girdilerini atmadan değerlendirir (elle şablon önizlemesi 200 ile hataları da döner; plan R3).
     /// Elle satırda dönem <c>YYYY-AA</c> değilse ya da boşsa "Dönem seçin."; tutar tr-TR biçiminde
     /// (<see cref="QuoteAmount.TryParse"/>) okunur, okunamayan tutar toplamda 0 sayılır. Hatalar alan
-    /// anahtarına göre, bulunma sırasıyla.
+    /// anahtarına göre, bulunma sırasıyla. <paramref name="currentMonth"/> kurumun bu ayıdır (süresiz ilk plan).
     /// </summary>
     public AllocationEvaluation EvaluateAllocation(
         decimal quoteAmount,
@@ -132,7 +136,8 @@ public sealed class JobBusinessRules(ITenantContext tenantContext) : BaseBusines
         int? installments,
         Period? startPeriod,
         IReadOnlyList<ManualLineRequest>? lines,
-        DateOnly wonDate
+        DateOnly wonDate,
+        Period currentMonth
     )
     {
         var amountMessages = new Dictionary<int, string>();
@@ -172,7 +177,8 @@ public sealed class JobBusinessRules(ITenantContext tenantContext) : BaseBusines
             template,
             installments,
             template == AllocationTemplate.Manual ? null : startPeriod,
-            manual
+            manual,
+            currentMonth
         );
         var plan = Allocation.Plan(quoteAmount, input, wonDate);
         var errors = new Dictionary<string, List<string>>(StringComparer.Ordinal);
@@ -298,6 +304,15 @@ public sealed class JobBusinessRules(ITenantContext tenantContext) : BaseBusines
         if (job.Version != expectedVersion)
         {
             throw new JobConcurrencyConflictException(attempted);
+        }
+    }
+
+    /// <summary>Süresiz aylık tekrarlı iş tamamlanamaz: 409 <c>job.open_ended</c> (spec 0033 Req 6, plan A-3).</summary>
+    public void EnsureNotOpenEnded(Job job)
+    {
+        if (job.Template == AllocationTemplate.RecurringOpenEnded)
+        {
+            throw new JobOpenEndedException();
         }
     }
 

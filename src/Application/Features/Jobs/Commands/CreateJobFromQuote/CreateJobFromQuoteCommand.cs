@@ -14,7 +14,8 @@ namespace CompanyScorecard.Application.Features.Jobs.Commands.CreateJobFromQuote
 /// planı satırlarını Jobs yazar (yasak 5). Kurum kimliği taşımaz: oturumdan gelir (yasak 6). Rol listesi
 /// kazanmayla aynıdır (varsayılan reddet). Spec 0032: <see cref="QuoteAmount"/> teklifin geçerli tutarıdır;
 /// sözleşme tutarı plandan gelir (aylık tekrarlıda tutar × ay); elle şablonda <see cref="StartPeriod"/>
-/// dikkate alınmaz, satırlar <see cref="Lines"/>'tadır (diğerlerinde dikkate alınmaz).
+/// dikkate alınmaz, satırlar <see cref="Lines"/>'tadır (diğerlerinde dikkate alınmaz). Spec 0033: süresizde ilk plan
+/// kurumun bu ayına göre (son ay = max(başlangıç + 11, bu ay + 11)); aylık bedel işte saklanır.
 /// </summary>
 public sealed record CreateJobFromQuoteCommand(
     Guid QuoteId,
@@ -52,15 +53,16 @@ public sealed class CreateJobFromQuoteCommandHandler(
         var (organizationId, _) = rules.EnsureSession();
 
         // Doğrulama sayaca dokunmadan önce: kurala uymayan girdide hiçbir şey yazılmaz.
+        var now = timeProvider.GetUtcNow();
         var allocation = rules.EnsureAllocation(
             request.QuoteAmount,
             request.Template,
             request.Installments,
             request.StartPeriod,
             request.Lines,
-            request.WonDate
+            request.WonDate,
+            Period.FromDate(OrganizationClock.Today(now))
         );
-        var now = timeProvider.GetUtcNow();
         var job = await jobs.AddWithNextNumberAsync(
             organizationId,
             number =>

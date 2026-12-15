@@ -558,6 +558,11 @@ namespace CompanyScorecard.Persistence.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("installments");
 
+                    b.Property<decimal?>("MonthlyAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("monthly_amount");
+
                     b.Property<string>("Number")
                         .IsRequired()
                         .HasMaxLength(20)
@@ -625,6 +630,10 @@ namespace CompanyScorecard.Persistence.Migrations
                         .IsUnique()
                         .HasDatabaseName("ux_jobs_organization_id_sequence");
 
+                    b.HasIndex(new[] { "OrganizationId" }, "ix_jobs_organization_id_open_ended_active")
+                        .HasDatabaseName("ix_jobs_organization_id_open_ended_active")
+                        .HasFilter("template = 'RecurringOpenEnded' AND status = 'Active'");
+
                     b.ToTable("jobs", null, t =>
                         {
                             t.HasCheckConstraint("ck_jobs_cancel_reason", "(status = 'Cancelled') = (cancel_reason IS NOT NULL) AND (cancel_reason IS NULL OR char_length(cancel_reason) BETWEEN 1 AND 500)");
@@ -634,6 +643,8 @@ namespace CompanyScorecard.Persistence.Migrations
                             t.HasCheckConstraint("ck_jobs_contract_amount_positive", "contract_amount > 0");
 
                             t.HasCheckConstraint("ck_jobs_installments_positive", "installments > 0");
+
+                            t.HasCheckConstraint("ck_jobs_monthly_amount", "(template = 'RecurringOpenEnded') = (monthly_amount IS NOT NULL) AND (monthly_amount IS NULL OR monthly_amount > 0)");
                         });
                 });
 

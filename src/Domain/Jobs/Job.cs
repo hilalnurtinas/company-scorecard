@@ -10,7 +10,9 @@ namespace CompanyScorecard.Domain.Jobs;
 /// üretilir; satır toplamı her zaman sözleşme tutarına eşittir (BR-6, değişmez 2). Bir teklif için en
 /// fazla bir iş vardır (veritabanında benzersiz indeks). Spec 0031 (BR-5): AKTİF iş yalnız <see cref="Complete"/>
 /// (tüm satırlar TAHSİL EDİLDİ) ya da <see cref="Cancel"/> (gerekçeyle) ile kapanır; kapanış bilgileri ve gerekçe bir
-/// kez yazılır — kapalı işi değiştiren metot yoktur (veritabanı tetikleyicisi de reddeder, plan R3).
+/// kez yazılır — kapalı işi değiştiren metot yoktur (veritabanı tetikleyicisi de reddeder, plan R3). Spec 0033:
+/// süresiz aylık tekrarlı işte sözleşme tutarı o ana kadar planlanan satırların toplamıdır ve AKTİF işin planı
+/// <see cref="ExtendOpenEnded"/> ile uzadıkça aynı adımda artar (BR-6, BR-14).
 /// </summary>
 public sealed class Job : ITenantOwned
 {
@@ -44,9 +46,15 @@ public sealed class Job : ITenantOwned
 
     /// <summary>
     /// KDV hariç sözleşme tutarı, kuruşuyla: teklifin geçerli tutarı; aylık tekrarlıda geçerli tutar × ay
-    /// sayısı (spec 0032 Req 2, BR-4).
+    /// sayısı (spec 0032 Req 2, BR-4); süresizde planlanan satırların toplamı, plan uzadıkça artar (spec 0033).
     /// </summary>
     public decimal ContractAmount { get; private set; }
+
+    /// <summary>
+    /// Yalnız süresiz aylık tekrarlıda: aylık bedel (açılışta teklifin geçerli tutarı; spec 0033 plan R1). Satırlardan
+    /// okunmaz (kısmi tahsilat böler) ve sözleşme ÷ satır sayısı süresizde sabit değildir; diğer şablonlarda yok.
+    /// </summary>
+    public decimal? MonthlyAmount { get; private set; }
 
     public DateOnly WonDate { get; private set; }
 
@@ -56,7 +64,8 @@ public sealed class Job : ITenantOwned
 
     /// <summary>
     /// Açılıştaki satır sayısı: tek seferlikte 1, eşit taksitte taksit, aylık tekrarlıda ay sayısı, elle
-    /// şablonda satır sayısı (kısmi tahsilat sonradan satır böler; bu değer değişmez).
+    /// şablonda satır sayısı, süresizde ilk plandaki satır sayısı (kısmi tahsilat ve süresiz uzatma sonradan satır
+    /// ekler; bu değer değişmez).
     /// </summary>
     public int Installments { get; private set; }
 
@@ -164,6 +173,8 @@ public sealed class Job : ITenantOwned
             QuoteId = quoteId,
             CustomerId = customerId,
             ContractAmount = plan.ContractAmount,
+            MonthlyAmount =
+                allocation.Template == AllocationTemplate.RecurringOpenEnded ? quoteAmount : null,
             WonDate = wonDate,
             Status = JobStatus.Active,
             Template = allocation.Template,
@@ -204,6 +215,12 @@ public sealed class Job : ITenantOwned
     {
         ArgumentNullException.ThrowIfNull(lines);
         EnsureActive();
+        if (Template == AllocationTemplate.RecurringOpenEnded)
+        {
+            // Spec 0033 Req 6 (plan A-3): süresiz iş tamamlanamaz; bitiş sonlandırma spec'inde.
+            throw new InvalidOperationException("Süresiz iş tamamlanamaz.");
+        }
+
         EnsureOwnLines(lines);
         if (lines.Any(l => l.Status != RevenueLineStatus.Collected))
         {
@@ -228,6 +245,48 @@ public sealed class Job : ITenantOwned
         }
 
         Close(JobStatus.Cancelled, RevenueLine.NormalizeNote(reason), userId, today, now);
+    }
+
+    /// <summary>
+    /// Süresiz planın kayan ufku (spec 0033 Req 4, 5; BR-14): işin son satırının döneminden sonraki her ayı,
+    /// <paramref name="currentMonth"/> + 11'e kadar, aylık bedelle ardışık BEKLİYOR satır olarak ekler ve sözleşme
+    /// tutarını aynı adımda eklenenlerin toplamı kadar artırır (Σ satır = sözleşme; BR-6, değişmez 2). Kısmi tahsilatla
+    /// bölünmüş satırlar aynı dönemdir: son dönem hesabını değiştirmez. Plan zaten ufku kapsıyorsa hiçbir şey değişmez
+    /// (boş liste). Yalnız AKTİF süresiz iş; kapalı iş, başka şablon ya da bozulmuş değişmez istisnadır.
+    /// </summary>
+    /// <returns>Eklenen satırlar, dönem sırasıyla.</returns>
+    public IReadOnlyList<RevenueLine> ExtendOpenEnded(Period currentMonth, DateTimeOffset now)
+    {
+        if (Template != AllocationTemplate.RecurringOpenEnded || MonthlyAmount is not { } monthly)
+        {
+            throw new InvalidOperationException("Yalnız süresiz aylık tekrarlı işin planı uzar.");
+        }
+
+        EnsureActive();
+        if (_lines.Count == 0 || _lines.Sum(l => l.Amount) != ContractAmount)
+        {
+            // Değişmez 2 (BR-6): bozuk durumdan uzatılmaz.
+            throw new InvalidOperationException("Satır toplamı sözleşme tutarına eşit değil.");
+        }
+
+        var horizon = currentMonth.AddMonths(Allocation.OpenEndedHorizonMonths);
+        var last = _lines.Max(l => l.Period);
+        var added = new List<RevenueLine>();
+        for (var period = last.AddMonths(1); period <= horizon; period = period.AddMonths(1))
+        {
+            added.Add(
+                RevenueLine.Pending(OrganizationId, Id, new AllocationLine(period, monthly), now)
+            );
+        }
+
+        if (added.Count == 0)
+        {
+            return added;
+        }
+
+        _lines.AddRange(added);
+        ContractAmount += monthly * added.Count;
+        return added;
     }
 
     private void EnsureActive()
