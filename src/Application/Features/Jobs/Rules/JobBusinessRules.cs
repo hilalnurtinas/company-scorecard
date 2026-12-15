@@ -117,14 +117,15 @@ public sealed class JobBusinessRules(ITenantContext tenantContext) : BaseBusines
         ]);
     }
 
+    /// <summary>Sınır üstü elle girdide domain'e verilen boş satır (review round 2 I-1).</summary>
+    private static readonly ManualLineInput EmptyManualLine = new(null, null);
+
     /// <summary>
     /// Dağıtım girdilerini atmadan değerlendirir (elle şablon önizlemesi 200 ile hataları da döner; plan R3).
     /// Elle satırda dönem <c>YYYY-AA</c> değilse ya da boşsa "Dönem seçin."; tutar tr-TR biçiminde
     /// (<see cref="QuoteAmount.TryParse"/>) okunur, okunamayan tutar toplamda 0 sayılır. Hatalar alan
     /// anahtarına göre, bulunma sırasıyla.
     /// </summary>
-    private static readonly ManualLineInput EmptyManualLine = new(null, null);
-
     public AllocationEvaluation EvaluateAllocation(
         decimal quoteAmount,
         AllocationTemplate template,
