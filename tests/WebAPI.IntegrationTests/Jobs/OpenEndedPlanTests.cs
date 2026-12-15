@@ -294,6 +294,33 @@ public sealed class OpenEndedPlanTests(ApiFactory factory)
         FailureLogs().ShouldBe(logged);
     }
 
+    // Review round 1 L-1: kilidi alıp eklenecek ay bulamayan uzatma (yarışı kaybetmiş istek) işin sürümünü değiştirmez;
+    // açık ekrandan gelen geçiş haksız 409 almaz.
+    [Fact]
+    public async Task OpenEnded_LockWithoutNewMonths_VersionUnchanged()
+    {
+        var (client, tenant, quote) = await DecemberJobAsync("Süresiz Boş Kilit");
+        var owner = await client.TokenForAsync(factory, tenant);
+        var job = await client.JobOkAsync(owner, quote.Id());
+        var logged = FailureLogs();
+
+        await using (var stale = factory.WithFaultyJobs(null, "stale-due"))
+        {
+            using var staleClient = stale.CreateClient();
+            var again = await staleClient.JobOkAsync(owner, quote.Id());
+            Periods(again).ShouldBe(Periods(job));
+            again.Version().ShouldBe(job.Version());
+        }
+
+        FailureLogs().ShouldBe(logged);
+        using var response = await client.CancelJobAsync(
+            owner,
+            job.JobId(),
+            JobRequests.CancelBody("Müşteri sözleşmeyi feshetti.", job.Version())
+        );
+        response.StatusCode.ShouldBe(HttpStatusCode.OK, await response.Content.ReadAsStringAsync());
+    }
+
     [Theory]
     [InlineData("after-save")]
     [InlineData("contract-rejected")]
@@ -918,10 +945,15 @@ internal static class OpenEndedFaults
             CancellationToken cancellationToken
         ) => inner.UpdateAsync(job, expectedVersion, cancellationToken);
 
+        // `stale-due`: yarışı kaybetmiş istek gibi, ufku dolu işi de uzatılacak sanır (kilit alınır, eklenecek ay yok).
         public Task<IReadOnlyList<Guid>> ListOpenEndedDueAsync(
             Period horizon,
             CancellationToken cancellationToken
-        ) => inner.ListOpenEndedDueAsync(horizon, cancellationToken);
+        ) =>
+            inner.ListOpenEndedDueAsync(
+                failure == "stale-due" ? horizon.AddMonths(1200) : horizon,
+                cancellationToken
+            );
 
         public Task<Job?> LockOpenEndedForExtensionAsync(
             Guid jobId,

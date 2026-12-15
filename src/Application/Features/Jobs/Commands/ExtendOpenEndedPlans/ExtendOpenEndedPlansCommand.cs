@@ -56,21 +56,24 @@ public sealed class ExtendOpenEndedPlansCommandHandler(
                         // Kilit altında yeniden okunur: eşzamanlı bir uzatma bu ayları eklediyse eklenecek ay yoktur;
                         // iş bu arada kapandıysa (null) dokunulmaz.
                         job = await jobs.LockOpenEndedForExtensionAsync(jobId, token);
-                        if (job is null)
+                        var lines = job?.ExtendOpenEnded(currentMonth, now) ?? [];
+                        if (job is null || lines.Count == 0)
                         {
-                            return 0;
+                            // Yazacak bir şey yok: kilit için yazılan satır sürümü (xmin) commit edilmez, transaction
+                            // geri alınır — aksi hâlde işin sürümü boşuna değişir ve açık ekran haksız 409 alır
+                            // (review round 1 L-1).
+                            throw new NothingToExtendException();
                         }
 
-                        var lines = job.ExtendOpenEnded(currentMonth, now);
-                        if (lines.Count > 0)
-                        {
-                            await jobs.SaveOpenEndedExtensionAsync(job, token);
-                        }
-
+                        await jobs.SaveOpenEndedExtensionAsync(job, token);
                         return lines.Count;
                     },
                     cancellationToken
                 );
+            }
+            catch (NothingToExtendException)
+            {
+                // Eşzamanlı bir uzatma bu ayları ekledi ya da iş kapandı; geri alındı, hata değil.
             }
             catch (Exception exception) when (exception is not OperationCanceledException)
             {
@@ -94,3 +97,6 @@ public sealed class ExtendOpenEndedPlansCommandHandler(
         return added;
     }
 }
+
+/// <summary>Kilit alındıktan sonra eklenecek ay kalmadığında transaction'ı geri aldırır (review round 1 L-1).</summary>
+internal sealed class NothingToExtendException : Exception;
