@@ -16,6 +16,8 @@ internal static class QuoteWinRequests
 {
     public const string OneTime = "one_time";
     public const string Equal = "equal_installments";
+    public const string Recurring = "recurring";
+    public const string Manual = "manual";
 
     public static Task<HttpResponseMessage> WinQuoteAsync(
         this HttpClient client,
@@ -24,6 +26,7 @@ internal static class QuoteWinRequests
         object body
     ) => client.SendAsync(HttpMethod.Post, $"{QuoteRequests.BasePath}/{id}/win", token, body);
 
+    /// <summary>Önizleme (spec 0032 plan R2: GET → POST, aynı alanlar gövdede).</summary>
     public static Task<HttpResponseMessage> PreviewWinAsync(
         this HttpClient client,
         string? token,
@@ -32,18 +35,32 @@ internal static class QuoteWinRequests
         string template,
         int? installments,
         string startPeriod
-    )
-    {
-        var query =
-            $"date={date.Iso()}&template={Uri.EscapeDataString(template)}"
-            + $"&startPeriod={Uri.EscapeDataString(startPeriod)}"
-            + (installments is { } n ? $"&installments={n}" : string.Empty);
-        return client.SendAsync(
-            HttpMethod.Get,
-            $"{QuoteRequests.BasePath}/{id}/win-preview?{query}",
-            token
+    ) =>
+        client.PreviewWinBodyAsync(
+            token,
+            id,
+            new Dictionary<string, object?>(StringComparer.Ordinal)
+            {
+                ["date"] = date.Iso(),
+                ["template"] = template,
+                ["installments"] = installments,
+                ["startPeriod"] = startPeriod,
+            }
         );
-    }
+
+    /// <summary>Önizleme, gövde olduğu gibi (elle satırlar için).</summary>
+    public static Task<HttpResponseMessage> PreviewWinBodyAsync(
+        this HttpClient client,
+        string? token,
+        Guid id,
+        object body
+    ) =>
+        client.SendAsync(
+            HttpMethod.Post,
+            $"{QuoteRequests.BasePath}/{id}/win-preview",
+            token,
+            body
+        );
 
     public static Task<HttpResponseMessage> GetJobAsync(
         this HttpClient client,
@@ -66,6 +83,82 @@ internal static class QuoteWinRequests
             ["startPeriod"] = startPeriod ?? Period.FromDate(date).ToString(),
             ["version"] = version,
         };
+
+    /// <summary>Elle şablon kazanma gövdesi (spec 0032): satırlar istekteki sırayla (dönem, tr-TR tutar).</summary>
+    public static Dictionary<string, object?> ManualBody(
+        DateOnly date,
+        uint version,
+        params (string Period, string Amount)[] lines
+    ) =>
+        new(StringComparer.Ordinal)
+        {
+            ["date"] = date.Iso(),
+            ["template"] = Manual,
+            ["lines"] = Lines(lines),
+            ["version"] = version,
+        };
+
+    /// <summary>Elle şablon önizleme gövdesi (sürümsüz).</summary>
+    public static Dictionary<string, object?> ManualPreviewBody(
+        DateOnly date,
+        params (string Period, string Amount)[] lines
+    ) =>
+        new(StringComparer.Ordinal)
+        {
+            ["date"] = date.Iso(),
+            ["template"] = Manual,
+            ["lines"] = Lines(lines),
+        };
+
+    /// <summary>Kazanma gövdesinin sürümsüz hâli (önizleme; spec 0032 plan R2).</summary>
+    public static Dictionary<string, object?> PreviewBodyOf(Dictionary<string, object?> winBody)
+    {
+        var body = new Dictionary<string, object?>(winBody, StringComparer.Ordinal);
+        body.Remove("version");
+        return body;
+    }
+
+    private static List<Dictionary<string, string>> Lines(
+        IEnumerable<(string Period, string Amount)> lines
+    ) =>
+        [
+            .. lines.Select(l => new Dictionary<string, string>(StringComparer.Ordinal)
+            {
+                ["period"] = l.Period,
+                ["amount"] = l.Amount,
+            }),
+        ];
+
+    /// <summary>Elle şablonla kazanır, 200 bekler ve teklifi döndürür.</summary>
+    public static async Task<JsonElement> WinManualOkAsync(
+        this HttpClient client,
+        string token,
+        JsonElement quote,
+        DateOnly date,
+        params (string Period, string Amount)[] lines
+    )
+    {
+        using var response = await client.WinQuoteAsync(
+            token,
+            quote.Id(),
+            ManualBody(date, quote.Version(), lines)
+        );
+        response.StatusCode.ShouldBe(HttpStatusCode.OK, await response.Content.ReadAsStringAsync());
+        return await response.ReadElementAsync();
+    }
+
+    /// <summary>Önizler (gövde olduğu gibi), 200 bekler ve önizlemeyi döndürür.</summary>
+    public static async Task<JsonElement> PreviewBodyOkAsync(
+        this HttpClient client,
+        string token,
+        Guid id,
+        object body
+    )
+    {
+        using var response = await client.PreviewWinBodyAsync(token, id, body);
+        response.StatusCode.ShouldBe(HttpStatusCode.OK, await response.Content.ReadAsStringAsync());
+        return await response.ReadElementAsync();
+    }
 
     /// <summary>Kazanır, 200 bekler ve teklifi döndürür.</summary>
     public static async Task<JsonElement> WinOkAsync(

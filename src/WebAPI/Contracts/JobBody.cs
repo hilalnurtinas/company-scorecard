@@ -24,7 +24,10 @@ public sealed class JobBody
 
     public required AllocationTemplateName Template { get; init; }
 
-    /// <summary>Tek seferlikte 1.</summary>
+    /// <summary>
+    /// Satır sayısı: tek seferlikte 1, eşit taksitte taksit, aylık tekrarlıda ay sayısı, elle şablonda satır
+    /// sayısı (iş açılışında).
+    /// </summary>
     public required int Installments { get; init; }
 
     /// <summary>YYYY-AA</summary>
@@ -46,6 +49,9 @@ public sealed class JobBody
 
     /// <summary>Sunucunun hesapladığı satır özeti (spec 0031, plan R8).</summary>
     public required JobLineSummaryBody LineSummary { get; init; }
+
+    /// <summary>Yalnız aylık tekrarlı (spec 0032): aylık bedel = sözleşme tutarı ÷ ay sayısı, değişmez kültür.</summary>
+    public string? MonthlyAmount { get; init; }
 
     public static JobBody From(JobResponse job) =>
         new()
@@ -80,6 +86,7 @@ public sealed class JobBody
                 OpenCount = job.LineSummary.OpenCount,
                 OpenAmount = job.LineSummary.OpenAmount,
             },
+            MonthlyAmount = job.MonthlyAmount,
         };
 
     public static JobStatusName ToName(JobStatus status) =>
@@ -106,6 +113,8 @@ public sealed class JobBody
         {
             AllocationTemplate.OneTime => AllocationTemplateName.OneTime,
             AllocationTemplate.EqualInstallments => AllocationTemplateName.EqualInstallments,
+            AllocationTemplate.Recurring => AllocationTemplateName.Recurring,
+            AllocationTemplate.Manual => AllocationTemplateName.Manual,
             _ => throw new InvalidOperationException("Bilinmeyen dağıtım şablonu."),
         };
 }
@@ -150,6 +159,14 @@ public enum AllocationTemplateName
 
     [JsonStringEnumMemberName("equal_installments")]
     EqualInstallments,
+
+    /// <summary>Aylık tekrarlı, bitişli (spec 0032).</summary>
+    [JsonStringEnumMemberName("recurring")]
+    Recurring,
+
+    /// <summary>Elle (spec 0032).</summary>
+    [JsonStringEnumMemberName("manual")]
+    Manual,
 }
 
 /// <summary>İş durumunun dış adı (<c>active</c> · <c>completed</c> · <c>cancelled</c>; spec 0031).</summary>

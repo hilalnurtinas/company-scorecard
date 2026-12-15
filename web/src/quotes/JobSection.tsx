@@ -46,9 +46,25 @@ export function lineBadge(line: Pick<Job['lines'][number], 'status' | 'overdueDa
   }
 }
 
-/** "Tek seferlik" ya da "6 eşit aylık taksit" (Req 13). */
-export function templateLabel(job: Pick<Job, 'template' | 'installments'>): string {
-  return job.template === 'one_time' ? 'Tek seferlik' : `${job.installments} eşit aylık taksit`;
+/**
+ * "Tek seferlik", "6 eşit aylık taksit" (spec 0011 Req 13), "Aylık tekrarlı · 12 ay × ₺45.000,00" ya
+ * da "Elle · 2 satır" (spec 0032 Req 11). Ay/satır sayısı ve aylık bedel sunucudan; önyüz hesaplamaz.
+ */
+export function templateLabel(
+  job: Pick<Job, 'template' | 'installments' | 'monthlyAmount'>,
+): string {
+  switch (job.template) {
+    case 'one_time':
+      return 'Tek seferlik';
+    case 'equal_installments':
+      return `${job.installments} eşit aylık taksit`;
+    case 'recurring':
+      return job.monthlyAmount === undefined
+        ? `Aylık tekrarlı · ${job.installments} ay`
+        : `Aylık tekrarlı · ${job.installments} ay × ${formatAmountFull(job.monthlyAmount)}`;
+    case 'manual':
+      return `Elle · ${job.installments} satır`;
+  }
 }
 
 interface JobSectionProps {

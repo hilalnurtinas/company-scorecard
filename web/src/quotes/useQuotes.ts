@@ -323,20 +323,37 @@ export function useQuoteRevisions(id: string, version: number) {
   return { state, retry };
 }
 
-/** Kazanma sihirbazının alanları (sunucunun 400 `errors` anahtarları bunlara eşlenir). */
-export type WinField = 'date' | 'template' | 'installments' | 'startPeriod';
+/** Elle şablonun bir satır alanı: istek dizisindeki 0 tabanlı sıra ve alan (spec 0032 plan R8). */
+export type WinLineField = `lines[${number}].${'period' | 'amount'}`;
+/**
+ * Kazanma sihirbazının alanları (sunucunun 400 `errors` ve elle önizlemenin `errors` anahtarları
+ * bunlara eşlenir). `lines`: satır sayısı ve toplam hataları; satır alanları `lines[i].period|amount`.
+ */
+export type WinField =
+  'date' | 'template' | 'installments' | 'startPeriod' | 'lines' | WinLineField;
 export type WinFieldErrors = Partial<Record<WinField, string[]>>;
-const WIN_FIELDS: readonly WinField[] = ['date', 'template', 'installments', 'startPeriod'];
+const WIN_FIELDS = ['date', 'template', 'installments', 'startPeriod', 'lines'] as const;
 
-/** Dağıtım şablonu (spec 0011 Req 4). */
-export type WinTemplate = 'one_time' | 'equal_installments';
+/** Dağıtım şablonu (spec 0011 Req 4, spec 0032 Req 1). */
+export type WinTemplate = 'one_time' | 'equal_installments' | 'recurring' | 'manual';
 
-/** Önizleme ve kazanma isteğinin ortak girdileri; taksit sayısı yalnız eşit taksitte. */
+/** Elle şablonun satırı: dönem (`YYYY-AA`, boşsa '') ve yazıldığı gibi tr-TR tutar. */
+export interface WinLine {
+  period: string;
+  amount: string;
+}
+
+/**
+ * Önizleme ve kazanma isteğinin ortak girdileri; yalnız seçili şablonun alanları gönderilir:
+ * `installments` eşit taksitte taksit, aylık tekrarlıda ay sayısı; `lines` yalnız elle şablonda;
+ * `startPeriod` elle şablonda gönderilmez (spec 0032 Req 8).
+ */
 export interface WinParams {
   date: string;
   template: WinTemplate;
   installments?: number;
-  startPeriod: string;
+  startPeriod?: string;
+  lines?: WinLine[];
 }
 
 export type WinOutcome<T> =
@@ -345,11 +362,35 @@ export type WinOutcome<T> =
   | { kind: 'conflict' }
   | { kind: 'error' };
 
-/** Sunucunun alan anahtarı ("StartPeriod", "$.installments", "date") → sihirbaz alanı. */
+const LINE_KEY = /^lines\[(\d+)\]\.(period|amount)$/i;
+
+/**
+ * Sunucunun alan anahtarı ("StartPeriod", "$.installments", "date", "Lines[0].Amount") → sihirbaz
+ * alanı; büyük/küçük harf duyarsız.
+ */
 function winFieldOf(key: string): WinField | undefined {
   const base = key.replace(/^\$\./, '');
-  const name = base.charAt(0).toLowerCase() + base.slice(1);
-  return (WIN_FIELDS as readonly string[]).includes(name) ? (name as WinField) : undefined;
+  const line = LINE_KEY.exec(base);
+  if (line !== null) {
+    return `lines[${Number(line[1])}].${(line[2] ?? '').toLowerCase() as 'period' | 'amount'}`;
+  }
+  const lower = base.toLowerCase();
+  return WIN_FIELDS.find((field) => field.toLowerCase() === lower);
+}
+
+/** Sunucunun `errors` haritası → sihirbaz alanları ve alana bağlanmayan mesajlar (sırasıyla). */
+export function winErrors(errors: Record<string, string[]>): {
+  fields: WinFieldErrors;
+  other: string[];
+} {
+  const fields: WinFieldErrors = {};
+  const other: string[] = [];
+  for (const [key, messages] of Object.entries(errors)) {
+    const field = winFieldOf(key);
+    if (field === undefined) other.push(...messages);
+    else fields[field] = [...new Set([...(fields[field] ?? []), ...messages])];
+  }
+  return { fields, other };
 }
 
 async function winOutcome<T>(
@@ -360,14 +401,7 @@ async function winOutcome<T>(
     const { data, error, response } = await request;
     if (data !== undefined) return valid(data) ? { kind: 'ok', data } : { kind: 'error' };
     if (response.status === 400 && error?.errors !== undefined) {
-      const fields: WinFieldErrors = {};
-      const other: string[] = [];
-      for (const [key, messages] of Object.entries(error.errors)) {
-        const field = winFieldOf(key);
-        if (field === undefined) other.push(...messages);
-        else fields[field] = [...new Set([...(fields[field] ?? []), ...messages])];
-      }
-      return { kind: 'invalid', fields, other };
+      return { kind: 'invalid', ...winErrors(error.errors) };
     }
     // Teklif bu arada değişti, artık kazanılamaz ya da yok (404): güncel hali yeniden açılarak
     // görülür (0007 deseni).
@@ -396,12 +430,12 @@ function isPreview(data: AllocationPreview): boolean {
 }
 
 /**
- * GET /api/quotes/{id}/win-preview — oluşacak gelir planı (spec 0011 Req 6). Satır tutarları ve
+ * POST /api/quotes/{id}/win-preview — oluşacak gelir planı (spec 0011 Req 6; gövdeyle, spec 0032 plan R2). Satır tutarları ve
  * toplam sunucuda hesaplanır; önyüz yalnız biçimlendirir (docs/architecture.md, yasak 7).
  */
 export function previewWin(id: string, params: WinParams): Promise<WinOutcome<AllocationPreview>> {
   return winOutcome(
-    api.GET('/api/quotes/{id}/win-preview', { params: { path: { id }, query: params } }),
+    api.POST('/api/quotes/{id}/win-preview', { params: { path: { id } }, body: params }),
     isPreview,
   );
 }

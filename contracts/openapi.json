@@ -1360,9 +1360,9 @@
       }
     },
     "/api/quotes/{id}/win-preview": {
-      "get": {
+      "post": {
         "operationId": "previewQuoteWin",
-        "summary": "Kazanma gelir planı önizlemesi (Sahip, Satış; spec 0011 Req 6): hiçbir şey yazılmaz",
+        "summary": "Kazanma gelir planı önizlemesi (Sahip, Satış; spec 0011 Req 6, spec 0032 plan R2): hiçbir şey yazılmaz",
         "security": [
           {
             "bearer": []
@@ -1377,41 +1377,18 @@
               "type": "string",
               "format": "uuid"
             }
-          },
-          {
-            "name": "date",
-            "in": "query",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "date"
-            }
-          },
-          {
-            "name": "template",
-            "in": "query",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "installments",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "integer"
-            }
-          },
-          {
-            "name": "startPeriod",
-            "in": "query",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
           }
         ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WinPreviewRequest"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "Oluşacak satırlar ve toplam",
@@ -5688,13 +5665,15 @@
             "type": "string",
             "enum": [
               "one_time",
-              "equal_installments"
+              "equal_installments",
+              "recurring",
+              "manual"
             ],
             "description": "Kazanma olayında dağıtım şablonu"
           },
           "installments": {
             "type": "integer",
-            "description": "Kazanma olayında taksit sayısı (tek seferlikte 1)"
+            "description": "Kazanma olayında satır sayısı (tek seferlikte 1; aylık tekrarlıda ay sayısı)"
           }
         }
       },
@@ -5791,7 +5770,6 @@
         "required": [
           "date",
           "template",
-          "startPeriod",
           "version"
         ],
         "properties": {
@@ -5802,15 +5780,22 @@
           },
           "template": {
             "type": "string",
-            "description": "one_time · equal_installments; tanımsız değer 400"
+            "description": "one_time · equal_installments · recurring · manual; tanımsız değer 400"
           },
           "installments": {
             "type": "integer",
-            "description": "equal_installments için zorunlu, 2–12; her taksit en az 0.01"
+            "description": "equal_installments: taksit sayısı 2–12, her taksit en az 0.01; recurring: ay sayısı 2–24 (geçerli tutar aylık bedeldir, sözleşme = tutar × ay); diğerlerinde dikkate alınmaz"
           },
           "startPeriod": {
             "type": "string",
-            "description": "YYYY-AA; kazanma ayından önce olamaz, en fazla 12 ay ileri"
+            "description": "YYYY-AA; kazanma ayından önce olamaz, en fazla 12 ay ileri; manual'da dikkate alınmaz"
+          },
+          "lines": {
+            "type": "array",
+            "description": "Yalnız manual (spec 0032): 1–24 satır; dönem kazanma ayı ile +23 ay arası ve tekil, tutar en az 0.01 ve en çok 2 ondalık, toplam sözleşme tutarına tam eşit",
+            "items": {
+              "$ref": "#/components/schemas/ManualAllocationLine"
+            }
           },
           "version": {
             "type": "integer"
@@ -5839,12 +5824,13 @@
         "required": [
           "contractAmount",
           "lines",
-          "total"
+          "total",
+          "difference"
         ],
         "properties": {
           "contractAmount": {
             "type": "string",
-            "description": "Sözleşme tutarı = geçerli (son gönderilmiş) sürüm tutarı, değişmez kültür"
+            "description": "Sözleşme tutarı, değişmez kültür: geçerli (son gönderilmiş) sürüm tutarı; aylık tekrarlıda tutar × ay sayısı"
           },
           "lines": {
             "type": "array",
@@ -5854,7 +5840,21 @@
           },
           "total": {
             "type": "string",
-            "description": "Satır toplamı (sözleşme tutarına eşit), değişmez kültür"
+            "description": "Satır toplamı, değişmez kültür (elle şablonda geçersiz satırlar 0 sayılır)"
+          },
+          "difference": {
+            "type": "string",
+            "description": "Sözleşme tutarı − satır toplamı, işaretli, değişmez kültür (elle şablonda kalan > 0, fazla < 0; diğerlerinde 0.00)"
+          },
+          "errors": {
+            "type": "object",
+            "description": "Yalnız manual (spec 0032 Req 5–6, plan R3): satır hataları 200 yanıtında, alan → mesajlar (lines, lines[i].period, lines[i].amount); kazanma aynı hatalarda 400",
+            "additionalProperties": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
           }
         }
       },
@@ -5940,12 +5940,14 @@
             "type": "string",
             "enum": [
               "one_time",
-              "equal_installments"
+              "equal_installments",
+              "recurring",
+              "manual"
             ]
           },
           "installments": {
             "type": "integer",
-            "description": "Tek seferlikte 1"
+            "description": "Satır sayısı: tek seferlikte 1, eşit taksitte taksit, aylık tekrarlıda ay sayısı, elle şablonda satır sayısı (iş açılışında)"
           },
           "startPeriod": {
             "type": "string",
@@ -5976,6 +5978,10 @@
           },
           "lineSummary": {
             "$ref": "#/components/schemas/JobLineSummary"
+          },
+          "monthlyAmount": {
+            "type": "string",
+            "description": "Yalnız aylık tekrarlı (spec 0032): aylık bedel = sözleşme tutarı ÷ ay sayısı, değişmez kültür"
           }
         }
       },
@@ -8161,6 +8167,56 @@
           },
           "version": {
             "type": "integer"
+          }
+        }
+      },
+      "ManualAllocationLine": {
+        "type": "object",
+        "required": [
+          "period",
+          "amount"
+        ],
+        "properties": {
+          "period": {
+            "type": "string",
+            "description": "YYYY-AA; boş dize \"Dönem seçin.\""
+          },
+          "amount": {
+            "type": "string",
+            "description": "tr-TR biçimi: 375.000,15"
+          }
+        }
+      },
+      "WinPreviewRequest": {
+        "type": "object",
+        "required": [
+          "date",
+          "template"
+        ],
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date",
+            "description": "Kazanma tarihi: bugünden ileri ve geçerli sürümün gönderim tarihinden önce olamaz"
+          },
+          "template": {
+            "type": "string",
+            "description": "one_time · equal_installments · recurring · manual; tanımsız değer 400"
+          },
+          "installments": {
+            "type": "integer",
+            "description": "equal_installments: taksit sayısı 2–12, her taksit en az 0.01; recurring: ay sayısı 2–24 (geçerli tutar aylık bedeldir, sözleşme = tutar × ay); diğerlerinde dikkate alınmaz"
+          },
+          "startPeriod": {
+            "type": "string",
+            "description": "YYYY-AA; kazanma ayından önce olamaz, en fazla 12 ay ileri; manual'da dikkate alınmaz"
+          },
+          "lines": {
+            "type": "array",
+            "description": "Yalnız manual (spec 0032): 1–24 satır; dönem kazanma ayı ile +23 ay arası ve tekil, tutar en az 0.01 ve en çok 2 ondalık, toplam sözleşme tutarına tam eşit",
+            "items": {
+              "$ref": "#/components/schemas/ManualAllocationLine"
+            }
           }
         }
       }

@@ -272,10 +272,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Kazanma gelir planı önizlemesi (Sahip, Satış; spec 0011 Req 6): hiçbir şey yazılmaz */
-        get: operations["previewQuoteWin"];
+        get?: never;
         put?: never;
-        post?: never;
+        /** Kazanma gelir planı önizlemesi (Sahip, Satış; spec 0011 Req 6, spec 0032 plan R2): hiçbir şey yazılmaz */
+        post: operations["previewQuoteWin"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1226,8 +1226,8 @@ export interface components {
              * @description Kazanma olayında dağıtım şablonu
              * @enum {string}
              */
-            template?: "one_time" | "equal_installments";
-            /** @description Kazanma olayında taksit sayısı (tek seferlikte 1) */
+            template?: "one_time" | "equal_installments" | "recurring" | "manual";
+            /** @description Kazanma olayında satır sayısı (tek seferlikte 1; aylık tekrarlıda ay sayısı) */
             installments?: number;
         };
         QuoteSummary: {
@@ -1264,12 +1264,14 @@ export interface components {
              * @description Kazanma tarihi: bugünden ileri ve geçerli sürümün gönderim tarihinden önce olamaz
              */
             date: string;
-            /** @description one_time · equal_installments; tanımsız değer 400 */
+            /** @description one_time · equal_installments · recurring · manual; tanımsız değer 400 */
             template: string;
-            /** @description equal_installments için zorunlu, 2–12; her taksit en az 0.01 */
+            /** @description equal_installments: taksit sayısı 2–12, her taksit en az 0.01; recurring: ay sayısı 2–24 (geçerli tutar aylık bedeldir, sözleşme = tutar × ay); diğerlerinde dikkate alınmaz */
             installments?: number;
-            /** @description YYYY-AA; kazanma ayından önce olamaz, en fazla 12 ay ileri */
-            startPeriod: string;
+            /** @description YYYY-AA; kazanma ayından önce olamaz, en fazla 12 ay ileri; manual'da dikkate alınmaz */
+            startPeriod?: string;
+            /** @description Yalnız manual (spec 0032): 1–24 satır; dönem kazanma ayı ile +23 ay arası ve tekil, tutar en az 0.01 ve en çok 2 ondalık, toplam sözleşme tutarına tam eşit */
+            lines?: components["schemas"]["ManualAllocationLine"][];
             version: number;
         };
         AllocationLine: {
@@ -1279,11 +1281,17 @@ export interface components {
             amount: string;
         };
         AllocationPreview: {
-            /** @description Sözleşme tutarı = geçerli (son gönderilmiş) sürüm tutarı, değişmez kültür */
+            /** @description Sözleşme tutarı, değişmez kültür: geçerli (son gönderilmiş) sürüm tutarı; aylık tekrarlıda tutar × ay sayısı */
             contractAmount: string;
             lines: components["schemas"]["AllocationLine"][];
-            /** @description Satır toplamı (sözleşme tutarına eşit), değişmez kültür */
+            /** @description Satır toplamı, değişmez kültür (elle şablonda geçersiz satırlar 0 sayılır) */
             total: string;
+            /** @description Sözleşme tutarı − satır toplamı, işaretli, değişmez kültür (elle şablonda kalan > 0, fazla < 0; diğerlerinde 0.00) */
+            difference: string;
+            /** @description Yalnız manual (spec 0032 Req 5–6, plan R3): satır hataları 200 yanıtında, alan → mesajlar (lines, lines[i].period, lines[i].amount); kazanma aynı hatalarda 400 */
+            errors?: {
+                [key: string]: string[];
+            };
         };
         RevenueLine: {
             /** Format: uuid */
@@ -1315,8 +1323,8 @@ export interface components {
             /** Format: date */
             wonDate: string;
             /** @enum {string} */
-            template: "one_time" | "equal_installments";
-            /** @description Tek seferlikte 1 */
+            template: "one_time" | "equal_installments" | "recurring" | "manual";
+            /** @description Satır sayısı: tek seferlikte 1, eşit taksitte taksit, aylık tekrarlıda ay sayısı, elle şablonda satır sayısı (iş açılışında) */
             installments: number;
             /** @description YYYY-AA */
             startPeriod: string;
@@ -1333,6 +1341,8 @@ export interface components {
             /** @description Yalnız İPTAL: gerekçe (olay kaydında saklanmaz — spec 0031 Req 11) */
             cancelReason?: string;
             lineSummary: components["schemas"]["JobLineSummary"];
+            /** @description Yalnız aylık tekrarlı (spec 0032): aylık bedel = sözleşme tutarı ÷ ay sayısı, değişmez kültür */
+            monthlyAmount?: string;
         };
         RevenueLineItem: {
             /** Format: uuid */
@@ -2090,6 +2100,27 @@ export interface components {
             /** @description Zorunlu; kırpılmış en çok 500 karakter, yalnız boşluk boş sayılır */
             reason: string;
             version: number;
+        };
+        ManualAllocationLine: {
+            /** @description YYYY-AA; boş dize "Dönem seçin." */
+            period: string;
+            /** @description tr-TR biçimi: 375.000,15 */
+            amount: string;
+        };
+        WinPreviewRequest: {
+            /**
+             * Format: date
+             * @description Kazanma tarihi: bugünden ileri ve geçerli sürümün gönderim tarihinden önce olamaz
+             */
+            date: string;
+            /** @description one_time · equal_installments · recurring · manual; tanımsız değer 400 */
+            template: string;
+            /** @description equal_installments: taksit sayısı 2–12, her taksit en az 0.01; recurring: ay sayısı 2–24 (geçerli tutar aylık bedeldir, sözleşme = tutar × ay); diğerlerinde dikkate alınmaz */
+            installments?: number;
+            /** @description YYYY-AA; kazanma ayından önce olamaz, en fazla 12 ay ileri; manual'da dikkate alınmaz */
+            startPeriod?: string;
+            /** @description Yalnız manual (spec 0032): 1–24 satır; dönem kazanma ayı ile +23 ay arası ve tekil, tutar en az 0.01 ve en çok 2 ondalık, toplam sözleşme tutarına tam eşit */
+            lines?: components["schemas"]["ManualAllocationLine"][];
         };
     };
     responses: never;
@@ -3115,19 +3146,18 @@ export interface operations {
     };
     previewQuoteWin: {
         parameters: {
-            query: {
-                date: string;
-                template: string;
-                installments?: number;
-                startPeriod: string;
-            };
+            query?: never;
             header?: never;
             path: {
                 id: string;
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WinPreviewRequest"];
+            };
+        };
         responses: {
             /** @description Oluşacak satırlar ve toplam */
             200: {

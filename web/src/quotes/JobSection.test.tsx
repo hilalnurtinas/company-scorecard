@@ -12,7 +12,9 @@ import {
   JOB_001_ALL_COLLECTED,
   JOB_001_CANCELLED,
   JOB_001_COMPLETED,
+  JOB_001_MANUAL,
   JOB_001_ONE_TIME,
+  JOB_001_RECURRING,
   JOB_001_PARTLY_COLLECTED,
   QUOTE_041_WON,
   quotePage,
@@ -216,6 +218,33 @@ describe('Kazanılmış teklif paneli ve İş bölümü', () => {
     expect(terms(job.querySelector('dl') as Element).Dağıtım).toBe('Tek seferlik');
     expect(rows(table)).toEqual([
       ['Aralık 2026', '₺1.250.000,50', 'BEKLİYOR'],
+      ['Toplam', '₺1.250.000,50', ''],
+    ]);
+  });
+
+  it('aylık tekrarlı işte iken dağıtım "Aylık tekrarlı · 12 ay × ₺45.000,00" (ay sayısı ve aylık bedel sunucudan), sözleşme tutarı ve 12 BEKLİYOR satır gösterilir (spec 0032 Req 11, AC-9; mockup #teklif-kazanildi-tekrarli)', async () => {
+    const { panel } = await openWon('viewer', () => json(200, JOB_001_RECURRING));
+
+    const job = within(panel).getByRole('region', { name: 'İş' });
+    const table = await within(job).findByRole('table', { name: 'Gelir planı' });
+    const dl = terms(job.querySelector('dl') as Element);
+    expect(dl.Dağıtım).toBe('Aylık tekrarlı · 12 ay × ₺45.000,00');
+    expect(dl['Sözleşme tutarı']).toBe('₺540.000,00');
+    const lines = rows(table);
+    expect(lines).toHaveLength(13);
+    expect(lines[0]).toEqual(['Aralık 2026', '₺45.000,00', 'BEKLİYOR']);
+    expect(lines.at(-1)).toEqual(['Toplam', '₺540.000,00', '']);
+  });
+
+  it('elle işte iken dağıtım "Elle · 2 satır" ve satırlar dönem sırasıyla gösterilir (spec 0032 Req 11, AC-9; mockup #teklif-kazanildi-elle)', async () => {
+    const { panel } = await openWon('viewer', () => json(200, JOB_001_MANUAL));
+
+    const job = within(panel).getByRole('region', { name: 'İş' });
+    const table = await within(job).findByRole('table', { name: 'Gelir planı' });
+    expect(terms(job.querySelector('dl') as Element).Dağıtım).toBe('Elle · 2 satır');
+    expect(rows(table)).toEqual([
+      ['Aralık 2026', '₺375.000,15', 'BEKLİYOR'],
+      ['Mart 2027', '₺875.000,35', 'BEKLİYOR'],
       ['Toplam', '₺1.250.000,50', ''],
     ]);
   });

@@ -16,31 +16,94 @@ public enum AllocationError
 
     /// <summary>Başlangıç dönemi kazanma ayından 12 aydan fazla ileri.</summary>
     StartTooFarAhead,
+
+    /// <summary>Aylık tekrarlıda ay sayısı yok ya da 2–24 dışında (spec 0032 Req 3).</summary>
+    MonthsOutOfRange,
+
+    /// <summary>Elle şablonda satır sayısı 1–24 dışında (spec 0032 Req 4).</summary>
+    LineCountOutOfRange,
+
+    /// <summary>Elle satırın dönemi yok (Req 5).</summary>
+    LinePeriodMissing,
+
+    /// <summary>Elle satırın dönemi kazanma ayından önce.</summary>
+    LinePeriodBeforeWinMonth,
+
+    /// <summary>Elle satırın dönemi kazanma ayından 23 aydan fazla ileri.</summary>
+    LinePeriodTooFarAhead,
+
+    /// <summary>Dönem birden çok elle satırda (tekrarlanan her satırda raporlanır).</summary>
+    DuplicatePeriod,
+
+    /// <summary>Elle satırın tutarı yok ya da ₺0,01'den küçük.</summary>
+    LineAmountBelowMinimum,
+
+    /// <summary>Elle satırın tutarı 2'den fazla ondalık.</summary>
+    LineAmountScale,
+
+    /// <summary>Elle satırların toplamı sözleşme tutarına eşit değil (Req 6; otomatik düzeltme yok).</summary>
+    TotalMismatch,
 }
+
+/// <summary>Bir hata ve (elle satır hatasında) satırın istekteki sırası, 0'dan.</summary>
+public sealed record AllocationIssue(AllocationError Error, int? LineIndex = null);
+
+/// <summary>Elle şablonun girilen satırı: dönem ve tutar; boş ya da okunamayan değer <c>null</c>.</summary>
+public sealed record ManualLineInput(Period? Period, decimal? Amount);
+
+/// <summary>
+/// Dağıtım girdisi (spec 0032, plan): şablon; eşit taksitte taksit, aylık tekrarlıda ay sayısı
+/// (<see cref="Count"/>); başlangıç dönemi (elle şablonda dikkate alınmaz); elle şablonda satırlar
+/// (diğerlerinde dikkate alınmaz).
+/// </summary>
+public sealed record AllocationInput(
+    AllocationTemplate Template,
+    int? Count,
+    Period? StartPeriod,
+    IReadOnlyList<ManualLineInput>? Lines = null
+);
 
 /// <summary>Planın bir satırı: dönem ve kuruşlu tutar.</summary>
 public sealed record AllocationLine(Period Period, decimal Amount);
 
 /// <summary>
-/// Dağıtım sonucu: hata yoksa satırlar (Σ = sözleşme tutarı), varsa yalnız hatalar (satır yok).
+/// Dağıtım sonucu: hata yoksa satırlar (Σ = <see cref="ContractAmount"/>), varsa yalnız hatalar (satır yok).
+/// Sözleşme tutarı aylık tekrarlıda teklif tutarı × ay sayısı, diğer şablonlarda teklif tutarıdır.
+/// <see cref="EnteredLines"/> ve <see cref="EnteredTotal"/> elle şablonun önizlemesi içindir (spec 0032
+/// Req 6, plan R3): plan geçersizken de hatasız satırlar (dönem sırasıyla) ve geçerli tutarların toplamı
+/// (geçersiz ya da boş tutar 0 sayılır); diğer şablonlarda <see cref="Lines"/> ve <see cref="Total"/>.
 /// </summary>
 public sealed record AllocationPlan(
+    decimal ContractAmount,
     IReadOnlyList<AllocationLine> Lines,
-    IReadOnlyList<AllocationError> Errors
+    IReadOnlyList<AllocationIssue> Issues
 )
 {
-    public bool IsValid => Errors.Count == 0;
+    public bool IsValid => Issues.Count == 0;
+
+    /// <summary>Hata türleri, bulunma sırasıyla (satır indeksi olmadan).</summary>
+    public IReadOnlyList<AllocationError> Errors => [.. Issues.Select(i => i.Error)];
 
     public decimal Total => Lines.Sum(l => l.Amount);
+
+    public IReadOnlyList<AllocationLine> EnteredLines { get; init; } = Lines;
+
+    public decimal EnteredTotal { get; init; } = Lines.Sum(l => l.Amount);
+
+    /// <summary>Sözleşme tutarı − girilen toplam: kalan &gt; 0, fazla &lt; 0.</summary>
+    public decimal Difference => ContractAmount - EnteredTotal;
 }
 
 /// <summary>
-/// Saf dağıtım (spec 0011 Req 4, 5, 8; BR-6; plan R1). Tek seferlik: başlangıç döneminde tutarın tamamı
-/// tek satır. N eşit aylık taksit (N 2–12): ilk N−1 taksit tutar/N'nin kuruşa <c>AwayFromZero</c>
-/// yuvarlanmışı, son taksit tutardan ilk N−1'in toplamı çıkarılarak (kuruş farkı son taksitte); her taksit
-/// en az ₺0,01. Satırlar başlangıç döneminden ardışık aylara düşer (gün değil <see cref="Period"/>
-/// üzerinden). Başlangıç dönemi kazanma ayından önce olamaz, en fazla 12 ay ileri olabilir. Değişmez:
-/// üretilen her planda Σ satır = sözleşme tutarı.
+/// Saf dağıtım (spec 0011 Req 4, 5, 8; spec 0032 Req 2–6, 9; BR-6; plan R1). Tek seferlik: başlangıç
+/// döneminde tutarın tamamı tek satır. N eşit aylık taksit (N 2–12): ilk N−1 taksit tutar/N'nin kuruşa
+/// <c>AwayFromZero</c> yuvarlanmışı, son taksit tutardan ilk N−1'in toplamı çıkarılarak (kuruş farkı son
+/// taksitte); her taksit en az ₺0,01. Aylık tekrarlı (2–24 ay): her satır tam teklif tutarı (aylık bedel),
+/// sözleşme tutarı = tutar × ay (çarpım tam, yuvarlama yok). Bu üçünde satırlar başlangıç döneminden ardışık
+/// aylara düşer (gün değil <see cref="Period"/> üzerinden); başlangıç dönemi kazanma ayından önce olamaz, en
+/// fazla 12 ay ileri olabilir. Elle (1–24 satır): her dönem kazanma ayı ile +23 ay arası ve tekil, her tutar
+/// en az ₺0,01 ve en çok 2 ondalık, Σ tutar sözleşme tutarına tam eşit (otomatik düzeltme yok); satırlar
+/// dönem sırasına dizilir. Değişmez: üretilen her planda Σ satır = sözleşme tutarı.
 /// </summary>
 public static class Allocation
 {
@@ -48,6 +111,24 @@ public static class Allocation
     public const int MaxInstallments = 12;
     public const int MaxStartMonthsAhead = 12;
     public const decimal MinimumInstallment = 0.01m;
+
+    /// <summary>Aylık tekrarlıda ay sayısı sınırları (spec 0032 Req 3).</summary>
+    public const int MinMonths = 2;
+
+    public const int MaxMonths = 24;
+
+    /// <summary>Elle şablonda satır sayısı sınırları ve dönemin kazanma ayından en fazla uzaklığı (Req 4, 5).</summary>
+    public const int MinManualLines = 1;
+
+    public const int MaxManualLines = 24;
+
+    public const int MaxManualMonthsAhead = 23;
+
+    /// <summary>
+    /// Bundan fazla elle satırda satırlar tek tek doğrulanmaz, yalnız satır sayısı hatası döner (review round 1
+    /// L-2): sınırın belirgin üstündeki bir gövde ayrıştırılmaz ve satır başına hata yansıtılmaz.
+    /// </summary>
+    public const int MaxValidatedManualLines = 100;
 
     /// <summary>Varsayılan başlangıç dönemi: kazanma tarihinin ayı.</summary>
     public static Period DefaultStartPeriod(DateOnly wonDate) => Period.FromDate(wonDate);
@@ -57,8 +138,7 @@ public static class Allocation
         template == AllocationTemplate.OneTime ? 1 : installments ?? 0;
 
     /// <summary>
-    /// Girdileri doğrular ve planı üretir. <paramref name="installments"/> tek seferlikte dikkate alınmaz.
-    /// <paramref name="contractAmount"/> 0'dan büyük ve en çok 2 ondalık olmalı (aksi programlama hatası).
+    /// Tek seferlik ve eşit taksit (spec 0011) için kısa yol: <see cref="Plan(decimal, AllocationInput, DateOnly)"/>.
     /// </summary>
     public static AllocationPlan Plan(
         decimal contractAmount,
@@ -66,65 +146,197 @@ public static class Allocation
         int? installments,
         Period startPeriod,
         DateOnly wonDate
-    )
+    ) => Plan(contractAmount, new AllocationInput(template, installments, startPeriod), wonDate);
+
+    /// <summary>
+    /// Girdileri doğrular ve planı üretir. <paramref name="quoteAmount"/> teklifin geçerli tutarıdır: 0'dan
+    /// büyük ve en çok 2 ondalık olmalı (aksi programlama hatası). Elle şablon dışında başlangıç dönemi
+    /// zorunludur (aksi programlama hatası).
+    /// </summary>
+    public static AllocationPlan Plan(decimal quoteAmount, AllocationInput input, DateOnly wonDate)
     {
-        if (contractAmount <= 0m || decimal.Round(contractAmount, 2) != contractAmount)
+        ArgumentNullException.ThrowIfNull(input);
+        if (quoteAmount <= 0m || decimal.Round(quoteAmount, 2) != quoteAmount)
         {
             throw new ArgumentOutOfRangeException(
-                nameof(contractAmount),
+                nameof(quoteAmount),
                 "Sözleşme tutarı 0'dan büyük ve en çok 2 ondalık olmalı."
             );
         }
 
-        if (!Enum.IsDefined(template))
+        if (!Enum.IsDefined(input.Template))
         {
-            throw new ArgumentOutOfRangeException(nameof(template), "Dağıtım şablonu geçersiz.");
-        }
-
-        var errors = new List<AllocationError>();
-        decimal[] amounts = [];
-        if (template == AllocationTemplate.OneTime)
-        {
-            amounts = [contractAmount];
-        }
-        else if (installments is not { } count || count is < MinInstallments or > MaxInstallments)
-        {
-            errors.Add(AllocationError.InstallmentsOutOfRange);
-        }
-        else
-        {
-            amounts = EqualInstallments(contractAmount, count);
-            if (amounts.Any(a => a < MinimumInstallment))
-            {
-                errors.Add(AllocationError.InstallmentBelowMinimum);
-            }
+            throw new ArgumentOutOfRangeException(nameof(input), "Dağıtım şablonu geçersiz.");
         }
 
         var winMonth = Period.FromDate(wonDate);
+        if (input.Template == AllocationTemplate.Manual)
+        {
+            return Manual(quoteAmount, input.Lines ?? [], winMonth);
+        }
+
+        if (input.StartPeriod is not { } startPeriod)
+        {
+            throw new ArgumentException("Başlangıç dönemi zorunludur.", nameof(input));
+        }
+
+        var errors = new List<AllocationIssue>();
+        decimal[] amounts = [];
+        var contractAmount = quoteAmount;
+        switch (input.Template)
+        {
+            case AllocationTemplate.OneTime:
+                amounts = [quoteAmount];
+                break;
+            case AllocationTemplate.Recurring:
+                if (input.Count is not { } months || months is < MinMonths or > MaxMonths)
+                {
+                    errors.Add(new AllocationIssue(AllocationError.MonthsOutOfRange));
+                }
+                else
+                {
+                    // Her satır tam aylık bedel; sözleşme = bedel × ay (kuruş farkı oluşmaz).
+                    amounts = [.. Enumerable.Repeat(quoteAmount, months)];
+                    contractAmount = quoteAmount * months;
+                }
+
+                break;
+            default:
+                if (input.Count is not { } count || count is < MinInstallments or > MaxInstallments)
+                {
+                    errors.Add(new AllocationIssue(AllocationError.InstallmentsOutOfRange));
+                }
+                else
+                {
+                    amounts = EqualInstallments(quoteAmount, count);
+                    if (amounts.Any(a => a < MinimumInstallment))
+                    {
+                        errors.Add(new AllocationIssue(AllocationError.InstallmentBelowMinimum));
+                    }
+                }
+
+                break;
+        }
+
         if (startPeriod < winMonth)
         {
-            errors.Add(AllocationError.StartBeforeWinMonth);
+            errors.Add(new AllocationIssue(AllocationError.StartBeforeWinMonth));
         }
         else if (startPeriod > winMonth.AddMonths(MaxStartMonthsAhead))
         {
-            errors.Add(AllocationError.StartTooFarAhead);
+            errors.Add(new AllocationIssue(AllocationError.StartTooFarAhead));
         }
 
         if (errors.Count > 0)
         {
-            return new AllocationPlan([], errors);
+            return new AllocationPlan(contractAmount, [], errors);
         }
 
         var lines = amounts
             .Select((amount, index) => new AllocationLine(startPeriod.AddMonths(index), amount))
             .ToList();
-        if (lines.Sum(l => l.Amount) != contractAmount)
+        return Valid(contractAmount, lines);
+    }
+
+    private static AllocationPlan Manual(
+        decimal contractAmount,
+        IReadOnlyList<ManualLineInput> input,
+        Period winMonth
+    )
+    {
+        var errors = new List<AllocationIssue>();
+        var countInRange = input.Count is >= MinManualLines and <= MaxManualLines;
+        if (!countInRange)
+        {
+            errors.Add(new AllocationIssue(AllocationError.LineCountOutOfRange));
+        }
+
+        if (input.Count > MaxValidatedManualLines)
+        {
+            return new AllocationPlan(contractAmount, [], errors);
+        }
+
+        var periodCounts = input
+            .Where(l => l.Period is not null)
+            .GroupBy(l => l.Period!.Value)
+            .ToDictionary(g => g.Key, g => g.Count());
+        var lastAllowed = winMonth.AddMonths(MaxManualMonthsAhead);
+        var entered = new List<AllocationLine>();
+        var enteredTotal = 0m;
+        for (var index = 0; index < input.Count; index++)
+        {
+            var line = input[index];
+            var lineErrors = new List<AllocationError>();
+            if (line.Period is not { } period)
+            {
+                lineErrors.Add(AllocationError.LinePeriodMissing);
+            }
+            else if (period < winMonth)
+            {
+                lineErrors.Add(AllocationError.LinePeriodBeforeWinMonth);
+            }
+            else if (period > lastAllowed)
+            {
+                lineErrors.Add(AllocationError.LinePeriodTooFarAhead);
+            }
+            else if (periodCounts[period] > 1)
+            {
+                lineErrors.Add(AllocationError.DuplicatePeriod);
+            }
+
+            if (line.Amount is not { } amount)
+            {
+                lineErrors.Add(AllocationError.LineAmountBelowMinimum);
+            }
+            else if (decimal.Round(amount, 2) != amount)
+            {
+                lineErrors.Add(AllocationError.LineAmountScale);
+            }
+            else if (amount < MinimumInstallment)
+            {
+                lineErrors.Add(AllocationError.LineAmountBelowMinimum);
+            }
+            else
+            {
+                // Geçersiz ya da boş tutar toplamda 0 sayılır (Req 6).
+                enteredTotal += amount;
+            }
+
+            if (lineErrors.Count == 0)
+            {
+                entered.Add(new AllocationLine(line.Period!.Value, line.Amount!.Value));
+            }
+
+            errors.AddRange(lineErrors.Select(e => new AllocationIssue(e, index)));
+        }
+
+        if (countInRange && enteredTotal != contractAmount)
+        {
+            errors.Add(new AllocationIssue(AllocationError.TotalMismatch));
+        }
+
+        var sorted = entered.OrderBy(l => l.Period).ToList();
+        if (errors.Count > 0)
+        {
+            return new AllocationPlan(contractAmount, [], errors)
+            {
+                EnteredLines = sorted,
+                EnteredTotal = enteredTotal,
+            };
+        }
+
+        return Valid(contractAmount, sorted);
+    }
+
+    private static AllocationPlan Valid(decimal contractAmount, List<AllocationLine> lines)
+    {
+        if (lines.Count == 0 || lines.Sum(l => l.Amount) != contractAmount)
         {
             // Değişmez 2 (BR-6): eşitliği bozan plan üretilmez.
             throw new InvalidOperationException("Satır toplamı sözleşme tutarına eşit değil.");
         }
 
-        return new AllocationPlan(lines, []);
+        return new AllocationPlan(contractAmount, lines, []);
     }
 
     private static decimal[] EqualInstallments(decimal amount, int count)

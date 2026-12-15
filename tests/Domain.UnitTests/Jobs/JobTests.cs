@@ -93,4 +93,82 @@ public sealed class JobTests
             )
         );
     }
+
+    // Spec 0032 AC-2: sözleşme tutarı plandan (bedel × ay); taksit = ay sayısı.
+    [Fact]
+    public void OpenFromQuote_Recurring_ContractAmountTimesMonths()
+    {
+        var job = Job.OpenFromQuote(
+            Guid.CreateVersion7(),
+            new JobNumber(2),
+            Guid.CreateVersion7(),
+            Guid.CreateVersion7(),
+            45_000m,
+            WonDate,
+            new AllocationInput(AllocationTemplate.Recurring, 12, new Period(2026, 12)),
+            Now
+        );
+
+        job.Template.ShouldBe(AllocationTemplate.Recurring);
+        job.ContractAmount.ShouldBe(540_000m);
+        job.Installments.ShouldBe(12);
+        job.StartPeriod.ShouldBe(new Period(2026, 12));
+        job.Lines.Count.ShouldBe(12);
+        job.Lines.ShouldAllBe(l => l.Amount == 45_000m && l.Status == RevenueLineStatus.Pending);
+        job.Lines.Sum(l => l.Amount).ShouldBe(job.ContractAmount);
+    }
+
+    // Spec 0032 AC-4: elle satırlar dönem sırasıyla; başlangıç dönemi ilk satırın dönemi.
+    [Fact]
+    public void OpenFromQuote_Manual_SortedLinesStartPeriodFirst()
+    {
+        var job = Job.OpenFromQuote(
+            Guid.CreateVersion7(),
+            new JobNumber(3),
+            Guid.CreateVersion7(),
+            Guid.CreateVersion7(),
+            1_250_000.50m,
+            WonDate,
+            new AllocationInput(
+                AllocationTemplate.Manual,
+                null,
+                null,
+                [
+                    new ManualLineInput(new Period(2027, 3), 875_000.35m),
+                    new ManualLineInput(new Period(2026, 12), 375_000.15m),
+                ]
+            ),
+            Now
+        );
+
+        job.Template.ShouldBe(AllocationTemplate.Manual);
+        job.ContractAmount.ShouldBe(1_250_000.50m);
+        job.Installments.ShouldBe(2);
+        job.StartPeriod.ShouldBe(new Period(2026, 12));
+        job.Lines.Select(l => (l.Period.ToString(), l.Amount))
+            .ShouldBe([("2026-12", 375_000.15m), ("2027-03", 875_000.35m)]);
+    }
+
+    // Spec 0032 Req 9: toplamı tutmayan elle plan hiçbir yoldan iş açmaz.
+    [Fact]
+    public void OpenFromQuote_Manual_TotalMismatch_Throws()
+    {
+        Should.Throw<ArgumentException>(() =>
+            Job.OpenFromQuote(
+                Guid.CreateVersion7(),
+                new JobNumber(1),
+                Guid.CreateVersion7(),
+                Guid.CreateVersion7(),
+                100m,
+                WonDate,
+                new AllocationInput(
+                    AllocationTemplate.Manual,
+                    null,
+                    null,
+                    [new ManualLineInput(new Period(2026, 12), 99.99m)]
+                ),
+                Now
+            )
+        );
+    }
 }
