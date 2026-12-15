@@ -72,7 +72,7 @@ uzatmak, sonlandırma gerekçesi.
     düğmeler kapalı), hata ("İş sonlandırılamadı. Bağlantınızı kontrol edip tekrar deneyin."; girdi
     korunur), çakışma ("Bu iş siz işlem yaparken değişti. İş sonlandırılmadı.").
   - İş bölümü · sonlandırılmış (başarı).
-- Design reference: Mockup: yayımlanmadı (insan kararı) · kaynak: docs/design/mockups/0034/index.html
+- Design reference: Mockup: yayımlanmadı (insan kararı) · kaynak: docs/design/mockups/0034/index.html @f07b95a
   (sekmeler: `#is-suresiz-aktif`, `#is-suresiz-salt-okunur-rol`, `#sonlandir-onay`,
   `#sonlandir-dogrulama-hatasi`, `#sonlandir-kaydediliyor`, `#sonlandir-hata`, `#sonlandir-cakisma`,
   `#is-suresiz-sonlandirilmis`).
