@@ -16,7 +16,7 @@ namespace CompanyScorecard.WebAPI.IntegrationTests.Quotes;
 /// Spec 0011 — AC-8 (hep-ya-hiç: iş, satır ya da olay yazılamazsa teklif değişmez, iş/satır kalmaz, sayaç
 /// ilerlemez; plan R2) ve AC-9 (İŞ-NNN kurum başına, bağımsız sayaçlar, 999 → 1000, eşzamanlı kazanmalar
 /// ayrı ve ardışık numara; aynı teklif iki kez kazanılamaz). Sayaç kurum genelinde olduğundan her test
-/// kendi kurumunu açar.
+/// kendi kurumunu açar. Spec 0032 — AC-8: aynı güvenceler aylık tekrarlı ve elle şablonla.
 /// </summary>
 [Collection(ApiCollection.Name)]
 [Trait("Category", "Integration")]
@@ -217,6 +217,186 @@ public sealed class QuoteWinAtomicityTests(ApiFactory factory)
         state.Lines.ShouldBe(9);
         state.Counter.ShouldBe(3);
     }
+
+    // Spec 0032 AC-8: iş, satır ya da olay yazılamazsa yeni şablonlarla da hiçbir şey kalmaz.
+    [Theory]
+    [InlineData(QuoteWinRequests.Recurring, "job:throws")]
+    [InlineData(QuoteWinRequests.Recurring, "job:insert-rejected")]
+    [InlineData(QuoteWinRequests.Recurring, "job:after-insert")]
+    [InlineData(QuoteWinRequests.Recurring, "event:append-throws")]
+    [InlineData(QuoteWinRequests.Manual, "job:throws")]
+    [InlineData(QuoteWinRequests.Manual, "job:insert-rejected")]
+    [InlineData(QuoteWinRequests.Manual, "job:after-insert")]
+    [InlineData(QuoteWinRequests.Manual, "event:insert-rejected")]
+    public async Task WinQuote_NewTemplates_JobInsertFails_NothingWritten(
+        string template,
+        string failure
+    )
+    {
+        var (target, kind) = (failure.Split(':')[0], failure.Split(':')[1]);
+        using var client = factory.CreateClient();
+        var token = CustomerRequests.NewToken();
+        var tenant = await factory.AddTenantAsync(
+            $"Yeni Şablon Hata {template} {failure} {token}",
+            UserRole.Owner
+        );
+        var (session, customer) = await SessionAsync(client, tenant, token);
+        var today = factory.Today();
+        var sent = await client.SentAsync(session, customer, "Atomik G", today, today, "300");
+        var revised = await client.RevisedAsync(session, customer, "Atomik R", today, today, "300");
+        var before = await factory.TenantStateAsync(tenant);
+        before.Counter.ShouldBeNull();
+
+        await using var failing = factory.WithWebHostBuilder(builder =>
+            builder.ConfigureTestServices(services =>
+            {
+                if (target == "job")
+                {
+                    var original = services.Last(d => d.ServiceType == typeof(IJobRepository));
+                    services.Remove(original);
+                    services.AddScoped<IJobRepository>(provider => new FailingJobRepository(
+                        (IJobRepository)
+                            ActivatorUtilities.CreateInstance(
+                                provider,
+                                original.ImplementationType!
+                            ),
+                        kind
+                    ));
+                }
+                else
+                {
+                    var original = services.Last(d => d.ServiceType == typeof(IEventLog));
+                    services.Remove(original);
+                    services.AddScoped<IEventLog>(provider => new FailingEventLog(
+                        (IEventLog)
+                            ActivatorUtilities.CreateInstance(
+                                provider,
+                                original.ImplementationType!
+                            ),
+                        kind
+                    ));
+                }
+            })
+        );
+        using var failingClient = failing.CreateClient();
+        foreach (var quote in new[] { sent, revised })
+        {
+            using var response = await failingClient.WinQuoteAsync(
+                session,
+                quote.Id(),
+                NewTemplateBody(template, today, quote.Version())
+            );
+            await response.ShouldBeProblemAsync(HttpStatusCode.InternalServerError, "server.error");
+            await factory.ShouldBeUnchangedAsync(client, session, tenant, quote, before);
+        }
+
+        // Yazılabildiğinde aynı kazanma uygulanır; numara atlanmamıştır.
+        using (
+            var ok = await client.WinQuoteAsync(
+                session,
+                sent.Id(),
+                NewTemplateBody(template, today, sent.Version())
+            )
+        )
+        {
+            ok.StatusCode.ShouldBe(HttpStatusCode.OK, await ok.Content.ReadAsStringAsync());
+            (await ok.ReadElementAsync()).Text("jobNumber").ShouldBe("İŞ-001");
+        }
+
+        var lines = template == QuoteWinRequests.Recurring ? 3 : 2;
+        (await factory.TenantStateAsync(tenant)).ShouldBe((1, lines, before.Events + 1, (int?)1));
+        var job = (await factory.JobsForQuoteAsync(tenant, sent.Id())).Single();
+        job.Lines.Sum(l => l.Amount).ShouldBe(job.ContractAmount);
+    }
+
+    // Spec 0032 AC-8: aynı teklif eşzamanlı kazanmalarda yeni şablonlarla da tek iş açar.
+    [Theory]
+    [InlineData(QuoteWinRequests.Recurring)]
+    [InlineData(QuoteWinRequests.Manual)]
+    public async Task WinQuote_NewTemplates_SameQuoteTwice_OneJob(string template)
+    {
+        var token = CustomerRequests.NewToken();
+        var tenant = await factory.AddTenantAsync(
+            $"Aynı Teklif {template} {token}",
+            UserRole.Owner
+        );
+        using var setup = factory.CreateClient();
+        var (session, customer) = await SessionAsync(setup, tenant, token);
+        var sales = await factory.AddUserAsync(tenant, $"Satış {token}", UserRole.Sales);
+        var salesSession = await setup.TokenForAsync(factory, sales);
+        var today = factory.Today();
+        var lines = template == QuoteWinRequests.Recurring ? 3 : 2;
+
+        for (var round = 0; round < 3; round++)
+        {
+            var sent = await setup.SentAsync(
+                session,
+                customer,
+                $"Yarış {round}",
+                today,
+                today,
+                "300"
+            );
+            var clients = Enumerable.Range(0, 4).Select(_ => factory.CreateClient()).ToList();
+            var responses = await Task.WhenAll(
+                clients.Select(
+                    (c, i) =>
+                        c.WinQuoteAsync(
+                            i % 2 == 0 ? session : salesSession,
+                            sent.Id(),
+                            NewTemplateBody(template, today, sent.Version())
+                        )
+                )
+            );
+
+            responses.Count(r => r.StatusCode == HttpStatusCode.OK).ShouldBe(1);
+            foreach (var loser in responses.Where(r => r.StatusCode != HttpStatusCode.OK))
+            {
+                await loser.ShouldBeProblemAsync(
+                    HttpStatusCode.Conflict,
+                    "quote.concurrency_conflict"
+                );
+            }
+
+            var jobs = await factory.JobsForQuoteAsync(tenant, sent.Id());
+            jobs.Count.ShouldBe(1);
+            jobs[0].Number.ShouldBe($"İŞ-{round + 1:D3}");
+            jobs[0].Lines.Count.ShouldBe(lines);
+            jobs[0].Lines.Sum(l => l.Amount).ShouldBe(jobs[0].ContractAmount);
+            (await factory.EventsAsync(tenant, sent.Id()))
+                .Count(e => e.Type == EventLogType.Won)
+                .ShouldBe(1);
+            foreach (var response in responses)
+            {
+                response.Dispose();
+            }
+
+            foreach (var c in clients)
+            {
+                c.Dispose();
+            }
+        }
+
+        var state = await factory.TenantStateAsync(tenant);
+        state.Jobs.ShouldBe(3);
+        state.Lines.ShouldBe(3 * lines);
+        state.Counter.ShouldBe(3);
+    }
+
+    /// <summary>₺300 teklif için geçerli gövde: aylık tekrarlı 3 ay ya da elle 2 satır.</summary>
+    private static Dictionary<string, object?> NewTemplateBody(
+        string template,
+        DateOnly today,
+        uint version
+    ) =>
+        template == QuoteWinRequests.Recurring
+            ? QuoteWinRequests.WinBody(today, version, QuoteWinRequests.Recurring, 3)
+            : QuoteWinRequests.ManualBody(
+                today,
+                version,
+                (today.Month(2), "200,00"),
+                (today.Month(), "100,00")
+            );
 
     /// <summary>
     /// Kendi kurumunda (sayacı henüz yok) GÖNDERİLDİ ve REVİZYONDA teklif açar; bozuk uygulamayla
