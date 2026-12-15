@@ -177,8 +177,8 @@ planının düzenlenmesi, teklifsiz (doğrudan sözleşme) iş, kısmi iptal.
 ## Scorecard (fill at ship — honest numbers make the process improvable)
 | Metric | Value |
 |---|---|
-| Spec revisions | |
-| Fix rounds | |
-| Review findings: real / noise / deferred | |
-| Regressions introduced | |
-| Bugs escaped to production | |
+| Spec revisions | 2 (taslak + öz-eleştiri kararları; onaydan sonra değişiklik yok) |
+| Fix rounds | 2 (review round 1 → fix-1, round 2 → fix-2; round 3 temiz) |
+| Review findings: real / noise / deferred | 5 / 3 / 0 (real: review 1 F-1…F-4, review 2 F-1 — hepsi Low/Info; noise: VERIFY 1 F-1…F-3, Info) |
+| Regressions introduced | 0 |
+| Bugs escaped to production | — (ship anında bilinmiyor) |
