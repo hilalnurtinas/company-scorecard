@@ -44,6 +44,8 @@ const DEFAULT_INSTALLMENTS = '3';
 const TEMPLATES: readonly { value: WinTemplate; label: string }[] = [
   { value: 'one_time', label: 'Tek seferlik' },
   { value: 'equal_installments', label: 'Eşit aylık taksit' },
+  { value: 'recurring', label: 'Aylık tekrarlı' },
+  { value: 'manual', label: 'Elle' },
 ];
 
 /** Adım 2'de alan altında gösterilen hatalar (tarih alanı adım 1'dedir). */
@@ -484,7 +486,10 @@ interface FieldDescription {
   };
 }
 
-/** Adım 1 — Kazanma: müşteri, sözleşme tutarı (salt okunur), REVİZYONDA uyarısı, kazanma tarihi. */
+/**
+ * Adım 1 — Kazanma: müşteri, teklif tutarı (salt okunur; sözleşme tutarı 2. adımda şablona göre —
+ * spec 0032 Req 1), REVİZYONDA uyarısı, kazanma tarihi.
+ */
 function StepOne({
   quote,
   date,
@@ -507,13 +512,15 @@ function StepOne({
       <dl className="cs-dl">
         <dt>Müşteri</dt>
         <dd>{quote.customerTitle}</dd>
-        <dt>Sözleşme tutarı</dt>
+        <dt>Teklif tutarı</dt>
         <dd>
-          {/* Sözleşme tutarı geçerli (son gönderilmiş) sürümün tutarıdır; değiştirilemez (Req 3). */}
+          {/* Geçerli (son gönderilmiş) sürümün tutarı; değiştirilemez (0011 Req 3). Aylık tekrarlıda
+              aylık bedeldir, sözleşme tutarını 2. adımda sunucu verir (spec 0032 Req 1–2). */}
           <span className="sk-amount">{formatAmountFull(quote.amount)}</span>
           <div className="qt-sub">
             Geçerli tutar ({current}
-            {quote.sentDate !== undefined && `, gönderim ${formatDate(quote.sentDate)}`})
+            {quote.sentDate !== undefined && `, gönderim ${formatDate(quote.sentDate)}`}). Sözleşme
+            tutarı 2. adımda şablona göre gösterilir; aylık tekrarlıda bu tutar aylık bedeldir.
           </div>
         </dd>
       </dl>

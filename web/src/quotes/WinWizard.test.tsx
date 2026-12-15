@@ -37,6 +37,10 @@ type Role = 'owner' | 'sales' | 'finance' | 'viewer';
 
 const LIST_PATH = '/teklif-hatti/teklifler';
 
+/** Adım 1 tutarının açıklaması (spec 0032 Req 1). */
+const STEP_ONE_AMOUNT_NOTE =
+  'Sözleşme tutarı 2. adımda şablona göre gösterilir; aylık tekrarlıda bu tutar aylık bedeldir.';
+
 /** Sahte sunucunun hesabı: 2 eşit taksit. */
 const PREVIEW_TWO = {
   contractAmount: '1250000.50',
@@ -280,7 +284,7 @@ describe('Teklifi kazan sihirbazı', () => {
     signIn();
   });
 
-  it('açıldığında iken adım 1 odak tuzaklı diyalogdur: başlık "Adım 1/2" ile okunur ve odakta; müşteri, salt okunur sözleşme tutarı ve bugünkü kazanma tarihi gösterilir', async () => {
+  it('açıldığında iken adım 1 odak tuzaklı diyalogdur: başlık "Adım 1/2" ile okunur ve odakta; müşteri, salt okunur teklif tutarı ve bugünkü kazanma tarihi gösterilir (spec 0032 Req 1: "Teklif tutarı" ve açıklaması)', async () => {
     const { dialog, requests } = await openWizard();
 
     expect(dialog).toHaveAttribute('aria-modal', 'true');
@@ -289,9 +293,10 @@ describe('Teklifi kazan sihirbazı', () => {
     expect(heading).toHaveFocus();
     expect(terms(dialog)).toEqual({
       Müşteri: 'Dorukkaya İnşaat A.Ş.',
-      'Sözleşme tutarı': '₺1.250.000,50Geçerli tutar (R0, gönderim 03.12.2026)',
+      // Spec 0032 Req 1 (Supersedes 0011 adım 1 "Sözleşme tutarı"; plan R7).
+      'Teklif tutarı': `₺1.250.000,50Geçerli tutar (R0, gönderim 03.12.2026). ${STEP_ONE_AMOUNT_NOTE}`,
     });
-    // Sözleşme tutarı alan değil: değiştirilemez (Req 3).
+    // Teklif tutarı alan değil: değiştirilemez (Req 3).
     expect(within(dialog).queryByRole('textbox')).not.toBeInTheDocument();
     const date = within(dialog).getByLabelText('Kazanma tarihi (zorunlu)');
     expect(date).toHaveValue('2026-12-06');
@@ -324,7 +329,8 @@ describe('Teklifi kazan sihirbazı', () => {
     );
     expect(terms(dialog)).toEqual({
       Müşteri: 'Çınar Mimarlık',
-      'Sözleşme tutarı': '₺100.000,00Geçerli tutar (R1, gönderim 03.12.2026)',
+      // Spec 0032 Req 1 (Supersedes 0011 adım 1 "Sözleşme tutarı"; plan R7).
+      'Teklif tutarı': `₺100.000,00Geçerli tutar (R1, gönderim 03.12.2026). ${STEP_ONE_AMOUNT_NOTE}`,
     });
     expect(within(dialog).getByLabelText('Kazanma tarihi (zorunlu)')).toHaveAccessibleDescription(
       'Bugün ya da 03.12.2026 ile bugün arası.',
@@ -346,7 +352,7 @@ describe('Teklifi kazan sihirbazı', () => {
       within(group)
         .getAllByRole('radio')
         .map((radio) => radio.parentElement?.textContent.trim()),
-    ).toEqual(['Tek seferlik', 'Eşit aylık taksit']);
+    ).toEqual(['Tek seferlik', 'Eşit aylık taksit', 'Aylık tekrarlı', 'Elle']);
     expect(within(group).getByRole('radio', { name: 'Tek seferlik' })).toBeChecked();
     expect(within(dialog).queryByLabelText('Taksit sayısı (2–12)')).not.toBeInTheDocument();
     const period = within(dialog).getByLabelText('Başlangıç dönemi');
@@ -381,6 +387,27 @@ describe('Teklifi kazan sihirbazı', () => {
         .getAllByRole('button')
         .map((button) => button.textContent),
     ).toEqual(['Kazan ve iş aç', 'Geri', 'İptal']);
+  });
+
+  it('adım 2 iken dağıtım şablonu dört seçenekli radyo grubudur (Tek seferlik · Eşit aylık taksit · Aylık tekrarlı · Elle), varsayılan tek seferlik (spec 0032 Req 1, AC-1)', async () => {
+    const { dialog, requests } = await openStepTwo();
+
+    const group = within(dialog).getByRole('group', { name: 'Dağıtım şablonu' });
+    expect(group.tagName).toBe('FIELDSET');
+    const radios = within(group).getAllByRole('radio');
+    expect(radios.map((radio) => radio.parentElement?.textContent.trim())).toEqual([
+      'Tek seferlik',
+      'Eşit aylık taksit',
+      'Aylık tekrarlı',
+      'Elle',
+    ]);
+    expect(radios.filter((radio) => (radio as HTMLInputElement).checked)).toEqual([
+      within(group).getByRole('radio', { name: 'Tek seferlik' }),
+    ]);
+    expect(new Set(radios.map((radio) => radio.getAttribute('name'))).size).toBe(1);
+    expect(previews(requests)).toEqual([
+      { date: '2026-12-06', template: 'one_time', startPeriod: '2026-12' },
+    ]);
   });
 
   it('eşit aylık taksit seçildiğinde iken taksit sayısını gösterir, önizlemeyi bekleyip yeniden ister ve kuruş farkı son taksitte olan satırları gösterir', async () => {

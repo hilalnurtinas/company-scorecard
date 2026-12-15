@@ -278,6 +278,7 @@ export const PREVIEW_ONE_TIME = {
   contractAmount: '1250000.50',
   lines: [{ period: '2026-12', amount: '1250000.50' }],
   total: '1250000.50',
+  difference: '0.00',
 };
 
 /** Önizleme (sunucunun hesabı): 3 eşit aylık taksit, kuruş farkı son taksitte. */
@@ -289,4 +290,5 @@ export const PREVIEW_THREE = {
     { period: '2027-02', amount: '416666.84' },
   ],
   total: '1250000.50',
+  difference: '0.00',
 };
