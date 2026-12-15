@@ -1,6 +1,6 @@
 # Spec 0033 — Süresiz aylık tekrarlı dağıtım şablonu
 
-- Status: Draft
+- Status: Approved
 - Mode: lite
 - Plan: `specs/plans/0033-plan.md`
 - Self-critique: done
