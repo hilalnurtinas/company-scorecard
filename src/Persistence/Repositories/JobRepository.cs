@@ -16,7 +16,10 @@ namespace CompanyScorecard.Persistence.Repositories;
 /// Açık bir zincir transaction'ı varsa ona katılır (plan R2); yoksa kendi transaction'ını açar. Spec 0031: geçiş
 /// <c>xmin</c> sürüm denetimlidir; veritabanı tetikleyicisinin retleri (<c>SCJ02</c>, <c>SCJ03</c>) çakışmaya çevrilir.
 /// Spec 0033 (plan R4): süresiz uzatma işin satırını <c>ExecuteUpdate</c> ile kilitler (sayaç deseni; ham SQL yok) ve
-/// son dönemi kilit altında yeniden okur — eşzamanlı ikinci uzatma bekler, sonra eklenecek ay bulmaz.
+/// son dönemi kilit altında yeniden okur — eşzamanlı ikinci uzatma bekler, sonra eklenecek ay bulmaz. Spec 0034: uzatma
+/// sorgusu ve kilidi sonlandırılmış işi dışlar (plan R3); sonlandırmada son aydan sonraki satırlar, izlenen işin
+/// satır listesinden çıkarıldıkları için aynı sürüm denetimli kayıtta EF ile silinir (ham SQL yok, satırlar kiracı
+/// süzgeçli okumadan; plan R4).
 /// </summary>
 internal sealed class JobRepository(ScorecardDbContext dbContext) : IJobRepository
 {
@@ -70,10 +73,18 @@ internal sealed class JobRepository(ScorecardDbContext dbContext) : IJobReposito
                 j.ClosedOn,
                 j.CancelReason,
                 j.MonthlyAmount,
+                j.EndedPeriod,
+                j.EndedOn,
 
                 // Kapatanın yalnız adı (spec 0031 Req 10); kullanıcı da kiracı süzgeçlidir.
                 ClosedByName = dbContext
                     .Users.Where(u => u.Id == j.ClosedBy)
+                    .Select(u => u.FullName)
+                    .FirstOrDefault(),
+
+                // Sonlandıranın yalnız adı (spec 0034 Req 8).
+                EndedByName = dbContext
+                    .Users.Where(u => u.Id == j.EndedBy)
                     .Select(u => u.FullName)
                     .FirstOrDefault(),
             })
@@ -104,7 +115,10 @@ internal sealed class JobRepository(ScorecardDbContext dbContext) : IJobReposito
             job.ClosedOn,
             job.ClosedByName,
             job.CancelReason,
-            job.MonthlyAmount
+            job.MonthlyAmount,
+            job.EndedPeriod,
+            job.EndedOn,
+            job.EndedByName
         );
     }
 
@@ -127,12 +141,12 @@ internal sealed class JobRepository(ScorecardDbContext dbContext) : IJobReposito
         }
         catch (DbUpdateConcurrencyException)
         {
-            throw new JobConcurrencyConflictException(job.Status);
+            throw Conflict(job);
         }
         catch (DbUpdateException exception) when (IsTransitionRejected(exception))
         {
             // Plan 0031 R2: eşzamanlı satır işlemi tamamlamayı geçersiz kıldı ya da iş bu arada kapandı.
-            throw new JobConcurrencyConflictException(job.Status);
+            throw Conflict(job);
         }
 
         // Plan 0031 R2 (AC-7): işin satırı artık bu transaction'da kilitli — satır yazımı (tetikleyicinin FOR SHARE'i)
@@ -157,8 +171,26 @@ internal sealed class JobRepository(ScorecardDbContext dbContext) : IJobReposito
         });
         if (!current.ToHashSet().SetEquals(read))
         {
-            throw new JobConcurrencyConflictException(job.Status);
+            throw Conflict(job);
         }
+    }
+
+    public async Task<Period?> GetLastReversedPeriodAsync(
+        Guid jobId,
+        CancellationToken cancellationToken
+    )
+    {
+        // Geri alma kaydı ve satır kiracı süzgeçlidir; dönemler azdır, en büyüğü bellekte seçilir.
+        var periods = await (
+            from reversal in dbContext.CollectionReversals.AsNoTracking()
+            join line in dbContext.RevenueLines.AsNoTracking()
+                on reversal.RevenueLineId equals line.Id
+            where line.JobId == jobId
+            select line.Period
+        )
+            .Distinct()
+            .ToListAsync(cancellationToken);
+        return periods.Count == 0 ? null : periods.Max();
     }
 
     public async Task<IReadOnlyList<Guid>> ListOpenEndedDueAsync(
@@ -168,7 +200,9 @@ internal sealed class JobRepository(ScorecardDbContext dbContext) : IJobReposito
         await dbContext
             .Jobs.AsNoTracking()
             .Where(j =>
-                j.Template == AllocationTemplate.RecurringOpenEnded && j.Status == JobStatus.Active
+                j.Template == AllocationTemplate.RecurringOpenEnded
+                && j.Status == JobStatus.Active
+                && j.EndedPeriod == null
             )
             .Where(j => !dbContext.RevenueLines.Any(l => l.JobId == j.Id && l.Period >= horizon))
             .OrderBy(j => j.Id)
@@ -189,12 +223,14 @@ internal sealed class JobRepository(ScorecardDbContext dbContext) : IJobReposito
 
         // Satır kilidi (SELECT … FOR UPDATE yerine, kiracı süzgeçli): değer değişmez, kilit commit'e kadar tutulur.
         // READ COMMITTED'te bekleyen ikinci uzatma, birincinin commit'inden sonra koşulu yeniden değerlendirir: iş bu
-        // arada kapandıysa 0 satır (kapalı işe dokunulmaz — 0031 tetikleyicileri, plan R5).
+        // arada kapandıysa ya da sonlandırıldıysa (spec 0034 plan R3) 0 satır (kapalı işe dokunulmaz — 0031 tetikleyicileri,
+        // plan R5).
         var locked = await dbContext
             .Jobs.Where(j =>
                 j.Id == jobId
                 && j.Template == AllocationTemplate.RecurringOpenEnded
                 && j.Status == JobStatus.Active
+                && j.EndedPeriod == null
             )
             .ExecuteUpdateAsync(
                 setters => setters.SetProperty(j => j.ContractAmount, j => j.ContractAmount),
@@ -289,6 +325,12 @@ internal sealed class JobRepository(ScorecardDbContext dbContext) : IJobReposito
 
     private IQueryable<JobCounter> Counter(Guid organizationId) =>
         dbContext.JobCounters.Where(c => c.OrganizationId == organizationId);
+
+    /// <summary>Çakışma iletisi denenen işleme göre: kapanış (TAMAMLANDI, İPTAL) ya da sonlandırma (iş AKTİF kalır).</summary>
+    private static JobConcurrencyConflictException Conflict(Job job) =>
+        job.Status == JobStatus.Active
+            ? JobConcurrencyConflictException.Ending()
+            : new JobConcurrencyConflictException(job.Status);
 
     private static bool IsCounterKeyViolation(DbUpdateException exception) =>
         exception.InnerException

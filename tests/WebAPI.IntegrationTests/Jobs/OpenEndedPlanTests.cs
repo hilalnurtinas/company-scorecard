@@ -985,6 +985,12 @@ internal static class OpenEndedFaults
             CancellationToken cancellationToken
         ) => inner.UpdateAsync(job, expectedVersion, cancellationToken);
 
+        // Spec 0034: geri alınmış satırın dönemi aynen geçer.
+        public Task<Period?> GetLastReversedPeriodAsync(
+            Guid jobId,
+            CancellationToken cancellationToken
+        ) => inner.GetLastReversedPeriodAsync(jobId, cancellationToken);
+
         // `stale-due`: yarışı kaybetmiş istek gibi, ufku dolu işi de uzatılacak sanır (kilit alınır, eklenecek ay yok).
         public async Task<IReadOnlyList<Guid>> ListOpenEndedDueAsync(
             Period horizon,
