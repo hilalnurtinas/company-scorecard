@@ -14,6 +14,8 @@ import {
   JOB_001_COMPLETED,
   JOB_001_MANUAL,
   JOB_001_ONE_TIME,
+  JOB_001_OPEN_ENDED,
+  JOB_001_OPEN_ENDED_EXTENDED,
   JOB_001_RECURRING,
   JOB_001_PARTLY_COLLECTED,
   QUOTE_041_WON,
@@ -235,6 +237,81 @@ describe('Kazanılmış teklif paneli ve İş bölümü', () => {
     expect(lines[0]).toEqual(['Aralık 2026', '₺45.000,00', 'BEKLİYOR']);
     expect(lines.at(-1)).toEqual(['Toplam', '₺540.000,00', '']);
   });
+
+  it('süresiz aylık tekrarlı işte iken dağıtım "Aylık tekrarlı · süresiz × ₺45.000,00" (aylık bedel sunucudan), "Sözleşme tutarı (planlanan)" sunucunun tutarıyla ve altında "Süresiz; plan her ay bir ay uzar." gösterilir (spec 0033 Req 8, AC-8; mockup #teklif-kazanildi-suresiz)', async () => {
+    const { panel } = await openWon('viewer', () => json(200, JOB_001_OPEN_ENDED));
+
+    const job = within(panel).getByRole('region', { name: 'İş' });
+    const table = await within(job).findByRole('table', { name: 'Gelir planı' });
+    expect(terms(job.querySelector('dl') as Element)).toEqual({
+      'Sözleşme tutarı (planlanan)': '₺540.000,00Süresiz; plan her ay bir ay uzar.',
+      'Kazanma tarihi': '06.12.2026',
+      Dağıtım: 'Aylık tekrarlı · süresiz × ₺45.000,00',
+    });
+    expect(within(job).getByText('Süresiz; plan her ay bir ay uzar.')).toHaveClass('qt-sub');
+    expect(job).not.toHaveTextContent('plan artık uzamaz');
+    const lines = rows(table);
+    expect(lines).toHaveLength(13);
+    expect(lines[0]).toEqual(['Aralık 2026', '₺45.000,00', 'BEKLİYOR']);
+    expect(lines[11]).toEqual(['Kasım 2027', '₺45.000,00', 'BEKLİYOR']);
+    expect(lines.at(-1)).toEqual(['Toplam', '₺540.000,00', '']);
+  });
+
+  it('süresiz iş planı uzamış iken satırlar ve planlanan sözleşme tutarı sunucudan gelir (14 satır, ₺630.000,00), önyüz saymaz ve toplamaz (spec 0033 AC-3, AC-8; mockup #teklif-kazanildi-suresiz-uzamis)', async () => {
+    const { panel } = await openWon('viewer', () => json(200, JOB_001_OPEN_ENDED_EXTENDED));
+
+    const job = within(panel).getByRole('region', { name: 'İş' });
+    const table = await within(job).findByRole('table', { name: 'Gelir planı' });
+    const dl = terms(job.querySelector('dl') as Element);
+    expect(dl['Sözleşme tutarı (planlanan)']).toBe('₺630.000,00Süresiz; plan her ay bir ay uzar.');
+    expect(dl.Dağıtım).toBe('Aylık tekrarlı · süresiz × ₺45.000,00');
+    const lines = rows(table);
+    expect(lines).toHaveLength(15);
+    expect(lines[0]).toEqual(['Aralık 2026', '₺45.000,00', 'TAHSİL EDİLDİ']);
+    expect(lines[1]).toEqual(['Ocak 2027', '₺45.000,00', 'TAHSİL EDİLDİ']);
+    expect(lines[13]).toEqual(['Ocak 2028', '₺45.000,00', 'BEKLİYOR']);
+    expect(lines.at(-1)).toEqual(['Toplam', '₺630.000,00', '']);
+  });
+
+  it('süresiz iş İPTAL iken etiketler korunur ve "İş iptal edildi; plan artık uzamaz." notu gösterilir; bitişli İPTAL işte not yoktur (spec 0033 Req 6, 8; mockup #teklif-kazanildi-suresiz-iptal)', async () => {
+    const cancelled = {
+      ...JOB_001_OPEN_ENDED,
+      status: 'cancelled',
+      closedOn: '2027-01-15',
+      closedBy: SELIM.name,
+      cancelReason: 'Bakım sözleşmesi feshedildi.',
+      lines: JOB_001_OPEN_ENDED.lines.map((line, index) => ({
+        ...line,
+        status: index === 0 ? 'collected' : 'cancelled',
+      })),
+    };
+    const { panel } = await openWon('viewer', () => json(200, cancelled));
+
+    const job = within(panel).getByRole('region', { name: 'İş' });
+    await within(job).findByRole('table', { name: 'Gelir planı' });
+    expect(within(job).getByText('İPTAL', { selector: '.qt-job-head span' })).toBeInTheDocument();
+    const dl = terms(job.querySelector('dl') as Element);
+    expect(dl['Sözleşme tutarı (planlanan)']).toBe('₺540.000,00Süresiz; plan her ay bir ay uzar.');
+    expect(dl.Dağıtım).toBe('Aylık tekrarlı · süresiz × ₺45.000,00');
+    expect(within(job).getByText('İş iptal edildi; plan artık uzamaz.')).toHaveClass('cs-note');
+  });
+
+  it.each([
+    ['bitişli aylık tekrarlı', JOB_001_RECURRING],
+    ['eşit taksitli İPTAL', JOB_001_CANCELLED],
+  ] as const)(
+    '%s işte iken sözleşme tutarı etiketi "Sözleşme tutarı" kalır, süresiz açıklaması ve iptal notu yoktur (spec 0033 Req 8)',
+    async (_name, fixture) => {
+      const { panel } = await openWon('viewer', () => json(200, fixture));
+
+      const job = within(panel).getByRole('region', { name: 'İş' });
+      await within(job).findByRole('table', { name: 'Gelir planı' });
+      expect(Object.keys(terms(job.querySelector('dl') as Element))).toContain('Sözleşme tutarı');
+      expect(job).not.toHaveTextContent('(planlanan)');
+      expect(job).not.toHaveTextContent('Süresiz; plan her ay bir ay uzar.');
+      expect(job).not.toHaveTextContent('plan artık uzamaz');
+    },
+  );
 
   it('elle işte iken dağıtım "Elle · 2 satır" ve satırlar dönem sırasıyla gösterilir (spec 0032 Req 11, AC-9; mockup #teklif-kazanildi-elle)', async () => {
     const { panel } = await openWon('viewer', () => json(200, JOB_001_MANUAL));
