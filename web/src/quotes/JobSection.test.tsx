@@ -6,9 +6,14 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { withOrganization } from '../test/customers';
 import { deferred, json, mockFetch, problem, type Handler } from '../test/fetch';
 import {
+  CANCEL_REASON,
   GIZEM,
   JOB_001,
+  JOB_001_ALL_COLLECTED,
+  JOB_001_CANCELLED,
+  JOB_001_COMPLETED,
   JOB_001_ONE_TIME,
+  JOB_001_PARTLY_COLLECTED,
   QUOTE_041_WON,
   quotePage,
   SELIM,
@@ -157,13 +162,25 @@ describe('Kazanılmış teklif paneli ve İş bölümü', () => {
         expect(badge).toHaveAttribute('class', 'sk-badge sk-badge-info');
       }
 
-      // Geçiş düğmesi yok: yalnız kapatma, PDF (spec 0027) ve sürüm düğmeleri.
+      // Teklif geçiş düğmesi yok: yalnız kapatma, PDF (spec 0027) ve sürüm düğmeleri. Supersedes
+      // 0011 Req 13, 0012 Req 14 (spec 0031 Req 2): Sahip AKTİF işte ayrıca iş geçiş düğmelerini
+      // görür; Satış görmez.
       await within(panel).findByRole('list', { name: 'Sürümler' });
       expect(
         within(panel)
           .getAllByRole('button')
           .map((button) => button.textContent),
-      ).toEqual(['×', 'PDF indir', 'R0₺1.250.000,50 · gönderim 03.12.2026gönderildi']);
+      ).toEqual(
+        role === 'owner'
+          ? [
+              '×',
+              'PDF indir',
+              'İşi tamamla',
+              'İşi iptal et',
+              'R0₺1.250.000,50 · gönderim 03.12.2026gönderildi',
+            ]
+          : ['×', 'PDF indir', 'R0₺1.250.000,50 · gönderim 03.12.2026gönderildi'],
+      );
       // Sıra mockup'taki gibi: ayrıntılar → İş → Sürümler → Geçmiş.
       expect(
         within(panel)
@@ -255,7 +272,7 @@ describe('Kazanılmış teklif paneli ve İş bölümü', () => {
   });
 
   it.each(['owner', 'finance'] as const)(
-    '%s rolünde TAHSİL EDİLDİ satırlı işte iken İş bölümü salt okunurdur; "Tahsilatı geri al" düğmesi yoktur (spec 0013 Req 1, AC-10)',
+    '%s rolünde TAHSİL EDİLDİ satırlı işte iken İş bölümünde tahsilat düğmesi ve "Tahsilatı geri al" yoktur, yalnız iş geçiş düğmeleri vardır (spec 0013 Req 1, AC-10; spec 0031 Req 2)',
     async (role) => {
       const { panel } = await openWon(role, () =>
         json(200, {
@@ -274,7 +291,13 @@ describe('Kazanılmış teklif paneli ve İş bölümü', () => {
       expect(
         within(panel).queryByRole('button', { name: 'Tahsilatı geri al' }),
       ).not.toBeInTheDocument();
-      expect(within(job).queryByRole('button')).not.toBeInTheDocument();
+      // Supersedes 0011 Req 13, 0012 Req 14 (spec 0031 Req 2): Sahip ve Finans için İş bölümünde
+      // yalnız iş geçiş düğmeleri var; tahsilat düğmeleri yine yok.
+      expect(
+        within(job)
+          .getAllByRole('button')
+          .map((button) => button.textContent),
+      ).toEqual(['İşi tamamla', 'İşi iptal et']);
     },
   );
 
@@ -311,5 +334,269 @@ describe('Kazanılmış teklif paneli ve İş bölümü', () => {
     await waitFor(() => {
       expect(paths.filter((p) => p === `GET /api/quotes/${QUOTE_041_WON.id}/job`)).toHaveLength(2);
     });
+  });
+});
+
+// Spec 0031 — iş durum geçişleri İş bölümünde (Req 2, 3, 10, 11, UX "Başarı"; AC-1, AC-2, AC-3, AC-6,
+// AC-8, AC-9, AC-11; mockup 0031 #is-*, #tamamla-*, #iptal-*).
+describe('İş durum geçişleri', () => {
+  beforeEach(() => {
+    freezeClock();
+    signIn();
+  });
+
+  /**
+   * Geçiş yapılabilen sahte API: iş başlangıçta `initial`; POST sunucunun yanıtı `after` olur, sonraki
+   * GET'ler onu döndürür ve Geçmiş'e iş olayı eklenir.
+   */
+  function transitionApi(role: Role, initial: unknown, after: unknown, event: unknown) {
+    let job = initial;
+    let history: unknown[] = HISTORY;
+    const posted: { path: string; body: unknown }[] = [];
+    const fake = wonApi(role, () => json(200, job));
+    const handler: Handler = async (request) => {
+      const path = new URL(request.url).pathname;
+      if (request.method === 'POST' && path.startsWith('/api/jobs/')) {
+        posted.push({ path, body: await request.clone().json() });
+        job = after;
+        history = [...HISTORY, event];
+        return json(200, after);
+      }
+      if (path === `/api/quotes/${QUOTE_041_WON.id}/history`) {
+        fake.paths.push(`${request.method} ${path}`);
+        return json(200, history);
+      }
+      return fake.handler(request);
+    };
+    return { handler, paths: fake.paths, posted };
+  }
+
+  async function open(api: { handler: Handler }) {
+    mockFetch(api.handler);
+    renderAt(QUOTE_PATH);
+    const heading = await screen.findByRole('heading', { level: 3, name: QUOTE_041_WON.subject });
+    const panel = heading.closest('section') as HTMLElement;
+    const job = within(panel).getByRole('region', { name: 'İş' });
+    await within(job).findByRole('table', { name: 'Gelir planı' });
+    return { panel, heading, job };
+  }
+
+  const COMPLETED_EVENT = {
+    type: 'job_completed',
+    jobNumber: 'İŞ-001',
+    occurredAt: '2026-12-06T09:30:00Z',
+    userName: SELIM.name,
+  };
+  const CANCELLED_EVENT = { ...COMPLETED_EVENT, type: 'job_cancelled' };
+
+  it.each(['owner', 'finance'] as const)(
+    'tamamlama: %s rolünde tüm satırları tahsil edilmiş işte iken diyalogla tamamlanır; "İş tamamlandı." duyurulur, odak panel başlığında, rozet TAMAMLANDI, "Tamamlanma" görünür, düğmeler kalkar ve Geçmiş yenilenir (AC-1)',
+    async (role) => {
+      const api = transitionApi(role, JOB_001_ALL_COLLECTED, JOB_001_COMPLETED, COMPLETED_EVENT);
+      const { panel, heading, job } = await open(api);
+      const status = within(panel).getAllByRole('status')[0] as HTMLElement;
+      expect(status).toHaveClass('cs-sr');
+      expect(status).toHaveAttribute('aria-live', 'polite');
+      expect(status).toBeEmptyDOMElement();
+      const user = userEvent.setup();
+
+      await user.click(within(job).getByRole('button', { name: 'İşi tamamla' }));
+      const dialog = await screen.findByRole('dialog', { name: 'İşi tamamla' });
+      await user.click(within(dialog).getByRole('button', { name: 'İşi tamamla' }));
+
+      await waitFor(() => {
+        expect(status).toHaveTextContent('İş tamamlandı.');
+      });
+      expect(status).toHaveClass('cs-alert', 'rv-ok');
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      expect(heading).toHaveFocus();
+      expect(within(job).getByText('TAMAMLANDI')).toHaveAttribute(
+        'class',
+        'sk-badge sk-badge-success',
+      );
+      expect(terms(job.querySelector('dl') as Element)).toEqual({
+        'Sözleşme tutarı': '₺1.250.000,50',
+        'Kazanma tarihi': '06.12.2026',
+        Dağıtım: '3 eşit aylık taksit',
+        Tamamlanma: '06.12.2026 · Selim Boreas',
+      });
+      expect(within(job).queryByRole('button')).not.toBeInTheDocument();
+      expect(api.posted).toEqual([
+        { path: `/api/jobs/${JOB_001.id}/complete`, body: { version: 3 } },
+      ]);
+      const history = within(panel).getByRole('list', { name: 'Geçmiş' });
+      await waitFor(() => {
+        expect(history).toHaveTextContent('İş tamamlandı · İŞ-001');
+      });
+      expect(
+        api.paths.filter((p) => p === `GET /api/quotes/${QUOTE_041_WON.id}/history`),
+      ).toHaveLength(2);
+    },
+  );
+
+  it('iptal: Finans AKTİF işi gerekçeyle iptal eder; "İş iptal edildi." duyurulur, rozet İPTAL (nötr), "İptal" ve "Gerekçe" görünür, tahsil edilmemiş satırlar İPTAL (AC-3)', async () => {
+    const api = transitionApi(
+      'finance',
+      JOB_001_PARTLY_COLLECTED,
+      JOB_001_CANCELLED,
+      CANCELLED_EVENT,
+    );
+    const { panel, heading, job } = await open(api);
+    const user = userEvent.setup();
+
+    await user.click(within(job).getByRole('button', { name: 'İşi iptal et' }));
+    const dialog = await screen.findByRole('dialog', { name: 'İşi iptal et' });
+    await user.type(within(dialog).getByLabelText('Gerekçe (zorunlu)'), CANCEL_REASON);
+    await user.click(within(dialog).getByRole('button', { name: 'İşi iptal et' }));
+
+    await waitFor(() => {
+      expect(within(panel).getByText('İş iptal edildi.')).toHaveAttribute('role', 'status');
+    });
+    expect(heading).toHaveFocus();
+    expect(within(job).getByText('İPTAL', { selector: '.qt-job-head span' })).toHaveAttribute(
+      'class',
+      'sk-badge',
+    );
+    expect(terms(job.querySelector('dl') as Element)).toMatchObject({
+      İptal: '06.12.2026 · Selim Boreas',
+      Gerekçe: CANCEL_REASON,
+    });
+    const table = within(job).getByRole('table', { name: 'Gelir planı' });
+    expect(rows(table)).toEqual([
+      ['Kasım 2026', '₺416.666,83', 'TAHSİL EDİLDİ'],
+      ['Aralık 2026', '₺416.666,83', 'İPTAL'],
+      ['Ocak 2027', '₺416.666,84', 'İPTAL'],
+      ['Toplam', '₺1.250.000,50', ''],
+    ]);
+    for (const badge of within(table).getAllByText('İPTAL')) {
+      expect(badge).toHaveAttribute('class', 'sk-badge');
+    }
+    expect(within(job).queryByRole('button')).not.toBeInTheDocument();
+    expect(api.posted).toEqual([
+      { path: `/api/jobs/${JOB_001.id}/cancel`, body: { reason: CANCEL_REASON, version: 3 } },
+    ]);
+    await waitFor(() => {
+      expect(within(panel).getByRole('list', { name: 'Geçmiş' })).toHaveTextContent(
+        'İş iptal edildi · İŞ-001',
+      );
+    });
+  });
+
+  it('pasif düğme: tahsil bekleyen satırı olan işte iken "İşi tamamla" pasif ve "Tüm satırlar tahsil edilince tamamlanabilir · N satır tahsil bekliyor" açıklamasına bağlıdır; "İşi iptal et" etkindir (AC-2, mockup #is-aktif-bekleyen)', async () => {
+    const { job } = await open(wonApi('finance', () => json(200, JOB_001_PARTLY_COLLECTED)));
+
+    const complete = within(job).getByRole('button', { name: 'İşi tamamla' });
+    expect(complete).toBeDisabled();
+    expect(complete).toHaveAccessibleDescription(
+      'Tüm satırlar tahsil edilince tamamlanabilir · 2 satır tahsil bekliyor',
+    );
+    expect(within(job).getByRole('button', { name: 'İşi iptal et' })).toBeEnabled();
+    // Sıra mockup'taki gibi: ayrıntılar → düğmeler → açıklama → gelir planı.
+    const order = [...job.querySelectorAll('dl, .cs-actions, .cs-hint, .qt-prev-wrap')].map(
+      (element) => element.className,
+    );
+    expect(order).toEqual(['cs-dl', 'cs-actions', 'cs-hint', 'qt-prev-wrap']);
+  });
+
+  it.each(['sales', 'viewer'] as const)(
+    'rol: %s rolünde AKTİF ve tamamlanabilir işte iken geçiş düğmeleri görünmez (Req 2, AC-8)',
+    async (role) => {
+      const { job } = await open(wonApi(role, () => json(200, JOB_001_ALL_COLLECTED)));
+
+      expect(within(job).getByText('AKTİF')).toBeInTheDocument();
+      expect(within(job).queryByRole('button')).not.toBeInTheDocument();
+      expect(job).not.toHaveTextContent('tahsil edilince tamamlanabilir');
+    },
+  );
+
+  it.each([
+    ['owner', JOB_001_COMPLETED, 'TAMAMLANDI', { Tamamlanma: '06.12.2026 · Selim Boreas' }],
+    ['viewer', JOB_001_COMPLETED, 'TAMAMLANDI', { Tamamlanma: '06.12.2026 · Selim Boreas' }],
+    [
+      'finance',
+      JOB_001_CANCELLED,
+      'İPTAL',
+      { İptal: '06.12.2026 · Selim Boreas', Gerekçe: CANCEL_REASON },
+    ],
+    [
+      'sales',
+      JOB_001_CANCELLED,
+      'İPTAL',
+      { İptal: '06.12.2026 · Selim Boreas', Gerekçe: CANCEL_REASON },
+    ],
+  ] as const)(
+    'kapalı iş: %s rolünde kapalı işte iken düğme yoktur; kapanış bilgisi (ve gerekçe) tüm rollere görünür (Req 10, AC-6)',
+    async (role, closed, badge, closure) => {
+      const { job } = await open(wonApi(role, () => json(200, closed)));
+
+      expect(within(job).getByText(badge, { selector: '.qt-job-head span' })).toBeInTheDocument();
+      expect(terms(job.querySelector('dl') as Element)).toEqual({
+        'Sözleşme tutarı': '₺1.250.000,50',
+        'Kazanma tarihi': '06.12.2026',
+        Dağıtım: '3 eşit aylık taksit',
+        ...closure,
+      });
+      expect(within(job).queryByRole('button')).not.toBeInTheDocument();
+    },
+  );
+
+  it('diyalog açıkken iken Esc yalnız diyaloğu kapatır; panel açık kalır, odak açan düğmeye döner, hiçbir istek gönderilmez (Req 12, AC-9)', async () => {
+    const api = transitionApi(
+      'owner',
+      JOB_001_PARTLY_COLLECTED,
+      JOB_001_CANCELLED,
+      CANCELLED_EVENT,
+    );
+    const { panel, job } = await open(api);
+    const user = userEvent.setup();
+    const trigger = within(job).getByRole('button', { name: 'İşi iptal et' });
+
+    await user.click(trigger);
+    await screen.findByRole('dialog', { name: 'İşi iptal et' });
+    await user.keyboard('{Escape}');
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(panel).toBeInTheDocument();
+    expect(trigger).toHaveFocus();
+    expect(api.posted).toEqual([]);
+    // Diyalog kapalıyken Esc paneli kapatır (önceki davranış).
+    await user.keyboard('{Escape}');
+    await waitFor(() => {
+      expect(screen.queryByRole('region', { name: 'İş' })).not.toBeInTheDocument();
+    });
+  });
+
+  it('çakışmada iken "İşi yeniden aç" işi sunucudan yeniden yükler ve güncel hali gösterir, odak panel başlığında (Req 13; review round 1 F-2)', async () => {
+    let jobResponse: unknown = JOB_001_ALL_COLLECTED;
+    const fake = wonApi('owner', () => json(200, jobResponse));
+    const handler: Handler = (request) => {
+      if (request.method === 'POST') {
+        // Başka biri bu arada işi iptal etti.
+        jobResponse = JOB_001_CANCELLED;
+        return json(409, { title: 'Çakışma', status: 409, code: 'job.closed' });
+      }
+      return fake.handler(request);
+    };
+    const { heading, job } = await open({ handler });
+    const user = userEvent.setup();
+
+    await user.click(within(job).getByRole('button', { name: 'İşi tamamla' }));
+    await user.click(
+      within(await screen.findByRole('dialog', { name: 'İşi tamamla' })).getByRole('button', {
+        name: 'İşi tamamla',
+      }),
+    );
+    const conflict = await screen.findByRole('dialog', { name: 'İş değişti' });
+    await user.click(within(conflict).getByRole('button', { name: 'İşi yeniden aç' }));
+
+    expect(
+      await within(job).findByText('İPTAL', { selector: '.qt-job-head span' }),
+    ).toBeInTheDocument();
+    expect(fake.paths.filter((p) => p === `GET /api/quotes/${QUOTE_041_WON.id}/job`)).toHaveLength(
+      2,
+    );
+    expect(within(job).queryByRole('button')).not.toBeInTheDocument();
+    // Düğmeler ve diyalog DOM'dan kalktı: odak <body>'ye düşmez, panel başlığındadır.
+    expect(heading).toHaveFocus();
   });
 });

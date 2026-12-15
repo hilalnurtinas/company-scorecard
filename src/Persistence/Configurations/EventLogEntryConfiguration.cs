@@ -75,6 +75,11 @@ internal sealed class EventLogEntryConfiguration : IEntityTypeConfiguration<Even
         builder.Property(e => e.CategoryId);
         builder.Property(e => e.ItemCount);
 
+        // İş geçişi olayının ek bilgisi (spec 0031 Req 11, plan R4): eski ve yeni iş durumu tam sayı olarak saklanır
+        // (olay kaydına metin sütunu eklenmez; gerekçe yalnız işin kaydında).
+        builder.Property(e => e.FromJobStatus).HasConversion<int>();
+        builder.Property(e => e.ToJobStatus).HasConversion<int>();
+
         builder.HasIndex(e => new
         {
             e.OrganizationId,

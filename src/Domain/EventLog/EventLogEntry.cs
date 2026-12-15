@@ -57,6 +57,12 @@ public sealed class EventLogEntry : ITenantOwned
     /// </summary>
     public const string CustomerDecisionEntityType = "customer_decision";
 
+    /// <summary>
+    /// Bir iş (spec 0031); ilgili kimlik işin teklifi. Teklif Geçmiş'i olayı ilgili kimlikten, satır Geçmiş'i
+    /// satırın işinden okur (plan R6).
+    /// </summary>
+    public const string JobEntityType = "job";
+
     public const int EntityTypeMaxLength = 32;
 
     private EventLogEntry() { }
@@ -145,6 +151,12 @@ public sealed class EventLogEntry : ITenantOwned
 
     /// <summary>Rol değişikliğinde yeni rol (spec 0024).</summary>
     public UserRole? ToRole { get; private init; }
+
+    /// <summary>İş geçişinde eski durum (spec 0031): her zaman AKTİF.</summary>
+    public JobStatus? FromJobStatus { get; private init; }
+
+    /// <summary>İş geçişinde yeni durum (spec 0031): TAMAMLANDI ya da İPTAL.</summary>
+    public JobStatus? ToJobStatus { get; private init; }
 
     /// <summary>İşlemi yapan kullanıcı; yalnız müşteri kararı olayında yok (spec 0030, plan R3).</summary>
     public Guid? UserId { get; private init; }
@@ -730,6 +742,50 @@ public sealed class EventLogEntry : ITenantOwned
             RevisionNo = decision.RevisionNo,
             UserId = null,
             OccurredAt = decision.DecidedAt,
+        };
+    }
+
+    /// <summary>
+    /// İş kapandıktan sonra (spec 0031 Req 11): varlık iş, ilgili varlık işin teklifi; ek bilgi iş no, eski → yeni
+    /// durum; iptalde tahsil edilmemiş (düşen) satır sayısı ve tutarı. Kullanıcı ve zaman işin kapanış
+    /// bilgisindendir. Gerekçe yazılmaz (spec 0007 Req 7, KVKK) — işin kaydındadır. <paramref name="lines"/> işin
+    /// tüm satırlarıdır.
+    /// </summary>
+    public static EventLogEntry JobTransitioned(Job job, IReadOnlyCollection<RevenueLine> lines)
+    {
+        ArgumentNullException.ThrowIfNull(job);
+        ArgumentNullException.ThrowIfNull(lines);
+        if (
+            job.Status is not (JobStatus.Completed or JobStatus.Cancelled)
+            || job.ClosedBy is not { } userId
+            || job.ClosedAt is not { } closedAt
+        )
+        {
+            throw new InvalidOperationException("Olay, kapanmış bir işe karşılık gelmiyor.");
+        }
+
+        if (lines.Any(l => l.JobId != job.Id))
+        {
+            throw new ArgumentException("Satırlar bu işin satırları değil.", nameof(lines));
+        }
+
+        var open = lines.Where(l => l.Status != RevenueLineStatus.Collected).ToList();
+        var cancelled = job.Status == JobStatus.Cancelled;
+        return new EventLogEntry
+        {
+            Id = Guid.CreateVersion7(closedAt),
+            OrganizationId = job.OrganizationId,
+            EntityType = JobEntityType,
+            EntityId = job.Id,
+            Type = cancelled ? EventLogType.JobCancelled : EventLogType.JobCompleted,
+            RelatedEntityId = job.QuoteId,
+            JobNumber = job.Number,
+            FromJobStatus = JobStatus.Active,
+            ToJobStatus = job.Status,
+            ItemCount = cancelled ? open.Count : null,
+            Amount = cancelled ? open.Sum(l => l.Amount) : null,
+            UserId = userId,
+            OccurredAt = closedAt,
         };
     }
 

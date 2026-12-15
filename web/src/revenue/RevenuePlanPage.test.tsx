@@ -12,6 +12,7 @@ import {
   LINE_001,
   LINE_003,
   LINE_004,
+  LINE_006_CANCELLED,
   linePage,
   SUMMARY,
   SUMMARY_EMPTY,
@@ -154,6 +155,20 @@ describe('RevenuePlanPage', () => {
     expect(within(table).getByText('GECİKTİ · 6 g')).toHaveClass('sk-badge-danger');
     expect(within(table).getByText('BEKLİYOR')).toHaveClass('sk-badge-info');
     expect(within(table).getByText('TAHSİL EDİLDİ')).toHaveClass('sk-badge-success');
+  });
+
+  it('iptal edilmiş işin satırı iken listede nötr İPTAL rozetiyle ve tahsilat tarihsiz görünür (spec 0031 Req 6, 8; mockup #gelir-plani-iptal-satir)', async () => {
+    mockFetch(
+      revenueApi({ list: () => json(200, linePage([LINE_003, LINE_006_CANCELLED])) }).handler,
+    );
+    renderAt(PATH);
+
+    const table = await screen.findByRole('table', { name: 'Gelir planı satırları' });
+    expect(rows(table)).toEqual([
+      ['İŞ-003Mavitaş Gıda A.Ş.', 'Ekim 2026', '₺95.000', 'TAHSİL EDİLDİ', '02.12.2026'],
+      ['İŞ-006Şimşek Elektrik Taahhüt', 'Aralık 2026', '₺105.000', 'İPTAL', '—'],
+    ]);
+    expect(within(table).getByText('İPTAL')).toHaveAttribute('class', 'sk-badge');
   });
 
   it('satıra Tab ile gelinip Enter basıldığında iken satırın paneli açılır ve satır seçili görünür', async () => {

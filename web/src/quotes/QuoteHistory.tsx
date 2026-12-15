@@ -54,6 +54,13 @@ export function eventLabel(event: QuoteEvent): string {
       return event.revision === undefined
         ? 'Müşteri reddetti'
         : `Müşteri reddetti · ${event.revision}`;
+    // Spec 0031 Req 11: iş geçişi (gerekçe olayda yok).
+    case 'job_completed':
+      return event.jobNumber === undefined ? 'İş tamamlandı' : `İş tamamlandı · ${event.jobNumber}`;
+    case 'job_cancelled':
+      return event.jobNumber === undefined
+        ? 'İş iptal edildi'
+        : `İş iptal edildi · ${event.jobNumber}`;
   }
 }
 
@@ -61,10 +68,12 @@ interface QuoteHistoryProps {
   quoteId: string;
   /** Teklifin sürümü: geçişten sonra değişir, Geçmiş yeniden yüklenir. */
   version: number;
+  /** İş geçişinden sonra artar: Geçmiş yeniden yüklenir (spec 0031 Req 11). */
+  reloadKey?: number;
 }
 
-export function QuoteHistory({ quoteId, version }: QuoteHistoryProps) {
-  const { state, retry } = useQuoteHistory(quoteId, version);
+export function QuoteHistory({ quoteId, version, reloadKey = 0 }: QuoteHistoryProps) {
+  const { state, retry } = useQuoteHistory(quoteId, version, reloadKey);
   return (
     <div className="qt-hist-block">
       <h4 className="sk-kpi-eyebrow qt-hist-title">Geçmiş</h4>

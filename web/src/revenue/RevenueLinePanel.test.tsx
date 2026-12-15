@@ -13,18 +13,21 @@ import {
   DETAIL_001_PARTIAL,
   DETAIL_001_REMAINDER,
   DETAIL_003,
+  DETAIL_003_JOB_COMPLETED,
   DETAIL_003_REVERSED,
   DETAIL_004,
+  DETAIL_006_CANCELLED,
   LINE_001,
   LINE_001_REMAINDER,
   LINE_003,
   LINE_004,
+  LINE_006_CANCELLED,
   linePage,
   REVERSAL_REASON,
   SUMMARY,
 } from '../test/revenue';
 import { REVERSE_CONFLICT_MESSAGE } from './ReverseCollectionDialog';
-import { REVERSED_MESSAGE } from './RevenueLinePanel';
+import { JOB_CANCELLED_NOTE, JOB_COMPLETED_NOTE, REVERSED_MESSAGE } from './RevenueLinePanel';
 
 type Role = 'owner' | 'sales' | 'finance' | 'viewer';
 
@@ -384,6 +387,18 @@ describe('RevenueLinePanel', () => {
       expect(screen.queryByText(REVERSED_MESSAGE)).not.toBeInTheDocument();
     });
 
+    it('satırın işi bu arada kapandığında iken (409 revenue_line.job_closed) çakışma iletisi gösterilir, bağlantı hatası değil (spec 0031 Req 13)', async () => {
+      const { dialog, user } = await reverseWith(() =>
+        json(409, { title: 'Çakışma', status: 409, code: 'revenue_line.job_closed' }),
+      );
+
+      await user.click(within(dialog).getByRole('button', { name: 'Tahsilatı geri al' }));
+
+      const alert = await within(dialog).findByRole('alert');
+      expect(alert).toHaveTextContent(REVERSE_CONFLICT_MESSAGE);
+      expect(within(alert).getByRole('button', { name: 'Satırı yeniden aç' })).toBeVisible();
+    });
+
     it('Esc tuşunda iken yalnız diyalog kapanır (panel açık kalır), hiçbir şey yazılmaz ve odak "Tahsilatı geri al" düğmesine döner', async () => {
       const { panel, trigger, user, requests } = await reverseWith(() =>
         json(200, DETAIL_003_REVERSED),
@@ -396,6 +411,80 @@ describe('RevenueLinePanel', () => {
       expect(window.location.pathname).toBe(`${PATH}/${LINE_003.id}`);
       expect(requests.filter((r) => r.startsWith('POST'))).toEqual([]);
       expect(within(panel).getByText('TAHSİL EDİLDİ')).toBeInTheDocument();
+    });
+  });
+
+  // Spec 0031 Req 9, 11 (AC-6; mockup 0031 #gelir-plani-iptal-satir, #gelir-plani-tamamlanmis-satir).
+  describe('kapalı iş', () => {
+    it.each(['owner', 'finance'] as const)(
+      '%s rolünde iptal edilmiş işin satırında iken "İş durumu" ve satır İPTAL (nötr), açıklama gösterilir; "Tahsil edildi" ve "Tahsilatı geri al" yoktur; Geçmiş\'te iş olayı görünür',
+      async (role) => {
+        const panel = await openPanel(LINE_006_CANCELLED.id, role, () =>
+          json(200, DETAIL_006_CANCELLED),
+        );
+
+        expect(terms(panel)).toEqual({
+          Müşteri: 'Şimşek Elektrik Taahhüt',
+          Teklif: 'TKF-2026-013',
+          'İş durumu': 'İPTAL',
+          Dönem: 'Aralık 2026',
+          Tutar: '₺105.000,00',
+          Durum: 'İPTAL',
+        });
+        for (const badge of within(panel).getAllByText('İPTAL')) {
+          expect(badge).toHaveAttribute('class', 'sk-badge');
+        }
+        expect(within(panel).getByText(JOB_CANCELLED_NOTE)).toHaveClass('cs-note');
+        expect(
+          within(panel).queryByRole('button', { name: 'Tahsil edildi' }),
+        ).not.toBeInTheDocument();
+        expect(
+          within(panel).queryByRole('button', { name: 'Tahsilatı geri al' }),
+        ).not.toBeInTheDocument();
+        expect(history(panel)).toEqual(['İş iptal edildi · İŞ-006Derya Akın · 06.12.2026 10:05']);
+      },
+    );
+
+    it.each(['owner', 'finance'] as const)(
+      '%s rolünde tamamlanmış işin TAHSİL EDİLDİ satırında iken "İş durumu" TAMAMLANDI (yeşil) ve açıklama gösterilir; "Tahsilatı geri al" yoktur; Geçmiş\'te "İş tamamlandı · İŞ-003" görünür',
+      async (role) => {
+        const panel = await openPanel(LINE_003.id, role, () => json(200, DETAIL_003_JOB_COMPLETED));
+
+        expect(terms(panel)).toMatchObject({
+          Teklif: 'TKF-2026-033',
+          'İş durumu': 'TAMAMLANDI',
+          Durum: 'TAHSİL EDİLDİ',
+        });
+        expect(Object.keys(terms(panel)).slice(0, 4)).toEqual([
+          'Müşteri',
+          'Teklif',
+          'İş durumu',
+          'Dönem',
+        ]);
+        expect(within(panel).getByText('TAMAMLANDI')).toHaveAttribute(
+          'class',
+          'sk-badge sk-badge-success',
+        );
+        expect(within(panel).getByText(JOB_COMPLETED_NOTE)).toHaveClass('cs-note');
+        expect(
+          within(panel).queryByRole('button', { name: 'Tahsilatı geri al' }),
+        ).not.toBeInTheDocument();
+        expect(
+          within(panel).queryByRole('button', { name: 'Tahsil edildi' }),
+        ).not.toBeInTheDocument();
+        expect(history(panel)).toEqual([
+          'Tahsil edildi · ₺95.000,00Derya Akın · 02.12.2026 14:20',
+          'İş tamamlandı · İŞ-003Derya Akın · 06.12.2026 10:02',
+        ]);
+      },
+    );
+
+    it('AKTİF işin satırında iken "İş durumu" satırı ve kapalı iş açıklaması gösterilmez', async () => {
+      const panel = await openPanel(LINE_004.id, 'owner');
+
+      expect(terms(panel)).not.toHaveProperty('İş durumu');
+      expect(panel).not.toHaveTextContent(JOB_CANCELLED_NOTE);
+      expect(panel).not.toHaveTextContent(JOB_COMPLETED_NOTE);
     });
   });
 });

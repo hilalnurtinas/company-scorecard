@@ -29,6 +29,7 @@ import { CustomerPicker, type PickedCustomer } from './CustomerPicker';
 import { formatAmountFull, formatDate, toAmountInput, todayInOrganization } from './formatAmount';
 import { canWinQuotes, canWriteQuotes } from './permissions';
 import { JobSection } from './JobSection';
+import { JOB_CANCELLED_MESSAGE, JOB_COMPLETED_MESSAGE } from './JobTransitionDialogs';
 import { QuoteHistory } from './QuoteHistory';
 import { UNSAVED_CHANGES_HINT } from './messages';
 import { currentPdfRevision, QuotePdfButton } from './QuotePdfButton';
@@ -336,7 +337,7 @@ function ExistingQuote({
     return quote.status === 'draft' ? (
       <ReadOnlyQuote quote={quote} onClose={onClose} />
     ) : (
-      <QuoteDetails key={quote.status} quote={quote} readOnlyRole onClose={onClose} />
+      <QuoteDetails key={quote.status} quote={quote} role={role} readOnlyRole onClose={onClose} />
     );
   }
   if (quote.status === 'revised') {
@@ -360,6 +361,7 @@ function ExistingQuote({
       <QuoteDetails
         key={quote.status}
         quote={quote}
+        role={role}
         readOnlyRole={false}
         canWin={canWinQuotes(role)}
         onClose={onClose}
@@ -580,6 +582,7 @@ function revisionChain(quote: Quote, revisions: QuoteRevision[] | undefined) {
  */
 function QuoteDetails({
   quote,
+  role,
   readOnlyRole,
   canWin = false,
   onClose,
@@ -587,6 +590,8 @@ function QuoteDetails({
   onReload,
 }: {
   quote: Quote;
+  /** İş bölümünün geçiş düğmeleri için (Sahip, Finans; spec 0031 Req 2). */
+  role: Role;
   readOnlyRole: boolean;
   /** "Kazanıldı" düğmesi (Sahip, Satış; spec 0011 Req 15). */
   canWin?: boolean;
@@ -595,6 +600,10 @@ function QuoteDetails({
   onReload?: () => void;
 }) {
   const [dialogOpen, setDialogOpen] = useState(false);
+  /** İş geçişinin durum mesajı (spec 0031 UX "Başarı"). */
+  const [jobMessage, setJobMessage] = useState<string | null>(null);
+  /** İş geçişinden sonra Geçmiş yeniden yüklenir (teklifin sürümü değişmez). */
+  const [historyKey, setHistoryKey] = useState(0);
   useEscapeToClose(!dialogOpen, onClose);
   const headingRef = useFocusOnMount<HTMLHeadingElement>();
   const revisions = useQuoteRevisions(quote.id, quote.version);
@@ -617,6 +626,17 @@ function QuoteDetails({
         />
       )}
       <section className="cs-panel" aria-label="Teklif" hidden={versions.viewing !== null}>
+        {quote.status === 'won' && (
+          // Canlı bölge kazanılmış teklifte her zaman DOM'da: geçişten sonra mesaj duyurulur
+          // (mockup 0031 #is-tamamlandi, #is-iptal).
+          <div
+            className={jobMessage !== null ? 'cs-alert rv-ok' : 'cs-sr'}
+            role="status"
+            aria-live="polite"
+          >
+            {jobMessage ?? ''}
+          </div>
+        )}
         <PanelHead
           title={quote.subject}
           meta={<QuoteMeta quote={quote} />}
@@ -754,7 +774,27 @@ function QuoteDetails({
               />
             </div>
           )}
-        {quote.status === 'won' && <JobSection quoteId={quote.id} version={quote.version} />}
+        {quote.status === 'won' && (
+          <JobSection
+            quoteId={quote.id}
+            version={quote.version}
+            customerTitle={quote.customerTitle}
+            role={role}
+            onDialogChange={setDialogOpen}
+            onTransitioned={(_, transition) => {
+              setJobMessage(
+                transition === 'completed' ? JOB_COMPLETED_MESSAGE : JOB_CANCELLED_MESSAGE,
+              );
+              setHistoryKey((key) => key + 1);
+              // Başarıda odak panel başlığına (spec 0031 Accessibility).
+              headingRef.current?.focus();
+            }}
+            onReloaded={() => {
+              // Çakışmadan sonra yeniden yüklemede de odak panel başlığına (review round 1 F-2).
+              headingRef.current?.focus();
+            }}
+          />
+        )}
         <QuoteShareLinkSection quote={quote} canWrite={!readOnlyRole} />
         <QuoteDecisionSection quote={quote} canAct={!readOnlyRole} />
         <QuoteVersions
@@ -763,7 +803,7 @@ function QuoteDetails({
           onRetry={revisions.retry}
           onOpen={versions.open}
         />
-        <QuoteHistory quoteId={quote.id} version={quote.version} />
+        <QuoteHistory quoteId={quote.id} version={quote.version} reloadKey={historyKey} />
       </section>
     </>
   );

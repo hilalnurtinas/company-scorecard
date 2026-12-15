@@ -191,6 +191,14 @@ export const JOB_001 = {
     { id: 'line-2', period: '2027-01', amount: '416666.83', status: 'pending' },
     { id: 'line-3', period: '2027-02', amount: '416666.84', status: 'pending' },
   ],
+  version: 3,
+  // Satır özeti sunucunun hesabıdır (spec 0031; yasak 7): önyüz satırları saymaz, toplamaz.
+  lineSummary: {
+    collectedCount: 0,
+    collectedAmount: '0.00',
+    openCount: 3,
+    openAmount: '1250000.50',
+  },
 };
 
 /** Tek seferlik iş: başlangıç döneminde tek satır. */
@@ -199,6 +207,70 @@ export const JOB_001_ONE_TIME = {
   template: 'one_time',
   installments: 1,
   lines: [{ id: 'line-1', period: '2026-12', amount: '1250000.50', status: 'pending' }],
+  lineSummary: {
+    collectedCount: 0,
+    collectedAmount: '0.00',
+    openCount: 1,
+    openAmount: '1250000.50',
+  },
+};
+
+/** İŞ-001, bir satırı tahsil edilmiş, ikisi bekliyor (biri GECİKTİ): iptal diyaloğu (spec 0031 Req 5). */
+export const JOB_001_PARTLY_COLLECTED = {
+  ...JOB_001,
+  lines: [
+    { id: 'line-1', period: '2026-11', amount: '416666.83', status: 'collected' },
+    { id: 'line-2', period: '2026-12', amount: '416666.83', status: 'overdue', overdueDays: 5 },
+    { id: 'line-3', period: '2027-01', amount: '416666.84', status: 'pending' },
+  ],
+  lineSummary: {
+    collectedCount: 1,
+    collectedAmount: '416666.83',
+    openCount: 2,
+    openAmount: '833333.67',
+  },
+};
+
+/** İŞ-001, tüm satırları TAHSİL EDİLDİ: "İşi tamamla" etkin (spec 0031 Req 3). */
+export const JOB_001_ALL_COLLECTED = {
+  ...JOB_001,
+  lines: [
+    { id: 'line-1', period: '2026-10', amount: '416666.83', status: 'collected' },
+    { id: 'line-2', period: '2026-11', amount: '416666.83', status: 'collected' },
+    { id: 'line-3', period: '2026-12', amount: '416666.84', status: 'collected' },
+  ],
+  lineSummary: {
+    collectedCount: 3,
+    collectedAmount: '1250000.50',
+    openCount: 0,
+    openAmount: '0.00',
+  },
+};
+
+/** JOB_001_ALL_COLLECTED'ın tamamlanmış hali (sunucunun POST yanıtı; spec 0031 Req 10). */
+export const JOB_001_COMPLETED = {
+  ...JOB_001_ALL_COLLECTED,
+  status: 'completed',
+  version: 4,
+  closedOn: '2026-12-06',
+  closedBy: SELIM.name,
+};
+
+export const CANCEL_REASON = 'Müşteri projeyi durdurdu; kalan taksitler sözleşme feshiyle düştü.';
+
+/** JOB_001_PARTLY_COLLECTED'ın iptal edilmiş hali: tahsil edilmemiş satırlar İPTAL (spec 0031 Req 6). */
+export const JOB_001_CANCELLED = {
+  ...JOB_001_PARTLY_COLLECTED,
+  status: 'cancelled',
+  version: 4,
+  closedOn: '2026-12-06',
+  closedBy: SELIM.name,
+  cancelReason: CANCEL_REASON,
+  lines: [
+    { id: 'line-1', period: '2026-11', amount: '416666.83', status: 'collected' },
+    { id: 'line-2', period: '2026-12', amount: '416666.83', status: 'cancelled' },
+    { id: 'line-3', period: '2027-01', amount: '416666.84', status: 'cancelled' },
+  ],
 };
 
 /** Önizleme (sunucunun hesabı): tek seferlik, Aralık 2026. */

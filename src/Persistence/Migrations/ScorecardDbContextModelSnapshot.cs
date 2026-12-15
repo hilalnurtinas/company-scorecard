@@ -127,6 +127,10 @@ namespace CompanyScorecard.Persistence.Migrations
                         .HasColumnType("character varying(32)")
                         .HasColumnName("entity_type");
 
+                    b.Property<int?>("FromJobStatus")
+                        .HasColumnType("integer")
+                        .HasColumnName("from_job_status");
+
                     b.Property<string>("FromRole")
                         .HasMaxLength(32)
                         .HasColumnType("character varying(32)")
@@ -203,6 +207,10 @@ namespace CompanyScorecard.Persistence.Migrations
                     b.Property<int?>("TargetScope")
                         .HasColumnType("integer")
                         .HasColumnName("target_scope");
+
+                    b.Property<int?>("ToJobStatus")
+                        .HasColumnType("integer")
+                        .HasColumnName("to_job_status");
 
                     b.Property<string>("ToRole")
                         .HasMaxLength(32)
@@ -516,6 +524,23 @@ namespace CompanyScorecard.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
+                    b.Property<string>("CancelReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("cancel_reason");
+
+                    b.Property<DateTimeOffset?>("ClosedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("closed_at");
+
+                    b.Property<Guid?>("ClosedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("closed_by");
+
+                    b.Property<DateOnly?>("ClosedOn")
+                        .HasColumnType("date")
+                        .HasColumnName("closed_on");
+
                     b.Property<decimal>("ContractAmount")
                         .HasPrecision(18, 2)
                         .HasColumnType("numeric(18,2)")
@@ -573,12 +598,21 @@ namespace CompanyScorecard.Persistence.Migrations
                         .HasColumnType("character varying(32)")
                         .HasColumnName("template");
 
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
                     b.Property<DateOnly>("WonDate")
                         .HasColumnType("date")
                         .HasColumnName("won_date");
 
                     b.HasKey("Id")
                         .HasName("pk_jobs");
+
+                    b.HasIndex("ClosedBy")
+                        .HasDatabaseName("ix_jobs_closed_by");
 
                     b.HasIndex("CustomerId")
                         .HasDatabaseName("ix_jobs_customer_id");
@@ -593,6 +627,10 @@ namespace CompanyScorecard.Persistence.Migrations
 
                     b.ToTable("jobs", null, t =>
                         {
+                            t.HasCheckConstraint("ck_jobs_cancel_reason", "(status = 'Cancelled') = (cancel_reason IS NOT NULL) AND (cancel_reason IS NULL OR char_length(cancel_reason) BETWEEN 1 AND 500)");
+
+                            t.HasCheckConstraint("ck_jobs_closure_fields", "(status = 'Active') = (closed_on IS NULL AND closed_at IS NULL AND closed_by IS NULL) AND (status = 'Active' OR (closed_on IS NOT NULL AND closed_at IS NOT NULL AND closed_by IS NOT NULL))");
+
                             t.HasCheckConstraint("ck_jobs_contract_amount_positive", "contract_amount > 0");
 
                             t.HasCheckConstraint("ck_jobs_installments_positive", "installments > 0");
@@ -1431,6 +1469,12 @@ namespace CompanyScorecard.Persistence.Migrations
 
             modelBuilder.Entity("CompanyScorecard.Domain.Jobs.Job", b =>
                 {
+                    b.HasOne("CompanyScorecard.Domain.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("ClosedBy")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .HasConstraintName("fk_jobs_users_closed_by");
+
                     b.HasOne("CompanyScorecard.Domain.Customers.Customer", null)
                         .WithMany()
                         .HasForeignKey("CustomerId")

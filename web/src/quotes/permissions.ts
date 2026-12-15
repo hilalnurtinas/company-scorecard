@@ -15,3 +15,11 @@ export function canWriteQuotes(role: Role | undefined): boolean {
 export function canWinQuotes(role: Role | undefined): boolean {
   return role === 'owner' || role === 'sales';
 }
+
+/**
+ * "İşi tamamla" ve "İşi iptal et" düğmelerini göster mi? Yalnız Sahip ve Finans (spec 0031 Req 2);
+ * Satış ve Görüntüleyici görmez. Yalnız arayüz kararıdır; sunucu bu rollerin isteğini reddeder.
+ */
+export function canTransitionJob(role: Role | undefined): boolean {
+  return role === 'owner' || role === 'finance';
+}

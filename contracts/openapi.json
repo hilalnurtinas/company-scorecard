@@ -3,7 +3,7 @@
   "info": {
     "title": "Şirket Karnesi API",
     "version": "0.1.0",
-    "description": "Spec 0004 walking skeleton + spec 0005 müşteri kartı + spec 0006 teklif + spec 0007 durum geçişleri + spec 0008 revizyon zinciri + spec 0011 teklif kazanma + spec 0012 tahsilat sözleşmesi. Önyüz istemcisi bu dosyadan üretilir; backend'in ürettiği OpenAPI bu sözleşmeyi kapsamalıdır (sözleşme testi). + spec 0013 tahsilatı geri alma + spec 0015 aylık hedefler + spec 0019 giderler + spec 0027 teklif PDF'i + spec 0029 müşteri teklif bağlantısı + spec 0030 müşteri onayı/reddi"
+    "description": "Spec 0004 walking skeleton + spec 0005 müşteri kartı + spec 0006 teklif + spec 0007 durum geçişleri + spec 0008 revizyon zinciri + spec 0011 teklif kazanma + spec 0012 tahsilat sözleşmesi. Önyüz istemcisi bu dosyadan üretilir; backend'in ürettiği OpenAPI bu sözleşmeyi kapsamalıdır (sözleşme testi). + spec 0013 tahsilatı geri alma + spec 0015 aylık hedefler + spec 0019 giderler + spec 0027 teklif PDF'i + spec 0029 müşteri teklif bağlantısı + spec 0030 müşteri onayı/reddi + spec 0031 iş durum geçişleri"
   },
   "paths": {
     "/api/auth/login": {
@@ -1877,7 +1877,7 @@
             }
           },
           "409": {
-            "description": "Satır bu arada değişti (revenue_line.concurrency_conflict) ya da tahsil edilmiş (revenue_line.already_collected)",
+            "description": "Satır bu arada değişti (revenue_line.concurrency_conflict) ya da tahsil edilmiş (revenue_line.already_collected); satırın işi kapalı (revenue_line.job_closed; spec 0031)",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -1971,7 +1971,7 @@
             }
           },
           "409": {
-            "description": "Satır bu arada değişti (revenue_line.concurrency_conflict) ya da tahsil edilmemiş (revenue_line.not_collected)",
+            "description": "Satır bu arada değişti (revenue_line.concurrency_conflict) ya da tahsil edilmemiş (revenue_line.not_collected); satırın işi kapalı (revenue_line.job_closed; spec 0031)",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -4917,6 +4917,184 @@
           }
         }
       }
+    },
+    "/api/jobs/{id}/complete": {
+      "post": {
+        "operationId": "completeJob",
+        "summary": "İşi tamamla (Sahip, Finans; spec 0031): tüm satırlar tahsil edilmişse; iş ve olay tek işlemde",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CompleteJobRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Geçişten sonraki iş",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Job"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Oturum yok ya da süresi dolmuş",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Rol işi kapatamaz (Satış, Görüntüleyici)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "İş yok ya da başka kurumun (aynı yanıt)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "İş bu arada değişti (job.concurrency_conflict), kapalı (job.closed) ya da tahsil bekleyen satırı var (job.has_open_lines)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/jobs/{id}/cancel": {
+      "post": {
+        "operationId": "cancelJob",
+        "summary": "İşi iptal et (Sahip, Finans; spec 0031): gerekçeli; iş ve olay tek işlemde",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CancelJobRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Geçişten sonraki iş",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Job"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Gerekçe kurala uymuyor (errors: reason → mesajlar)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Oturum yok ya da süresi dolmuş",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Rol işi kapatamaz (Satış, Görüntüleyici)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "İş yok ya da başka kurumun (aynı yanıt)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "İş bu arada değişti (job.concurrency_conflict) ya da kapalı (job.closed)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -5451,7 +5629,9 @@
               "revision_sent",
               "won",
               "customer_approved",
-              "customer_rejected"
+              "customer_rejected",
+              "job_completed",
+              "job_cancelled"
             ]
           },
           "fromStatus": {
@@ -5502,7 +5682,7 @@
           },
           "jobNumber": {
             "type": "string",
-            "description": "Kazanma olayında açılan işin numarası (İŞ-001)"
+            "description": "Kazanma olayında açılan işin, iş olaylarında kapanan işin numarası (İŞ-001)"
           },
           "template": {
             "type": "string",
@@ -5704,9 +5884,10 @@
             "enum": [
               "pending",
               "overdue",
-              "collected"
+              "collected",
+              "cancelled"
             ],
-            "description": "overdue saklanmaz: BEKLİYOR ve dönemi kurumun saat dilimine göre geçmiş (BR-7)"
+            "description": "overdue saklanmaz: BEKLİYOR ve dönemi kurumun saat dilimine göre geçmiş (BR-7); cancelled saklanmaz: iptal edilmiş işin tahsil edilmemiş satırı (spec 0031 Req 6)"
           },
           "overdueDays": {
             "type": "integer",
@@ -5725,7 +5906,9 @@
           "template",
           "installments",
           "startPeriod",
-          "lines"
+          "lines",
+          "version",
+          "lineSummary"
         ],
         "properties": {
           "id": {
@@ -5739,8 +5922,11 @@
           "status": {
             "type": "string",
             "enum": [
-              "active"
-            ]
+              "active",
+              "completed",
+              "cancelled"
+            ],
+            "description": "AKTİF → TAMAMLANDI | İPTAL (BR-5; spec 0031); kapalı durumlar son durumdur"
           },
           "contractAmount": {
             "type": "string",
@@ -5770,6 +5956,26 @@
             "items": {
               "$ref": "#/components/schemas/RevenueLine"
             }
+          },
+          "version": {
+            "type": "integer",
+            "description": "İyimser sürüm; geçiş isteğinde geri gönderilir"
+          },
+          "closedOn": {
+            "type": "string",
+            "format": "date",
+            "description": "Yalnız kapalı işte: kapanış günü (kurum takvimi)"
+          },
+          "closedBy": {
+            "type": "string",
+            "description": "Yalnız kapalı işte: kapatan kullanıcının adı"
+          },
+          "cancelReason": {
+            "type": "string",
+            "description": "Yalnız İPTAL: gerekçe (olay kaydında saklanmaz — spec 0031 Req 11)"
+          },
+          "lineSummary": {
+            "$ref": "#/components/schemas/JobLineSummary"
           }
         }
       },
@@ -5813,9 +6019,10 @@
             "enum": [
               "pending",
               "overdue",
-              "collected"
+              "collected",
+              "cancelled"
             ],
-            "description": "overdue saklanmaz: BEKLİYOR ve dönemi kurumun saat dilimine göre geçmiş (BR-7)"
+            "description": "overdue saklanmaz: BEKLİYOR ve dönemi kurumun saat dilimine göre geçmiş (BR-7); cancelled saklanmaz: iptal edilmiş işin tahsil edilmemiş satırı (spec 0031 Req 6)"
           },
           "overdueDays": {
             "type": "integer",
@@ -5912,9 +6119,11 @@
               "collected",
               "split",
               "split_created",
-              "collection_reversed"
+              "collection_reversed",
+              "job_completed",
+              "job_cancelled"
             ],
-            "description": "split: bu satır bölündü; split_created: bu satır bölünerek oluştu (aynı olay); collection_reversed: tahsilat gerekçeyle geri alındı (spec 0013)"
+            "description": "split: bu satır bölündü; split_created: bu satır bölünerek oluştu (aynı olay); collection_reversed: tahsilat gerekçeyle geri alındı (spec 0013); job_completed / job_cancelled: satırın işi kapandı (spec 0031)"
           },
           "occurredAt": {
             "type": "string",
@@ -5947,6 +6156,10 @@
           "reason": {
             "type": "string",
             "description": "collection_reversed: geri alma gerekçesi (geri alma kaydından; olay kaydında saklanmaz — spec 0013 Req 7)"
+          },
+          "jobNumber": {
+            "type": "string",
+            "description": "job_completed ve job_cancelled: işin numarası"
           }
         }
       },
@@ -5963,7 +6176,8 @@
           "amount",
           "status",
           "version",
-          "events"
+          "events",
+          "jobStatus"
         ],
         "properties": {
           "id": {
@@ -6001,9 +6215,10 @@
             "enum": [
               "pending",
               "overdue",
-              "collected"
+              "collected",
+              "cancelled"
             ],
-            "description": "overdue saklanmaz: BEKLİYOR ve dönemi kurumun saat dilimine göre geçmiş (BR-7)"
+            "description": "overdue saklanmaz: BEKLİYOR ve dönemi kurumun saat dilimine göre geçmiş (BR-7); cancelled saklanmaz: iptal edilmiş işin tahsil edilmemiş satırı (spec 0031 Req 6)"
           },
           "overdueDays": {
             "type": "integer",
@@ -6035,6 +6250,15 @@
           },
           "reversalPreview": {
             "$ref": "#/components/schemas/ReversalPreview"
+          },
+          "jobStatus": {
+            "type": "string",
+            "enum": [
+              "active",
+              "completed",
+              "cancelled"
+            ],
+            "description": "İşin durumu (spec 0031 Req 9)"
           }
         }
       },
@@ -7883,6 +8107,60 @@
           "waitingRevision": {
             "type": "string",
             "description": "Karar beklenen sürüm (GÖNDERİLDİ, geçerli sürüme bağlı etkin bağlantı, karar yok); yoksa yazılmaz"
+          }
+        }
+      },
+      "JobLineSummary": {
+        "type": "object",
+        "required": [
+          "collectedCount",
+          "collectedAmount",
+          "openCount",
+          "openAmount"
+        ],
+        "description": "Sunucunun hesapladığı satır özeti (diyalog metinleri; önyüz toplamaz)",
+        "properties": {
+          "collectedCount": {
+            "type": "integer"
+          },
+          "collectedAmount": {
+            "type": "string",
+            "description": "Tam tutar, değişmez kültür"
+          },
+          "openCount": {
+            "type": "integer",
+            "description": "Tahsil edilmemiş satır sayısı (BEKLİYOR ve GECİKTİ; iptal işte İPTAL görünenler)"
+          },
+          "openAmount": {
+            "type": "string",
+            "description": "Tam tutar, değişmez kültür"
+          }
+        }
+      },
+      "CompleteJobRequest": {
+        "type": "object",
+        "required": [
+          "version"
+        ],
+        "properties": {
+          "version": {
+            "type": "integer"
+          }
+        }
+      },
+      "CancelJobRequest": {
+        "type": "object",
+        "required": [
+          "reason",
+          "version"
+        ],
+        "properties": {
+          "reason": {
+            "type": "string",
+            "description": "Zorunlu; kırpılmış en çok 500 karakter, yalnız boşluk boş sayılır"
+          },
+          "version": {
+            "type": "integer"
           }
         }
       }

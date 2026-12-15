@@ -4,6 +4,7 @@ using CompanyScorecard.Domain.Jobs;
 using CompanyScorecard.Domain.Users;
 using CompanyScorecard.WebAPI.IntegrationTests.Customers;
 using CompanyScorecard.WebAPI.IntegrationTests.Infrastructure;
+using CompanyScorecard.WebAPI.IntegrationTests.Jobs;
 using CompanyScorecard.WebAPI.IntegrationTests.Quotes;
 using Microsoft.EntityFrameworkCore;
 
@@ -461,6 +462,82 @@ public sealed class RevenueLineListTests(ApiFactory factory)
         );
         return (october, november);
     }
+
+    /// <summary>
+    /// Spec 0031 — AC-4 (Req 7, 8; plan R5): iptal edilmiş işin tahsil edilmemiş satırları "Açık" ve "GECİKTİ"
+    /// süzgeçlerinde görünmez, "Tümü"nde İPTAL görünür; tahsil edilmiş satırları "TAHSİL EDİLDİ" ve "Tümü"nde kalır.
+    /// Özetin geciken ve bekleyen kartları iptal işin açık satırlarını (gecikmiş dahil) saymaz; gerçekleşme değişmez.
+    /// </summary>
+    [Fact]
+    public async Task RevenueLineList_CancelledJob_FiltersAndSummary()
+    {
+        using var client = factory.CreateClient();
+        var (tenant, owner, finance, customer) = await client.CollectionTenantAsync(
+            factory,
+            "İptal Süzgeç"
+        );
+
+        // İki eş iş (3 × 1000): Kasım GECİKTİ, Aralık ve Ocak BEKLİYOR; ikisinde de Aralık tahsil edilir.
+        var (_, kept) = await client.WonJobAsync(owner, customer, "Kalan", WonDate, "3.000", 3);
+        var (cancelQuote, toCancel) = await client.WonJobAsync(
+            owner,
+            customer,
+            "İptal",
+            WonDate,
+            "3.000",
+            3
+        );
+        await client.CollectOkAsync(finance, kept.JobLines()[1].Id(), "1000,00", factory.Today());
+        await client.CollectOkAsync(
+            finance,
+            toCancel.JobLines()[1].Id(),
+            "1000,00",
+            factory.Today()
+        );
+        var before = await client.CollectionSummaryOkAsync(owner);
+        Card(before, "overdue").ShouldBe(("2000", 2));
+        Card(before, "pending").ShouldBe(("2000", 2));
+        Card(before, "collected").ShouldBe(("2000", 2));
+
+        await client.CancelJobOkAsync(
+            owner,
+            await client.JobOkAsync(owner, cancelQuote.Id()),
+            "Fesih"
+        );
+
+        var after = await client.CollectionSummaryOkAsync(owner);
+        Card(after, "overdue").ShouldBe(("1000", 1));
+        Card(after, "pending").ShouldBe(("1000", 1));
+        Card(after, "collected").ShouldBe(("2000", 2));
+
+        var keptIds = kept.JobLines().Select(l => l.Id()).ToArray();
+        var cancelIds = toCancel.JobLines().Select(l => l.Id()).ToArray();
+        (await client.ListLinesOkAsync(owner)).Ids().ShouldBe([keptIds[0], keptIds[2]]);
+        (await client.ListLinesOkAsync(owner, "overdue")).Ids().ShouldBe([keptIds[0]]);
+        (await client.ListLinesOkAsync(owner, "collected"))
+            .Ids()
+            .ShouldBe([keptIds[1], cancelIds[1]], ignoreOrder: true);
+        var all = await client.ListLinesOkAsync(owner, "all");
+        all.Total().ShouldBe(6);
+        all.Items()
+            .Where(i => cancelIds.Contains(i.Id()))
+            .Select(i => (i.Id(), i.Text("status"), i.Has("overdueDays")))
+            .ShouldBe(
+                [
+                    (cancelIds[0], "cancelled", false),
+                    (cancelIds[1], "collected", false),
+                    (cancelIds[2], "cancelled", false),
+                ],
+                ignoreOrder: true
+            );
+        all.Items().Single(i => i.Id() == keptIds[0]).Text("status").ShouldBe("overdue");
+        await factory.ShouldKeepContractSumAsync(tenant, toCancel.JobId());
+    }
+
+    private static (string Whole, int Count) Card(
+        System.Text.Json.JsonElement summary,
+        string name
+    ) => (summary.Text(name + "Whole"), summary.GetProperty(name + "Count").GetInt32());
 
     private static string Whole(decimal value) =>
         Math.Round(value, 0, MidpointRounding.AwayFromZero)

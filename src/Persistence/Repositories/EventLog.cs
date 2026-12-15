@@ -40,6 +40,30 @@ internal sealed class EventLog(ScorecardDbContext dbContext) : IEventLog
             )
         ).ToListAsync(cancellationToken);
 
+        // Spec 0031 Req 11 (plan R6): teklifin işinin geçiş olayları (varlık iş, ilgili varlık teklif). Teklif KAZANILDI
+        // kalır (G2); gerekçe olayda yoktur.
+        var jobEvents = await (
+            from entry in dbContext.EventLog.AsNoTracking()
+            join user in dbContext.Users.AsNoTracking() on entry.UserId equals user.Id
+            where
+                entry.EntityType == EventLogEntry.JobEntityType && entry.RelatedEntityId == quoteId
+            orderby entry.OccurredAt, entry.Sequence
+            select new EventLogView(
+                entry.Type,
+                QuoteStatus.Won,
+                QuoteStatus.Won,
+                null,
+                null,
+                null,
+                entry.OccurredAt,
+                user.FullName,
+                entry.JobNumber,
+                null,
+                null
+            )
+        ).ToListAsync(cancellationToken);
+        quoteEvents = [.. quoteEvents.Concat(jobEvents).OrderBy(view => view.OccurredAt)];
+
         // Spec 0030 (plan A-3): müşteri kararı olayları kullanıcısızdır; aktör "Müşteri bağlantısı", durum GÖNDERİLDİ
         // (karar yalnız GÖNDERİLDİ teklife verilir). Ad ve gerekçe olayda yoktur.
         var decisionEvents = await dbContext

@@ -15,7 +15,8 @@ namespace CompanyScorecard.Application.Features.Collections.Commands.CollectReve
 /// tutarı iner ve kalan aynı dönemde yeni BEKLİYOR satır olarak eklenir — bölme satırını Collections
 /// yazar, plan R2), "Tahsil edildi" olayıyla satırın sürüm denetimli kaydında yazılır; kısmide ardından
 /// "Satır bölündü" olayı yazılır. Biri yazılamazsa transaction geri alınır, hiçbiri yazılmaz. Tahsilat tarihinin ayı bu aydan önceyse
-/// olay geçmiş ay düzeltmesidir (BR-12). İş ve teklif yalnız okunur. Kurum kimliği taşımaz (yasak 6).
+/// olay geçmiş ay düzeltmesidir (BR-12). İş ve teklif yalnız okunur. Kurum kimliği taşımaz (yasak 6). Spec 0031: kapalı
+/// işin satırında 409 <c>revenue_line.job_closed</c>; eşzamanlı iş geçişini veritabanı tetikleyicisi keser (çakışma).
 /// </summary>
 public sealed record CollectRevenueLineCommand(
     Guid Id,
@@ -66,9 +67,10 @@ public sealed class CollectRevenueLineCommandHandler(
         await chain.ExecuteAsync(
             async token =>
             {
-                var (line, jobNumber, wonDate) = rules.EnsureFound(
+                var (line, jobNumber, wonDate, jobStatus) = rules.EnsureFound(
                     await lines.GetForUpdateAsync(request.Id, token)
                 );
+                rules.EnsureJobActiveForCollect(jobStatus);
                 rules.EnsureNotCollected(line);
                 rules.EnsureVersionIsCurrent(line, request.Version);
                 rules.EnsureCollection(line, amount, request.Date, request.Note, today, wonDate);

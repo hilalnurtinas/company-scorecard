@@ -54,7 +54,7 @@ Kodda İngilizce karşılık, arayüzde ve belgelerde Türkçe terim kullanılı
 | Gerçekleşme | `Actual` | Dönemde tahsil edilen tutar (nakit esası) | Elle girilmez |
 | Karne | `Scorecard` | Hesaplanan görünüm: hedef vs gerçekleşme, açık hat, gelir−gider, geciken tahsilat, projeksiyon | **Varlık değildir, tablo yoktur** |
 | Kazanma oranı | `WinRate` | Kazanılan / sonuçlanan teklifler | |
-| Olay kaydı | `EventLog` | Teklif oluşturma, durum geçişi, revizyon açma ve gönderme, kazanma (iş numarası, şablon, taksit sayısıyla), tahsilat ve satır bölme (spec 0012), tahsilatı geri alma (spec 0013; gerekçe olayda değil geri alma kaydında), hedef değişikliği, gider ekleme/değiştirme/silme ve tekrar kuralı ekleme/değiştirme/bitirme (spec 0019; açıklama olayda yok), Excel'den müşteri ve açık teklif aktarımı (spec 0021, 0022; yalnız sayı, dosya adı ve hücre içeriği yok — aktarılan her teklifin kendi oluşturma ve gönderim olayları ayrıca yazılır), Excel'den gider aktarımı (spec 0023; yalnız sayı — aktarılan her giderin kendi "gider eklendi" olayı, geçmiş ay işaretiyle, ayrıca yazılır), kullanıcı yönetimi (spec 0024: davet, bağlantı yenileme ve geri alma, kabul, rol değişikliği eski → yeni, erişimi kapatma/açma; e-posta, ad ve bağlantı yok), müşteri teklif bağlantısı oluşturma, yenileme ve geri alma (spec 0029; teklif ve sürüm, bağlantı yok; müşteri açılışı yazılmaz), müşteri kararı (spec 0030; teklif, sürüm, onay/red — ad soyad ve gerekçe yok, kullanıcısız), geçmiş ay düzeltmesi | Salt ekleme |
+| Olay kaydı | `EventLog` | Teklif oluşturma, durum geçişi, revizyon açma ve gönderme, kazanma (iş numarası, şablon, taksit sayısıyla), tahsilat ve satır bölme (spec 0012), tahsilatı geri alma (spec 0013; gerekçe olayda değil geri alma kaydında), hedef değişikliği, gider ekleme/değiştirme/silme ve tekrar kuralı ekleme/değiştirme/bitirme (spec 0019; açıklama olayda yok), Excel'den müşteri ve açık teklif aktarımı (spec 0021, 0022; yalnız sayı, dosya adı ve hücre içeriği yok — aktarılan her teklifin kendi oluşturma ve gönderim olayları ayrıca yazılır), Excel'den gider aktarımı (spec 0023; yalnız sayı — aktarılan her giderin kendi "gider eklendi" olayı, geçmiş ay işaretiyle, ayrıca yazılır), kullanıcı yönetimi (spec 0024: davet, bağlantı yenileme ve geri alma, kabul, rol değişikliği eski → yeni, erişimi kapatma/açma; e-posta, ad ve bağlantı yok), müşteri teklif bağlantısı oluşturma, yenileme ve geri alma (spec 0029; teklif ve sürüm, bağlantı yok; müşteri açılışı yazılmaz), müşteri kararı (spec 0030; teklif, sürüm, onay/red — ad soyad ve gerekçe yok, kullanıcısız), iş tamamlama ve iptal (spec 0031; iş no, eski → yeni durum, iptalde düşen satır sayısı ve tutarı — gerekçe yok), geçmiş ay düzeltmesi | Salt ekleme |
 
 ## Business rules
 - **BR-1** Teklif durumları: TASLAK → GÖNDERİLDİ ⇄ REVİZYONDA → KAZANILDI | KAYBEDİLDİ | VAZGEÇİLDİ.
@@ -71,7 +71,11 @@ Kodda İngilizce karşılık, arayüzde ve belgelerde Türkçe terim kullanılı
   teklifin **geçerli (son gönderilmiş) sürümünün** tutarıdır ve değiştirilemez; REVİZYONDA'dan
   kazanılırsa gönderilmemiş taslak sürüm "gönderilmedi" kalır (spec 0011). Kazanma, iş ve gelir
   planı satırları tek işlemde yazılır. Teklifsiz (doğrudan sözleşme) iş de açılabilir.
-- **BR-5** İş durumları: AKTİF → TAMAMLANDI | İPTAL.
+- **BR-5** İş durumları: AKTİF → TAMAMLANDI | İPTAL; ikisi de son durumdur, geri alınmaz (spec 0031). Geçişi
+  Sahip ve Finans yapar. TAMAMLANDI'ya yalnız tüm satırları TAHSİL EDİLDİ olan iş elle geçer; iş kendiliğinden
+  tamamlanmaz. İPTAL gerekçe ister (en çok 500 karakter; işin kaydında bir kez saklanır, olay kaydına girmez).
+  Kapanış tarihi işlem günüdür. Kapalı işin satırlarında tahsilat ve tahsilatı geri alma yapılmaz; teklif
+  KAZANILDI kalır.
 - **BR-6** Bir işin gelir planı satırlarının toplamı her zaman sözleşme tutarına eşittir. Eşit
   taksitte bölünemeyen kuruş farkı **son taksite** eklenir.
 - **BR-7** Satır durumları: BEKLİYOR → TAHSİL EDİLDİ. GECİKTİ ayrı durum değildir:
@@ -81,6 +85,8 @@ Kodda İngilizce karşılık, arayüzde ve belgelerde Türkçe terim kullanılı
   TAHSİL EDİLDİ → BEKLİYOR yalnız gerekçeli **tahsilatı geri alma** ile olur (Sahip, Finans; spec
   0013): tutar ve dönem değişmez, tahsilat bilgileri satırdan kalkar; bölünmüş satırlar yeniden
   birleşmez.
+  İptal edilmiş işin tahsil edilmemiş satırı İPTAL görünür (hesaplanır, saklanmaz; GECİKTİ hesaplanmaz);
+  satırın tutarı, dönemi ve saklanan durumu değişmez (spec 0031).
 - **BR-8** **Kısmi tahsilat satırı böler:** tahsil edilen kısım TAHSİL EDİLDİ olur, kalan kısım
   aynı dönemde BEKLİYOR yeni bir satıra geçer; toplam değişmez (BR-6); bölme EventLog'a yazılır.
   Tahsil edilen tutar 0,01 ile satır tutarı arasındadır (eşitse tam tahsilat, bölme yok); tahsilat
@@ -129,7 +135,9 @@ Kodda İngilizce karşılık, arayüzde ve belgelerde Türkçe terim kullanılı
   (BR-13); net = planlı gelir − planlı gider. Grafikteki "geçmiş ay değişti" işareti geçmiş ay
   düzeltmesi işaretli tahsilat, tahsilatı geri alma, ay hedefi değişikliği ve gider ekleme, değiştirme,
   silme olaylarından gelir (ay: tahsilat tarihinin ayı, hedefin dönemi ya da giderin ayı —
-  değiştirmede eski ve yeni ay, yalnız olayın oluştuğu aydan öncekiler; spec 0016, 0020).
+  değiştirmede eski ve yeni ay, yalnız olayın oluştuğu aydan öncekiler; spec 0016, 0020). İptal edilmiş işin
+  tahsil edilmemiş satırları geciken tahsilata, bekleyen toplamına ve projeksiyonun planlı gelirine girmez;
+  iptal gerçekleşmeyi değiştirmediği için "geçmiş ay değişti" işareti üretmez (spec 0031).
 
 ## Key domain invariants
 1. Gerçekleşme yalnız tahsilattan oluşur; hiçbir ekran veya uç nokta onu elle yazamaz (BR-9).

@@ -12,7 +12,8 @@ namespace CompanyScorecard.Application.Features.Collections.Queries.GetCollectPr
 /// Tahsilat önizlemesi (Sahip, Finans; spec 0012 Req 7, plan R7): tahsilatla aynı doğrulama (tahsil
 /// edilmiş satır 409, tutar ve tarih alan hataları); kalan tutar (satır tutarı − tahsil edilen, yuvarlama
 /// yok), gerçekleşmenin yazılacağı ay (tahsilat tarihinin ayı, BR-9), geçmiş ay ve kısmi işaretleri.
-/// Hiçbir şey yazılmaz. Önyüz tutar hesaplamaz (yasak 7).
+/// Hiçbir şey yazılmaz. Önyüz tutar hesaplamaz (yasak 7). Spec 0031: kapalı işin satırında tahsilatla aynı 409
+/// <c>revenue_line.job_closed</c>.
 /// </summary>
 public sealed record GetCollectPreviewQuery(Guid Id, string Amount, DateOnly Date)
     : IRequest<CollectPreviewResponse>,
@@ -58,9 +59,10 @@ public sealed class GetCollectPreviewQueryHandler(
             throw new InvalidOperationException("Önizleme alanları doğrulanmamış.");
         }
 
-        var (line, _, wonDate) = rules.EnsureFound(
+        var (line, _, wonDate, jobStatus) = rules.EnsureFound(
             await lines.GetForUpdateAsync(request.Id, cancellationToken)
         );
+        rules.EnsureJobActiveForCollect(jobStatus);
         rules.EnsureNotCollected(line);
         var today = OrganizationClock.Today(timeProvider);
         rules.EnsureCollection(line, amount, request.Date, null, today, wonDate);

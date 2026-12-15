@@ -26,5 +26,7 @@ public static class ProblemTitles
     public const string RevenueLineAlreadyCollected =
         RevenueLineAlreadyCollectedException.UserMessage;
     public const string RevenueLineNotCollected = RevenueLineNotCollectedException.UserMessage;
+    public const string JobClosed = JobClosedException.UserMessage;
+    public const string JobHasOpenLines = JobHasOpenLinesException.UserMessage;
     public const string TargetConcurrencyConflict = TargetConcurrencyConflictException.UserMessage;
 }

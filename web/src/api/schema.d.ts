@@ -988,6 +988,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/jobs/{id}/complete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** İşi tamamla (Sahip, Finans; spec 0031): tüm satırlar tahsil edilmişse; iş ve olay tek işlemde */
+        post: operations["completeJob"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/jobs/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** İşi iptal et (Sahip, Finans; spec 0031): gerekçeli; iş ve olay tek işlemde */
+        post: operations["cancelJob"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1172,7 +1206,7 @@ export interface components {
         };
         QuoteEvent: {
             /** @enum {string} */
-            type: "created" | "sent" | "lost" | "abandoned" | "revision_opened" | "revision_sent" | "won" | "customer_approved" | "customer_rejected";
+            type: "created" | "sent" | "lost" | "abandoned" | "revision_opened" | "revision_sent" | "won" | "customer_approved" | "customer_rejected" | "job_completed" | "job_cancelled";
             /** @enum {string} */
             fromStatus?: "draft" | "sent" | "revised" | "lost" | "abandoned" | "won";
             /** @enum {string} */
@@ -1186,7 +1220,7 @@ export interface components {
             userName: string;
             /** @description Revizyon olaylarında sürüm (R2) */
             revision?: string;
-            /** @description Kazanma olayında açılan işin numarası (İŞ-001) */
+            /** @description Kazanma olayında açılan işin, iş olaylarında kapanan işin numarası (İŞ-001) */
             jobNumber?: string;
             /**
              * @description Kazanma olayında dağıtım şablonu
@@ -1259,10 +1293,10 @@ export interface components {
             /** @description Tam tutar, değişmez kültür */
             amount: string;
             /**
-             * @description overdue saklanmaz: BEKLİYOR ve dönemi kurumun saat dilimine göre geçmiş (BR-7)
+             * @description overdue saklanmaz: BEKLİYOR ve dönemi kurumun saat dilimine göre geçmiş (BR-7); cancelled saklanmaz: iptal edilmiş işin tahsil edilmemiş satırı (spec 0031 Req 6)
              * @enum {string}
              */
-            status: "pending" | "overdue" | "collected";
+            status: "pending" | "overdue" | "collected" | "cancelled";
             /** @description Yalnız overdue: dönemin son gününden bugüne geçen gün */
             overdueDays?: number;
         };
@@ -1271,8 +1305,11 @@ export interface components {
             id: string;
             /** @description İŞ-001 */
             number: string;
-            /** @enum {string} */
-            status: "active";
+            /**
+             * @description AKTİF → TAMAMLANDI | İPTAL (BR-5; spec 0031); kapalı durumlar son durumdur
+             * @enum {string}
+             */
+            status: "active" | "completed" | "cancelled";
             /** @description Tam tutar, değişmez kültür */
             contractAmount: string;
             /** Format: date */
@@ -1284,6 +1321,18 @@ export interface components {
             /** @description YYYY-AA */
             startPeriod: string;
             lines: components["schemas"]["RevenueLine"][];
+            /** @description İyimser sürüm; geçiş isteğinde geri gönderilir */
+            version: number;
+            /**
+             * Format: date
+             * @description Yalnız kapalı işte: kapanış günü (kurum takvimi)
+             */
+            closedOn?: string;
+            /** @description Yalnız kapalı işte: kapatan kullanıcının adı */
+            closedBy?: string;
+            /** @description Yalnız İPTAL: gerekçe (olay kaydında saklanmaz — spec 0031 Req 11) */
+            cancelReason?: string;
+            lineSummary: components["schemas"]["JobLineSummary"];
         };
         RevenueLineItem: {
             /** Format: uuid */
@@ -1298,10 +1347,10 @@ export interface components {
             /** @description Kuruşsuz, AwayFromZero */
             amountWhole: string;
             /**
-             * @description overdue saklanmaz: BEKLİYOR ve dönemi kurumun saat dilimine göre geçmiş (BR-7)
+             * @description overdue saklanmaz: BEKLİYOR ve dönemi kurumun saat dilimine göre geçmiş (BR-7); cancelled saklanmaz: iptal edilmiş işin tahsil edilmemiş satırı (spec 0031 Req 6)
              * @enum {string}
              */
-            status: "pending" | "overdue" | "collected";
+            status: "pending" | "overdue" | "collected" | "cancelled";
             /** @description Yalnız overdue: dönemin son gününden bugüne geçen gün */
             overdueDays?: number;
             /** Format: date */
@@ -1331,10 +1380,10 @@ export interface components {
         };
         RevenueLineEvent: {
             /**
-             * @description split: bu satır bölündü; split_created: bu satır bölünerek oluştu (aynı olay); collection_reversed: tahsilat gerekçeyle geri alındı (spec 0013)
+             * @description split: bu satır bölündü; split_created: bu satır bölünerek oluştu (aynı olay); collection_reversed: tahsilat gerekçeyle geri alındı (spec 0013); job_completed / job_cancelled: satırın işi kapandı (spec 0031)
              * @enum {string}
              */
-            type: "collected" | "split" | "split_created" | "collection_reversed";
+            type: "collected" | "split" | "split_created" | "collection_reversed" | "job_completed" | "job_cancelled";
             /** Format: date-time */
             occurredAt: string;
             userName: string;
@@ -1353,6 +1402,8 @@ export interface components {
             pastMonthCorrection?: boolean;
             /** @description collection_reversed: geri alma gerekçesi (geri alma kaydından; olay kaydında saklanmaz — spec 0013 Req 7) */
             reason?: string;
+            /** @description job_completed ve job_cancelled: işin numarası */
+            jobNumber?: string;
         };
         RevenueLineDetail: {
             /** Format: uuid */
@@ -1370,10 +1421,10 @@ export interface components {
             /** @description Tam tutar, değişmez kültür */
             amount: string;
             /**
-             * @description overdue saklanmaz: BEKLİYOR ve dönemi kurumun saat dilimine göre geçmiş (BR-7)
+             * @description overdue saklanmaz: BEKLİYOR ve dönemi kurumun saat dilimine göre geçmiş (BR-7); cancelled saklanmaz: iptal edilmiş işin tahsil edilmemiş satırı (spec 0031 Req 6)
              * @enum {string}
              */
-            status: "pending" | "overdue" | "collected";
+            status: "pending" | "overdue" | "collected" | "cancelled";
             /** @description Yalnız overdue: dönemin son gününden bugüne geçen gün */
             overdueDays?: number;
             /** Format: date */
@@ -1386,6 +1437,11 @@ export interface components {
             version: number;
             events: components["schemas"]["RevenueLineEvent"][];
             reversalPreview?: components["schemas"]["ReversalPreview"];
+            /**
+             * @description İşin durumu (spec 0031 Req 9)
+             * @enum {string}
+             */
+            jobStatus: "active" | "completed" | "cancelled";
         };
         CollectRequest: {
             /** @description tr-TR biçimi: 250.000,00; 0,01 ≤ tutar ≤ satır tutarı, en çok 2 ondalık */
@@ -2016,6 +2072,24 @@ export interface components {
             decisions: components["schemas"]["CustomerDecision"][];
             /** @description Karar beklenen sürüm (GÖNDERİLDİ, geçerli sürüme bağlı etkin bağlantı, karar yok); yoksa yazılmaz */
             waitingRevision?: string;
+        };
+        /** @description Sunucunun hesapladığı satır özeti (diyalog metinleri; önyüz toplamaz) */
+        JobLineSummary: {
+            collectedCount: number;
+            /** @description Tam tutar, değişmez kültür */
+            collectedAmount: string;
+            /** @description Tahsil edilmemiş satır sayısı (BEKLİYOR ve GECİKTİ; iptal işte İPTAL görünenler) */
+            openCount: number;
+            /** @description Tam tutar, değişmez kültür */
+            openAmount: string;
+        };
+        CompleteJobRequest: {
+            version: number;
+        };
+        CancelJobRequest: {
+            /** @description Zorunlu; kırpılmış en çok 500 karakter, yalnız boşluk boş sayılır */
+            reason: string;
+            version: number;
         };
     };
     responses: never;
@@ -3393,7 +3467,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Satır bu arada değişti (revenue_line.concurrency_conflict) ya da tahsil edilmiş (revenue_line.already_collected) */
+            /** @description Satır bu arada değişti (revenue_line.concurrency_conflict) ya da tahsil edilmiş (revenue_line.already_collected); satırın işi kapalı (revenue_line.job_closed; spec 0031) */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -3464,7 +3538,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Satır bu arada değişti (revenue_line.concurrency_conflict) ya da tahsil edilmemiş (revenue_line.not_collected) */
+            /** @description Satır bu arada değişti (revenue_line.concurrency_conflict) ya da tahsil edilmemiş (revenue_line.not_collected); satırın işi kapalı (revenue_line.job_closed; spec 0031) */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -5757,6 +5831,139 @@ export interface operations {
             };
             /** @description Teklif yok ya da başka kurumun (aynı yanıt) */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    completeJob: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CompleteJobRequest"];
+            };
+        };
+        responses: {
+            /** @description Geçişten sonraki iş */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Job"];
+                };
+            };
+            /** @description Oturum yok ya da süresi dolmuş */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rol işi kapatamaz (Satış, Görüntüleyici) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description İş yok ya da başka kurumun (aynı yanıt) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description İş bu arada değişti (job.concurrency_conflict), kapalı (job.closed) ya da tahsil bekleyen satırı var (job.has_open_lines) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    cancelJob: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CancelJobRequest"];
+            };
+        };
+        responses: {
+            /** @description Geçişten sonraki iş */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Job"];
+                };
+            };
+            /** @description Gerekçe kurala uymuyor (errors: reason → mesajlar) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Oturum yok ya da süresi dolmuş */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rol işi kapatamaz (Satış, Görüntüleyici) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description İş yok ya da başka kurumun (aynı yanıt) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description İş bu arada değişti (job.concurrency_conflict) ya da kapalı (job.closed) */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

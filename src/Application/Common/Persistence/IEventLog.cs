@@ -17,7 +17,8 @@ public interface IEventLog
 
     /// <summary>
     /// Teklifin olayları (varlık türü <c>quote</c>), eskiden yeniye; işlemi yapan kullanıcının adıyla.
-    /// Gelir planı satırı olayları <c>IRevenueLineRepository.ListEventsAsync</c> ile okunur.
+    /// Gelir planı satırı olayları <c>IRevenueLineRepository.ListEventsAsync</c> ile okunur. Spec 0031: teklifin işinin
+    /// geçiş olayları da (varlık türü <c>job</c>, ilgili varlık teklif).
     /// </summary>
     Task<IReadOnlyList<EventLogView>> ListForQuoteAsync(
         Guid quoteId,
