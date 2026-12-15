@@ -1,6 +1,6 @@
 # Spec 0031 — İş durum geçişleri
 
-- Status: In progress
+- Status: Shipped
 - Mode: lite
 - Plan: `specs/plans/0031-plan.md`
 - Self-critique: done
@@ -137,42 +137,42 @@ planının düzenlenmesi, teklifsiz (doğrudan sözleşme) iş, kısmi iptal.
   ve satır panelinin Geçmiş'inde görünür (Req 11).
 
 ## Acceptance criteria
-- [ ] AC-1 — Tamamlama: Sahip ve Finans, tüm satırları TAHSİL EDİLDİ olan AKTİF işi diyalogla tamamlar; iş TAMAMLANDI
+- [x] AC-1 — Tamamlama: Sahip ve Finans, tüm satırları TAHSİL EDİLDİ olan AKTİF işi diyalogla tamamlar; iş TAMAMLANDI
   (yeşil rozet) olur, "Tamamlanma: tarih · kişi" görünür, "İş tamamlandı" olayı yazılır; satırlar ve toplamlar
   değişmez.
-- [ ] AC-2 — Tamamlama engeli: BEKLİYOR ya da GECİKTİ satırı olan işte "İşi tamamla" pasif ve açıklamalıdır; aynı iş
+- [x] AC-2 — Tamamlama engeli: BEKLİYOR ya da GECİKTİ satırı olan işte "İşi tamamla" pasif ve açıklamalıdır; aynı iş
   için doğrudan sunucu isteği "Tahsil bekleyen satır varken iş tamamlanamaz." ile reddedilir, hiçbir şey yazılmaz.
-- [ ] AC-3 — İptal: Sahip ve Finans, AKTİF işi gerekçeyle iptal eder; iş İPTAL (nötr) olur, "İptal: tarih · kişi" ve
+- [x] AC-3 — İptal: Sahip ve Finans, AKTİF işi gerekçeyle iptal eder; iş İPTAL (nötr) olur, "İptal: tarih · kişi" ve
   gerekçe görünür; tahsil edilmemiş satırlar İPTAL, tahsil edilmiş satırlar TAHSİL EDİLDİ görünür; satırların tutarı,
   dönemi ve işin satır toplamı değişmez; "İş iptal edildi" olayı gerekçesiz yazılır.
-- [ ] AC-4 — Hesaplanan değerler: iptalden sonra gelir planı "Geciken tahsilat" ve "Bekleyen" kartları, karnenin
+- [x] AC-4 — Hesaplanan değerler: iptalden sonra gelir planı "Geciken tahsilat" ve "Bekleyen" kartları, karnenin
   geciken tahsilat kartı ve ileri 3 ay projeksiyonundaki planlı gelir, iptal işin tahsil edilmemiş satırlarını
   (gecikmiş dahil) saymaz; gerçekleşme (ay, karne hedef kartı) değişmez; süzgeç davranışı Req 8'deki gibidir.
-- [ ] AC-5 — Gerekçe doğrulaması: boş, yalnız boşluk ya da 500 karakterden uzun gerekçe alan yanında hatayla
+- [x] AC-5 — Gerekçe doğrulaması: boş, yalnız boşluk ya da 500 karakterden uzun gerekçe alan yanında hatayla
   reddedilir, hiçbir şey yazılmaz; 500 karakterlik gerekçe kabul edilir.
-- [ ] AC-6 — Son durumlar ve kapalı iş: TAMAMLANDI ya da İPTAL işte geçiş düğmesi yoktur ve ikinci geçiş isteği
+- [x] AC-6 — Son durumlar ve kapalı iş: TAMAMLANDI ya da İPTAL işte geçiş düğmesi yoktur ve ikinci geçiş isteği
   reddedilir; işin satırlarında "Tahsil edildi" ve "Tahsilatı geri al" düğmeleri görünmez, satır paneli iş durumunu
   ve açıklamayı gösterir; sunucu tahsilat ve geri alma isteklerini Req 9 iletileriyle reddeder, hiçbir şey yazılmaz.
-- [ ] AC-7 — Eşzamanlılık: aynı işte eşzamanlı iki geçişten ve geçiş ile satır tahsilatı ya da geri alması
+- [x] AC-7 — Eşzamanlılık: aynı işte eşzamanlı iki geçişten ve geçiş ile satır tahsilatı ya da geri alması
   arasından yalnız biri uygulanır; kaybeden Req 13 iletisini alır, hiçbir şey yazılmaz; tahsil bekleyen satırı olan
   iş hiçbir sırada TAMAMLANDI olmaz.
-- [ ] AC-8 — Yetki ve izolasyon: Satış ve Görüntüleyici geçiş düğmelerini görmez, sunucu isteklerini reddeder; başka
+- [x] AC-8 — Yetki ve izolasyon: Satış ve Görüntüleyici geçiş düğmelerini görmez, sunucu isteklerini reddeder; başka
   kurumun iş kimliğiyle istek "bulunamadı" döner ve hiçbir şey yazılmaz; oturumsuz istek reddedilir.
-- [ ] AC-9 — Diyalog durumları: tamamlanıyor / iptal ediliyor (düğmeler kapalı), hata (iletisi; iptalde gerekçe
+- [x] AC-9 — Diyalog durumları: tamamlanıyor / iptal ediliyor (düğmeler kapalı), hata (iletisi; iptalde gerekçe
   korunur), "Vazgeç"/Esc (hiçbir şey yazılmaz, odak açan düğmeye döner), başarı mesajı (`aria-live`) mockup
   sekmeleriyle aynı anlamdadır.
-- [ ] AC-10 — Hep-ya-hiç ve KVKK: geçişin herhangi bir parçası yazılamazsa iş AKTİF kalır ve olay yazılmaz; gerekçe
+- [x] AC-10 — Hep-ya-hiç ve KVKK: geçişin herhangi bir parçası yazılamazsa iş AKTİF kalır ve olay yazılmaz; gerekçe
   olay kaydında, uygulama loglarında ve hata yanıtlarında yer almaz.
-- [ ] AC-11 — Erişilebilirlik ve görünüm: tamamlama ve iptal yalnız klavyeyle yapılır; odak kuralları (UX,
+- [x] AC-11 — Erişilebilirlik ve görünüm: tamamlama ve iptal yalnız klavyeyle yapılır; odak kuralları (UX,
   Accessibility) sağlanır; İş bölümü, diyaloglar ve gelir planı ekranları mockup 0031 sekmeleriyle yapısal kontrol
   listesine (`docs/process.md`) uyar.
 
 ## Definition of Done
-- [ ] Every acceptance criterion mapped to proof (test or reproducible observation)
-- [ ] `scripts/check` green
-- [ ] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
-- [ ] Docs / ADRs updated if behavior or architecture changed
-- [ ] Spec moved to `specs/done/` (it becomes immutable there)
+- [x] Every acceptance criterion mapped to proof (test or reproducible observation)
+- [x] `scripts/check` green
+- [x] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
+- [x] Docs / ADRs updated if behavior or architecture changed
+- [x] Spec moved to `specs/done/` (it becomes immutable there)
 
 ## Scorecard (fill at ship — honest numbers make the process improvable)
 | Metric | Value |
