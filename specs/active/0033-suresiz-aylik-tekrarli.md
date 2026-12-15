@@ -3,7 +3,7 @@
 - Status: Draft
 - Mode: lite
 - Plan: `specs/plans/0033-plan.md`
-- Self-critique: pending
+- Self-critique: done
 
 ## Intent
 Satış sorumlusu ve şirket sahibi, bitiş tarihi olmayan aylık sözleşmeleri (bakım, abonelik, kira)
@@ -36,11 +36,14 @@ Bilinçli olarak yapılmayanlar: süresiz işi **sonlandırma** (son ay seçip s
    kadar her ayı kapsar. Ay değişince plan, eksik kalan her ay için ardışık birer BEKLİYOR satırla
    (tam aylık bedel) uzar; birkaç ay hiç açılmadıysa eksik aylar birlikte eklenir. Uzatma kullanıcı
    eylemi beklemez: işin, satırlarının ya da bunlardan hesaplanan bir toplamın (İş bölümü, İş ve Gelir
-   Planı, karne) gösterildiği her yerde plan bu kurala uymuş görünür.
+   Planı, karne) gösterildiği her yerde plan bu kurala uymuş görünür. Uzatma bir **sistem eylemidir**:
+   kimseye atfedilmez ve okuyan kullanıcının rolünden bağımsız olur (Görüntüleyici'nin okuması da planı
+   uzamış gösterir); Görüntüleyici'nin kendi değiştirme yetkisi yine yoktur (hassas alan 4).
 5. **Uzatma kuralları.** Uzatma yalnız işin son satırının döneminden sonraki ayları ekler; bir dönem
    iki kez eklenmez (eşzamanlı okumalar dahil). Satır ekleme ve sözleşme tutarının artışı tek işlemde
    olur: satır toplamı her an sözleşme tutarına eşittir (BR-6, invariant 2). Kısmi tahsilatla bölünmüş
-   satırlar (BR-8) uzatmayı etkilemez. TAMAMLANDI ya da İPTAL işin planı uzamaz.
+   satırlar (BR-8) uzatmayı etkilemez. TAMAMLANDI ya da İPTAL işin planı uzamaz. Uzatma gerçekleşmeyi
+   değiştirmez; karnede "geçmiş ay değişti" işareti üretmez (BR-12).
 6. **İptal.** Süresiz iş 0031'deki gibi İPTAL edilebilir (Sahip, Finans; gerekçeli); tahsil edilmemiş
    satırlar İPTAL görünür ve plan o andan sonra uzamaz. TAMAMLANDI kuralı (tüm satırlar TAHSİL
    EDİLDİ) değişmez; AKTİF süresiz işte gelecek aylar hep BEKLİYOR olduğundan süresiz iş bu spec'te
@@ -84,7 +87,8 @@ Bilinçli olarak yapılmayanlar: süresiz işi **sonlandırma** (son ay seçip s
 - Para: `decimal`/`numeric(18,2)`, `AwayFromZero`; her satır tam aylık bedel, yuvarlama yok.
 - Bu spec `docs/domain.md`'yi günceller: "Dağıtım şablonu" (süresiz aylık tekrarlı), BR-6 ve invariant 2
   (süresiz işte sözleşme tutarı = planlanan satırların toplamı, plan uzadıkça artar), BR-14 (süresiz işte
-  kayan 12 aylık plan), EventLog (uzatma olay yazmaz).
+  kayan 12 aylık plan), EventLog (uzatma olay yazmaz), hassas alan 4 (uzatma sistem eylemidir, okuyan
+  kullanıcının rolünden bağımsızdır).
 - Ara dönem: sonlandırma spec'i gelene kadar süresiz iş yalnız İPTAL ile kapanır; İPTAL tahsil
   edilmemiş geçmiş ayları da İPTAL gösterir (0031 davranışı). Bu bilinçli bir geçiş sınırıdır.
 - Kapsam dışı: sonlandırma (hemen sonraki spec), bedel değişikliği (zam), süresiz işi bitişliye ya da
@@ -102,7 +106,8 @@ Bilinçli olarak yapılmayanlar: süresiz işi **sonlandırma** (son ay seçip s
   12 satır başlangıçtan; geçen ay tarihli kazanma ve geçen ay başlangıç → 13 satır (geçen ay … bu ay +11).
 - [ ] AC-3 — Kayan ufuk: kurum takviminde 2027-02'ye gelindiğinde iş okunduğunda plan 2028-01'e kadar
   14 satırdır ve sözleşme ₺630.000,00'dır; ay sınırında (kurum saat dilimiyle son gün 23:59 / ilk gün
-  00:00) doğru aya göre uzar; aynı ayda tekrar okumak satır eklemez.
+  00:00) doğru aya göre uzar; aynı ayda tekrar okumak satır eklemez; Görüntüleyici'nin okuması da planı
+  uzatır; uzatma "geçmiş ay değişti" işareti üretmez.
 - [ ] AC-4 — Uzatma güvenliği: eşzamanlı okumalar bir dönemi iki kez eklemez; uzatmada satır ve sözleşme
   tutarından biri yazılamazsa ikisi de değişmez; her durumda satır toplamı = sözleşme tutarı; kısmi
   tahsilatla bölünmüş dönem yeniden eklenmez.
