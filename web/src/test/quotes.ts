@@ -360,3 +360,9 @@ export const JOB_001_MANUAL = {
     openAmount: '1250000.50',
   },
 };
+
+/**
+ * Önizleme (sunucunun hesabı): süresiz aylık tekrarlı, ilk plan 12 ay × ₺45.000,00, Aralık 2026'dan
+ * (spec 0033 Req 2–3; sözleşme = ilk plandaki satırların toplamı, fark 0).
+ */
+export const PREVIEW_OPEN_ENDED_12 = { ...PREVIEW_RECURRING_12 };

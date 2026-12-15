@@ -52,7 +52,13 @@ const DEFAULT_MONTHS = '12';
 /** Aylık tekrarlıda girdi hatalıyken önizlemenin yerinde (spec 0032 Req 7, mockup #kazan-aylik-tekrarli-hata). */
 export const RECURRING_INVALID_MESSAGE = 'Hataları düzeltince önizleme görünür.';
 
-const TEMPLATES: readonly { value: WinTemplate; label: string }[] = [
+/**
+ * Şablon radyo grubunun seçimi: süresiz aylık tekrarlı ayrı bir seçenek değil, "Aylık tekrarlı"nın
+ * Süre alt seçimidir (spec 0033 Req 1); isteğin şablonu seçim ve Süre'den türetilir (`template`).
+ */
+type TemplateChoice = Exclude<WinTemplate, 'recurring_open_ended'>;
+
+const TEMPLATES: readonly { value: TemplateChoice; label: string }[] = [
   { value: 'one_time', label: 'Tek seferlik' },
   { value: 'equal_installments', label: 'Eşit aylık taksit' },
   { value: 'recurring', label: 'Aylık tekrarlı' },
@@ -66,8 +72,16 @@ const TEMPLATE_FIELDS: Record<WinTemplate, readonly WinField[]> = {
   one_time: ['template', 'startPeriod'],
   equal_installments: STEP2_FIELDS,
   recurring: STEP2_FIELDS,
+  // Süresizde ay sayısı yok (spec 0033 Req 1, 10): sunucu `installments`'ı dikkate almaz.
+  recurring_open_ended: ['template', 'startPeriod'],
   manual: ['template', 'lines'],
 };
+
+/** Aylık tekrarlıda Süre alt seçimi (spec 0033 Req 1); Bitişli 0032'nin aylık tekrarlısıdır. */
+const DURATIONS: readonly { openEnded: boolean; label: string }[] = [
+  { openEnded: false, label: 'Bitişli' },
+  { openEnded: true, label: 'Süresiz' },
+];
 
 /** Elle şablonda en çok satır (spec 0032 Req 4). */
 export const MAX_MANUAL_LINES = 24;
@@ -159,7 +173,9 @@ interface WinWizardProps {
 export function WinWizard({ quote, onCancel, onDone, onReload }: WinWizardProps) {
   const [step, setStep] = useState<1 | 2>(1);
   const [date, setDate] = useState(() => todayInOrganization());
-  const [template, setTemplate] = useState<WinTemplate>('one_time');
+  const [choice, setChoice] = useState<TemplateChoice>('one_time');
+  // Aylık tekrarlının Süre seçimi; varsayılan Bitişli, şablon değişse de korunur (spec 0033 Req 1).
+  const [openEnded, setOpenEnded] = useState(false);
   const [installments, setInstallments] = useState(DEFAULT_INSTALLMENTS);
   // Aylık tekrarlının ay sayısı eşit taksitten ayrı tutulur: şablon değişince girdiler korunur (Req 8).
   const [months, setMonths] = useState(DEFAULT_MONTHS);
@@ -194,6 +210,9 @@ export function WinWizard({ quote, onCancel, onDone, onReload }: WinWizardProps)
   /** Son istenen önizlemenin girdileri; aynı girdiler yeniden istenmez. */
   const requestedKey = useRef<string | null>(null);
 
+  // İsteğin şablonu: "Aylık tekrarlı" + Süre: Süresiz → süresiz aylık tekrarlı (spec 0033 Req 1).
+  const template: WinTemplate =
+    choice === 'recurring' && openEnded ? 'recurring_open_ended' : choice;
   // Dönem, tarihin ilk yedi karakteri (YYYY-AA); tutar hesabı değil, yalnız varsayılan seçim.
   const startPeriod = chosenPeriod ?? date.slice(0, 7);
   const manual = template === 'manual';
@@ -208,7 +227,7 @@ export function WinWizard({ quote, onCancel, onDone, onReload }: WinWizardProps)
     ...(template === 'equal_installments' && installments.trim() !== ''
       ? { installments: Number(installments) }
       : {}),
-    // Aylık tekrarlıda `installments` ay sayısıdır (spec 0032 plan R5).
+    // Aylık tekrarlıda `installments` ay sayısıdır (spec 0032 plan R5); süresizde gönderilmez.
     ...(template === 'recurring' && months.trim() !== '' ? { installments: Number(months) } : {}),
   };
   const paramsKey = JSON.stringify(params);
@@ -749,8 +768,10 @@ export function WinWizard({ quote, onCancel, onDone, onReload }: WinWizardProps)
           ) : (
             <StepTwo
               name={`${id}-template`}
-              template={template}
-              installments={template === 'recurring' ? months : installments}
+              durationName={`${id}-duration`}
+              template={choice}
+              openEnded={openEnded}
+              installments={choice === 'recurring' ? months : installments}
               monthly={formatAmountFull(quote.amount)}
               revision={quote.currentRevision}
               startPeriod={startPeriod}
@@ -768,7 +789,7 @@ export function WinWizard({ quote, onCancel, onDone, onReload }: WinWizardProps)
               pending={pending}
               manualContent={manualContent}
               onTemplate={(next) => {
-                setTemplate(next);
+                setChoice(next);
                 if (next === 'equal_installments' && installments.trim() === '') {
                   setInstallments(DEFAULT_INSTALLMENTS);
                 }
@@ -777,7 +798,8 @@ export function WinWizard({ quote, onCancel, onDone, onReload }: WinWizardProps)
                   setRows([{ key: 0, period: date.slice(0, 7), amount: '' }]);
                 }
               }}
-              onInstallments={template === 'recurring' ? setMonths : setInstallments}
+              onOpenEnded={setOpenEnded}
+              onInstallments={choice === 'recurring' ? setMonths : setInstallments}
               onPeriod={setChosenPeriod}
               onRetry={retryPreview}
             />
@@ -917,7 +939,9 @@ function StepOne({
 /** Adım 2 — Gelir planı: şablon, taksit sayısı, başlangıç dönemi ve sunucunun önizlemesi. */
 function StepTwo({
   name,
+  durationName,
   template,
+  openEnded,
   installments,
   monthly,
   revision,
@@ -932,13 +956,19 @@ function StepTwo({
   preview,
   pending,
   onTemplate,
+  onOpenEnded,
   onInstallments,
   onPeriod,
   onRetry,
   manualContent,
 }: {
   name: string;
-  template: WinTemplate;
+  /** Süre radyo grubunun adı (spec 0033 Req 1). */
+  durationName: string;
+  /** Radyo grubunun seçimi (süresiz, "Aylık tekrarlı" + `openEnded`). */
+  template: TemplateChoice;
+  /** Aylık tekrarlıda Süre: Süresiz. */
+  openEnded: boolean;
   /** Eşit taksitte taksit, aylık tekrarlıda ay sayısı (girdi metni). */
   installments: string;
   /** Aylık tekrarlıda aylık bedel: teklifin geçerli tutarı, biçimlenmiş (Req 2). */
@@ -954,7 +984,8 @@ function StepTwo({
   invalid: boolean;
   preview: PreviewState;
   pending: boolean;
-  onTemplate: (template: WinTemplate) => void;
+  onTemplate: (template: TemplateChoice) => void;
+  onOpenEnded: (openEnded: boolean) => void;
   onInstallments: (value: string) => void;
   onPeriod: (period: string) => void;
   onRetry: () => void;
@@ -963,6 +994,8 @@ function StepTwo({
 }) {
   const equal = template === 'equal_installments';
   const recurring = template === 'recurring';
+  // Süresiz: ay sayısı alanı DOM'dan (ve odak sırasından) kalkar (spec 0033 Req 1, Accessibility).
+  const unbounded = recurring && openEnded;
   const period = (
     <div className="fld">
       <label htmlFor={periodField.attrs.id}>Başlangıç dönemi</label>
@@ -999,17 +1032,39 @@ function StepTwo({
         ))}
       </fieldset>
       {templateErrors !== undefined && <div className="cs-err">{templateErrors.join(' ')}</div>}
+      {recurring && (
+        <fieldset className="qt-radio-sub">
+          <legend>Süre</legend>
+          {DURATIONS.map((option) => (
+            <label key={option.label}>
+              <input
+                type="radio"
+                name={durationName}
+                value={option.openEnded ? 'open_ended' : 'fixed'}
+                checked={openEnded === option.openEnded}
+                disabled={saving}
+                onChange={() => {
+                  onOpenEnded(option.openEnded);
+                }}
+              />{' '}
+              {option.label}
+            </label>
+          ))}
+        </fieldset>
+      )}
       {template === 'manual' ? (
         manualContent
       ) : (
         <>
           {recurring && (
             <div className="qt-info">
-              Aylık bedel <b>{monthly}</b> — teklifin geçerli tutarı ({revision}). Sözleşme tutarı =
-              aylık bedel × ay sayısı.
+              Aylık bedel <b>{monthly}</b> — teklifin geçerli tutarı ({revision}).{' '}
+              {unbounded
+                ? 'Süresiz: her ay plana bir ay eklenir; sözleşme tutarı planlanan tutardır.'
+                : 'Sözleşme tutarı = aylık bedel × ay sayısı.'}
             </div>
           )}
-          {equal || recurring ? (
+          {equal || (recurring && !unbounded) ? (
             <div className="qt-row2">
               <div className="fld">
                 <label htmlFor={installmentsField.attrs.id}>
@@ -1089,7 +1144,13 @@ function StepTwo({
                     ))}
                   </tbody>
                   <tfoot>
-                    {recurring ? (
+                    {unbounded ? (
+                      <tr>
+                        {/* Ay sayısı sunucunun satırlarından; planlanan tutar sunucudan (yasak 7). */}
+                        <th scope="row">{`Toplam · ilk ${preview.preview.lines.length} ay (planlanan)`}</th>
+                        <td className="num">{formatAmountFull(preview.preview.contractAmount)}</td>
+                      </tr>
+                    ) : recurring ? (
                       <tr>
                         <th scope="row">Toplam · sözleşme tutarı</th>
                         <td className="num">{formatAmountFull(preview.preview.contractAmount)}</td>
@@ -1103,7 +1164,13 @@ function StepTwo({
                   </tfoot>
                 </table>
               </div>
-              {recurring ? (
+              {unbounded ? (
+                <div className="qt-sub">
+                  {/* Ay sayısı sunucunun satır sayısı, aylık bedel teklif tutarı, planlanan tutar
+                  sunucudan: önyüz çarpmaz, toplamaz (yasak 7). */}
+                  {`${preview.preview.lines.length} ay × ${monthly} = ${formatAmountFull(preview.preview.contractAmount)} · sonra her ay +${monthly}`}
+                </div>
+              ) : recurring ? (
                 <div className="qt-sub">
                   {/* Ay sayısı önizlemenin istendiği girdiden, aylık bedel teklif tutarından, sözleşme
                   tutarı sunucudan: önyüz çarpmaz (yasak 7). */}
