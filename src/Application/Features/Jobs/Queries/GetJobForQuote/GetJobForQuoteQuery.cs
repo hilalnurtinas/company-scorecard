@@ -22,7 +22,8 @@ public sealed record GetJobForQuoteQuery(Guid QuoteId) : IRequest<JobResponse>, 
 /// <summary>
 /// İş; tutarlar değişmez kültürde tam tutar (<c>416666.83</c>), dönem <c>YYYY-AA</c>. Spec 0031: sürüm (geçiş
 /// isteğinde geri gönderilir), kapanış günü, kapatanın adı, iptal gerekçesi ve satır özeti (sunucu hesaplar; önyüz
-/// toplamaz — yasak 7).
+/// toplamaz — yasak 7). Spec 0032 (plan R6): <see cref="MonthlyAmount"/> yalnız aylık tekrarlıda, sözleşme tutarı ÷
+/// açılıştaki satır sayısı (tam bölünür); satırlardan okunmaz — kısmi tahsilat satırı böler (BR-8).
 /// </summary>
 public sealed record JobResponse(
     Guid Id,
@@ -38,7 +39,8 @@ public sealed record JobResponse(
     DateOnly? ClosedOn,
     string? ClosedBy,
     string? CancelReason,
-    JobLineSummaryResponse LineSummary
+    JobLineSummaryResponse LineSummary,
+    string? MonthlyAmount
 )
 {
     /// <summary>Görünümden yanıt; satır durumu işin durumuyla kurumun bugününe göre (<see cref="RevenueLineState"/>).</summary>
@@ -77,7 +79,10 @@ public sealed record JobResponse(
                 JobCodes.Amount(collected.Sum(l => l.Amount)),
                 open.Count,
                 JobCodes.Amount(open.Sum(l => l.Amount))
-            )
+            ),
+            job.Template == AllocationTemplate.Recurring
+                ? JobCodes.Amount(job.ContractAmount / job.Installments)
+                : null
         );
     }
 }

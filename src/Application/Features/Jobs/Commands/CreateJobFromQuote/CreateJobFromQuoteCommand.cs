@@ -12,22 +12,25 @@ namespace CompanyScorecard.Application.Features.Jobs.Commands.CreateJobFromQuote
 /// Kazanılan tekliften iş açar (spec 0011 Req 7; docs/architecture.md, Communication rules): yalnız
 /// içeriden — Quotes'un kazanma komutu zincir transaction'ı içinde gönderir; HTTP ucu yoktur. İş ve gelir
 /// planı satırlarını Jobs yazar (yasak 5). Kurum kimliği taşımaz: oturumdan gelir (yasak 6). Rol listesi
-/// kazanmayla aynıdır (varsayılan reddet).
+/// kazanmayla aynıdır (varsayılan reddet). Spec 0032: <see cref="QuoteAmount"/> teklifin geçerli tutarıdır;
+/// sözleşme tutarı plandan gelir (aylık tekrarlıda tutar × ay); elle şablonda <see cref="StartPeriod"/>
+/// dikkate alınmaz, satırlar <see cref="Lines"/>'tadır (diğerlerinde dikkate alınmaz).
 /// </summary>
 public sealed record CreateJobFromQuoteCommand(
     Guid QuoteId,
     Guid CustomerId,
-    decimal ContractAmount,
+    decimal QuoteAmount,
     DateOnly WonDate,
     AllocationTemplate Template,
     int? Installments,
-    Period StartPeriod
+    Period? StartPeriod,
+    IReadOnlyList<ManualLineRequest>? Lines
 ) : IRequest<CreatedJobResponse>, ISecuredRequest
 {
     public string[] Roles => [UserRoleNames.Owner, UserRoleNames.Sales];
 }
 
-/// <summary>Açılan iş: numara, şablon ve taksit sayısı (kazanma olayının ek bilgisi).</summary>
+/// <summary>Açılan iş: numara, şablon ve satır sayısı (kazanma olayının ek bilgisi).</summary>
 public sealed record CreatedJobResponse(
     Guid Id,
     string Number,
@@ -49,11 +52,12 @@ public sealed class CreateJobFromQuoteCommandHandler(
         var (organizationId, _) = rules.EnsureSession();
 
         // Doğrulama sayaca dokunmadan önce: kurala uymayan girdide hiçbir şey yazılmaz.
-        rules.EnsureAllocation(
-            request.ContractAmount,
+        var allocation = rules.EnsureAllocation(
+            request.QuoteAmount,
             request.Template,
             request.Installments,
             request.StartPeriod,
+            request.Lines,
             request.WonDate
         );
         var now = timeProvider.GetUtcNow();
@@ -65,11 +69,9 @@ public sealed class CreateJobFromQuoteCommandHandler(
                     number,
                     request.QuoteId,
                     request.CustomerId,
-                    request.ContractAmount,
+                    request.QuoteAmount,
                     request.WonDate,
-                    request.Template,
-                    request.Installments,
-                    request.StartPeriod,
+                    allocation.Input,
                     now
                 ),
             cancellationToken

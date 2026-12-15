@@ -16,14 +16,16 @@ namespace CompanyScorecard.Application.Features.Quotes.Commands.WinQuote;
 /// <see cref="CreateJobFromQuoteCommand"/>'ı gönderilir (sayaç, iş, satırlar — yasak 5: iş ve satırları
 /// Jobs yazar), sonra teklif KAZANILDI olur, olay iş numarasıyla eklenir ve teklif sürüm denetimiyle
 /// kaydedilir. Biri düşerse transaction geri alınır: teklif, iş, satırlar, olay ve sayaç değişmez. Kurum
-/// kimliği taşımaz (yasak 6).
+/// kimliği taşımaz (yasak 6). Spec 0032: aylık tekrarlı ve elle şablon; dağıtım hatalarında (elle satırlar dahil)
+/// 400 ve hiçbir şey yazılmaz (Req 9).
 /// </summary>
 public sealed record WinQuoteCommand(
     Guid Id,
     DateOnly Date,
     string Template,
     int? Installments,
-    string StartPeriod,
+    string? StartPeriod,
+    IReadOnlyList<ManualLineRequest>? Lines,
     uint Version
 ) : IRequest<QuoteResponse>, ISecuredRequest, IWinFields
 {
@@ -54,14 +56,7 @@ public sealed class WinQuoteCommandHandler(
         var today = OrganizationClock.Today(now);
         rules.EnsureWinDate(quote, request.Date, today);
 
-        // Doğrulayıcı şablon kodunu ve dönem biçimini doğrulamıştır.
-        if (
-            !JobCodes.TryParseTemplate(request.Template, out var template)
-            || !Period.TryParse(request.StartPeriod, out var startPeriod)
-        )
-        {
-            throw new InvalidOperationException("Kazanma alanları doğrulanmamış.");
-        }
+        var (template, startPeriod) = WinFieldsParser.Parse(request);
 
         var from = quote.Status;
         await chain.ExecuteAsync(
@@ -75,7 +70,8 @@ public sealed class WinQuoteCommandHandler(
                         request.Date,
                         template,
                         request.Installments,
-                        startPeriod
+                        startPeriod,
+                        request.Lines
                     ),
                     token
                 );
