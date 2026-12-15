@@ -1,6 +1,6 @@
 # Spec 0032 — Aylık tekrarlı ve elle dağıtım şablonu
 
-- Status: Approved
+- Status: In progress
 - Mode: lite
 - Plan: `specs/plans/0032-plan.md`
 - Self-critique: done
