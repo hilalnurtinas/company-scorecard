@@ -25,10 +25,13 @@ import {
   SUMMARY_OPEN,
 } from '../test/quotes';
 import { freezeClock, renderAt, signIn } from '../test/render';
+import { formatAmountFull } from './formatAmount';
 import { UNSAVED_CHANGES_HINT } from './QuotePanel';
 import { TRANSITION_CONFLICT_MESSAGE } from './QuoteTransitions';
 import {
   PREVIEW_ERROR_MESSAGE,
+  MANUAL_LIMIT_MESSAGE,
+  MANUAL_SORT_NOTE,
   PREVIEW_INVALID_MESSAGE,
   RECURRING_INVALID_MESSAGE,
   REMAINDER_NOTE,
@@ -948,5 +951,429 @@ describe('Teklifi kazan sihirbazı · aylık tekrarlı (spec 0032)', () => {
 
     expect(writes(requests)).toEqual([]);
     expect(screen.getByRole('dialog')).toBeInTheDocument();
+  });
+});
+
+/** Elle şablon: sözleşme tutarı (041'in geçerli tutarı, ₺1.250.000,50). */
+const CONTRACT = '1250000.50';
+const AMOUNT_MIN = 'Tutar en az ₺0,01 olmalı.';
+const PERIOD_BEFORE = 'Dönem kazanma ayından önce olamaz.';
+const PERIOD_DUPLICATE = 'Her dönem bir kez kullanılabilir.';
+
+function totalMessage(word: 'kalan' | 'fazla', amount: string) {
+  return `Satırların toplamı sözleşme tutarına eşit olmalı (${word} ${amount}).`;
+}
+
+/** Sunucunun elle önizlemesi (200; satır hataları `errors`'ta — plan R3). */
+function manualPreview(total: string, difference: string, errors?: Record<string, string[]>) {
+  return {
+    contractAmount: CONTRACT,
+    lines: [],
+    total,
+    difference,
+    ...(errors === undefined ? {} : { errors }),
+  };
+}
+
+/** İlk satır (dönem kazanma ayı, tutar boş): toplam 0, kalanın tamamı ve satır hatası. */
+const MANUAL_INITIAL = manualPreview('0.00', CONTRACT, {
+  'lines[0].amount': [AMOUNT_MIN],
+  lines: [totalMessage('kalan', '₺1.250.000,50')],
+});
+
+/**
+ * Elle önizleme sahtesi: satırlar (`dönem=tutar|…`) → sunucunun yanıtı; tabloda olmayan girdide
+ * ilk durumun yanıtı. Diğer şablonlar varsayılan önizlemeler.
+ */
+function manualServer(table: Record<string, unknown>): Handler {
+  return async (request) => {
+    const body = (await request.clone().json()) as {
+      template: string;
+      lines?: { period: string; amount: string }[];
+    };
+    if (body.template !== 'manual') {
+      return json(200, body.template === 'equal_installments' ? PREVIEW_THREE : PREVIEW_ONE_TIME);
+    }
+    const key = (body.lines ?? []).map((line) => `${line.period}=${line.amount}`).join('|');
+    return json(200, table[key] ?? MANUAL_INITIAL);
+  };
+}
+
+/** Adım 2'de "Elle"yi seçer ve ilk önizlemeyi bekler. */
+async function openManual(options: OpenOptions = {}) {
+  const opened = await openStepTwo(options);
+  await opened.user.click(within(opened.dialog).getByRole('radio', { name: 'Elle' }));
+  await waitFor(() => {
+    expect(previews(opened.requests).at(-1)?.template).toBe('manual');
+  });
+  const summary = opened.dialog.querySelector('[aria-live="polite"]') as HTMLElement;
+  await waitFor(() => {
+    expect(summary).toHaveTextContent('Satır toplamı');
+  });
+  return { ...opened, summary };
+}
+
+/** Elle satır tablosunun satırları: dönem ve tutar alanlarının değerleri. */
+function manualRows(dialog: HTMLElement) {
+  const table = within(dialog).getByRole('table', { name: 'Gelir planı satırları' });
+  return within(table)
+    .getAllByRole('row')
+    .slice(1)
+    .map((row) => [...row.querySelectorAll('input')].map((input) => input.value));
+}
+
+describe('Teklifi kazan sihirbazı · elle (spec 0032)', () => {
+  beforeEach(() => {
+    freezeClock();
+    signIn();
+  });
+
+  it('elle seçildiğinde iken ipucu ve "Gelir planı satırları" tablosu bir satırla açılır (dönem kazanma ayı, tutar boş); alanlar satır numarasıyla etiketli, tek satırda "Sil" kapalı; önizleme isteği yalnız satırları taşır; özet sunucunun toplamını ve kalanını gösterir (Req 4, 6, 7)', async () => {
+    const { dialog, requests, summary } = await openManual({
+      preview: manualServer({}),
+    });
+
+    expect(dialog).toHaveTextContent(
+      'Her satıra bir dönem ve kuruşlu tutar girin. Dönem kazanma ayı (Aralık 2026) ile en fazla 23 ay ilerisi; her dönem bir kez. En fazla 24 satır.',
+    );
+    const table = within(dialog).getByRole('table', { name: 'Gelir planı satırları' });
+    expect(
+      within(table)
+        .getAllByRole('columnheader')
+        .map((th) => th.textContent),
+    ).toEqual(['Dönem', 'Tutar', 'İşlem']);
+    expect(manualRows(dialog)).toEqual([['2026-12', '']]);
+    const period = within(dialog).getByLabelText('1. satır dönemi');
+    expect(period).toHaveAttribute('type', 'month');
+    const amount = within(dialog).getByLabelText('1. satır tutarı');
+    expect(amount).toHaveAttribute('inputmode', 'decimal');
+    expect(within(dialog).getByRole('button', { name: '1. satırı sil' })).toBeDisabled();
+    expect(within(dialog).getByRole('button', { name: 'Satır ekle' })).toBeEnabled();
+    // Elle şablonda başlangıç dönemi ve önizleme tablosu yok: satır tablosu önizlemenin yerini tutar.
+    expect(within(dialog).queryByLabelText('Başlangıç dönemi')).not.toBeInTheDocument();
+    expect(
+      within(dialog).queryByRole('table', { name: 'Gelir planı önizlemesi' }),
+    ).not.toBeInTheDocument();
+    const body = requests.filter((r) => r.path.endsWith('/win-preview')).at(-1)?.body;
+    expect(body).toEqual({
+      date: '2026-12-06',
+      template: 'manual',
+      lines: [{ period: '2026-12', amount: '' }],
+    });
+    expect(summary.tagName).toBe('DL');
+    expect(terms(summary)).toEqual({
+      'Satır toplamı': '₺0,00',
+      'Sözleşme tutarı': '₺1.250.000,50',
+      Kalan: '₺1.250.000,50',
+    });
+    // Alan değiştirilmeden ve kayıt denenmeden satır hatası ve toplam uyarısı görünmez.
+    expect(amount).not.toHaveAttribute('aria-invalid');
+    expect(dialog).not.toHaveTextContent(AMOUNT_MIN);
+    expect(within(dialog).queryByRole('alert')).not.toBeInTheDocument();
+    expect(dialog).toHaveTextContent(MANUAL_SORT_NOTE);
+    expect(within(dialog).getByRole('button', { name: 'Kazan ve iş aç' })).toHaveAttribute(
+      'aria-disabled',
+      'true',
+    );
+  });
+
+  it('"Satır ekle" iken yeni satır önceki satırın sonraki ayı ve sunucunun pozitif kalanıyla ("500.000,20") gelir, odak yeni satırın dönem alanında; silince odak bir önceki satırın dönem alanına gider ve tek satırda "Sil" yeniden kapanır (Req 4, AC-7, Accessibility)', async () => {
+    const { dialog, requests, summary, user } = await openManual({
+      preview: manualServer({
+        '2026-12=750.000,30': manualPreview('750000.30', '500000.20', {
+          lines: [totalMessage('kalan', '₺500.000,20')],
+        }),
+        '2026-12=750.000,30|2027-01=500.000,20': manualPreview(CONTRACT, '0.00'),
+      }),
+    });
+    fireEvent.change(within(dialog).getByLabelText('1. satır tutarı'), {
+      target: { value: '750.000,30' },
+    });
+    await waitFor(() => {
+      expect(terms(summary).Kalan).toBe('₺500.000,20');
+    });
+
+    await user.click(within(dialog).getByRole('button', { name: 'Satır ekle' }));
+
+    expect(manualRows(dialog)).toEqual([
+      ['2026-12', '750.000,30'],
+      ['2027-01', '500.000,20'],
+    ]);
+    expect(within(dialog).getByLabelText('2. satır dönemi')).toHaveFocus();
+    expect(within(dialog).getByLabelText('2. satır tutarı')).toBeInTheDocument();
+    expect(within(dialog).getByRole('button', { name: '1. satırı sil' })).toBeEnabled();
+    expect(within(dialog).getByRole('button', { name: '2. satırı sil' })).toBeEnabled();
+    await waitFor(() => {
+      expect(terms(summary)).toEqual({
+        'Satır toplamı': '₺1.250.000,50',
+        'Sözleşme tutarı': '₺1.250.000,50',
+        Kalan: '₺0,00 · toplam eşit',
+      });
+    });
+    expect(requests.filter((r) => r.path.endsWith('/win-preview')).at(-1)?.body).toEqual({
+      date: '2026-12-06',
+      template: 'manual',
+      lines: [
+        { period: '2026-12', amount: '750.000,30' },
+        { period: '2027-01', amount: '500.000,20' },
+      ],
+    });
+
+    await user.click(within(dialog).getByRole('button', { name: '2. satırı sil' }));
+
+    expect(manualRows(dialog)).toEqual([['2026-12', '750.000,30']]);
+    expect(within(dialog).getByLabelText('1. satır dönemi')).toHaveFocus();
+    expect(within(dialog).getByRole('button', { name: '1. satırı sil' })).toBeDisabled();
+  });
+
+  it('"Satır ekle" iken sonraki ay kazanma ayından 23 aydan fazla ileriyse ya da önceki dönem boşsa yeni satırın dönemi boş; kalan pozitif değilse (fazla) tutar boş gelir (Req 4, AC-7)', async () => {
+    const { dialog, summary, user } = await openManual({
+      preview: manualServer({
+        '2028-11=1.350.000,50': manualPreview('1350000.50', '-100000.00', {
+          lines: [totalMessage('fazla', '₺100.000,00')],
+        }),
+      }),
+    });
+    // Kazanma ayı 2026-12: +23 ay 2028-11 (sınırda), sonraki ay sınır dışı.
+    fireEvent.change(within(dialog).getByLabelText('1. satır dönemi'), {
+      target: { value: '2028-11' },
+    });
+    fireEvent.change(within(dialog).getByLabelText('1. satır tutarı'), {
+      target: { value: '1.350.000,50' },
+    });
+    await waitFor(() => {
+      expect(terms(summary).Fazla).toBe('₺100.000,00');
+    });
+
+    await user.click(within(dialog).getByRole('button', { name: 'Satır ekle' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Satır ekle' }));
+
+    expect(manualRows(dialog)).toEqual([
+      ['2028-11', '1.350.000,50'],
+      ['', ''],
+      ['', ''],
+    ]);
+    expect(within(dialog).getByLabelText('3. satır dönemi')).toHaveFocus();
+  });
+
+  it('24 satırda iken "Satır ekle" kapalı ve "En fazla 24 satır eklenebilir." açıklamasına bağlı; dönemler kazanma ayından ardışık ilerler (Req 4, AC-6; mockup #kazan-elle-24-satir)', async () => {
+    const { dialog, user } = await openManual({ preview: manualServer({}) });
+    const add = within(dialog).getByRole('button', { name: 'Satır ekle' });
+    expect(add).not.toHaveAccessibleDescription();
+    expect(dialog).not.toHaveTextContent(MANUAL_LIMIT_MESSAGE);
+
+    for (let i = 0; i < 23; i += 1) await user.click(add);
+
+    const values = manualRows(dialog);
+    expect(values).toHaveLength(24);
+    expect(values[0]?.[0]).toBe('2026-12');
+    expect(values[1]?.[0]).toBe('2027-01');
+    expect(values[23]?.[0]).toBe('2028-11');
+    expect(add).toBeDisabled();
+    expect(add).toHaveAccessibleDescription(MANUAL_LIMIT_MESSAGE);
+    expect(within(dialog).getByLabelText('24. satır dönemi')).toHaveFocus();
+    expect(within(dialog).getByRole('button', { name: '24. satırı sil' })).toBeEnabled();
+
+    await user.click(within(dialog).getByRole('button', { name: '24. satırı sil' }));
+
+    expect(add).toBeEnabled();
+    expect(dialog).not.toHaveTextContent(MANUAL_LIMIT_MESSAGE);
+    expect(within(dialog).getByLabelText('23. satır dönemi')).toHaveFocus();
+  });
+
+  it.each([
+    ['eksik', '750000.30', '500000.20', 'Kalan', '₺500.000,20', 'kalan'],
+    ['fazla', '1350000.50', '-100000.00', 'Fazla', '₺100.000,00', 'fazla'],
+  ] as const)(
+    'toplam %s iken özet sunucunun farkını gösterir; kayıt denenince toplam uyarısı role="alert" ile görünür ve kazanma isteği gitmez (Req 6, AC-5)',
+    async (_case, total, difference, term, shown, word) => {
+      const message = totalMessage(word, shown);
+      const { dialog, requests, summary, user } = await openManual({
+        preview: manualServer({
+          '2026-12=1': manualPreview(total, difference, { lines: [message] }),
+        }),
+        win: () => json(200, QUOTE_041_WON),
+      });
+      fireEvent.change(within(dialog).getByLabelText('1. satır tutarı'), {
+        target: { value: '1' },
+      });
+      await waitFor(() => {
+        expect(terms(summary)).toEqual({
+          'Satır toplamı': formatAmountFull(total),
+          'Sözleşme tutarı': '₺1.250.000,50',
+          [term]: shown,
+        });
+      });
+      expect(summary).toHaveAttribute('aria-live', 'polite');
+      expect(within(dialog).queryByRole('alert')).not.toBeInTheDocument();
+      const confirm = within(dialog).getByRole('button', { name: 'Kazan ve iş aç' });
+      expect(confirm).toHaveAttribute('aria-disabled', 'true');
+
+      await user.click(confirm);
+
+      const alert = await within(dialog).findByRole('alert');
+      expect(alert).toHaveTextContent(message);
+      expect(alert).toHaveClass('cs-alert-danger');
+      expect(writes(requests)).toEqual([]);
+      expect(screen.getByRole('dialog')).toBeInTheDocument();
+    },
+  );
+
+  it('satır hataları iken mesaj alan değiştirilince ya da kayıt denenince ilgili satır alanının altında görünür (aria-invalid, aria-describedby); anahtarlar büyük/küçük harf duyarsız eşlenir; "Kazan ve iş aç" istek göndermez, odak ilk hatalı alana (Req 5, AC-6; mockup #kazan-elle-hata)', async () => {
+    const rowsError = manualPreview(CONTRACT, '0.00', {
+      'Lines[0].Period': [PERIOD_BEFORE],
+      '$.lines[2].period': [PERIOD_DUPLICATE],
+      'lines[2].amount': [AMOUNT_MIN],
+    });
+    const { dialog, requests, user } = await openManual({
+      preview: manualServer({
+        '2026-11=375.000,15': rowsError,
+        '2026-11=375.000,15|2027-01=875.000,35|2027-01=0,00': rowsError,
+      }),
+    });
+    const period1 = within(dialog).getByLabelText('1. satır dönemi');
+    fireEvent.change(period1, { target: { value: '2026-11' } });
+    fireEvent.change(within(dialog).getByLabelText('1. satır tutarı'), {
+      target: { value: '375.000,15' },
+    });
+    await waitFor(() => {
+      expect(period1).toHaveAttribute('aria-invalid', 'true');
+    });
+    expect(period1).toHaveAccessibleDescription(PERIOD_BEFORE);
+    expect(period1).toHaveClass('is-invalid');
+    await user.click(within(dialog).getByRole('button', { name: 'Satır ekle' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Satır ekle' }));
+    // 3. satırın önerilen dönemi 2027-01; 2. satır aynı döneme çekilir (tekrarlanan dönem).
+    fireEvent.change(within(dialog).getByLabelText('2. satır dönemi'), {
+      target: { value: '2027-01' },
+    });
+    fireEvent.change(within(dialog).getByLabelText('2. satır tutarı'), {
+      target: { value: '875.000,35' },
+    });
+    fireEvent.change(within(dialog).getByLabelText('3. satır tutarı'), {
+      target: { value: '0,00' },
+    });
+    const period3 = within(dialog).getByLabelText('3. satır dönemi');
+    const amount3 = within(dialog).getByLabelText('3. satır tutarı');
+    await waitFor(() => {
+      expect(amount3).toHaveAccessibleDescription(AMOUNT_MIN);
+    });
+    // 3. satırın dönemi önerildi, kullanıcı değiştirmedi: hata kayıt denenene kadar gizli.
+    expect(period3).toHaveValue('2027-01');
+    expect(period3).not.toHaveAttribute('aria-invalid');
+    expect(dialog).not.toHaveTextContent(PERIOD_DUPLICATE);
+    expect(within(dialog).getByLabelText('2. satır dönemi')).not.toHaveAttribute('aria-invalid');
+
+    await user.click(within(dialog).getByRole('button', { name: 'Kazan ve iş aç' }));
+
+    expect(period3).toHaveAttribute('aria-invalid', 'true');
+    expect(period3).toHaveAccessibleDescription(PERIOD_DUPLICATE);
+    expect(amount3).toHaveAttribute('aria-invalid', 'true');
+    expect(amount3).toHaveClass('is-invalid');
+    expect(period1).toHaveFocus();
+    expect(writes(requests)).toEqual([]);
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+  });
+
+  it('kazanma sunucuda satır hatasıyla reddedildiğinde iken mesaj ilgili satırın alanının altında, odak o alanda; satır tablosu ve girdiler yerinde kalır (Req 9)', async () => {
+    const amountError = 'Tutar en çok 2 ondalık olabilir.';
+    const { dialog, requests, user } = await openManual({
+      preview: manualServer({
+        '2026-12=1.250.000,50': manualPreview(CONTRACT, '0.00'),
+      }),
+      win: () =>
+        json(400, {
+          title: 'Doğrulama hatası',
+          status: 400,
+          errors: { 'Lines[0].Amount': [amountError] },
+        }),
+    });
+    const amount = within(dialog).getByLabelText('1. satır tutarı');
+    fireEvent.change(amount, { target: { value: '1.250.000,50' } });
+    const confirm = within(dialog).getByRole('button', { name: 'Kazan ve iş aç' });
+    await waitFor(() => {
+      expect(confirm).not.toHaveAttribute('aria-disabled');
+    });
+
+    await user.click(confirm);
+
+    await waitFor(() => {
+      expect(amount).toHaveAttribute('aria-invalid', 'true');
+    });
+    expect(amount).toHaveAccessibleDescription(amountError);
+    await waitFor(() => {
+      expect(amount).toHaveFocus();
+    });
+    expect(manualRows(dialog)).toEqual([['2026-12', '1.250.000,50']]);
+    expect(writes(requests)).toHaveLength(1);
+  });
+
+  it('klavyeyle iken elle satır tablosu baştan sona doldurulup kaydedilir: şablon, dönem, tutar, "Satır ekle", yeni satır, "Kazan ve iş aç" (AC-11)', async () => {
+    const { dialog, requests, user } = await openStepTwo({
+      preview: manualServer({
+        '2026-12=375.000,15': manualPreview('375000.15', '875000.35', {
+          lines: [totalMessage('kalan', '₺875.000,35')],
+        }),
+        '2026-12=375.000,15|2027-01=875.000,35': manualPreview(CONTRACT, '0.00'),
+      }),
+      win: () => json(200, QUOTE_041_WON),
+    });
+    const oneTime = within(dialog).getByRole('radio', { name: 'Tek seferlik' });
+    await user.tab();
+    expect(oneTime).toHaveFocus();
+    // Radyo grubunda ok tuşları seçimi değiştirir: Tek seferlik → … → Elle.
+    await user.keyboard('{ArrowDown}{ArrowDown}{ArrowDown}');
+    const manualRadio = within(dialog).getByRole('radio', { name: 'Elle' });
+    expect(manualRadio).toBeChecked();
+    await user.tab();
+    expect(within(dialog).getByLabelText('1. satır dönemi')).toHaveFocus();
+    await user.tab();
+    expect(within(dialog).getByLabelText('1. satır tutarı')).toHaveFocus();
+    await user.keyboard('375.000,15');
+    // Tek satırın "Sil"i kapalı: Tab onu atlar.
+    await user.tab();
+    const add = within(dialog).getByRole('button', { name: 'Satır ekle' });
+    expect(add).toHaveFocus();
+    await waitFor(() => {
+      expect(dialog.querySelector('[aria-live="polite"]')).toHaveTextContent('Kalan₺875.000,35');
+    });
+    await user.keyboard('{Enter}');
+    expect(within(dialog).getByLabelText('2. satır dönemi')).toHaveFocus();
+    expect(manualRows(dialog)).toEqual([
+      ['2026-12', '375.000,15'],
+      ['2027-01', '875.000,35'],
+    ]);
+    const confirm = within(dialog).getByRole('button', { name: 'Kazan ve iş aç' });
+    await waitFor(() => {
+      expect(confirm).not.toHaveAttribute('aria-disabled');
+    });
+    await user.tab();
+    expect(within(dialog).getByLabelText('2. satır tutarı')).toHaveFocus();
+    await user.tab();
+    expect(within(dialog).getByRole('button', { name: '2. satırı sil' })).toHaveFocus();
+    await user.tab();
+    expect(add).toHaveFocus();
+    await user.tab();
+    expect(confirm).toHaveFocus();
+
+    await user.keyboard('{Enter}');
+
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
+    expect(writes(requests).map((r) => [r.path, r.body])).toEqual([
+      [
+        `/api/quotes/${QUOTE_041_SENT.id}/win`,
+        {
+          date: '2026-12-06',
+          template: 'manual',
+          lines: [
+            { period: '2026-12', amount: '375.000,15' },
+            { period: '2027-01', amount: '875.000,35' },
+          ],
+          version: QUOTE_041_SENT.version,
+        },
+      ],
+    ]);
   });
 });
