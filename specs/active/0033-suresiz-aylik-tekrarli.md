@@ -128,17 +128,17 @@ Bilinçli olarak yapılmayanlar: süresiz işi **sonlandırma** (son ay seçip s
   okuması başka kurumun işini uzatmaz.
 
 ## Definition of Done
-- [ ] Every acceptance criterion mapped to proof (test or reproducible observation)
-- [ ] `scripts/check` green
-- [ ] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
-- [ ] Docs / ADRs updated if behavior or architecture changed
-- [ ] Spec moved to `specs/done/` (it becomes immutable there)
+- [x] Every acceptance criterion mapped to proof (test or reproducible observation)
+- [x] `scripts/check` green
+- [x] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
+- [x] Docs / ADRs updated if behavior or architecture changed
+- [x] Spec moved to `specs/done/` (it becomes immutable there)
 
 ## Scorecard (fill at ship — honest numbers make the process improvable)
 | Metric | Value |
 |---|---|
-| Spec revisions | |
-| Fix rounds | |
-| Review findings: real / noise / deferred | |
-| Regressions introduced | |
-| Bugs escaped to production | |
+| Spec revisions | 2 (taslak + öz-eleştiri kararları; BUILD'de R-08: süresiz iş tamamlanamaz — Req 6, AC-5) |
+| Fix rounds | 2 (review 1 → fix-1, VERIFY 1 → fix-2; review 2 ve 3 temiz) |
+| Review findings: real / noise / deferred | 5 / 2 / 0 (real: review 1 L-1…L-3 Low, VERIFY 1 F-1 Medium, F-2 Info; noise: VERIFY 1 F-3, F-4 Info) |
+| Regressions introduced | 0 |
+| Bugs escaped to production | — (ship anında bilinmiyor) |
