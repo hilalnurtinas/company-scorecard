@@ -158,6 +158,9 @@ public sealed class EventLogEntry : ITenantOwned
     /// <summary>İş geçişinde yeni durum (spec 0031): TAMAMLANDI ya da İPTAL.</summary>
     public JobStatus? ToJobStatus { get; private init; }
 
+    /// <summary>Son ay (spec 0034 Req 7): yalnız sonlandırma olayında.</summary>
+    public Period? EndPeriod { get; private init; }
+
     /// <summary>İşlemi yapan kullanıcı; yalnız müşteri kararı olayında yok (spec 0030, plan R3).</summary>
     public Guid? UserId { get; private init; }
 
@@ -786,6 +789,54 @@ public sealed class EventLogEntry : ITenantOwned
             Amount = cancelled ? open.Sum(l => l.Amount) : null,
             UserId = userId,
             OccurredAt = closedAt,
+        };
+    }
+
+    /// <summary>
+    /// Süresiz iş sonlandırıldıktan sonra (spec 0034 Req 7; plan R5): varlık iş, ilgili varlık işin teklifi; ek bilgi iş
+    /// no, son ay, silinen satır sayısı ve tutarı (iptal olayının sayı/tutar alanlarında). Kullanıcı işin sonlandırma
+    /// bilgisindendir; iş AKTİF kalır (durum alanları yok). <paramref name="removed"/> sonlandırmada silinen satırlardır
+    /// (boş olabilir: son ay son satırın dönemi).
+    /// </summary>
+    public static EventLogEntry JobEnded(
+        Job job,
+        IReadOnlyCollection<RevenueLine> removed,
+        DateTimeOffset now
+    )
+    {
+        ArgumentNullException.ThrowIfNull(job);
+        ArgumentNullException.ThrowIfNull(removed);
+        if (
+            job.Status != JobStatus.Active
+            || job.EndedPeriod is not { } endPeriod
+            || job.EndedBy is not { } userId
+        )
+        {
+            throw new InvalidOperationException("Olay, sonlandırılmış bir işe karşılık gelmiyor.");
+        }
+
+        if (removed.Any(l => l.JobId != job.Id || l.Period <= endPeriod))
+        {
+            throw new ArgumentException(
+                "Satırlar bu işin son aydan sonraki satırları değil.",
+                nameof(removed)
+            );
+        }
+
+        return new EventLogEntry
+        {
+            Id = Guid.CreateVersion7(now),
+            OrganizationId = job.OrganizationId,
+            EntityType = JobEntityType,
+            EntityId = job.Id,
+            Type = EventLogType.JobEnded,
+            RelatedEntityId = job.QuoteId,
+            JobNumber = job.Number,
+            EndPeriod = endPeriod,
+            ItemCount = removed.Count,
+            Amount = removed.Sum(l => l.Amount),
+            UserId = userId,
+            OccurredAt = now,
         };
     }
 

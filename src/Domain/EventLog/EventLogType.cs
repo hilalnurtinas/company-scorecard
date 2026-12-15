@@ -88,4 +88,9 @@ public enum EventLogType
 
     /// <summary>İş iptal edildi (spec 0031): iş no, AKTİF → İPTAL, düşen satır sayısı ve tutarı; gerekçe yok.</summary>
     JobCancelled = 34,
+
+    /// <summary>
+    /// Süresiz iş sonlandırıldı (spec 0034 Req 7): iş no, son ay, silinen satır sayısı ve tutarı; iş AKTİF kalır.
+    /// </summary>
+    JobEnded = 35,
 }
