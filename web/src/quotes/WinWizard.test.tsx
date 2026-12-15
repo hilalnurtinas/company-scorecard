@@ -10,9 +10,11 @@ import {
   GIZEM,
   JOB_001,
   PREVIEW_ONE_TIME,
+  PREVIEW_RECURRING_12,
   PREVIEW_THREE,
   QUOTE_040_REVISED,
   QUOTE_041,
+  QUOTE_041_MONTHLY,
   QUOTE_041_SENT,
   QUOTE_041_WON,
   quotePage,
@@ -28,6 +30,7 @@ import { TRANSITION_CONFLICT_MESSAGE } from './QuoteTransitions';
 import {
   PREVIEW_ERROR_MESSAGE,
   PREVIEW_INVALID_MESSAGE,
+  RECURRING_INVALID_MESSAGE,
   REMAINDER_NOTE,
   WIN_CONFIRM_MESSAGE,
   WIN_ERROR_MESSAGE,
@@ -163,9 +166,17 @@ function rows(table: HTMLElement) {
     .map((row) => [...row.querySelectorAll('th, td')].map((cell) => cell.textContent));
 }
 
+interface OpenOptions {
+  role?: Role;
+  preview?: Handler;
+  win?: Handler;
+  /** Açılan teklif (varsayılan GÖNDERİLDİ 041). */
+  quote?: unknown;
+}
+
 /** GÖNDERİLDİ 041'i açar ve "Kazanıldı" ile sihirbazı açar (adım 1). */
-async function openWizard(options: { role?: Role; preview?: Handler; win?: Handler } = {}) {
-  let current: unknown = QUOTE_041_SENT;
+async function openWizard(options: OpenOptions = {}) {
+  let current: unknown = options.quote ?? QUOTE_041_SENT;
   const fake = winApi(options.role ?? 'owner', {
     quote: () => current,
     ...(options.preview === undefined ? {} : { preview: options.preview }),
@@ -190,7 +201,7 @@ async function openWizard(options: { role?: Role; preview?: Handler; win?: Handl
 }
 
 /** Sihirbazı açar ve "Devam" ile adım 2'ye geçer (varsayılan önizleme gelmiş). */
-async function openStepTwo(options: { role?: Role; preview?: Handler; win?: Handler } = {}) {
+async function openStepTwo(options: OpenOptions = {}) {
   const opened = await openWizard(options);
   await opened.user.click(within(opened.dialog).getByRole('button', { name: 'Devam' }));
   await within(opened.dialog).findByRole('heading', { description: 'Adım 2/2' });
@@ -837,5 +848,105 @@ describe('Teklifi kazan sihirbazı', () => {
     expect(
       await screen.findByRole('heading', { level: 3, name: QUOTE_041_SENT.subject }),
     ).toHaveFocus();
+  });
+});
+
+/** Sahte sunucu: aylık tekrarlıda 12 ay önizlemesi, diğerlerinde varsayılanlar. */
+async function recurringPreview(request: Request) {
+  const search = await previewParams(request);
+  if (search.get('template') === 'recurring') return json(200, PREVIEW_RECURRING_12);
+  return json(
+    200,
+    search.get('template') === 'equal_installments' ? PREVIEW_THREE : PREVIEW_ONE_TIME,
+  );
+}
+
+describe('Teklifi kazan sihirbazı · aylık tekrarlı (spec 0032)', () => {
+  beforeEach(() => {
+    freezeClock();
+    signIn();
+  });
+
+  it('aylık tekrarlı seçildiğinde iken aylık bedel bilgi kutusu, "Ay sayısı (2–24)" varsayılan 12 ve başlangıç dönemi gösterilir; önizleme sunucunun satırları, "Toplam · sözleşme tutarı" ve "12 ay × ₺45.000,00 = ₺540.000,00" ile görünür (Req 2, 3, 7; AC-2)', async () => {
+    const { dialog, requests, user } = await openStepTwo({
+      quote: QUOTE_041_MONTHLY,
+      preview: recurringPreview,
+    });
+
+    await user.click(within(dialog).getByRole('radio', { name: 'Aylık tekrarlı' }));
+
+    expect(dialog).toHaveTextContent(
+      'Aylık bedel ₺45.000,00 — teklifin geçerli tutarı (R0). Sözleşme tutarı = aylık bedel × ay sayısı.',
+    );
+    const months = within(dialog).getByLabelText('Ay sayısı (2–24)');
+    expect(months).toHaveValue(12);
+    expect(months).toHaveAttribute('min', '2');
+    expect(months).toHaveAttribute('max', '24');
+    expect(within(dialog).queryByLabelText('Taksit sayısı (2–12)')).not.toBeInTheDocument();
+    expect(within(dialog).getByLabelText('Başlangıç dönemi')).toHaveValue('2026-12');
+    const table = within(dialog).getByRole('table', { name: 'Gelir planı önizlemesi' });
+    await waitFor(() => {
+      expect(rows(table)).toHaveLength(13);
+    });
+    expect(rows(table)[0]).toEqual(['Aralık 2026 2026-12', '₺45.000,00']);
+    expect(rows(table)[11]).toEqual(['Kasım 2027 2027-11', '₺45.000,00']);
+    expect(rows(table)[12]).toEqual(['Toplam · sözleşme tutarı', '₺540.000,00']);
+    expect(dialog).toHaveTextContent('12 ay × ₺45.000,00 = ₺540.000,00');
+    expect(dialog).not.toHaveTextContent(REMAINDER_NOTE);
+    expect(previews(requests).at(-1)).toEqual({
+      date: '2026-12-06',
+      template: 'recurring',
+      installments: '12',
+      startPeriod: '2026-12',
+    });
+    expect(dialog.querySelector('[aria-live="polite"]')).toHaveTextContent('Toplam ₺540.000,00');
+    await waitFor(() => {
+      expect(within(dialog).getByRole('button', { name: 'Kazan ve iş aç' })).not.toHaveAttribute(
+        'aria-disabled',
+      );
+    });
+  });
+
+  it('aylık tekrarlı girdileri reddedildiğinde iken mesajlar ay sayısı ve başlangıç dönemi alanlarının altında (aria-invalid, aria-describedby), önizleme yerine "Hataları düzeltince önizleme görünür."; "Kazan ve iş aç" istek göndermez (Req 3, 7; AC-3)', async () => {
+    const monthsError = 'Ay sayısı 2 ile 24 arasında olmalı.';
+    const periodError = 'Başlangıç dönemi kazanma ayından önce olamaz.';
+    const { dialog, requests, user } = await openStepTwo({
+      quote: QUOTE_041_MONTHLY,
+      preview: async (request) => {
+        const search = await previewParams(request);
+        if (search.get('installments') === '25') {
+          return json(400, {
+            title: 'Doğrulama hatası',
+            status: 400,
+            errors: { '$.installments': [monthsError], startPeriod: [periodError] },
+          });
+        }
+        return recurringPreview(request);
+      },
+    });
+    await user.click(within(dialog).getByRole('radio', { name: 'Aylık tekrarlı' }));
+    const months = within(dialog).getByLabelText('Ay sayısı (2–24)');
+    const period = within(dialog).getByLabelText('Başlangıç dönemi');
+
+    fireEvent.change(months, { target: { value: '25' } });
+    fireEvent.change(period, { target: { value: '2026-11' } });
+
+    await waitFor(() => {
+      expect(months).toHaveAttribute('aria-invalid', 'true');
+    });
+    expect(months).toHaveAccessibleDescription(monthsError);
+    expect(months).toHaveClass('is-invalid');
+    expect(period).toHaveAttribute('aria-invalid', 'true');
+    expect(period).toHaveAccessibleDescription(periodError);
+    const table = within(dialog).getByRole('table', { name: 'Gelir planı önizlemesi' });
+    expect(rows(table)).toEqual([[RECURRING_INVALID_MESSAGE]]);
+    expect(dialog).not.toHaveTextContent('× ₺45.000,00 =');
+    const confirm = within(dialog).getByRole('button', { name: 'Kazan ve iş aç' });
+    expect(confirm).toHaveAttribute('aria-disabled', 'true');
+
+    await user.click(confirm);
+
+    expect(writes(requests)).toEqual([]);
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
   });
 });

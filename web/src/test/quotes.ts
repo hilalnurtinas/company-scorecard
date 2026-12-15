@@ -292,3 +292,33 @@ export const PREVIEW_THREE = {
   total: '1250000.50',
   difference: '0.00',
 };
+
+/** GÖNDERİLDİ 041, geçerli tutarı aylık bedel olarak kazanılacak ₺45.000,00 (spec 0032 AC-2). */
+export const QUOTE_041_MONTHLY = {
+  ...QUOTE_041_SENT,
+  amount: '45000.00',
+  amountWhole: '45000',
+};
+
+const MONTHS_FROM_2026_12 = [
+  '2026-12',
+  '2027-01',
+  '2027-02',
+  '2027-03',
+  '2027-04',
+  '2027-05',
+  '2027-06',
+  '2027-07',
+  '2027-08',
+  '2027-09',
+  '2027-10',
+  '2027-11',
+];
+
+/** Önizleme (sunucunun hesabı): aylık tekrarlı, 12 ay × ₺45.000,00, Aralık 2026'dan. */
+export const PREVIEW_RECURRING_12 = {
+  contractAmount: '540000.00',
+  lines: MONTHS_FROM_2026_12.map((period) => ({ period, amount: '45000.00' })),
+  total: '540000.00',
+  difference: '0.00',
+};

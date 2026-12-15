@@ -40,6 +40,10 @@ const DATE_REQUIRED_MESSAGE = 'Kazanma tarihi zorunludur.';
 export const PREVIEW_ERROR_MESSAGE = 'Önizleme alınamadı.';
 /** Eşit taksite geçildiğinde önerilen taksit sayısı (mockup #kazan-esit-taksit). */
 const DEFAULT_INSTALLMENTS = '3';
+/** Aylık tekrarlının varsayılan ay sayısı (spec 0032 Req 3). */
+const DEFAULT_MONTHS = '12';
+/** Aylık tekrarlıda girdi hatalıyken önizlemenin yerinde (spec 0032 Req 7, mockup #kazan-aylik-tekrarli-hata). */
+export const RECURRING_INVALID_MESSAGE = 'Hataları düzeltince önizleme görünür.';
 
 const TEMPLATES: readonly { value: WinTemplate; label: string }[] = [
   { value: 'one_time', label: 'Tek seferlik' },
@@ -79,6 +83,8 @@ export function WinWizard({ quote, onCancel, onDone, onReload }: WinWizardProps)
   const [date, setDate] = useState(() => todayInOrganization());
   const [template, setTemplate] = useState<WinTemplate>('one_time');
   const [installments, setInstallments] = useState(DEFAULT_INSTALLMENTS);
+  // Aylık tekrarlının ay sayısı eşit taksitten ayrı tutulur: şablon değişince girdiler korunur (Req 8).
+  const [months, setMonths] = useState(DEFAULT_MONTHS);
   // null: başlangıç dönemi kazanma tarihinin ayını izler; kullanıcı seçince seçimi korunur (Req 5).
   const [chosenPeriod, setChosenPeriod] = useState<string | null>(null);
   const [errors, setErrors] = useState<WinFieldErrors>({});
@@ -108,6 +114,8 @@ export function WinWizard({ quote, onCancel, onDone, onReload }: WinWizardProps)
     ...(template === 'equal_installments' && installments.trim() !== ''
       ? { installments: Number(installments) }
       : {}),
+    // Aylık tekrarlıda `installments` ay sayısıdır (spec 0032 plan R5).
+    ...(template === 'recurring' && months.trim() !== '' ? { installments: Number(months) } : {}),
   };
   const paramsKey = JSON.stringify(params);
   const saving = busy === 'saving';
@@ -389,7 +397,9 @@ export function WinWizard({ quote, onCancel, onDone, onReload }: WinWizardProps)
             <StepTwo
               name={`${id}-template`}
               template={template}
-              installments={installments}
+              installments={template === 'recurring' ? months : installments}
+              monthly={formatAmountFull(quote.amount)}
+              revision={quote.currentRevision}
               startPeriod={startPeriod}
               installmentsRef={installmentsRef}
               periodRef={periodRef}
@@ -409,7 +419,7 @@ export function WinWizard({ quote, onCancel, onDone, onReload }: WinWizardProps)
                   setInstallments(DEFAULT_INSTALLMENTS);
                 }
               }}
-              onInstallments={setInstallments}
+              onInstallments={template === 'recurring' ? setMonths : setInstallments}
               onPeriod={setChosenPeriod}
               onRetry={retryPreview}
             />
@@ -551,6 +561,8 @@ function StepTwo({
   name,
   template,
   installments,
+  monthly,
+  revision,
   startPeriod,
   installmentsRef,
   periodRef,
@@ -568,7 +580,11 @@ function StepTwo({
 }: {
   name: string;
   template: WinTemplate;
+  /** Eşit taksitte taksit, aylık tekrarlıda ay sayısı (girdi metni). */
   installments: string;
+  /** Aylık tekrarlıda aylık bedel: teklifin geçerli tutarı, biçimlenmiş (Req 2). */
+  monthly: string;
+  revision: string;
   startPeriod: string;
   installmentsRef: Ref<HTMLInputElement>;
   periodRef: Ref<HTMLInputElement>;
@@ -585,6 +601,7 @@ function StepTwo({
   onRetry: () => void;
 }) {
   const equal = template === 'equal_installments';
+  const recurring = template === 'recurring';
   const period = (
     <div className="fld">
       <label htmlFor={periodField.attrs.id}>Başlangıç dönemi</label>
@@ -621,17 +638,24 @@ function StepTwo({
         ))}
       </fieldset>
       {templateErrors !== undefined && <div className="cs-err">{templateErrors.join(' ')}</div>}
-      {equal ? (
+      {recurring && (
+        <div className="qt-info">
+          Aylık bedel <b>{monthly}</b> — teklifin geçerli tutarı ({revision}). Sözleşme tutarı =
+          aylık bedel × ay sayısı.
+        </div>
+      )}
+      {equal || recurring ? (
         <div className="qt-row2">
           <div className="fld">
             <label htmlFor={installmentsField.attrs.id}>
-              Taksit sayısı <span className="cs-req">(2–12)</span>
+              {recurring ? 'Ay sayısı' : 'Taksit sayısı'}{' '}
+              <span className="cs-req">{recurring ? '(2–24)' : '(2–12)'}</span>
             </label>
             <input
               ref={installmentsRef}
               type="number"
               min={2}
-              max={12}
+              max={recurring ? 24 : 12}
               step={1}
               inputMode="numeric"
               {...installmentsField.attrs}
@@ -653,7 +677,28 @@ function StepTwo({
           ? `Toplam ${formatAmountFull(preview.preview.total)}`
           : ''}
       </p>
-      {invalid ? (
+      {invalid && recurring ? (
+        <div className="qt-prev-wrap">
+          <table className="qt-prev">
+            <caption>Gelir planı önizlemesi</caption>
+            <thead>
+              <tr>
+                <th scope="col">Dönem</th>
+                <th scope="col" className="num">
+                  Tutar
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td colSpan={2} className="cs-muted">
+                  {RECURRING_INVALID_MESSAGE}
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      ) : invalid ? (
         <p className="cs-note">{PREVIEW_INVALID_MESSAGE}</p>
       ) : preview.status === 'ready' ? (
         <>
@@ -679,18 +724,33 @@ function StepTwo({
                 ))}
               </tbody>
               <tfoot>
-                <tr>
-                  <th scope="row">Toplam</th>
-                  <td className="num">{formatAmountFull(preview.preview.total)}</td>
-                </tr>
+                {recurring ? (
+                  <tr>
+                    <th scope="row">Toplam · sözleşme tutarı</th>
+                    <td className="num">{formatAmountFull(preview.preview.contractAmount)}</td>
+                  </tr>
+                ) : (
+                  <tr>
+                    <th scope="row">Toplam</th>
+                    <td className="num">{formatAmountFull(preview.preview.total)}</td>
+                  </tr>
+                )}
               </tfoot>
             </table>
           </div>
-          <div className="qt-sub">
-            Sözleşme tutarı {formatAmountFull(preview.preview.contractAmount)}
-            {/* Eşitlik sunucunun iki değerinin aynı olmasıdır; önyüz toplama yapmaz. */}
-            {preview.preview.total === preview.preview.contractAmount && ' · toplam eşit'}
-          </div>
+          {recurring ? (
+            <div className="qt-sub">
+              {/* Ay sayısı önizlemenin istendiği girdiden, aylık bedel teklif tutarından, sözleşme
+                  tutarı sunucudan: önyüz çarpmaz (yasak 7). */}
+              {`${previewMonths(preview.key)} ay × ${monthly} = ${formatAmountFull(preview.preview.contractAmount)}`}
+            </div>
+          ) : (
+            <div className="qt-sub">
+              Sözleşme tutarı {formatAmountFull(preview.preview.contractAmount)}
+              {/* Eşitlik sunucunun iki değerinin aynı olmasıdır; önyüz toplama yapmaz. */}
+              {preview.preview.total === preview.preview.contractAmount && ' · toplam eşit'}
+            </div>
+          )}
           {equal && <p className="cs-note">{REMAINDER_NOTE}</p>}
         </>
       ) : preview.status === 'error' ? (
@@ -709,6 +769,12 @@ function StepTwo({
       ) : null}
     </>
   );
+}
+
+/** Önizlemenin istendiği girdilerdeki ay sayısı (`PreviewState.key` = istek girdilerinin JSON'u). */
+function previewMonths(key: string): string {
+  const params = JSON.parse(key) as WinParams;
+  return params.installments === undefined ? '' : String(params.installments);
 }
 
 interface WinActionProps {
