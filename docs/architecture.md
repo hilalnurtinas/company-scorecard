@@ -47,6 +47,10 @@ ve doğrulayıcılarla durur.
   adımları Application'daki `IChainTransaction` içinde yürütür; içteki repository'ler açık
   transaction'a katılır, kendi transaction'larını açmaz (spec 0011, plan R2).
 - EventLog'a yazma, durumu değiştiren handler'ın kendi transaction'ı içinde yapılır.
+- Süresiz planın kayan ufku (spec 0033, ADR-0011): Jobs modülüne ait bir Mediator pipeline davranışı,
+  oturumlu her istekte yetkilendirmeden sonra ve handler'dan önce Jobs'un `ExtendOpenEndedPlans` komutunu
+  oturumun kurumu için gönderir; komut kendi transaction'ında uzatır ve commit eder. Okuma handler'ları
+  (Scorecard dahil) yazmaz — yasak 4 ve 5 korunur; davranışın kendisi de yalnız komutu gönderir.
 - Önyüz–API sözleşmesi OpenAPI'den üretilir; TypeScript tipleri ve istemci elle yazılmaz.
 
 ## Forbidden dependencies (make them testable)

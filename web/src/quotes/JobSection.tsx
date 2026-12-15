@@ -64,6 +64,11 @@ export function templateLabel(
         : `Aylık tekrarlı · ${job.installments} ay × ${formatAmountFull(job.monthlyAmount)}`;
     case 'manual':
       return `Elle · ${job.installments} satır`;
+    case 'recurring_open_ended':
+      // Süresiz (spec 0033 Req 8): aylık bedel sunucunun saklanan bedelinden.
+      return job.monthlyAmount === undefined
+        ? 'Aylık tekrarlı · süresiz'
+        : `Aylık tekrarlı · süresiz × ${formatAmountFull(job.monthlyAmount)}`;
   }
 }
 
