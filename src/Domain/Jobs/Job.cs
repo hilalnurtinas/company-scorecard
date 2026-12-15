@@ -42,7 +42,10 @@ public sealed class Job : ITenantOwned
 
     public Guid CustomerId { get; private set; }
 
-    /// <summary>KDV hariç sözleşme tutarı, kuruşuyla.</summary>
+    /// <summary>
+    /// KDV hariç sözleşme tutarı, kuruşuyla: teklifin geçerli tutarı; aylık tekrarlıda geçerli tutar × ay
+    /// sayısı (spec 0032 Req 2, BR-4).
+    /// </summary>
     public decimal ContractAmount { get; private set; }
 
     public DateOnly WonDate { get; private set; }
@@ -51,7 +54,10 @@ public sealed class Job : ITenantOwned
 
     public AllocationTemplate Template { get; private set; }
 
-    /// <summary>Taksit sayısı; tek seferlikte 1.</summary>
+    /// <summary>
+    /// Açılıştaki satır sayısı: tek seferlikte 1, eşit taksitte taksit, aylık tekrarlıda ay sayısı, elle
+    /// şablonda satır sayısı (kısmi tahsilat sonradan satır böler; bu değer değişmez).
+    /// </summary>
     public int Installments { get; private set; }
 
     public Period StartPeriod { get; private set; }
@@ -77,8 +83,8 @@ public sealed class Job : ITenantOwned
     public IReadOnlyList<RevenueLine> Lines => _lines;
 
     /// <summary>
-    /// Kazanılan tekliften işi ve planını açar. Dağıtım girdileri kurala uymuyorsa (asıl kullanıcı
-    /// doğrulaması Application'dadır; bu son savunmadır) istisna atılır.
+    /// Kazanılan tekliften işi ve planını açar (tek seferlik ve eşit taksit için kısa yol):
+    /// <see cref="OpenFromQuote(Guid, JobNumber, Guid, Guid, decimal, DateOnly, AllocationInput, DateTimeOffset)"/>.
     /// </summary>
     public static Job OpenFromQuote(
         Guid organizationId,
@@ -91,8 +97,36 @@ public sealed class Job : ITenantOwned
         int? installments,
         Period startPeriod,
         DateTimeOffset now
+    ) =>
+        OpenFromQuote(
+            organizationId,
+            number,
+            quoteId,
+            customerId,
+            contractAmount,
+            wonDate,
+            new AllocationInput(template, installments, startPeriod),
+            now
+        );
+
+    /// <summary>
+    /// Kazanılan tekliften işi ve planını açar (spec 0032). <paramref name="quoteAmount"/> teklifin geçerli
+    /// tutarıdır; sözleşme tutarı plandan gelir (aylık tekrarlıda tutar × ay). Taksit sayısı = satır sayısı,
+    /// başlangıç dönemi = ilk satırın dönemi (elle şablonda satırlar dönem sırasıyla). Dağıtım girdileri
+    /// kurala uymuyorsa (asıl kullanıcı doğrulaması Application'dadır; bu son savunmadır) istisna atılır.
+    /// </summary>
+    public static Job OpenFromQuote(
+        Guid organizationId,
+        JobNumber number,
+        Guid quoteId,
+        Guid customerId,
+        decimal quoteAmount,
+        DateOnly wonDate,
+        AllocationInput allocation,
+        DateTimeOffset now
     )
     {
+        ArgumentNullException.ThrowIfNull(allocation);
         if (organizationId == Guid.Empty)
         {
             throw new ArgumentException("Kurum kimliği boş olamaz.", nameof(organizationId));
@@ -108,10 +142,16 @@ public sealed class Job : ITenantOwned
             throw new ArgumentException("Müşteri zorunludur.", nameof(customerId));
         }
 
-        var plan = Allocation.Plan(contractAmount, template, installments, startPeriod, wonDate);
+        var plan = Allocation.Plan(quoteAmount, allocation, wonDate);
         if (!plan.IsValid)
         {
-            throw new ArgumentException("Dağıtım girdileri kurala uymuyor.", nameof(installments));
+            throw new ArgumentException("Dağıtım girdileri kurala uymuyor.", nameof(allocation));
+        }
+
+        if (plan.Lines.Sum(l => l.Amount) != plan.ContractAmount)
+        {
+            // Değişmez 2 (BR-6): satır toplamı sözleşme tutarına eşit olmayan iş açılmaz.
+            throw new InvalidOperationException("Satır toplamı sözleşme tutarına eşit değil.");
         }
 
         var job = new Job
@@ -123,12 +163,12 @@ public sealed class Job : ITenantOwned
             SearchKey = CustomerText.Fold(number.ToString()),
             QuoteId = quoteId,
             CustomerId = customerId,
-            ContractAmount = contractAmount,
+            ContractAmount = plan.ContractAmount,
             WonDate = wonDate,
             Status = JobStatus.Active,
-            Template = template,
+            Template = allocation.Template,
             Installments = plan.Lines.Count,
-            StartPeriod = startPeriod,
+            StartPeriod = plan.Lines[0].Period,
             CreatedAt = now,
         };
         job._lines.AddRange(

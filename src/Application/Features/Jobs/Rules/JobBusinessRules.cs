@@ -3,6 +3,7 @@ using CompanyScorecard.Application.Common.Errors;
 using CompanyScorecard.Application.Common.Security;
 using CompanyScorecard.Domain.Common;
 using CompanyScorecard.Domain.Jobs;
+using CompanyScorecard.Domain.Quotes;
 using NArchitecture.Core.Application.Rules;
 using NArchitecture.Core.CrossCuttingConcerns.Exception.Types;
 
@@ -11,7 +12,8 @@ namespace CompanyScorecard.Application.Features.Jobs.Rules;
 /// <summary>
 /// Jobs modülünün kuralları (spec 0011): oturum, bulunamadı ve dağıtım girdileri. Spec 0031: geçişte iş AKTİF
 /// (<see cref="EnsureActive"/>), sürüm güncel (<see cref="EnsureVersionIsCurrent"/>), tamamlamada tahsil bekleyen satır
-/// yok (<see cref="EnsureNoOpenLines"/>); iptal gerekçesi mesajları.
+/// yok (<see cref="EnsureNoOpenLines"/>); iptal gerekçesi mesajları. Spec 0032: aylık tekrarlı ve elle dağıtım
+/// mesajları, elle satır tutarı ayrıştırma.
 /// </summary>
 public sealed class JobBusinessRules(ITenantContext tenantContext) : BaseBusinessRules
 {
@@ -28,6 +30,31 @@ public sealed class JobBusinessRules(ITenantContext tenantContext) : BaseBusines
         "Başlangıç dönemi kazanma ayından önce olamaz.";
 
     public const string StartTooFarAheadMessage = "Başlangıç dönemi en fazla 12 ay ileri olabilir.";
+
+    /// <summary>Elle satırların alanı (sayı ve toplam hataları; spec 0032 plan R8).</summary>
+    public const string LinesField = "lines";
+
+    public const string MonthsRangeMessage = "Ay sayısı 2 ile 24 arasında olmalı.";
+
+    public const string LineCountMessage = "En az 1, en fazla 24 satır girilebilir.";
+
+    public const string LinePeriodMissingMessage = "Dönem seçin.";
+
+    public const string LinePeriodBeforeWinMonthMessage = "Dönem kazanma ayından önce olamaz.";
+
+    public const string LinePeriodTooFarAheadMessage =
+        "Dönem kazanma ayından en fazla 23 ay ileri olabilir.";
+
+    public const string DuplicatePeriodMessage = "Her dönem bir kez kullanılabilir.";
+
+    public const string LineAmountMinimumMessage = "Tutar en az ₺0,01 olmalı.";
+
+    public const string LineAmountScaleMessage = "Tutar en çok 2 ondalık olabilir.";
+
+    /// <summary>Biçim ve üst sınır: teklif tutarının mesajları (<c>QuoteFields</c>).</summary>
+    public const string LineAmountFormatMessage = "Tutarı 1.250.000,50 biçiminde girin.";
+
+    public const string LineAmountTooLargeMessage = "Tutar en çok 999.999.999.999,99 olabilir.";
 
     /// <summary>İptal gerekçesi alanı (istekteki <c>reason</c>; spec 0031 AC-5).</summary>
     public const string ReasonField = "Reason";
@@ -55,51 +82,194 @@ public sealed class JobBusinessRules(ITenantContext tenantContext) : BaseBusines
         where T : class => entity ?? throw new NotFoundException("Kayıt bulunamadı.");
 
     /// <summary>
-    /// Dağıtım girdileri (spec 0011 Req 4, 5): kurala uymayan her alan için Türkçe alan hatası
-    /// (<c>installments</c>, <c>startPeriod</c>); uygunsa plan (Σ = sözleşme tutarı).
+    /// Dağıtım girdileri (spec 0011 Req 4, 5; spec 0032 Req 3, 5, 6, 9): değerlendirir; kurala uymayan her alan
+    /// için Türkçe alan hatasıyla 400 (<c>installments</c>, <c>startPeriod</c>, <c>lines</c>,
+    /// <c>lines[i].period</c>, <c>lines[i].amount</c>); uygunsa değerlendirme (plan Σ = sözleşme tutarı).
     /// </summary>
-    public AllocationPlan EnsureAllocation(
-        decimal contractAmount,
+    public AllocationEvaluation EnsureAllocation(
+        decimal quoteAmount,
         AllocationTemplate template,
         int? installments,
-        Period startPeriod,
+        Period? startPeriod,
+        IReadOnlyList<ManualLineRequest>? lines,
         DateOnly wonDate
     )
     {
-        var plan = Allocation.Plan(contractAmount, template, installments, startPeriod, wonDate);
-        if (plan.IsValid)
+        var evaluation = EvaluateAllocation(
+            quoteAmount,
+            template,
+            installments,
+            startPeriod,
+            lines,
+            wonDate
+        );
+        if (evaluation.Errors.Count == 0)
         {
-            return plan;
+            return evaluation;
         }
 
         throw new ValidationException([
-            .. plan
-                .Errors.Select(error =>
-                    error switch
-                    {
-                        AllocationError.InstallmentsOutOfRange => (
-                            InstallmentsField,
-                            InstallmentsRangeMessage
-                        ),
-                        AllocationError.InstallmentBelowMinimum => (
-                            InstallmentsField,
-                            InstallmentMinimumMessage
-                        ),
-                        AllocationError.StartBeforeWinMonth => (
-                            StartPeriodField,
-                            StartBeforeWinMonthMessage
-                        ),
-                        _ => (StartPeriodField, StartTooFarAheadMessage),
-                    }
-                )
-                .GroupBy(e => e.Item1, StringComparer.Ordinal)
-                .Select(g => new ValidationExceptionModel
-                {
-                    Property = g.Key,
-                    Errors = [.. g.Select(e => e.Item2)],
-                }),
+            .. evaluation.Errors.Select(e => new ValidationExceptionModel
+            {
+                Property = e.Key,
+                Errors = e.Value,
+            }),
         ]);
     }
+
+    /// <summary>
+    /// Dağıtım girdilerini atmadan değerlendirir (elle şablon önizlemesi 200 ile hataları da döner; plan R3).
+    /// Elle satırda dönem <c>YYYY-AA</c> değilse ya da boşsa "Dönem seçin."; tutar tr-TR biçiminde
+    /// (<see cref="QuoteAmount.TryParse"/>) okunur, okunamayan tutar toplamda 0 sayılır. Hatalar alan
+    /// anahtarına göre, bulunma sırasıyla.
+    /// </summary>
+    public AllocationEvaluation EvaluateAllocation(
+        decimal quoteAmount,
+        AllocationTemplate template,
+        int? installments,
+        Period? startPeriod,
+        IReadOnlyList<ManualLineRequest>? lines,
+        DateOnly wonDate
+    )
+    {
+        var amountMessages = new Dictionary<int, string>();
+        IReadOnlyList<ManualLineInput>? manual = null;
+        if (template == AllocationTemplate.Manual)
+        {
+            manual =
+            [
+                .. (lines ?? []).Select(
+                    (line, index) =>
+                    {
+                        var period = Period.TryParse(line?.Period, out var parsed)
+                            ? parsed
+                            : (Period?)null;
+                        var message = ParseLineAmount(line?.Amount, out var amount);
+                        if (message is not null)
+                        {
+                            amountMessages[index] = message;
+                        }
+
+                        return new ManualLineInput(period, amount);
+                    }
+                ),
+            ];
+        }
+
+        var input = new AllocationInput(
+            template,
+            installments,
+            template == AllocationTemplate.Manual ? null : startPeriod,
+            manual
+        );
+        var plan = Allocation.Plan(quoteAmount, input, wonDate);
+        var errors = new Dictionary<string, List<string>>(StringComparer.Ordinal);
+        foreach (var issue in plan.Issues)
+        {
+            var (field, message) = Describe(issue, plan, template);
+            if (
+                issue is { LineIndex: { } index }
+                && IsAmountError(issue.Error)
+                && amountMessages.TryGetValue(index, out var parseMessage)
+            )
+            {
+                // Okunamayan tutarın mesajı ayrıştırmadan gelir (biçim, ondalık, üst sınır).
+                message = parseMessage;
+            }
+
+            if (!errors.TryGetValue(field, out var messages))
+            {
+                errors[field] = messages = [];
+            }
+
+            messages.Add(message);
+        }
+
+        return new AllocationEvaluation(
+            input,
+            plan,
+            errors.ToDictionary(e => e.Key, e => e.Value.ToArray(), StringComparer.Ordinal)
+        );
+    }
+
+    /// <summary>Elle satır dönemi alanı: <c>lines[0].period</c> (istekteki sıra, 0'dan).</summary>
+    public static string LinePeriodField(int index) => $"{LinesField}[{index}].period";
+
+    /// <summary>Elle satır tutarı alanı: <c>lines[0].amount</c>.</summary>
+    public static string LineAmountField(int index) => $"{LinesField}[{index}].amount";
+
+    /// <summary>
+    /// Elle satır tutarı (spec 0032 Req 5): teklif tutarıyla aynı tr-TR ayrıştırma; okunamazsa mesaj ve
+    /// <c>null</c> (boş, 0 ve eksi "en az ₺0,01"; ikiden fazla ondalık; biçim ve üst sınır teklif tutarının
+    /// mesajlarıyla).
+    /// </summary>
+    private static string? ParseLineAmount(string? text, out decimal? amount)
+    {
+        if (QuoteAmount.TryParse(text, out var parsed, out var error))
+        {
+            amount = parsed.Value;
+            return null;
+        }
+
+        amount = null;
+        return error switch
+        {
+            QuoteAmountError.Empty or QuoteAmountError.NotPositive => LineAmountMinimumMessage,
+            QuoteAmountError.TooManyDecimals => LineAmountScaleMessage,
+            QuoteAmountError.TooLarge => LineAmountTooLargeMessage,
+            _ => LineAmountFormatMessage,
+        };
+    }
+
+    private static bool IsAmountError(AllocationError error) =>
+        error is AllocationError.LineAmountBelowMinimum or AllocationError.LineAmountScale;
+
+    private static (string Field, string Message) Describe(
+        AllocationIssue issue,
+        AllocationPlan plan,
+        AllocationTemplate template
+    )
+    {
+        var index = issue.LineIndex ?? 0;
+        return issue.Error switch
+        {
+            AllocationError.InstallmentsOutOfRange => (InstallmentsField, InstallmentsRangeMessage),
+            AllocationError.InstallmentBelowMinimum => (
+                InstallmentsField,
+                InstallmentMinimumMessage
+            ),
+            AllocationError.MonthsOutOfRange => (InstallmentsField, MonthsRangeMessage),
+            AllocationError.StartBeforeWinMonth => (StartPeriodField, StartBeforeWinMonthMessage),
+            AllocationError.StartTooFarAhead => (StartPeriodField, StartTooFarAheadMessage),
+            AllocationError.LineCountOutOfRange => (LinesField, LineCountMessage),
+            AllocationError.LinePeriodMissing => (LinePeriodField(index), LinePeriodMissingMessage),
+            AllocationError.LinePeriodBeforeWinMonth => (
+                LinePeriodField(index),
+                LinePeriodBeforeWinMonthMessage
+            ),
+            AllocationError.LinePeriodTooFarAhead => (
+                LinePeriodField(index),
+                LinePeriodTooFarAheadMessage
+            ),
+            AllocationError.DuplicatePeriod => (LinePeriodField(index), DuplicatePeriodMessage),
+            AllocationError.LineAmountBelowMinimum => (
+                LineAmountField(index),
+                LineAmountMinimumMessage
+            ),
+            AllocationError.LineAmountScale => (LineAmountField(index), LineAmountScaleMessage),
+            AllocationError.TotalMismatch => (LinesField, TotalMismatchMessage(plan.Difference)),
+            _ => throw new InvalidOperationException(
+                $"Tanımsız dağıtım hatası ({template}): {issue.Error}."
+            ),
+        };
+    }
+
+    /// <summary>
+    /// Toplam tutmuyor (Req 6): "Satırların toplamı sözleşme tutarına eşit olmalı (kalan ₺500.000,20)." ya da
+    /// "(fazla ₺100.000,00)."; fark = sözleşme − toplam.
+    /// </summary>
+    public static string TotalMismatchMessage(decimal difference) =>
+        $"Satırların toplamı sözleşme tutarına eşit olmalı ({(difference > 0m ? "kalan" : "fazla")} {JobCodes.Display(Math.Abs(difference))}).";
 
     /// <summary>Kapalı işte ikinci geçiş 409 <c>job.closed</c> (spec 0031 Req 1, AC-6); sürümden önce denetlenir.</summary>
     public void EnsureActive(Job job)
@@ -128,3 +298,12 @@ public sealed class JobBusinessRules(ITenantContext tenantContext) : BaseBusines
         }
     }
 }
+
+/// <summary>
+/// Dağıtım değerlendirmesi: domain girdisi, plan ve alan hataları (alan → mesajlar; boşsa plan geçerli).
+/// </summary>
+public sealed record AllocationEvaluation(
+    AllocationInput Input,
+    AllocationPlan Plan,
+    IReadOnlyDictionary<string, string[]> Errors
+);

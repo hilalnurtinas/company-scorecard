@@ -4,6 +4,7 @@ using CompanyScorecard.Application.Features.Jobs.Rules;
 using CompanyScorecard.Application.Features.Quotes.Commands.WinQuote;
 using CompanyScorecard.Application.Features.Quotes.Rules;
 using CompanyScorecard.Domain.Common;
+using CompanyScorecard.Domain.Jobs;
 using CompanyScorecard.Domain.Users;
 using FluentValidation;
 using NArchitecture.Core.Application.Pipelines.Authorization;
@@ -14,24 +15,34 @@ namespace CompanyScorecard.Application.Features.Quotes.Queries.GetWinPreview;
 /// <summary>
 /// Kazanma gelir planı önizlemesi (Sahip, Satış; spec 0011 Req 6, plan R7): kazanmayla aynı doğrulama
 /// (durum 409, tarih ve dağıtım alan hataları); sözleşme tutarı geçerli (son gönderilmiş) sürümün
-/// tutarıdır. Hiçbir şey yazılmaz. Önyüz tutar hesaplamaz (yasak 7): satırlar ve toplam buradan gelir.
+/// tutarıdır (aylık tekrarlıda tutar × ay). Hiçbir şey yazılmaz. Önyüz tutar hesaplamaz (yasak 7): satırlar,
+/// toplam ve fark buradan gelir. Spec 0032 plan R3: elle şablonda tarih ve şablon geçerliyse satır hatalarına
+/// rağmen 200 — hatasız satırlar (dönem sırasıyla), toplam (geçersiz tutar 0), fark ve hatalar (kazanmanın 400
+/// anahtarlarıyla); diğer şablonlarda alan hatası 400.
 /// </summary>
 public sealed record GetWinPreviewQuery(
     Guid Id,
     DateOnly Date,
     string Template,
     int? Installments,
-    string StartPeriod
+    string? StartPeriod,
+    IReadOnlyList<ManualLineRequest>? Lines
 ) : IRequest<AllocationPreviewResponse>, ISecuredRequest, IWinFields
 {
     public string[] Roles => [UserRoleNames.Owner, UserRoleNames.Sales];
 }
 
-/// <summary>Tutarlar değişmez kültürde tam tutar (<c>416666.83</c>), dönem <c>YYYY-AA</c>.</summary>
+/// <summary>
+/// Tutarlar değişmez kültürde tam tutar (<c>416666.83</c>), dönem <c>YYYY-AA</c>. <see cref="Difference"/> =
+/// sözleşme − toplam (işaretli; elle şablon dışında <c>0.00</c>); <see cref="Errors"/> yalnız elle şablonda ve
+/// hata varken (alan → mesajlar).
+/// </summary>
 public sealed record AllocationPreviewResponse(
     string ContractAmount,
     IReadOnlyList<AllocationLineResponse> Lines,
-    string Total
+    string Total,
+    string Difference,
+    IReadOnlyDictionary<string, string[]>? Errors
 );
 
 public sealed record AllocationLineResponse(string Period, string Amount);
@@ -60,32 +71,38 @@ public sealed class GetWinPreviewQueryHandler(
         rules.EnsureWinnable(quote);
         rules.EnsureWinDate(quote, request.Date, OrganizationClock.Today(timeProvider));
 
-        // Doğrulayıcı şablon kodunu ve dönem biçimini doğrulamıştır.
-        if (
-            !JobCodes.TryParseTemplate(request.Template, out var template)
-            || !Period.TryParse(request.StartPeriod, out var startPeriod)
-        )
-        {
-            throw new InvalidOperationException("Önizleme alanları doğrulanmamış.");
-        }
-
+        var (template, startPeriod) = WinFieldsParser.Parse(request);
         var amount = quote.CurrentRevision.Amount;
-        var plan = jobRules.EnsureAllocation(
-            amount,
-            template,
-            request.Installments,
-            startPeriod,
-            request.Date
-        );
+        var evaluation =
+            template == AllocationTemplate.Manual
+                ? jobRules.EvaluateAllocation(
+                    amount,
+                    template,
+                    request.Installments,
+                    startPeriod,
+                    request.Lines,
+                    request.Date
+                )
+                : jobRules.EnsureAllocation(
+                    amount,
+                    template,
+                    request.Installments,
+                    startPeriod,
+                    request.Lines,
+                    request.Date
+                );
+        var plan = evaluation.Plan;
         return new AllocationPreviewResponse(
-            JobCodes.Amount(amount),
+            JobCodes.Amount(plan.ContractAmount),
             [
-                .. plan.Lines.Select(l => new AllocationLineResponse(
+                .. plan.EnteredLines.Select(l => new AllocationLineResponse(
                     l.Period.ToString(),
                     JobCodes.Amount(l.Amount)
                 )),
             ],
-            JobCodes.Amount(plan.Total)
+            JobCodes.Amount(plan.EnteredTotal),
+            JobCodes.Amount(plan.Difference),
+            evaluation.Errors.Count == 0 ? null : evaluation.Errors
         );
     }
 }
