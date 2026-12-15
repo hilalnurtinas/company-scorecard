@@ -1268,7 +1268,7 @@ describe('Teklifi kazan sihirbazı · elle (spec 0032)', () => {
       '$.lines[2].period': [PERIOD_DUPLICATE],
       'lines[2].amount': [AMOUNT_MIN],
     });
-    const { dialog, requests, user } = await openManual({
+    const { dialog, requests, summary, user } = await openManual({
       preview: manualServer({
         '2026-11=375.000,15': rowsError,
         '2026-11=375.000,15|2027-01=875.000,35|2027-01=0,00': rowsError,
@@ -1316,6 +1316,8 @@ describe('Teklifi kazan sihirbazı · elle (spec 0032)', () => {
     expect(period1).toHaveFocus();
     expect(writes(requests)).toEqual([]);
     expect(screen.getByRole('dialog')).toBeInTheDocument();
+    // Satır hatası varken fark 0 olsa da "· toplam eşit" onayı yok (mockup #kazan-elle-hata; review round 1 L-4).
+    expect(terms(summary).Kalan).toBe('₺0,00');
   });
 
   it('kazanma sunucuda satır hatasıyla reddedildiğinde iken mesaj ilgili satırın alanının altında, odak o alanda; satır tablosu ve girdiler yerinde kalır (Req 9)', async () => {

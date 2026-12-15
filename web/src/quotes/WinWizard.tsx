@@ -116,9 +116,17 @@ function suggestedAmount(difference: string | undefined): string {
   return toAmountInput(difference);
 }
 
-/** Toplam özetinin son satırı: işaretli `difference` dizesinden (işaret dize olarak atılır). */
-function differenceTerm(difference: string): { term: string; value: string; equal: boolean } {
-  if (ZERO.test(difference)) return { term: 'Kalan', value: '₺0,00 · toplam eşit', equal: true };
+/**
+ * Toplam özetinin son satırı: işaretli `difference` dizesinden (işaret dize olarak atılır). Satır hatası
+ * varken fark 0 olsa da "· toplam eşit" onayı verilmez (mockup `#kazan-elle-hata`; review round 1 L-4).
+ */
+function differenceTerm(
+  difference: string,
+  linesValid: boolean,
+): { term: string; value: string; equal: boolean } {
+  if (ZERO.test(difference)) {
+    return { term: 'Kalan', value: linesValid ? '₺0,00 · toplam eşit' : '₺0,00', equal: true };
+  }
   if (difference.startsWith('-')) {
     return { term: 'Fazla', value: formatAmountFull(difference.slice(1)), equal: false };
   }
@@ -554,7 +562,7 @@ export function WinWizard({ quote, onCancel, onDone, onReload }: WinWizardProps)
   const limitId = `${id}-lines-limit`;
   const summary =
     preview.status === 'ready' && typeof preview.preview.difference === 'string'
-      ? differenceTerm(preview.preview.difference)
+      ? differenceTerm(preview.preview.difference, firstInvalidLine() === undefined)
       : undefined;
   const manualContent = manual ? (
     <>
