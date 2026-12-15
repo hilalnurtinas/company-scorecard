@@ -123,6 +123,8 @@ public sealed class JobBusinessRules(ITenantContext tenantContext) : BaseBusines
     /// (<see cref="QuoteAmount.TryParse"/>) okunur, okunamayan tutar toplamda 0 sayılır. Hatalar alan
     /// anahtarına göre, bulunma sırasıyla.
     /// </summary>
+    private static readonly ManualLineInput EmptyManualLine = new(null, null);
+
     public AllocationEvaluation EvaluateAllocation(
         decimal quoteAmount,
         AllocationTemplate template,
@@ -139,9 +141,9 @@ public sealed class JobBusinessRules(ITenantContext tenantContext) : BaseBusines
             && lines?.Count > Allocation.MaxValidatedManualLines
         )
         {
-            // Sınırın belirgin üstü: satırlar ayrıştırılmaz; domain yalnız sayı hatası döndürür ve öğelere
-            // bakmaz (review round 1 L-2).
-            manual = new ManualLineInput[lines.Count];
+            // Sınırın belirgin üstü: satırlar ayrıştırılmaz; domain yalnız sayı hatası döndürür (review round 1
+            // L-2). Öğeler null değil, paylaşılan boş satırdır (review round 2 I-1).
+            manual = [.. Enumerable.Repeat(EmptyManualLine, lines.Count)];
         }
         else if (template == AllocationTemplate.Manual)
         {
