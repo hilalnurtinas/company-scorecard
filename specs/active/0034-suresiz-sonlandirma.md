@@ -1,6 +1,6 @@
 # Spec 0034 — Süresiz aylık tekrarlı işi sonlandırma
 
-- Status: Approved
+- Status: In progress
 - Mode: lite
 - Plan: `specs/plans/0034-plan.md`
 - Self-critique: done
