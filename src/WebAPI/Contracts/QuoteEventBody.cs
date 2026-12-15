@@ -45,6 +45,10 @@ public sealed class QuoteEventBody
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public int? Installments { get; init; }
 
+    /// <summary>Sonlandırma olayında son ay, YYYY-AA (spec 0034); diğerlerinde yazılmaz.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? EndPeriod { get; init; }
+
     public static QuoteEventBody From(QuoteEventResponse view) =>
         new()
         {
@@ -61,6 +65,7 @@ public sealed class QuoteEventBody
                 EventLogType.CustomerRejected => QuoteEventTypeName.CustomerRejected,
                 EventLogType.JobCompleted => QuoteEventTypeName.JobCompleted,
                 EventLogType.JobCancelled => QuoteEventTypeName.JobCancelled,
+                EventLogType.JobEnded => QuoteEventTypeName.JobEnded,
                 _ => throw new InvalidOperationException("Bilinmeyen olay türü."),
             },
             FromStatus = view.FromStatus is { } from ? QuoteBody.ToName(from) : default,
@@ -73,6 +78,7 @@ public sealed class QuoteEventBody
             JobNumber = view.JobNumber,
             Template = view.Template is { } template ? JobBody.ToName(template) : default,
             Installments = view.Installments,
+            EndPeriod = view.EndPeriod,
         };
 }
 
@@ -119,4 +125,8 @@ public enum QuoteEventTypeName
     /// <summary>Teklifin işi iptal edildi (spec 0031); gerekçe yok, teklif KAZANILDI kalır.</summary>
     [JsonStringEnumMemberName("job_cancelled")]
     JobCancelled,
+
+    /// <summary>Teklifin süresiz işi sonlandırıldı (spec 0034); son ayla, iş AKTİF kalır.</summary>
+    [JsonStringEnumMemberName("job_ended")]
+    JobEnded,
 }

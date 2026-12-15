@@ -60,6 +60,15 @@ public sealed class JobBody
     /// </summary>
     public string? MonthlyAmount { get; init; }
 
+    /// <summary>Yalnız sonlandırılmış süresiz işte: son ay, YYYY-AA (spec 0034).</summary>
+    public string? EndedPeriod { get; init; }
+
+    /// <summary>Yalnız sonlandırılmış süresiz işte: sonlandırma günü (kurum takvimi).</summary>
+    public DateOnly? EndedOn { get; init; }
+
+    /// <summary>Yalnız sonlandırılmış süresiz işte: sonlandıran kullanıcının adı.</summary>
+    public string? EndedBy { get; init; }
+
     public static JobBody From(JobResponse job) =>
         new()
         {
@@ -94,6 +103,9 @@ public sealed class JobBody
                 OpenAmount = job.LineSummary.OpenAmount,
             },
             MonthlyAmount = job.MonthlyAmount,
+            EndedPeriod = job.EndedPeriod,
+            EndedOn = job.EndedOn,
+            EndedBy = job.EndedBy,
         };
 
     public static JobStatusName ToName(JobStatus status) =>
