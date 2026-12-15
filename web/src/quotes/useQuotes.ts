@@ -334,8 +334,12 @@ export type WinField =
 export type WinFieldErrors = Partial<Record<WinField, string[]>>;
 const WIN_FIELDS = ['date', 'template', 'installments', 'startPeriod', 'lines'] as const;
 
-/** Dağıtım şablonu (spec 0011 Req 4, spec 0032 Req 1). */
-export type WinTemplate = 'one_time' | 'equal_installments' | 'recurring' | 'manual';
+/**
+ * Dağıtım şablonu (spec 0011 Req 4, spec 0032 Req 1). `recurring_open_ended`: süresiz aylık tekrarlı
+ * (spec 0033 Req 1); sihirbazda "Aylık tekrarlı" + Süre: Süresiz seçimidir, `installments` taşımaz.
+ */
+export type WinTemplate =
+  'one_time' | 'equal_installments' | 'recurring' | 'recurring_open_ended' | 'manual';
 
 /** Elle şablonun satırı: dönem (`YYYY-AA`, boşsa '') ve yazıldığı gibi tr-TR tutar. */
 export interface WinLine {
@@ -345,7 +349,7 @@ export interface WinLine {
 
 /**
  * Önizleme ve kazanma isteğinin ortak girdileri; yalnız seçili şablonun alanları gönderilir:
- * `installments` eşit taksitte taksit, aylık tekrarlıda ay sayısı; `lines` yalnız elle şablonda;
+ * `installments` eşit taksitte taksit, aylık tekrarlıda ay sayısı (süresizde yok); `lines` yalnız elle şablonda;
  * `startPeriod` elle şablonda gönderilmez (spec 0032 Req 8).
  */
 export interface WinParams {

@@ -10,6 +10,7 @@ import {
   GIZEM,
   JOB_001,
   PREVIEW_ONE_TIME,
+  PREVIEW_OPEN_ENDED_12,
   PREVIEW_RECURRING_12,
   PREVIEW_THREE,
   QUOTE_040_REVISED,
@@ -951,6 +952,248 @@ describe('Teklifi kazan sihirbazı · aylık tekrarlı (spec 0032)', () => {
 
     expect(writes(requests)).toEqual([]);
     expect(screen.getByRole('dialog')).toBeInTheDocument();
+  });
+});
+
+/** Süresiz bilgi kutusu (spec 0033 Req 1). */
+const OPEN_ENDED_INFO =
+  'Aylık bedel ₺45.000,00 — teklifin geçerli tutarı (R0). Süresiz: her ay plana bir ay eklenir; sözleşme tutarı planlanan tutardır.';
+
+/** Sahte sunucu: süresizde ilk plan (12 ay), diğerlerinde aylık tekrarlı sahtesi. */
+async function openEndedPreview(request: Request) {
+  const search = await previewParams(request);
+  if (search.get('template') === 'recurring_open_ended') return json(200, PREVIEW_OPEN_ENDED_12);
+  return recurringPreview(request);
+}
+
+/** Adım 2'de "Aylık tekrarlı"yı seçer (Süre varsayılan Bitişli) ve önizlemesini bekler. */
+async function openRecurring(options: OpenOptions = {}) {
+  const opened = await openStepTwo({
+    quote: QUOTE_041_MONTHLY,
+    preview: openEndedPreview,
+    ...options,
+  });
+  await opened.user.click(within(opened.dialog).getByRole('radio', { name: 'Aylık tekrarlı' }));
+  await waitFor(() => {
+    expect(previews(opened.requests).at(-1)?.template).toBe('recurring');
+  });
+  return opened;
+}
+
+describe('Teklifi kazan sihirbazı · aylık tekrarlı Süre: Bitişli · Süresiz (spec 0033)', () => {
+  beforeEach(() => {
+    freezeClock();
+    signIn();
+  });
+
+  it('aylık tekrarlı seçildiğinde iken "Süre" radyo grubu (Bitişli · Süresiz) görünür, varsayılan Bitişli; Bitişli 0032 ekranı ve isteğidir (ay sayısı, bilgi kutusu, "Toplam · sözleşme tutarı"); diğer şablonlarda Süre grubu yok (Req 1; AC-1)', async () => {
+    const { dialog, requests, user } = await openStepTwo({
+      quote: QUOTE_041_MONTHLY,
+      preview: openEndedPreview,
+    });
+    expect(within(dialog).queryByRole('group', { name: 'Süre' })).not.toBeInTheDocument();
+
+    await user.click(within(dialog).getByRole('radio', { name: 'Aylık tekrarlı' }));
+
+    const group = within(dialog).getByRole('group', { name: 'Süre' });
+    expect(group.tagName).toBe('FIELDSET');
+    expect(
+      within(group)
+        .getAllByRole('radio')
+        .map((radio) => [
+          radio.parentElement?.textContent.trim(),
+          (radio as HTMLInputElement).checked,
+        ]),
+    ).toEqual([
+      ['Bitişli', true],
+      ['Süresiz', false],
+    ]);
+    expect(dialog).toHaveTextContent(
+      'Aylık bedel ₺45.000,00 — teklifin geçerli tutarı (R0). Sözleşme tutarı = aylık bedel × ay sayısı.',
+    );
+    expect(within(dialog).getByLabelText('Ay sayısı (2–24)')).toHaveValue(12);
+    const table = within(dialog).getByRole('table', { name: 'Gelir planı önizlemesi' });
+    await waitFor(() => {
+      expect(rows(table).at(-1)).toEqual(['Toplam · sözleşme tutarı', '₺540.000,00']);
+    });
+    expect(dialog).toHaveTextContent('12 ay × ₺45.000,00 = ₺540.000,00');
+    expect(dialog).not.toHaveTextContent('sonra her ay');
+    expect(dialog).not.toHaveTextContent('(planlanan)');
+    expect(previews(requests).at(-1)).toEqual({
+      date: '2026-12-06',
+      template: 'recurring',
+      installments: '12',
+      startPeriod: '2026-12',
+    });
+
+    for (const name of ['Tek seferlik', 'Eşit aylık taksit', 'Elle']) {
+      await user.click(within(dialog).getByRole('radio', { name }));
+      expect(within(dialog).queryByRole('group', { name: 'Süre' })).not.toBeInTheDocument();
+    }
+  });
+
+  it('Süresiz seçildiğinde iken ay sayısı alanı DOM\'dan kalkar, bilgi kutusu süresiz metnini söyler; önizleme sunucunun ilk plan satırlarını, "Toplam · ilk 12 ay (planlanan)" ve "12 ay × ₺45.000,00 = ₺540.000,00 · sonra her ay +₺45.000,00" ile gösterir; istek ay sayısı taşımaz (Req 1, 2; AC-1)', async () => {
+    const { dialog, requests, user } = await openRecurring();
+
+    await user.click(within(dialog).getByRole('radio', { name: 'Süresiz' }));
+
+    expect(within(dialog).getByRole('radio', { name: 'Süresiz' })).toBeChecked();
+    expect(within(dialog).getByRole('radio', { name: 'Bitişli' })).not.toBeChecked();
+    expect(within(dialog).getByRole('radio', { name: 'Aylık tekrarlı' })).toBeChecked();
+    expect(within(dialog).queryByLabelText('Ay sayısı (2–24)')).not.toBeInTheDocument();
+    expect(within(dialog).queryByRole('spinbutton')).not.toBeInTheDocument();
+    expect(dialog).toHaveTextContent(OPEN_ENDED_INFO);
+    expect(dialog).not.toHaveTextContent('Sözleşme tutarı = aylık bedel × ay sayısı.');
+    expect(within(dialog).getByLabelText('Başlangıç dönemi')).toHaveValue('2026-12');
+    const table = within(dialog).getByRole('table', { name: 'Gelir planı önizlemesi' });
+    await waitFor(() => {
+      expect(rows(table).at(-1)).toEqual(['Toplam · ilk 12 ay (planlanan)', '₺540.000,00']);
+    });
+    expect(rows(table)).toHaveLength(13);
+    expect(rows(table)[0]).toEqual(['Aralık 2026 2026-12', '₺45.000,00']);
+    expect(rows(table)[11]).toEqual(['Kasım 2027 2027-11', '₺45.000,00']);
+    expect(dialog).toHaveTextContent('12 ay × ₺45.000,00 = ₺540.000,00 · sonra her ay +₺45.000,00');
+    expect(dialog).not.toHaveTextContent('Toplam · sözleşme tutarı');
+    await waitFor(() => {
+      expect(previews(requests).at(-1)).toEqual({
+        date: '2026-12-06',
+        template: 'recurring_open_ended',
+        startPeriod: '2026-12',
+      });
+    });
+    expect(dialog.querySelector('p[aria-live="polite"]')).toHaveTextContent('Toplam ₺540.000,00');
+    await waitFor(() => {
+      expect(within(dialog).getByRole('button', { name: 'Kazan ve iş aç' })).not.toHaveAttribute(
+        'aria-disabled',
+      );
+    });
+  });
+
+  it('Süresizde iken ay sayısı ve planlanan tutar sunucunun yanıtından gelir: geçen ay başlangıçlı 13 satırlık planda "Toplam · ilk 13 ay (planlanan)" ve "13 ay × ₺45.000,00 = ₺585.000,00" (önyüz çarpmaz; Req 2–3, yasak 7)', async () => {
+    const periods = ['2026-11', ...PREVIEW_OPEN_ENDED_12.lines.map((line) => line.period)];
+    const thirteen = {
+      contractAmount: '585000.00',
+      lines: periods.map((period) => ({ period, amount: '45000.00' })),
+      total: '585000.00',
+      difference: '0.00',
+    };
+    const { dialog, user } = await openRecurring({
+      preview: async (request) => {
+        const search = await previewParams(request);
+        return search.get('template') === 'recurring_open_ended'
+          ? json(200, thirteen)
+          : recurringPreview(request);
+      },
+    });
+
+    await user.click(within(dialog).getByRole('radio', { name: 'Süresiz' }));
+
+    const table = within(dialog).getByRole('table', { name: 'Gelir planı önizlemesi' });
+    await waitFor(() => {
+      expect(rows(table).at(-1)).toEqual(['Toplam · ilk 13 ay (planlanan)', '₺585.000,00']);
+    });
+    expect(rows(table)[0]).toEqual(['Kasım 2026 2026-11', '₺45.000,00']);
+    expect(dialog).toHaveTextContent('13 ay × ₺45.000,00 = ₺585.000,00 · sonra her ay +₺45.000,00');
+  });
+
+  it('Süresiz seçiliyken kaydedilince iken kazanma isteği şablonu recurring_open_ended olarak, ay sayısı olmadan taşır (bitişlide girilmiş ay sayısı gitmez) (Req 1, 10; AC-1)', async () => {
+    const { dialog, requests, user } = await openRecurring({
+      win: () => json(200, QUOTE_041_WON),
+    });
+    fireEvent.change(within(dialog).getByLabelText('Ay sayısı (2–24)'), {
+      target: { value: '18' },
+    });
+    await user.click(within(dialog).getByRole('radio', { name: 'Süresiz' }));
+    const confirm = within(dialog).getByRole('button', { name: 'Kazan ve iş aç' });
+    await waitFor(() => {
+      expect(previews(requests).at(-1)?.template).toBe('recurring_open_ended');
+    });
+    await waitFor(() => {
+      expect(confirm).not.toHaveAttribute('aria-disabled');
+    });
+
+    await user.click(confirm);
+
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
+    expect(writes(requests).map((r) => [r.path, r.body])).toEqual([
+      [
+        `/api/quotes/${QUOTE_041_SENT.id}/win`,
+        {
+          date: '2026-12-06',
+          template: 'recurring_open_ended',
+          startPeriod: '2026-12',
+          version: QUOTE_041_SENT.version,
+        },
+      ],
+    ]);
+  });
+
+  it('Bitişli/Süresiz ve şablon değiştirip dönünce ve "Geri" ile adım 1\'e gidip gelince girdiler korunur (ay sayısı, başlangıç dönemi, Süre seçimi) (Req 1; 0032 Req 8 deseni)', async () => {
+    const { dialog, user } = await openRecurring();
+    const radio = (name: string) => within(dialog).getByRole('radio', { name });
+    fireEvent.change(within(dialog).getByLabelText('Ay sayısı (2–24)'), {
+      target: { value: '18' },
+    });
+    fireEvent.change(within(dialog).getByLabelText('Başlangıç dönemi'), {
+      target: { value: '2027-02' },
+    });
+
+    await user.click(radio('Süresiz'));
+    expect(within(dialog).queryByLabelText('Ay sayısı (2–24)')).not.toBeInTheDocument();
+    expect(within(dialog).getByLabelText('Başlangıç dönemi')).toHaveValue('2027-02');
+    await user.click(radio('Bitişli'));
+    expect(within(dialog).getByLabelText('Ay sayısı (2–24)')).toHaveValue(18);
+    expect(within(dialog).getByLabelText('Başlangıç dönemi')).toHaveValue('2027-02');
+
+    await user.click(radio('Süresiz'));
+    await user.click(radio('Eşit aylık taksit'));
+    expect(within(dialog).getByLabelText('Taksit sayısı (2–12)')).toHaveValue(3);
+    await user.click(radio('Aylık tekrarlı'));
+    expect(radio('Süresiz')).toBeChecked();
+    expect(within(dialog).queryByLabelText('Ay sayısı (2–24)')).not.toBeInTheDocument();
+
+    await user.click(within(dialog).getByRole('button', { name: 'Geri' }));
+    await within(dialog).findByRole('heading', { description: 'Adım 1/2' });
+    await user.click(within(dialog).getByRole('button', { name: 'Devam' }));
+    await within(dialog).findByRole('heading', { description: 'Adım 2/2' });
+
+    expect(radio('Aylık tekrarlı')).toBeChecked();
+    expect(radio('Süresiz')).toBeChecked();
+    expect(within(dialog).getByLabelText('Başlangıç dönemi')).toHaveValue('2027-02');
+    await user.click(radio('Bitişli'));
+    expect(within(dialog).getByLabelText('Ay sayısı (2–24)')).toHaveValue(18);
+  });
+
+  it('klavyeyle iken Süre grubu ok tuşlarıyla seçilir; Süresizde Tab ay sayısını atlayıp başlangıç dönemine gider, Bitişlide ay sayısı odak sırasındadır (Accessibility; AC-1, AC-8)', async () => {
+    const { dialog, user } = await openRecurring();
+    const fixed = within(dialog).getByRole('radio', { name: 'Bitişli' });
+    const open = within(dialog).getByRole('radio', { name: 'Süresiz' });
+
+    // Şablon grubundan Tab Süre grubunun seçili radyosuna, oradan ay sayısına.
+    within(dialog).getByRole('radio', { name: 'Aylık tekrarlı' }).focus();
+    await user.tab();
+    expect(fixed).toHaveFocus();
+    await user.tab();
+    expect(within(dialog).getByLabelText('Ay sayısı (2–24)')).toHaveFocus();
+    await user.tab({ shift: true });
+    expect(fixed).toHaveFocus();
+
+    await user.keyboard('{ArrowRight}');
+
+    expect(open).toBeChecked();
+    expect(open).toHaveFocus();
+    expect(within(dialog).queryByLabelText('Ay sayısı (2–24)')).not.toBeInTheDocument();
+    await user.tab();
+    expect(within(dialog).getByLabelText('Başlangıç dönemi')).toHaveFocus();
+    await user.tab({ shift: true });
+    expect(open).toHaveFocus();
+
+    await user.keyboard('{ArrowLeft}');
+
+    expect(fixed).toBeChecked();
+    expect(within(dialog).getByLabelText('Ay sayısı (2–24)')).toHaveValue(12);
   });
 });
 

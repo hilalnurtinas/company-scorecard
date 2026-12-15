@@ -360,3 +360,39 @@ export const JOB_001_MANUAL = {
     openAmount: '1250000.50',
   },
 };
+
+/**
+ * Önizleme (sunucunun hesabı): süresiz aylık tekrarlı, ilk plan 12 ay × ₺45.000,00, Aralık 2026'dan
+ * (spec 0033 Req 2–3; sözleşme = ilk plandaki satırların toplamı, fark 0).
+ */
+export const PREVIEW_OPEN_ENDED_12 = { ...PREVIEW_RECURRING_12 };
+
+/**
+ * Süresiz aylık tekrarlı iş (spec 0033 AC-8): aylık bedel sunucudan (`monthlyAmount`), sözleşme
+ * tutarı planlanan satırların toplamı (₺540.000,00), `installments` ilk plandaki satır sayısı.
+ */
+export const JOB_001_OPEN_ENDED = {
+  ...JOB_001_RECURRING,
+  template: 'recurring_open_ended',
+};
+
+/**
+ * JOB_001_OPEN_ENDED, plan iki ay uzamış (Şubat 2027; spec 0033 AC-3, mockup
+ * #teklif-kazanildi-suresiz-uzamis): 14 satır, ilk ikisi tahsil edilmiş, sözleşme ₺630.000,00 (sunucudan).
+ */
+export const JOB_001_OPEN_ENDED_EXTENDED = {
+  ...JOB_001_OPEN_ENDED,
+  contractAmount: '630000.00',
+  lines: [...MONTHS_FROM_2026_12, '2027-12', '2028-01'].map((period, index) => ({
+    id: `line-${index + 1}`,
+    period,
+    amount: '45000.00',
+    status: index < 2 ? 'collected' : 'pending',
+  })),
+  lineSummary: {
+    collectedCount: 2,
+    collectedAmount: '90000.00',
+    openCount: 12,
+    openAmount: '540000.00',
+  },
+};
