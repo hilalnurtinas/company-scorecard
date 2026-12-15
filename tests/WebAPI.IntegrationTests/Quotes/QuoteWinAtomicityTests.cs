@@ -1,6 +1,7 @@
 using System.Net;
 using System.Reflection;
 using CompanyScorecard.Application.Common.Persistence;
+using CompanyScorecard.Domain.Common;
 using CompanyScorecard.Domain.EventLog;
 using CompanyScorecard.Domain.Jobs;
 using CompanyScorecard.Domain.Users;
@@ -511,6 +512,22 @@ public sealed class QuoteWinAtomicityTests(ApiFactory factory)
             uint expectedVersion,
             CancellationToken cancellationToken
         ) => inner.UpdateAsync(job, expectedVersion, cancellationToken);
+
+        // Spec 0033: süresiz uzatma metotları aynen geçer.
+        public Task<IReadOnlyList<Guid>> ListOpenEndedDueAsync(
+            Period horizon,
+            CancellationToken cancellationToken
+        ) => inner.ListOpenEndedDueAsync(horizon, cancellationToken);
+
+        public Task<Job?> LockOpenEndedForExtensionAsync(
+            Guid jobId,
+            CancellationToken cancellationToken
+        ) => inner.LockOpenEndedForExtensionAsync(jobId, cancellationToken);
+
+        public Task SaveOpenEndedExtensionAsync(Job job, CancellationToken cancellationToken) =>
+            inner.SaveOpenEndedExtensionAsync(job, cancellationToken);
+
+        public void Detach(Job job) => inner.Detach(job);
     }
 
     /// <summary>
