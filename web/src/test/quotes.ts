@@ -396,3 +396,71 @@ export const JOB_001_OPEN_ENDED_EXTENDED = {
     openAmount: '540000.00',
   },
 };
+
+const MONTHS_FROM_2026_10 = ['2026-10', '2026-11', ...MONTHS_FROM_2026_12];
+
+/**
+ * İŞ-006 (spec 0034 AC-4, mockup 0034): süresiz aylık tekrarlı, Ekim 2026'dan 14 satır × ₺45.000,00,
+ * Ekim ve Kasım 2026 tahsil edilmiş; sözleşme (planlanan) ₺630.000,00 — sunucudan.
+ */
+export const JOB_006_OPEN_ENDED = {
+  ...JOB_001_OPEN_ENDED,
+  id: 'd0000006-0000-4000-8000-000000000006',
+  number: 'İŞ-006',
+  contractAmount: '630000.00',
+  wonDate: '2026-10-10',
+  startPeriod: '2026-10',
+  version: 7,
+  lines: MONTHS_FROM_2026_10.map((period, index) => ({
+    id: `line-${index + 1}`,
+    period,
+    amount: '45000.00',
+    status: index < 2 ? 'collected' : 'pending',
+  })),
+  lineSummary: {
+    collectedCount: 2,
+    collectedAmount: '90000.00',
+    openCount: 12,
+    openAmount: '540000.00',
+  },
+};
+
+/** Sonlandırma önizlemesi (sunucunun hesabı; spec 0034 AC-3): son ay Mart 2027. */
+export const END_PREVIEW_2027_03 = {
+  endPeriod: '2027-03',
+  earliestPeriod: '2026-11',
+  latestPeriod: '2027-11',
+  removedCount: 8,
+  removedAmount: '360000.00',
+  remainingCount: 6,
+  newContractAmount: '270000.00',
+  collectedCount: 2,
+  collectedAmount: '90000.00',
+};
+
+/** Sonlandırma önizlemesi: varsayılan son ay (kurumun bu ayı, Aralık 2026). */
+export const END_PREVIEW_2026_12 = {
+  ...END_PREVIEW_2027_03,
+  endPeriod: '2026-12',
+  removedCount: 11,
+  removedAmount: '495000.00',
+  remainingCount: 3,
+  newContractAmount: '135000.00',
+};
+
+/** JOB_006_OPEN_ENDED, son ay Mart 2027 ile sonlandırılmış (sunucunun POST yanıtı; spec 0034 Req 8). */
+export const JOB_006_ENDED = {
+  ...JOB_006_OPEN_ENDED,
+  contractAmount: '270000.00',
+  version: 8,
+  lines: JOB_006_OPEN_ENDED.lines.slice(0, 6),
+  endedPeriod: '2027-03',
+  endedOn: '2026-12-14',
+  endedBy: 'Derya Akın',
+  lineSummary: {
+    collectedCount: 2,
+    collectedAmount: '90000.00',
+    openCount: 4,
+    openAmount: '180000.00',
+  },
+};

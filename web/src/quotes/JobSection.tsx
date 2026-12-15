@@ -48,11 +48,12 @@ export function lineBadge(line: Pick<Job['lines'][number], 'status' | 'overdueDa
 
 /**
  * "Tek seferlik", "6 eşit aylık taksit" (spec 0011 Req 13), "Aylık tekrarlı · 12 ay × ₺45.000,00",
- * "Elle · 2 satır" (spec 0032 Req 11) ya da "Aylık tekrarlı · süresiz × ₺45.000,00" (spec 0033 Req 8).
- * Ay/satır sayısı ve aylık bedel sunucudan; önyüz hesaplamaz.
+ * "Elle · 2 satır" (spec 0032 Req 11), "Aylık tekrarlı · süresiz × ₺45.000,00" (spec 0033 Req 8) ya
+ * da "Aylık tekrarlı · süresiz, sonlandırıldı (son ay Mart 2027) × ₺45.000,00" (spec 0034 Req 8).
+ * Ay/satır sayısı, son ay ve aylık bedel sunucudan; önyüz hesaplamaz.
  */
 export function templateLabel(
-  job: Pick<Job, 'template' | 'installments' | 'monthlyAmount'>,
+  job: Pick<Job, 'template' | 'installments' | 'monthlyAmount'> & Partial<Pick<Job, 'endedPeriod'>>,
 ): string {
   switch (job.template) {
     case 'one_time':
@@ -65,11 +66,17 @@ export function templateLabel(
         : `Aylık tekrarlı · ${job.installments} ay × ${formatAmountFull(job.monthlyAmount)}`;
     case 'manual':
       return `Elle · ${job.installments} satır`;
-    case 'recurring_open_ended':
-      // Süresiz (spec 0033 Req 8): aylık bedel sunucunun saklanan bedelinden.
+    case 'recurring_open_ended': {
+      // Süresiz (spec 0033 Req 8): aylık bedel sunucunun saklanan bedelinden; sonlandırılmışsa son ay
+      // (spec 0034 Req 8).
+      const base =
+        job.endedPeriod === undefined
+          ? 'Aylık tekrarlı · süresiz'
+          : `Aylık tekrarlı · süresiz, sonlandırıldı (son ay ${formatPeriod(job.endedPeriod)})`;
       return job.monthlyAmount === undefined
-        ? 'Aylık tekrarlı · süresiz'
-        : `Aylık tekrarlı · süresiz × ${formatAmountFull(job.monthlyAmount)}`;
+        ? base
+        : `${base} × ${formatAmountFull(job.monthlyAmount)}`;
+    }
   }
 }
 
@@ -151,6 +158,16 @@ export function JobSection({
 function JobDetails({ job, actions }: { job: Job; actions: ReactNode }) {
   const status = JOB_STATUS[job.status];
   const openEnded = job.template === 'recurring_open_ended';
+  // Sonlandırılmış süresiz iş bitişli bir iş gibi sürer: tutar artık "planlanan" değildir (spec 0034
+  // Req 8).
+  const growing = openEnded && job.endedPeriod === undefined;
+  // Sonlandırma: "14.12.2026 · Derya Akın" (spec 0034 Req 8; gün kurum takviminde, sunucudan).
+  const ending =
+    job.endedOn === undefined
+      ? undefined
+      : job.endedBy === undefined
+        ? formatDate(job.endedOn)
+        : `${formatDate(job.endedOn)} · ${job.endedBy}`;
   // Kapanış: "14.12.2026 · Derya Akın" (spec 0031 Req 10; tarih kurum takviminde, sunucudan).
   const closure =
     job.closedOn === undefined
@@ -167,15 +184,21 @@ function JobDetails({ job, actions }: { job: Job; actions: ReactNode }) {
       <dl className="cs-dl">
         {/* Süresiz işte sözleşme tutarı o ana kadar planlanan tutardır, plan uzadıkça artar
             (spec 0033 Req 8); tutar sunucudan. */}
-        <dt>{openEnded ? 'Sözleşme tutarı (planlanan)' : 'Sözleşme tutarı'}</dt>
+        <dt>{growing ? 'Sözleşme tutarı (planlanan)' : 'Sözleşme tutarı'}</dt>
         <dd>
           <span className="sk-amount">{formatAmountFull(job.contractAmount)}</span>
-          {openEnded && <div className="qt-sub">Süresiz; plan her ay bir ay uzar.</div>}
+          {growing && <div className="qt-sub">Süresiz; plan her ay bir ay uzar.</div>}
         </dd>
         <dt>Kazanma tarihi</dt>
         <dd>{formatDate(job.wonDate)}</dd>
         <dt>Dağıtım</dt>
         <dd>{templateLabel(job)}</dd>
+        {openEnded && ending !== undefined && (
+          <>
+            <dt>Sonlandırma</dt>
+            <dd>{ending}</dd>
+          </>
+        )}
         {job.status === 'completed' && closure !== undefined && (
           <>
             <dt>Tamamlanma</dt>

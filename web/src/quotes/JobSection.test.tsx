@@ -1,12 +1,14 @@
 // Spec 0011 — kazanılmış teklifin paneli ve İş bölümü (AC-11, AC-13; mockup 0011 #teklif-kazanildi,
 // #teklif-kazanildi-salt-okunur-rol).
-import { screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { withOrganization } from '../test/customers';
 import { deferred, json, mockFetch, problem, type Handler } from '../test/fetch';
 import {
   CANCEL_REASON,
+  END_PREVIEW_2026_12,
+  END_PREVIEW_2027_03,
   GIZEM,
   JOB_001,
   JOB_001_ALL_COLLECTED,
@@ -18,6 +20,8 @@ import {
   JOB_001_OPEN_ENDED_EXTENDED,
   JOB_001_RECURRING,
   JOB_001_PARTLY_COLLECTED,
+  JOB_006_ENDED,
+  JOB_006_OPEN_ENDED,
   QUOTE_041_WON,
   quotePage,
   SELIM,
@@ -704,5 +708,160 @@ describe('İş durum geçişleri', () => {
     expect(within(job).queryByRole('button')).not.toBeInTheDocument();
     // Düğmeler ve diyalog DOM'dan kalktı: odak <body>'ye düşmez, panel başlığındadır.
     expect(heading).toHaveFocus();
+  });
+});
+
+// Spec 0034 — süresiz işin sonlandırılması İş bölümünde (Req 1, 8; AC-1, AC-9; mockup 0034
+// #is-suresiz-aktif, #is-suresiz-salt-okunur-rol, #is-suresiz-sonlandirilmis).
+describe('Süresiz işi sonlandırma', () => {
+  beforeEach(() => {
+    freezeClock();
+    signIn();
+  });
+
+  const ENDED_TERMS = {
+    'Sözleşme tutarı': '₺270.000,00',
+    'Kazanma tarihi': '10.10.2026',
+    Dağıtım: 'Aylık tekrarlı · süresiz, sonlandırıldı (son ay Mart 2027) × ₺45.000,00',
+    Sonlandırma: '14.12.2026 · Derya Akın',
+  };
+
+  async function open(handler: Handler) {
+    mockFetch(handler);
+    renderAt(QUOTE_PATH);
+    const heading = await screen.findByRole('heading', { level: 3, name: QUOTE_041_WON.subject });
+    const panel = heading.closest('section') as HTMLElement;
+    const job = within(panel).getByRole('region', { name: 'İş' });
+    await within(job).findByRole('table', { name: 'Gelir planı' });
+    return { panel, heading, job };
+  }
+
+  it.each([
+    ['owner', ['Sonlandır', 'İşi iptal et']],
+    ['finance', ['Sonlandır', 'İşi iptal et']],
+    ['sales', []],
+    ['viewer', []],
+  ] as const)(
+    '%s rolünde sonlandırılmamış süresiz AKTİF işte iken düğmeler: %j (Req 1, AC-1; mockup #is-suresiz-aktif, #is-suresiz-salt-okunur-rol)',
+    async (role, buttons) => {
+      const { job } = await open(wonApi(role, () => json(200, JOB_006_OPEN_ENDED)).handler);
+
+      expect(
+        within(job)
+          .queryAllByRole('button')
+          .map((b) => b.textContent),
+      ).toEqual(buttons);
+      expect(terms(job.querySelector('dl') as Element)).toMatchObject({
+        'Sözleşme tutarı (planlanan)': '₺630.000,00Süresiz; plan her ay bir ay uzar.',
+        Dağıtım: 'Aylık tekrarlı · süresiz × ₺45.000,00',
+      });
+    },
+  );
+
+  it.each([
+    ['owner', ['İşi tamamla', 'İşi iptal et']],
+    ['finance', ['İşi tamamla', 'İşi iptal et']],
+    ['sales', []],
+    ['viewer', []],
+  ] as const)(
+    '%s rolünde sonlandırılmış süresiz işte iken "Sözleşme tutarı" (planlanan açıklaması yok), sonlandırılmış dağıtım ve "Sonlandırma" satırı görünür; "Sonlandır" yoktur (Req 8, AC-9; mockup #is-suresiz-sonlandirilmis)',
+    async (role, buttons) => {
+      const { job } = await open(wonApi(role, () => json(200, JOB_006_ENDED)).handler);
+
+      expect(terms(job.querySelector('dl') as Element)).toEqual(ENDED_TERMS);
+      expect(job.querySelector('.qt-sub')).toBeNull();
+      expect(job).not.toHaveTextContent('plan her ay bir ay uzar');
+      expect(within(job).getByText('AKTİF')).toHaveAttribute('class', 'sk-badge sk-badge-info');
+      expect(
+        within(job)
+          .queryAllByRole('button')
+          .map((b) => b.textContent),
+      ).toEqual(buttons);
+      expect(within(job).getByRole('table', { name: 'Gelir planı' })).toHaveTextContent(
+        'Toplam₺270.000,00',
+      );
+    },
+  );
+
+  it('sonlandırılmış süresiz iş tamamlandığında iken "Sonlandırma" ve "Tamamlanma" birlikte görünür', async () => {
+    const { job } = await open(
+      wonApi('viewer', () =>
+        json(200, {
+          ...JOB_006_ENDED,
+          status: 'completed',
+          closedOn: '2027-04-02',
+          closedBy: SELIM.name,
+        }),
+      ).handler,
+    );
+
+    expect(terms(job.querySelector('dl') as Element)).toEqual({
+      ...ENDED_TERMS,
+      Tamamlanma: '02.04.2027 · Selim Boreas',
+    });
+  });
+
+  it('sonlandırma: Finans son ay Mart 2027 ile sonlandırır; "İş sonlandırıldı." duyurulur, odak panel başlığında, sonlandırılmış görünüm ve Geçmiş\'te "Sonlandırıldı · son ay Mart 2027" (Req 4, 7, 8)', async () => {
+    let current: unknown = JOB_006_OPEN_ENDED;
+    let history: unknown[] = HISTORY;
+    const posted: { path: string; body: unknown }[] = [];
+    const fake = wonApi('finance', () => json(200, current));
+    const handler: Handler = async (request) => {
+      const url = new URL(request.url);
+      if (url.pathname === `/api/jobs/${JOB_006_OPEN_ENDED.id}/end-preview`) {
+        const period = url.searchParams.get('endPeriod');
+        return json(200, period === '2027-03' ? END_PREVIEW_2027_03 : END_PREVIEW_2026_12);
+      }
+      if (request.method === 'POST' && url.pathname === `/api/jobs/${JOB_006_OPEN_ENDED.id}/end`) {
+        posted.push({ path: url.pathname, body: await request.clone().json() });
+        current = JOB_006_ENDED;
+        history = [
+          ...HISTORY,
+          {
+            type: 'job_ended',
+            jobNumber: 'İŞ-006',
+            endPeriod: '2027-03',
+            occurredAt: '2026-12-06T09:30:00Z',
+            userName: 'Derya Akın',
+          },
+        ];
+        return json(200, JOB_006_ENDED);
+      }
+      if (url.pathname === `/api/quotes/${QUOTE_041_WON.id}/history`) return json(200, history);
+      return fake.handler(request);
+    };
+    const { panel, heading, job } = await open(handler);
+    const user = userEvent.setup();
+
+    await user.click(within(job).getByRole('button', { name: 'Sonlandır' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Süresiz işi sonlandır' });
+    fireEvent.change(within(dialog).getByLabelText('Son ay'), { target: { value: '2027-03' } });
+    await waitFor(() => {
+      expect(dialog).toHaveTextContent("Mart 2027'den sonraki 8 satır (₺360.000,00)");
+    });
+    await user.click(within(dialog).getByRole('button', { name: 'Sonlandır' }));
+
+    await waitFor(() => {
+      expect(within(panel).getByText('İş sonlandırıldı.')).toHaveAttribute('role', 'status');
+    });
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(heading).toHaveFocus();
+    expect(terms(job.querySelector('dl') as Element)).toEqual(ENDED_TERMS);
+    expect(
+      within(job)
+        .getAllByRole('button')
+        .map((b) => b.textContent),
+    ).toEqual(['İşi tamamla', 'İşi iptal et']);
+    expect(posted).toEqual([
+      {
+        path: `/api/jobs/${JOB_006_OPEN_ENDED.id}/end`,
+        body: { endPeriod: '2027-03', version: 7 },
+      },
+    ]);
+    await waitFor(() => {
+      expect(within(panel).getByRole('list', { name: 'Geçmiş' })).toHaveTextContent(
+        'Sonlandırıldı · son ay Mart 2027',
+      );
+    });
   });
 });
