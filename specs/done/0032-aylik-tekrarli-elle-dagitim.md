@@ -1,6 +1,6 @@
 # Spec 0032 — Aylık tekrarlı ve elle dağıtım şablonu
 
-- Status: In progress
+- Status: Shipped
 - Mode: lite
 - Plan: `specs/plans/0032-plan.md`
 - Self-critique: done
@@ -141,44 +141,44 @@ süresiz yorumu ve sonlandırma davranışı orada), teklifsiz doğrudan sözle�
   sunucu doğrulama yolunu ve aynı BR-6 değişmezini paylaşıyor (öz-eleştiri G5, hilalnurtinas, 2026-12-15).
 
 ## Acceptance criteria
-- [ ] AC-1 — Sihirbaz adım 2'de dört şablon seçeneği vardır, varsayılan tek seferliktir; tek
+- [x] AC-1 — Sihirbaz adım 2'de dört şablon seçeneği vardır, varsayılan tek seferliktir; tek
   seferlik ve eşit aylık taksit 0011'in AC-5, AC-6 ve AC-7 örnekleriyle aynı sonucu verir; adım 1
   tutarı "Teklif tutarı" etiketi ve açıklamasıyla gösterir.
-- [ ] AC-2 — Aylık tekrarlı: geçerli tutarı ₺45.000,00 olan teklif 12 ay, başlangıç 2026-12 ile
+- [x] AC-2 — Aylık tekrarlı: geçerli tutarı ₺45.000,00 olan teklif 12 ay, başlangıç 2026-12 ile
   kazanılır → sözleşme tutarı ₺540.000,00; 2026-12 … 2027-11 arası 12 BEKLİYOR satır, her biri
   ₺45.000,00; kuruşlu bedelde (₺1.234,57 × 3) her satır ₺1.234,57 ve toplam ₺3.703,71; her durumda
   satır toplamı sözleşme tutarına eşittir; REVİZYONDA tekliften kazanmada aylık bedel son
   gönderilmiş sürümün tutarıdır.
-- [ ] AC-3 — Aylık tekrarlı sınırları: 2 ve 24 ay kabul; 1, 25 ve boş "Ay sayısı 2 ile 24 arasında
+- [x] AC-3 — Aylık tekrarlı sınırları: 2 ve 24 ay kabul; 1, 25 ve boş "Ay sayısı 2 ile 24 arasında
   olmalı." ile reddedilir; başlangıç dönemi kazanma ayı ve 12 ay ilerisi kabul, bir ay öncesi ve 13
   ay ilerisi reddedilir; 24 ay × en büyük teklif tutarı (₺999.999.999.999,99) kabul edilir ve
   saklanan sözleşme tutarı ₺23.999.999.999.999,76'dır.
-- [ ] AC-4 — Elle: ₺1.250.000,50 sözleşme → 2027-03 ₺875.000,35 ve 2026-12 ₺375.000,15 sırasıyla
+- [x] AC-4 — Elle: ₺1.250.000,50 sözleşme → 2027-03 ₺875.000,35 ve 2026-12 ₺375.000,15 sırasıyla
   girilir, kaydedilince satırlar 2026-12, 2027-03 sırasıyla BEKLİYOR yazılır; ardışık olmayan
   dönemler ve tutarın tamamı tek satırda kabul edilir.
-- [ ] AC-5 — Elle toplam: eksik toplamda "Kalan ₺500.000,20", fazlada "Fazla ₺100.000,00", eşitte
+- [x] AC-5 — Elle toplam: eksik toplamda "Kalan ₺500.000,20", fazlada "Fazla ₺100.000,00", eşitte
   "Kalan ₺0,00 · toplam eşit" gösterilir; eksik ya da fazla toplamla kayıt yapılmaz ve hata uyarısı
   görünür; toplamı tutmayan istek sunucuda da reddedilir ve hiçbir şey yazılmaz.
-- [ ] AC-6 — Elle sınırları (istemci ve sunucu): 1 ve 24 satır kabul; 0 ve 25 satır reddedilir, 24
+- [x] AC-6 — Elle sınırları (istemci ve sunucu): 1 ve 24 satır kabul; 0 ve 25 satır reddedilir, 24
   satırda "Satır ekle" kapalıdır; dönem kazanma ayı ve +23 ay kabul, −1 ve +24 ay reddedilir; aynı
   dönem iki satırda reddedilir; boş dönem reddedilir; tutar ₺0,01 kabul, boş, ₺0,00, negatif ve 3
   ondalıklı tutar reddedilir (geçersiz tutar toplamda 0 sayılır) —
   her red mesajı ilgili alanın yanındadır.
-- [ ] AC-7 — Sihirbaz davranışı: "Satır ekle" sonraki ayı ve pozitif kalanı önerir (sonraki ay +23
+- [x] AC-7 — Sihirbaz davranışı: "Satır ekle" sonraki ayı ve pozitif kalanı önerir (sonraki ay +23
   sınırını aşıyorsa dönem boş gelir); tek satırda
   "Sil" kapalıdır; şablon değiştirip geri dönünce ve "Geri" ile adım 1'e gidip gelince girdiler
   korunur; yalnız seçili şablonun planı kaydedilir; önizleme ve toplam anında güncellenir.
-- [ ] AC-8 — Hep-ya-hiç ve eşzamanlılık iki yeni şablonla da 0011 AC-8 ve AC-9'daki gibidir: iş,
+- [x] AC-8 — Hep-ya-hiç ve eşzamanlılık iki yeni şablonla da 0011 AC-8 ve AC-9'daki gibidir: iş,
   satır ya da olay kaydından biri yazılamazsa teklif değişmez ve hiçbir iş ya da satır kalmaz; aynı
   teklif eşzamanlı iki kazanmada tek iş açar.
-- [ ] AC-9 — Görünüm ve olay kaydı: İş bölümünde "Aylık tekrarlı · 12 ay × ₺45.000,00" ve
+- [x] AC-9 — Görünüm ve olay kaydı: İş bölümünde "Aylık tekrarlı · 12 ay × ₺45.000,00" ve
   "Elle · 2 satır"; "Kazanıldı" olayı şablonu ve satır sayısını taşır, Geçmiş "Kazanıldı · İŞ-NNN"
   gösterir; olay kaydı güncellenemez ve silinemez.
-- [ ] AC-10 — Sonraki adımlar: aylık tekrarlı ve elle işin satırlarında kısmi tahsilat satırı böler
+- [x] AC-10 — Sonraki adımlar: aylık tekrarlı ve elle işin satırlarında kısmi tahsilat satırı böler
   ve iş toplamı sözleşme tutarına eşit kalır; dönemi geçmiş BEKLİYOR satır GECİKTİ hesaplanır; iş
   iptalinde tahsil edilmemiş satırlar İPTAL görünür; karne projeksiyonunun planlı geliri bu
   satırları içerir.
-- [ ] AC-11 — Ekran durumları mockup 0032'deki sekmelerle aynı anlamdadır; elle satır tablosu
+- [x] AC-11 — Ekran durumları mockup 0032'deki sekmelerle aynı anlamdadır; elle satır tablosu
   klavyeyle baştan sona doldurulup kaydedilir, satır ekleme/silmede odak Req'teki yere gider,
   etiketler ve `aria-live` toplam yerindedir. Yetki: Finans ve Görüntüleyici yeni şablonlarla da
   kazanamaz (düğme yok, sunucu reddeder); başka kurumun teklifi "bulunamadı" ile reddedilir ve
