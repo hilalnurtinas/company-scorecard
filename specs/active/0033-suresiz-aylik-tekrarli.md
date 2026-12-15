@@ -70,7 +70,7 @@ Bilinçli olarak yapılmayanlar: süresiz işi **sonlandırma** (son ay seçip s
     ₺630.000,00).
   - Teklif paneli · süresiz iş İPTAL (satırlar İPTAL, plan uzamaz).
   - Doğrulama hatası, kaydediliyor, hata, çakışma: 0032 ve 0011'deki gibi.
-- Design reference: Mockup: yayımlanmadı (insan kararı) · kaynak: docs/design/mockups/0033/index.html
+- Design reference: Mockup: yayımlanmadı (insan kararı) · kaynak: docs/design/mockups/0033/index.html @902a6b2
   (sekmeler: `#kazan-aylik-tekrarli-bitisli`, `#kazan-aylik-tekrarli-suresiz`, `#teklif-kazanildi-suresiz`,
   `#teklif-kazanildi-suresiz-uzamis`, `#teklif-kazanildi-suresiz-iptal`); değişmeyen durumlar için
   docs/design/mockups/0032/index.html ve 0011.
