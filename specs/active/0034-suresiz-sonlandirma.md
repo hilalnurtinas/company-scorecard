@@ -54,10 +54,13 @@ uzatmak, sonlandırma gerekçesi.
    × ₺45.000,00"; sözleşme tutarı etiketi "Sözleşme tutarı" olur ("planlanan" açıklaması kalkar); "Sonlandırma"
    satırı "14.12.2026 · Derya Akın" gösterir (tüm roller görür); "Sonlandır" düğmesi kalkar, "İşi tamamla" (0031 kuralıyla) ve
    "İşi iptal et" görünür.
-9. **Eşzamanlılık.** Kullanıcı diyaloğu açtıktan sonra iş değiştiyse (tahsilat, plan uzaması, başka bir
-   geçiş) sonlandırma uygulanmaz: "Bu iş siz işlem yaparken değişti. İş sonlandırılmadı." ve "İşi yeniden
+9. **Eşzamanlılık.** Kullanıcı diyaloğu açtıktan sonra iş değiştiyse (plan uzaması, başka bir geçiş) sonlandırma
+   uygulanmaz: "Bu iş siz işlem yaparken değişti. İş sonlandırılmadı." ve "İşi yeniden
    aç". Sonlandırma ile eşzamanlı plan uzatması bir dönemi silinmiş hâlde bırakmaz ve satır toplamını
-   bozmaz.
+   bozmaz. Diyalog açıkken yapılan bir tahsilat ya da tahsilatı geri alma işin sürümünü
+   değiştirmez (0031'deki iptal gibi); sonlandırma son ay kuralını güncel veriyle yeniden denetler — tahsilat
+   geçmişi olan satır hiçbir durumda silinmez, gerekirse Req 2'nin en erken ay hatası döner (R-08, BUILD'de;
+   hilalnurtinas'ın 2026-12-16 gece toplu onayıyla, sabah gözden geçirilecek).
 10. **Kiracı ve oturum.** Başka kurumun işi "bulunamadı" ile reddedilir, hiçbir şey yazılmaz (varlığı
     sızdırılmaz); oturumsuz istek reddedilir.
 
