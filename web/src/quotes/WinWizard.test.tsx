@@ -90,9 +90,10 @@ function winApi(
     }
     if (path.endsWith('/win-preview')) {
       if (options.preview !== undefined) return options.preview(request);
+      // Önizleme POST gövdeyle (spec 0032 plan R2).
       return json(
         200,
-        url.searchParams.get('template') === 'equal_installments'
+        (body as { template?: string } | undefined)?.template === 'equal_installments'
           ? PREVIEW_THREE
           : PREVIEW_ONE_TIME,
       );
@@ -113,14 +114,25 @@ function winApi(
   return { handler: withOrganization(role, handler), requests };
 }
 
+/** Önizleme isteğinin alanları (POST gövdesi — spec 0032 plan R2), sorgu dizesi gibi okunur. */
+async function previewParams(request: Request): Promise<URLSearchParams> {
+  const body = (await request.clone().json()) as Record<string, unknown>;
+  return new URLSearchParams(Object.entries(body).map(([k, v]) => [k, String(v)]));
+}
+
+/** Yazan istekler: GET ve önizleme (POST, hiçbir şey yazmaz — spec 0032 plan R2) dışındakiler. */
 function writes(requests: Recorded[]) {
-  return requests.filter((r) => r.method !== 'GET');
+  return requests.filter((r) => r.method !== 'GET' && !r.path.endsWith('/win-preview'));
 }
 
 function previews(requests: Recorded[]) {
   return requests
     .filter((r) => r.path.endsWith('/win-preview'))
-    .map((r) => Object.fromEntries(r.search.entries()));
+    .map((r) =>
+      Object.fromEntries(
+        Object.entries((r.body ?? {}) as Record<string, unknown>).map(([k, v]) => [k, String(v)]),
+      ),
+    );
 }
 
 /** Panel (section) — yükleme iskeleti değil, başlığı gelmiş teklif paneli. */
@@ -402,8 +414,8 @@ describe('Teklifi kazan sihirbazı', () => {
     const four = deferred();
     const two = deferred();
     const { dialog, requests, user } = await openStepTwo({
-      preview: (request) => {
-        const search = new URL(request.url).searchParams;
+      preview: async (request) => {
+        const search = await previewParams(request);
         if (search.get('installments') === '4') return four.promise;
         if (search.get('installments') === '2') return two.promise;
         return json(
@@ -445,8 +457,8 @@ describe('Teklifi kazan sihirbazı', () => {
   it('girdi değişip önizleme henüz gelmediğinde iken "Kazan ve iş aç" pasif; ekranda olmayan planla kayıt isteği gitmez, yeni önizleme gelince etkinleşir', async () => {
     const six = deferred();
     const { dialog, requests, user } = await openStepTwo({
-      preview: (request) => {
-        const search = new URL(request.url).searchParams;
+      preview: async (request) => {
+        const search = await previewParams(request);
         if (search.get('installments') === '6') return six.promise;
         return json(
           200,
@@ -483,8 +495,8 @@ describe('Teklifi kazan sihirbazı', () => {
   it('önizleme alınamadığında iken "Kazan ve iş aç" pasif; plan gösterilmeden kayıt isteği gitmez, yeniden deneme başarılı olunca etkinleşir', async () => {
     let fail = false;
     const { dialog, requests, user } = await openStepTwo({
-      preview: (request) => {
-        const search = new URL(request.url).searchParams;
+      preview: async (request) => {
+        const search = await previewParams(request);
         if (fail) return problem(500, 'Hata');
         return json(
           200,
@@ -539,8 +551,8 @@ describe('Teklifi kazan sihirbazı', () => {
     const installmentsError = 'Taksit sayısı 2 ile 12 arasında olmalı.';
     const periodError = 'Başlangıç dönemi kazanma ayından önce olamaz.';
     const { dialog, requests, user } = await openStepTwo({
-      preview: (request) => {
-        const search = new URL(request.url).searchParams;
+      preview: async (request) => {
+        const search = await previewParams(request);
         if (search.get('installments') === '13') {
           return json(400, {
             title: 'Doğrulama hatası',

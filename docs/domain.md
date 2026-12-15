@@ -43,7 +43,7 @@ Kodda İngilizce karşılık, arayüzde ve belgelerde Türkçe terim kullanılı
 | Kayıp nedeni | `LossReason` | fiyat · rakip · zamanlama · diğer | Kazanma oranının girdisi |
 | Teklif Hattı | `Pipeline` | Açık tekliflerin toplamı ve yaşı | |
 | İş (sözleşme) | `Job` | `İŞ-NNN`; kazanılan teklifin ya da doğrudan sözleşmenin karşılığı | Teklif değildir |
-| Dağıtım şablonu | `AllocationTemplate` | tek seferlik · N eşit taksit · aylık tekrarlı (bitişli/süresiz) · elle | |
+| Dağıtım şablonu | `AllocationTemplate` | tek seferlik · N eşit taksit (2–12) · aylık tekrarlı (bitişli 2–24 ay; spec 0032) · elle (1–24 satır, toplam tam eşit; spec 0032) | Süresiz aylık tekrarlı henüz yoktur (ayrı spec) |
 | Gelir Planı Satırı | `RevenueLine` | İşin bir döneme düşen planlı tutarı | |
 | Tahsilat | `Collection` | Satırın TAHSİL EDİLDİ işaretlenmesi (tarih + not) | Fatura değildir |
 | Geciken tahsilat | `Overdue` | BEKLİYOR + dönemi geçmiş satır | **Saklanan bir durum değildir** |
@@ -54,7 +54,7 @@ Kodda İngilizce karşılık, arayüzde ve belgelerde Türkçe terim kullanılı
 | Gerçekleşme | `Actual` | Dönemde tahsil edilen tutar (nakit esası) | Elle girilmez |
 | Karne | `Scorecard` | Hesaplanan görünüm: hedef vs gerçekleşme, açık hat, gelir−gider, geciken tahsilat, projeksiyon | **Varlık değildir, tablo yoktur** |
 | Kazanma oranı | `WinRate` | Kazanılan / sonuçlanan teklifler | |
-| Olay kaydı | `EventLog` | Teklif oluşturma, durum geçişi, revizyon açma ve gönderme, kazanma (iş numarası, şablon, taksit sayısıyla), tahsilat ve satır bölme (spec 0012), tahsilatı geri alma (spec 0013; gerekçe olayda değil geri alma kaydında), hedef değişikliği, gider ekleme/değiştirme/silme ve tekrar kuralı ekleme/değiştirme/bitirme (spec 0019; açıklama olayda yok), Excel'den müşteri ve açık teklif aktarımı (spec 0021, 0022; yalnız sayı, dosya adı ve hücre içeriği yok — aktarılan her teklifin kendi oluşturma ve gönderim olayları ayrıca yazılır), Excel'den gider aktarımı (spec 0023; yalnız sayı — aktarılan her giderin kendi "gider eklendi" olayı, geçmiş ay işaretiyle, ayrıca yazılır), kullanıcı yönetimi (spec 0024: davet, bağlantı yenileme ve geri alma, kabul, rol değişikliği eski → yeni, erişimi kapatma/açma; e-posta, ad ve bağlantı yok), müşteri teklif bağlantısı oluşturma, yenileme ve geri alma (spec 0029; teklif ve sürüm, bağlantı yok; müşteri açılışı yazılmaz), müşteri kararı (spec 0030; teklif, sürüm, onay/red — ad soyad ve gerekçe yok, kullanıcısız), iş tamamlama ve iptal (spec 0031; iş no, eski → yeni durum, iptalde düşen satır sayısı ve tutarı — gerekçe yok), geçmiş ay düzeltmesi | Salt ekleme |
+| Olay kaydı | `EventLog` | Teklif oluşturma, durum geçişi, revizyon açma ve gönderme, kazanma (iş numarası, şablon, satır sayısıyla — aylık tekrarlıda ay sayısı; spec 0032), tahsilat ve satır bölme (spec 0012), tahsilatı geri alma (spec 0013; gerekçe olayda değil geri alma kaydında), hedef değişikliği, gider ekleme/değiştirme/silme ve tekrar kuralı ekleme/değiştirme/bitirme (spec 0019; açıklama olayda yok), Excel'den müşteri ve açık teklif aktarımı (spec 0021, 0022; yalnız sayı, dosya adı ve hücre içeriği yok — aktarılan her teklifin kendi oluşturma ve gönderim olayları ayrıca yazılır), Excel'den gider aktarımı (spec 0023; yalnız sayı — aktarılan her giderin kendi "gider eklendi" olayı, geçmiş ay işaretiyle, ayrıca yazılır), kullanıcı yönetimi (spec 0024: davet, bağlantı yenileme ve geri alma, kabul, rol değişikliği eski → yeni, erişimi kapatma/açma; e-posta, ad ve bağlantı yok), müşteri teklif bağlantısı oluşturma, yenileme ve geri alma (spec 0029; teklif ve sürüm, bağlantı yok; müşteri açılışı yazılmaz), müşteri kararı (spec 0030; teklif, sürüm, onay/red — ad soyad ve gerekçe yok, kullanıcısız), iş tamamlama ve iptal (spec 0031; iş no, eski → yeni durum, iptalde düşen satır sayısı ve tutarı — gerekçe yok), geçmiş ay düzeltmesi | Salt ekleme |
 
 ## Business rules
 - **BR-1** Teklif durumları: TASLAK → GÖNDERİLDİ ⇄ REVİZYONDA → KAZANILDI | KAYBEDİLDİ | VAZGEÇİLDİ.
@@ -68,7 +68,8 @@ Kodda İngilizce karşılık, arayüzde ve belgelerde Türkçe terim kullanılı
   Geçerli sürüm son **gönderilmiş** sürümdür; REVİZYONDA iken taslak sürüm gönderilene kadar geçerli
   tutarı değiştirmez (spec 0008).
 - **BR-4** Teklif KAZANILDI olduğunda iş açılır (sihirbaz dağıtım şablonunu sorar); sözleşme tutarı
-  teklifin **geçerli (son gönderilmiş) sürümünün** tutarıdır ve değiştirilemez; REVİZYONDA'dan
+  teklifin **geçerli (son gönderilmiş) sürümünün** tutarıdır ve değiştirilemez; **aylık tekrarlı**
+  şablonda geçerli tutar aylık bedeldir ve sözleşme tutarı = geçerli tutar × ay sayısıdır (spec 0032); REVİZYONDA'dan
   kazanılırsa gönderilmemiş taslak sürüm "gönderilmedi" kalır (spec 0011). Kazanma, iş ve gelir
   planı satırları tek işlemde yazılır. Teklifsiz (doğrudan sözleşme) iş de açılabilir.
 - **BR-5** İş durumları: AKTİF → TAMAMLANDI | İPTAL; ikisi de son durumdur, geri alınmaz (spec 0031). Geçişi

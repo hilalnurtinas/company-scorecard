@@ -396,12 +396,12 @@ function isPreview(data: AllocationPreview): boolean {
 }
 
 /**
- * GET /api/quotes/{id}/win-preview — oluşacak gelir planı (spec 0011 Req 6). Satır tutarları ve
+ * POST /api/quotes/{id}/win-preview — oluşacak gelir planı (spec 0011 Req 6; gövdeyle, spec 0032 plan R2). Satır tutarları ve
  * toplam sunucuda hesaplanır; önyüz yalnız biçimlendirir (docs/architecture.md, yasak 7).
  */
 export function previewWin(id: string, params: WinParams): Promise<WinOutcome<AllocationPreview>> {
   return winOutcome(
-    api.GET('/api/quotes/{id}/win-preview', { params: { path: { id }, query: params } }),
+    api.POST('/api/quotes/{id}/win-preview', { params: { path: { id } }, body: params }),
     isPreview,
   );
 }
