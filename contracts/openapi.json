@@ -5072,6 +5072,193 @@
           }
         }
       }
+    },
+    "/api/jobs/{id}/end": {
+      "post": {
+        "operationId": "endJob",
+        "summary": "Süresiz aylık tekrarlı işi sonlandır (Sahip, Finans; spec 0034): son aydan sonraki satırlar silinir, sözleşme düşer, iş ve olay tek işlemde",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EndJobRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Sonlandırılmış iş",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Job"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Son ay kurala uymuyor (errors: endPeriod → mesajlar)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Oturum yok ya da süresi dolmuş",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Rol işi kapatamaz (Satış, Görüntüleyici)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "İş yok ya da başka kurumun (aynı yanıt)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Bu iş sonlandırılamaz (job.cannot_end: süresiz değil, sonlandırılmış ya da kapalı), iş bu arada değişti (job.concurrency_conflict) ya da kapalı (job.closed)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/jobs/{id}/end-preview": {
+      "get": {
+        "operationId": "previewJobEnd",
+        "summary": "Sonlandırma önizlemesi (Sahip, Finans; spec 0034 Req 3): hiçbir şey yazılmaz",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "endPeriod",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "YYYY-AA"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Silinecek ve kalacak satırların özeti",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobEndPreview"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Son ay kurala uymuyor (errors: endPeriod → mesajlar)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Oturum yok ya da süresi dolmuş",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Rol işi kapatamaz (Satış, Görüntüleyici)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "İş yok ya da başka kurumun (aynı yanıt)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Bu iş sonlandırılamaz (job.cannot_end)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -5608,7 +5795,8 @@
               "customer_approved",
               "customer_rejected",
               "job_completed",
-              "job_cancelled"
+              "job_cancelled",
+              "job_ended"
             ]
           },
           "fromStatus": {
@@ -5675,6 +5863,10 @@
           "installments": {
             "type": "integer",
             "description": "Kazanma olayında satır sayısı (tek seferlikte 1; aylık tekrarlıda ay sayısı)"
+          },
+          "endPeriod": {
+            "type": "string",
+            "description": "Sonlandırma olayında son ay, YYYY-AA (spec 0034)"
           }
         }
       },
@@ -5984,6 +6176,19 @@
           "monthlyAmount": {
             "type": "string",
             "description": "Yalnız aylık tekrarlı: aylık bedel, değişmez kültür (bitişlide sözleşme ÷ ay sayısı; süresizde saklanan bedel — spec 0033)"
+          },
+          "endedPeriod": {
+            "type": "string",
+            "description": "Yalnız sonlandırılmış süresiz işte: son ay, YYYY-AA (spec 0034)"
+          },
+          "endedOn": {
+            "type": "string",
+            "format": "date",
+            "description": "Yalnız sonlandırılmış süresiz işte: sonlandırma günü (kurum takvimi)"
+          },
+          "endedBy": {
+            "type": "string",
+            "description": "Yalnız sonlandırılmış süresiz işte: sonlandıran kullanıcının adı"
           }
         }
       },
@@ -8219,6 +8424,74 @@
             "items": {
               "$ref": "#/components/schemas/ManualAllocationLine"
             }
+          }
+        }
+      },
+      "EndJobRequest": {
+        "type": "object",
+        "required": [
+          "endPeriod",
+          "version"
+        ],
+        "properties": {
+          "endPeriod": {
+            "type": "string",
+            "description": "YYYY-AA; en erken başlangıç dönemi ile tahsilat geçmişi olan son satırın döneminin büyüğü, en geç kurumun bu ayı + 11"
+          },
+          "version": {
+            "type": "integer"
+          }
+        }
+      },
+      "JobEndPreview": {
+        "type": "object",
+        "required": [
+          "endPeriod",
+          "earliestPeriod",
+          "latestPeriod",
+          "removedCount",
+          "removedAmount",
+          "remainingCount",
+          "newContractAmount",
+          "collectedCount",
+          "collectedAmount"
+        ],
+        "properties": {
+          "endPeriod": {
+            "type": "string",
+            "description": "YYYY-AA"
+          },
+          "earliestPeriod": {
+            "type": "string",
+            "description": "Seçilebilecek en erken son ay, YYYY-AA"
+          },
+          "latestPeriod": {
+            "type": "string",
+            "description": "Seçilebilecek en geç son ay (bu ay + 11), YYYY-AA"
+          },
+          "removedCount": {
+            "type": "integer",
+            "description": "Plandan silinecek satır sayısı"
+          },
+          "removedAmount": {
+            "type": "string",
+            "description": "Tam tutar, değişmez kültür"
+          },
+          "remainingCount": {
+            "type": "integer",
+            "description": "Kalacak satır sayısı"
+          },
+          "newContractAmount": {
+            "type": "string",
+            "description": "Tam tutar, değişmez kültür; = kalan satırların toplamı"
+          },
+          "collectedCount": {
+            "type": "integer",
+            "description": "Tahsil edilmiş satır sayısı (değişmez)"
+          },
+          "collectedAmount": {
+            "type": "string",
+            "description": "Tam tutar, değişmez kültür"
           }
         }
       }

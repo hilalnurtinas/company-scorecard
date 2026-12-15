@@ -43,7 +43,7 @@ Kodda İngilizce karşılık, arayüzde ve belgelerde Türkçe terim kullanılı
 | Kayıp nedeni | `LossReason` | fiyat · rakip · zamanlama · diğer | Kazanma oranının girdisi |
 | Teklif Hattı | `Pipeline` | Açık tekliflerin toplamı ve yaşı | |
 | İş (sözleşme) | `Job` | `İŞ-NNN`; kazanılan teklifin ya da doğrudan sözleşmenin karşılığı | Teklif değildir |
-| Dağıtım şablonu | `AllocationTemplate` | tek seferlik · N eşit taksit (2–12) · aylık tekrarlı (bitişli 2–24 ay; spec 0032) · süresiz aylık tekrarlı (kayan 12 aylık plan; spec 0033) · elle (1–24 satır, toplam tam eşit; spec 0032) | Süresiz iş sonlandırma spec'i gelene kadar yalnız İPTAL ile kapanır |
+| Dağıtım şablonu | `AllocationTemplate` | tek seferlik · N eşit taksit (2–12) · aylık tekrarlı (bitişli 2–24 ay; spec 0032) · süresiz aylık tekrarlı (kayan 12 aylık plan; spec 0033) · elle (1–24 satır, toplam tam eşit; spec 0032) | Süresiz iş bir son ay seçilerek sonlandırılır (spec 0034): sonraki tahsil edilmemiş satırlar silinir, plan uzamaz |
 | Gelir Planı Satırı | `RevenueLine` | İşin bir döneme düşen planlı tutarı | |
 | Tahsilat | `Collection` | Satırın TAHSİL EDİLDİ işaretlenmesi (tarih + not) | Fatura değildir |
 | Geciken tahsilat | `Overdue` | BEKLİYOR + dönemi geçmiş satır | **Saklanan bir durum değildir** |
@@ -54,7 +54,7 @@ Kodda İngilizce karşılık, arayüzde ve belgelerde Türkçe terim kullanılı
 | Gerçekleşme | `Actual` | Dönemde tahsil edilen tutar (nakit esası) | Elle girilmez |
 | Karne | `Scorecard` | Hesaplanan görünüm: hedef vs gerçekleşme, açık hat, gelir−gider, geciken tahsilat, projeksiyon | **Varlık değildir, tablo yoktur** |
 | Kazanma oranı | `WinRate` | Kazanılan / sonuçlanan teklifler | |
-| Olay kaydı | `EventLog` | Teklif oluşturma, durum geçişi, revizyon açma ve gönderme, kazanma (iş numarası, şablon, satır sayısıyla — aylık tekrarlıda ay sayısı; spec 0032), tahsilat ve satır bölme (spec 0012), tahsilatı geri alma (spec 0013; gerekçe olayda değil geri alma kaydında), hedef değişikliği, gider ekleme/değiştirme/silme ve tekrar kuralı ekleme/değiştirme/bitirme (spec 0019; açıklama olayda yok), Excel'den müşteri ve açık teklif aktarımı (spec 0021, 0022; yalnız sayı, dosya adı ve hücre içeriği yok — aktarılan her teklifin kendi oluşturma ve gönderim olayları ayrıca yazılır), Excel'den gider aktarımı (spec 0023; yalnız sayı — aktarılan her giderin kendi "gider eklendi" olayı, geçmiş ay işaretiyle, ayrıca yazılır), kullanıcı yönetimi (spec 0024: davet, bağlantı yenileme ve geri alma, kabul, rol değişikliği eski → yeni, erişimi kapatma/açma; e-posta, ad ve bağlantı yok), müşteri teklif bağlantısı oluşturma, yenileme ve geri alma (spec 0029; teklif ve sürüm, bağlantı yok; müşteri açılışı yazılmaz), müşteri kararı (spec 0030; teklif, sürüm, onay/red — ad soyad ve gerekçe yok, kullanıcısız), iş tamamlama ve iptal (spec 0031; iş no, eski → yeni durum, iptalde düşen satır sayısı ve tutarı — gerekçe yok), geçmiş ay düzeltmesi; süresiz planın aylık uzatması olay yazmaz (spec 0033) | Salt ekleme |
+| Olay kaydı | `EventLog` | Teklif oluşturma, durum geçişi, revizyon açma ve gönderme, kazanma (iş numarası, şablon, satır sayısıyla — aylık tekrarlıda ay sayısı; spec 0032), tahsilat ve satır bölme (spec 0012), tahsilatı geri alma (spec 0013; gerekçe olayda değil geri alma kaydında), hedef değişikliği, gider ekleme/değiştirme/silme ve tekrar kuralı ekleme/değiştirme/bitirme (spec 0019; açıklama olayda yok), Excel'den müşteri ve açık teklif aktarımı (spec 0021, 0022; yalnız sayı, dosya adı ve hücre içeriği yok — aktarılan her teklifin kendi oluşturma ve gönderim olayları ayrıca yazılır), Excel'den gider aktarımı (spec 0023; yalnız sayı — aktarılan her giderin kendi "gider eklendi" olayı, geçmiş ay işaretiyle, ayrıca yazılır), kullanıcı yönetimi (spec 0024: davet, bağlantı yenileme ve geri alma, kabul, rol değişikliği eski → yeni, erişimi kapatma/açma; e-posta, ad ve bağlantı yok), müşteri teklif bağlantısı oluşturma, yenileme ve geri alma (spec 0029; teklif ve sürüm, bağlantı yok; müşteri açılışı yazılmaz), müşteri kararı (spec 0030; teklif, sürüm, onay/red — ad soyad ve gerekçe yok, kullanıcısız), iş tamamlama ve iptal (spec 0031; iş no, eski → yeni durum, iptalde düşen satır sayısı ve tutarı — gerekçe yok), geçmiş ay düzeltmesi; süresiz planın aylık uzatması olay yazmaz (spec 0033); süresiz işin sonlandırılması (spec 0034; iş no, son ay, silinen satır sayısı ve tutarı) | Salt ekleme |
 
 ## Business rules
 - **BR-1** Teklif durumları: TASLAK → GÖNDERİLDİ ⇄ REVİZYONDA → KAZANILDI | KAYBEDİLDİ | VAZGEÇİLDİ.
@@ -77,6 +77,11 @@ Kodda İngilizce karşılık, arayüzde ve belgelerde Türkçe terim kullanılı
   tamamlanmaz. İPTAL gerekçe ister (en çok 500 karakter; işin kaydında bir kez saklanır, olay kaydına girmez).
   Kapanış tarihi işlem günüdür. Kapalı işin satırlarında tahsilat ve tahsilatı geri alma yapılmaz; teklif
   KAZANILDI kalır.
+  Süresiz aylık tekrarlı iş (spec 0033) TAMAMLANDI yapılamaz; Sahip ve Finans onu bir **son ay** seçerek
+  **sonlandırır** (spec 0034): son ay en erken başlangıç dönemi ile tahsilat geçmişi olan (tahsil edilmiş ya da
+  tahsilatı geri alınmış) son satırın döneminin büyüğü, en geç bu ay + 11; sonraki tahsil edilmemiş satırlar
+  silinir ve sözleşme tutarı aynı işlemde düşer (BR-6); iş AKTİF kalır, artık uzamaz ve kalan satırlar tahsil
+  edilince 0031 kuralıyla tamamlanabilir. Sonlandırma geri alınmaz, gerekçe istemez, gerçekleşmeyi değiştirmez.
 - **BR-6** Bir işin gelir planı satırlarının toplamı her zaman sözleşme tutarına eşittir. Eşit
   taksitte bölünemeyen kuruş farkı **son taksite** eklenir. Süresiz aylık tekrarlı işte sözleşme tutarı
   o ana kadar planlanan satırların toplamıdır ve plan uzadıkça aynı işlemde artar (spec 0033).
@@ -121,7 +126,7 @@ Kodda İngilizce karşılık, arayüzde ve belgelerde Türkçe terim kullanılı
   sözleşmelerde 12 ay. Karne ekranı ileri 3 ayı gösterir. AKTİF süresiz işin planı kurumun saat dilimine
   göre bu ayın 11 ay sonrasına kadar her ayı kapsar; ay değişince eksik aylar tam bedelli BEKLİYOR
   satırlarla kendiliğinden eklenir (uzatma: sistem eylemi, kullanıcıya atfedilmez, olay kaydı ve "geçmiş
-  ay değişti" işareti üretmez; kapalı işte yapılmaz — spec 0033).
+  ay değişti" işareti üretmez; kapalı ya da sonlandırılmış işte yapılmaz — spec 0033, 0034).
 - **BR-15** Tutarlar tek para birimindedir (kurum ayarı) ve **KDV hariç** yönetim rakamlarıdır;
   varsayılan gösterim kuruşsuz, bin ayraçlıdır. Resmi kayıtla mutabakat muhasebe programındadır.
   Kuruşlu tutarların kuruşsuz gösterildiği toplamlarda (gerçekleşme ayı, çeyreği, yılı) toplam,

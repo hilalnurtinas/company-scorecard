@@ -1022,6 +1022,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/jobs/{id}/end": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Süresiz aylık tekrarlı işi sonlandır (Sahip, Finans; spec 0034): son aydan sonraki satırlar silinir, sözleşme düşer, iş ve olay tek işlemde */
+        post: operations["endJob"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/jobs/{id}/end-preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Sonlandırma önizlemesi (Sahip, Finans; spec 0034 Req 3): hiçbir şey yazılmaz */
+        get: operations["previewJobEnd"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1206,7 +1240,7 @@ export interface components {
         };
         QuoteEvent: {
             /** @enum {string} */
-            type: "created" | "sent" | "lost" | "abandoned" | "revision_opened" | "revision_sent" | "won" | "customer_approved" | "customer_rejected" | "job_completed" | "job_cancelled";
+            type: "created" | "sent" | "lost" | "abandoned" | "revision_opened" | "revision_sent" | "won" | "customer_approved" | "customer_rejected" | "job_completed" | "job_cancelled" | "job_ended";
             /** @enum {string} */
             fromStatus?: "draft" | "sent" | "revised" | "lost" | "abandoned" | "won";
             /** @enum {string} */
@@ -1229,6 +1263,8 @@ export interface components {
             template?: "one_time" | "equal_installments" | "recurring" | "manual" | "recurring_open_ended";
             /** @description Kazanma olayında satır sayısı (tek seferlikte 1; aylık tekrarlıda ay sayısı) */
             installments?: number;
+            /** @description Sonlandırma olayında son ay, YYYY-AA (spec 0034) */
+            endPeriod?: string;
         };
         QuoteSummary: {
             /** @description Değişmez kültür, 2 ondalık */
@@ -1343,6 +1379,15 @@ export interface components {
             lineSummary: components["schemas"]["JobLineSummary"];
             /** @description Yalnız aylık tekrarlı: aylık bedel, değişmez kültür (bitişlide sözleşme ÷ ay sayısı; süresizde saklanan bedel — spec 0033) */
             monthlyAmount?: string;
+            /** @description Yalnız sonlandırılmış süresiz işte: son ay, YYYY-AA (spec 0034) */
+            endedPeriod?: string;
+            /**
+             * Format: date
+             * @description Yalnız sonlandırılmış süresiz işte: sonlandırma günü (kurum takvimi)
+             */
+            endedOn?: string;
+            /** @description Yalnız sonlandırılmış süresiz işte: sonlandıran kullanıcının adı */
+            endedBy?: string;
         };
         RevenueLineItem: {
             /** Format: uuid */
@@ -2121,6 +2166,31 @@ export interface components {
             startPeriod?: string;
             /** @description Yalnız manual (spec 0032): 1–24 satır; dönem kazanma ayı ile +23 ay arası ve tekil, tutar en az 0.01 ve en çok 2 ondalık, toplam sözleşme tutarına tam eşit */
             lines?: components["schemas"]["ManualAllocationLine"][];
+        };
+        EndJobRequest: {
+            /** @description YYYY-AA; en erken başlangıç dönemi ile tahsilat geçmişi olan son satırın döneminin büyüğü, en geç kurumun bu ayı + 11 */
+            endPeriod: string;
+            version: number;
+        };
+        JobEndPreview: {
+            /** @description YYYY-AA */
+            endPeriod: string;
+            /** @description Seçilebilecek en erken son ay, YYYY-AA */
+            earliestPeriod: string;
+            /** @description Seçilebilecek en geç son ay (bu ay + 11), YYYY-AA */
+            latestPeriod: string;
+            /** @description Plandan silinecek satır sayısı */
+            removedCount: number;
+            /** @description Tam tutar, değişmez kültür */
+            removedAmount: string;
+            /** @description Kalacak satır sayısı */
+            remainingCount: number;
+            /** @description Tam tutar, değişmez kültür; = kalan satırların toplamı */
+            newContractAmount: string;
+            /** @description Tahsil edilmiş satır sayısı (değişmez) */
+            collectedCount: number;
+            /** @description Tam tutar, değişmez kültür */
+            collectedAmount: string;
         };
     };
     responses: never;
@@ -5993,6 +6063,147 @@ export interface operations {
                 };
             };
             /** @description İş bu arada değişti (job.concurrency_conflict) ya da kapalı (job.closed) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    endJob: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EndJobRequest"];
+            };
+        };
+        responses: {
+            /** @description Sonlandırılmış iş */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Job"];
+                };
+            };
+            /** @description Son ay kurala uymuyor (errors: endPeriod → mesajlar) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Oturum yok ya da süresi dolmuş */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rol işi kapatamaz (Satış, Görüntüleyici) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description İş yok ya da başka kurumun (aynı yanıt) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Bu iş sonlandırılamaz (job.cannot_end: süresiz değil, sonlandırılmış ya da kapalı), iş bu arada değişti (job.concurrency_conflict) ya da kapalı (job.closed) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    previewJobEnd: {
+        parameters: {
+            query: {
+                /** @description YYYY-AA */
+                endPeriod: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Silinecek ve kalacak satırların özeti */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobEndPreview"];
+                };
+            };
+            /** @description Son ay kurala uymuyor (errors: endPeriod → mesajlar) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Oturum yok ya da süresi dolmuş */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rol işi kapatamaz (Satış, Görüntüleyici) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description İş yok ya da başka kurumun (aynı yanıt) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Bu iş sonlandırılamaz (job.cannot_end) */
             409: {
                 headers: {
                     [name: string]: unknown;
