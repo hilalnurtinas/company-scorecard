@@ -1377,3 +1377,127 @@ describe('Teklifi kazan sihirbazı · elle (spec 0032)', () => {
     ]);
   });
 });
+
+/** Dört şablonun önizlemesi: elle şablonda tek satır tam tutarla toplam eşit. */
+const allTemplates: Handler = async (request) => {
+  const search = await previewParams(request);
+  if (search.get('template') === 'manual') {
+    return manualServer({ '2026-12=1.250.000,50': manualPreview(CONTRACT, '0.00') })(request);
+  }
+  return recurringPreview(request);
+};
+
+describe('Teklifi kazan sihirbazı · şablon geçişi ve kayıt isteği (spec 0032)', () => {
+  beforeEach(() => {
+    freezeClock();
+    signIn();
+  });
+
+  it('şablon değiştirip geri dönünce ve "Geri" ile adım 1\'e gidip gelince her şablonun girdileri korunur (taksit, ay sayısı, başlangıç dönemi, elle satırlar) (Req 8, AC-7)', async () => {
+    const { dialog, user } = await openStepTwo({ preview: allTemplates });
+    const radio = (name: string) => within(dialog).getByRole('radio', { name });
+
+    await user.click(radio('Eşit aylık taksit'));
+    fireEvent.change(within(dialog).getByLabelText('Taksit sayısı (2–12)'), {
+      target: { value: '5' },
+    });
+    fireEvent.change(within(dialog).getByLabelText('Başlangıç dönemi'), {
+      target: { value: '2027-02' },
+    });
+    await user.click(radio('Aylık tekrarlı'));
+    const months = within(dialog).getByLabelText('Ay sayısı (2–24)');
+    expect(months).toHaveValue(12);
+    fireEvent.change(months, { target: { value: '18' } });
+    await user.click(radio('Elle'));
+    fireEvent.change(within(dialog).getByLabelText('1. satır tutarı'), {
+      target: { value: '1.250.000,50' },
+    });
+    await user.click(within(dialog).getByRole('button', { name: 'Satır ekle' }));
+    fireEvent.change(within(dialog).getByLabelText('2. satır dönemi'), {
+      target: { value: '2027-06' },
+    });
+
+    await user.click(radio('Eşit aylık taksit'));
+    expect(within(dialog).getByLabelText('Taksit sayısı (2–12)')).toHaveValue(5);
+    expect(within(dialog).getByLabelText('Başlangıç dönemi')).toHaveValue('2027-02');
+    await user.click(radio('Aylık tekrarlı'));
+    expect(within(dialog).getByLabelText('Ay sayısı (2–24)')).toHaveValue(18);
+    await user.click(radio('Elle'));
+    expect(manualRows(dialog)).toEqual([
+      ['2026-12', '1.250.000,50'],
+      ['2027-06', ''],
+    ]);
+
+    await user.click(within(dialog).getByRole('button', { name: 'Geri' }));
+    await within(dialog).findByRole('heading', { description: 'Adım 1/2' });
+    await user.click(within(dialog).getByRole('button', { name: 'Devam' }));
+    await within(dialog).findByRole('heading', { description: 'Adım 2/2' });
+
+    expect(radio('Elle')).toBeChecked();
+    expect(manualRows(dialog)).toEqual([
+      ['2026-12', '1.250.000,50'],
+      ['2027-06', ''],
+    ]);
+    await user.click(radio('Aylık tekrarlı'));
+    expect(within(dialog).getByLabelText('Ay sayısı (2–24)')).toHaveValue(18);
+    await user.click(radio('Eşit aylık taksit'));
+    expect(within(dialog).getByLabelText('Taksit sayısı (2–12)')).toHaveValue(5);
+  });
+
+  it.each([
+    ['Tek seferlik', { date: '2026-12-06', template: 'one_time', startPeriod: '2026-12' }],
+    [
+      'Eşit aylık taksit',
+      {
+        date: '2026-12-06',
+        template: 'equal_installments',
+        startPeriod: '2026-12',
+        installments: 3,
+      },
+    ],
+    [
+      'Aylık tekrarlı',
+      { date: '2026-12-06', template: 'recurring', startPeriod: '2026-12', installments: 12 },
+    ],
+    [
+      'Elle',
+      {
+        date: '2026-12-06',
+        template: 'manual',
+        lines: [{ period: '2026-12', amount: '1.250.000,50' }],
+      },
+    ],
+  ] as const)(
+    '"%s" seçiliyken kaydedilince iken kazanma isteği yalnız seçili şablonun alanlarını taşır (taksit/ay sayısı yalnız eşit taksit ve aylık tekrarlıda, satırlar yalnız elle şablonda) (Req 8, AC-7)',
+    async (label, expected) => {
+      const { dialog, requests, user } = await openStepTwo({
+        preview: allTemplates,
+        win: () => json(200, QUOTE_041_WON),
+      });
+      // Her şablonun girdisi dolu: kaydedilen yalnız seçili olanınki.
+      await user.click(within(dialog).getByRole('radio', { name: 'Elle' }));
+      fireEvent.change(within(dialog).getByLabelText('1. satır tutarı'), {
+        target: { value: '1.250.000,50' },
+      });
+      await user.click(within(dialog).getByRole('radio', { name: 'Aylık tekrarlı' }));
+      await user.click(within(dialog).getByRole('radio', { name: 'Eşit aylık taksit' }));
+      await user.click(within(dialog).getByRole('radio', { name: label }));
+      const confirm = within(dialog).getByRole('button', { name: 'Kazan ve iş aç' });
+      await waitFor(() => {
+        expect(previews(requests).at(-1)?.template).toBe(expected.template);
+      });
+      await waitFor(() => {
+        expect(confirm).not.toHaveAttribute('aria-disabled');
+      });
+
+      await user.click(confirm);
+
+      await waitFor(() => {
+        expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      });
+      expect(writes(requests).map((r) => [r.path, r.body])).toEqual([
+        [`/api/quotes/${QUOTE_041_SENT.id}/win`, { ...expected, version: QUOTE_041_SENT.version }],
+      ]);
+    },
+  );
+});
