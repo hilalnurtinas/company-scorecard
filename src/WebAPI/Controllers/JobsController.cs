@@ -1,15 +1,19 @@
 using CompanyScorecard.Application.Features.Jobs.Commands.CancelJob;
 using CompanyScorecard.Application.Features.Jobs.Commands.CompleteJob;
+using CompanyScorecard.Application.Features.Jobs.Commands.EndJob;
+using CompanyScorecard.Application.Features.Jobs.Queries.GetJobEndPreview;
 using CompanyScorecard.WebAPI.Contracts;
 using CompanyScorecard.WebAPI.Errors;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 using NArchitecture.Core.Mediator;
 
 namespace CompanyScorecard.WebAPI.Controllers;
 
 /// <summary>
-/// İş durum geçişleri (spec 0031): tamamla ve iptal et, yalnız Sahip ve Finans (komutların rol listesi). Kurum yalnız
+/// İş durum geçişleri (spec 0031): tamamla ve iptal et; süresiz işi sonlandırma ve önizlemesi (spec 0034); yalnız Sahip
+/// ve Finans (komutların rol listesi). Kurum yalnız
 /// oturumdan belirlenir; başka kurumun işi "bulunamadı" yanıtıyla aynıdır. İş, kazanılmış teklifin İş bölümünden
 /// okunur (<c>GET /api/quotes/{id}/job</c>).
 /// </summary>
@@ -59,6 +63,52 @@ public sealed class JobsController(ISender sender) : ControllerBase
     {
         var result = await sender.Send(
             new CancelJobCommand(id, request.Reason, request.Version),
+            cancellationToken
+        );
+        return Ok(JobBody.From(result));
+    }
+
+    [HttpGet("{id:guid}/end-preview")]
+    [EndpointName("previewJobEnd")]
+    [EndpointSummary(
+        "Sonlandırma önizlemesi (Sahip, Finans; spec 0034 Req 3): hiçbir şey yazılmaz"
+    )]
+    [ProducesResponseType<JobEndPreviewBody>(StatusCodes.Status200OK, "application/json")]
+    [ProducesResponseType<ApiProblem>(StatusCodes.Status400BadRequest, ApiProblem.ContentType)]
+    [ProducesResponseType<ApiProblem>(StatusCodes.Status401Unauthorized, ApiProblem.ContentType)]
+    [ProducesResponseType<ApiProblem>(StatusCodes.Status403Forbidden, ApiProblem.ContentType)]
+    [ProducesResponseType<ApiProblem>(StatusCodes.Status404NotFound, ApiProblem.ContentType)]
+    [ProducesResponseType<ApiProblem>(StatusCodes.Status409Conflict, ApiProblem.ContentType)]
+    public async Task<ActionResult<JobEndPreviewBody>> EndPreview(
+        Guid id,
+        // string?: boş son ay örtük [Required]'a takılmadan doğrulayıcıya ulaşır (Known traps).
+        [FromQuery, BindRequired] string? endPeriod,
+        CancellationToken cancellationToken
+    )
+    {
+        var result = await sender.Send(new GetJobEndPreviewQuery(id, endPeriod), cancellationToken);
+        return Ok(JobEndPreviewBody.From(result));
+    }
+
+    [HttpPost("{id:guid}/end")]
+    [EndpointName("endJob")]
+    [EndpointSummary(
+        "Süresiz aylık tekrarlı işi sonlandır (Sahip, Finans; spec 0034): son aydan sonraki satırlar silinir, sözleşme düşer, iş ve olay tek işlemde"
+    )]
+    [ProducesResponseType<JobBody>(StatusCodes.Status200OK, "application/json")]
+    [ProducesResponseType<ApiProblem>(StatusCodes.Status400BadRequest, ApiProblem.ContentType)]
+    [ProducesResponseType<ApiProblem>(StatusCodes.Status401Unauthorized, ApiProblem.ContentType)]
+    [ProducesResponseType<ApiProblem>(StatusCodes.Status403Forbidden, ApiProblem.ContentType)]
+    [ProducesResponseType<ApiProblem>(StatusCodes.Status404NotFound, ApiProblem.ContentType)]
+    [ProducesResponseType<ApiProblem>(StatusCodes.Status409Conflict, ApiProblem.ContentType)]
+    public async Task<ActionResult<JobBody>> End(
+        Guid id,
+        [FromBody] EndJobRequest request,
+        CancellationToken cancellationToken
+    )
+    {
+        var result = await sender.Send(
+            new EndJobCommand(id, request.EndPeriod, request.Version),
             cancellationToken
         );
         return Ok(JobBody.From(result));

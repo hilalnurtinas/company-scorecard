@@ -28,7 +28,7 @@ public interface IEventLog
 
 /// <summary>
 /// Olay satırının okunan özeti: kod, tarih ve kullanıcı adı (açıklama metni yok); kazanma olayında iş
-/// numarası, şablon ve taksit sayısı (spec 0011 Req 12).
+/// numarası, şablon ve taksit sayısı (spec 0011 Req 12); sonlandırma olayında son ay (spec 0034 Req 7).
 /// </summary>
 public sealed record EventLogView(
     EventLogType Type,
@@ -41,5 +41,6 @@ public sealed record EventLogView(
     string UserName,
     string? JobNumber,
     AllocationTemplate? AllocationTemplate,
-    int? Installments
+    int? Installments,
+    Domain.Common.Period? EndPeriod
 );

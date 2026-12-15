@@ -117,6 +117,10 @@ namespace CompanyScorecard.Persistence.Migrations
                         .HasColumnType("date")
                         .HasColumnName("date");
 
+                    b.Property<DateOnly?>("EndPeriod")
+                        .HasColumnType("date")
+                        .HasColumnName("end_period");
+
                     b.Property<Guid>("EntityId")
                         .HasColumnType("uuid")
                         .HasColumnName("entity_id");
@@ -554,6 +558,18 @@ namespace CompanyScorecard.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("customer_id");
 
+                    b.Property<Guid?>("EndedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("ended_by");
+
+                    b.Property<DateOnly?>("EndedOn")
+                        .HasColumnType("date")
+                        .HasColumnName("ended_on");
+
+                    b.Property<DateOnly?>("EndedPeriod")
+                        .HasColumnType("date")
+                        .HasColumnName("ended_period");
+
                     b.Property<int>("Installments")
                         .HasColumnType("integer")
                         .HasColumnName("installments");
@@ -622,6 +638,9 @@ namespace CompanyScorecard.Persistence.Migrations
                     b.HasIndex("CustomerId")
                         .HasDatabaseName("ix_jobs_customer_id");
 
+                    b.HasIndex("EndedBy")
+                        .HasDatabaseName("ix_jobs_ended_by");
+
                     b.HasIndex("QuoteId")
                         .IsUnique()
                         .HasDatabaseName("ux_jobs_quote_id");
@@ -632,7 +651,7 @@ namespace CompanyScorecard.Persistence.Migrations
 
                     b.HasIndex(new[] { "OrganizationId" }, "ix_jobs_organization_id_open_ended_active")
                         .HasDatabaseName("ix_jobs_organization_id_open_ended_active")
-                        .HasFilter("template = 'RecurringOpenEnded' AND status = 'Active'");
+                        .HasFilter("template = 'RecurringOpenEnded' AND status = 'Active' AND ended_period IS NULL");
 
                     b.ToTable("jobs", null, t =>
                         {
@@ -641,6 +660,8 @@ namespace CompanyScorecard.Persistence.Migrations
                             t.HasCheckConstraint("ck_jobs_closure_fields", "(status = 'Active') = (closed_on IS NULL AND closed_at IS NULL AND closed_by IS NULL) AND (status = 'Active' OR (closed_on IS NOT NULL AND closed_at IS NOT NULL AND closed_by IS NOT NULL))");
 
                             t.HasCheckConstraint("ck_jobs_contract_amount_positive", "contract_amount > 0");
+
+                            t.HasCheckConstraint("ck_jobs_ended_fields", "(ended_period IS NULL) = (ended_on IS NULL) AND (ended_period IS NULL) = (ended_by IS NULL) AND (ended_period IS NULL OR (template = 'RecurringOpenEnded' AND ended_period >= start_period))");
 
                             t.HasCheckConstraint("ck_jobs_installments_positive", "installments > 0");
 
@@ -1492,6 +1513,12 @@ namespace CompanyScorecard.Persistence.Migrations
                         .OnDelete(DeleteBehavior.NoAction)
                         .IsRequired()
                         .HasConstraintName("fk_jobs_customers_customer_id");
+
+                    b.HasOne("CompanyScorecard.Domain.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("EndedBy")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .HasConstraintName("fk_jobs_users_ended_by");
 
                     b.HasOne("CompanyScorecard.Domain.Organizations.Organization", null)
                         .WithMany()

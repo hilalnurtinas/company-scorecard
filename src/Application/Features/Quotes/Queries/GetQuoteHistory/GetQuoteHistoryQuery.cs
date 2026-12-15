@@ -47,7 +47,8 @@ public sealed class GetQuoteHistoryQueryHandler(
                 e.UserName,
                 e.JobNumber,
                 e.AllocationTemplate,
-                e.Installments
+                e.Installments,
+                e.EndPeriod?.ToString()
             )),
         ];
     }
@@ -55,7 +56,8 @@ public sealed class GetQuoteHistoryQueryHandler(
 
 /// <summary>
 /// Geçmiş satırı: kod, tarih, kim, ne zaman (açıklama metni yok); revizyon olaylarında sürüm etiketi
-/// (spec 0008 Req 10); kazanma olayında iş numarası, şablon ve taksit sayısı (spec 0011 Req 12).
+/// (spec 0008 Req 10); kazanma olayında iş numarası, şablon ve taksit sayısı (spec 0011 Req 12); sonlandırma olayında
+/// son ay, <c>YYYY-AA</c> (spec 0034 Req 7).
 /// </summary>
 public sealed record QuoteEventResponse(
     EventLogType Type,
@@ -68,5 +70,6 @@ public sealed record QuoteEventResponse(
     string UserName,
     string? JobNumber,
     AllocationTemplate? Template,
-    int? Installments
+    int? Installments,
+    string? EndPeriod
 );

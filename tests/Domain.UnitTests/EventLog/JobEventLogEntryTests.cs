@@ -1,3 +1,4 @@
+using CompanyScorecard.Domain.Common;
 using CompanyScorecard.Domain.EventLog;
 using CompanyScorecard.Domain.Jobs;
 using CompanyScorecard.Domain.UnitTests.Jobs;
@@ -84,5 +85,61 @@ public sealed class JobEventLogEntryTests
         job.Cancel("Gerekçe", Guid.CreateVersion7(), Today, Now);
         var other = RevenueLineCollectTests.NewJob(100m, 1);
         Should.Throw<ArgumentException>(() => EventLogEntry.JobTransitioned(job, other.Lines));
+    }
+
+    // Spec 0034 Req 7, AC-7 (plan R5): "Sonlandırıldı" olayı iş no, son ay, silinen satır sayısı ve tutarıyla; iş AKTİF
+    // kalır (durum alanı yok); kullanıcı işin sonlandırma bilgisinden.
+    [Fact]
+    public void EventLogEntry_JobEnded()
+    {
+        var job = JobEndTests.OctoberJob();
+        var userId = Guid.CreateVersion7();
+        var removed = job.EndOpenEnded(
+            new Period(2027, 3),
+            new Period(2026, 10),
+            new Period(2027, 11),
+            userId,
+            Today
+        );
+
+        var entry = EventLogEntry.JobEnded(job, removed, Now);
+
+        entry.Id.Version.ShouldBe(7);
+        entry.OrganizationId.ShouldBe(job.OrganizationId);
+        entry.EntityType.ShouldBe("job");
+        entry.EntityId.ShouldBe(job.Id);
+        entry.RelatedEntityId.ShouldBe(job.QuoteId);
+        entry.Type.ShouldBe(EventLogType.JobEnded);
+        ((int)entry.Type).ShouldBe(35);
+        entry.JobNumber.ShouldBe("İŞ-001");
+        entry.EndPeriod.ShouldBe(new Period(2027, 3));
+        entry.ItemCount.ShouldBe(8);
+        entry.Amount.ShouldBe(360_000.00m);
+        entry.FromJobStatus.ShouldBeNull();
+        entry.ToJobStatus.ShouldBeNull();
+        entry.Period.ShouldBeNull();
+        entry.UserId.ShouldBe(userId);
+        entry.OccurredAt.ShouldBe(Now);
+
+        // Son ay son satırın dönemi: silinen yok, sayı 0 ve tutar 0.
+        var last = JobEndTests.OctoberJob();
+        var none = last.EndOpenEnded(
+            new Period(2027, 11),
+            new Period(2026, 10),
+            new Period(2027, 11),
+            userId,
+            Today
+        );
+        var empty = EventLogEntry.JobEnded(last, none, Now);
+        empty.ItemCount.ShouldBe(0);
+        empty.Amount.ShouldBe(0m);
+
+        // Sonlandırılmamış iş ya da son aydan önceki / başka işin satırı için olay yok.
+        var open = JobEndTests.OctoberJob();
+        Should.Throw<InvalidOperationException>(() => EventLogEntry.JobEnded(open, [], Now));
+        Should.Throw<ArgumentException>(() => EventLogEntry.JobEnded(job, job.Lines, Now));
+        Should.Throw<ArgumentException>(() =>
+            EventLogEntry.JobEnded(job, open.LinesAfter(new Period(2027, 3)), Now)
+        );
     }
 }

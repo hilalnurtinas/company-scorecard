@@ -821,6 +821,12 @@ public sealed class JobTransitionConcurrencyTests(ApiFactory factory)
             }
         }
 
+        // Spec 0034: geri alınmış satırın dönemi aynen geçer.
+        public Task<Period?> GetLastReversedPeriodAsync(
+            Guid jobId,
+            CancellationToken cancellationToken
+        ) => inner.GetLastReversedPeriodAsync(jobId, cancellationToken);
+
         // Spec 0033: süresiz uzatma metotları aynen geçer.
         public Task<IReadOnlyList<Guid>> ListOpenEndedDueAsync(
             Period horizon,
