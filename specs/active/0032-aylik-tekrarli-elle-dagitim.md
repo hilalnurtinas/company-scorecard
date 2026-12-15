@@ -185,17 +185,17 @@ süresiz yorumu ve sonlandırma davranışı orada), teklifsiz doğrudan sözle�
   hiçbir şey yazılmaz; oturumsuz istek reddedilir.
 
 ## Definition of Done
-- [ ] Every acceptance criterion mapped to proof (test or reproducible observation)
-- [ ] `scripts/check` green
-- [ ] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
-- [ ] Docs / ADRs updated if behavior or architecture changed
-- [ ] Spec moved to `specs/done/` (it becomes immutable there)
+- [x] Every acceptance criterion mapped to proof (test or reproducible observation)
+- [x] `scripts/check` green
+- [x] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
+- [x] Docs / ADRs updated if behavior or architecture changed
+- [x] Spec moved to `specs/done/` (it becomes immutable there)
 
 ## Scorecard (fill at ship — honest numbers make the process improvable)
 | Metric | Value |
 |---|---|
-| Spec revisions | |
-| Fix rounds | |
-| Review findings: real / noise / deferred | |
-| Regressions introduced | |
-| Bugs escaped to production | |
+| Spec revisions | 1 (taslak öz-eleştiri kararlarıyla birlikte commit'lendi; ardından yalnız mockup sürümü yazıldı; onaydan sonra değişiklik yok) |
+| Fix rounds | 3 (review 1 → fix-1, review 2 → fix-2, review 3 → fix-3; review 4 temiz) |
+| Review findings: real / noise / deferred | 6 / 6 / 0 (real: review 1 L-1…L-4, review 2 I-1, review 3 L-1 — hepsi Low/Info; noise: review 1 I-1, I-2, VERIFY 1 V-1…V-4 — Info) |
+| Regressions introduced | 0 (fix-2 bir belge yorumunu kaydırdı, review 3 L-1 olarak yakalandı ve fix-3'te düzeldi) |
+| Bugs escaped to production | — (ship anında bilinmiyor) |
