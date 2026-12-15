@@ -1,0 +1,1779 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Süresiz İşi Sonlandırma Mockup</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+<style>
+/* Mockup 0026 — tasarım sistemi satır içi: tokens.json → tokens.css, components/bundle.css, ardından uygulama
+   düzeni (app.css). Ekranlar uydurma demo verisiyle (geliştirme tohumu) render edilmiş statik kopyalardır;
+   betik yoktur. Sekme: index.html#<ekran>-<durum> (docs/design/mockups/README.md). */
+/* ÜRETİLDİ — elle değiştirmeyin. Kaynak: docs/design/design-system/project/tokens.json
+   Yeniden üret: pnpm --dir web run gen:styles */
+:root {
+  --surface: #f1f4f9;
+  --surface-raised: #ffffff;
+  --line: #e3e8f0;
+  --ink: #111827;
+  --ink-muted: #5b6576;
+  --nav: #121a2b;
+  --nav-2: #1c2a4a;
+  --on-nav: #e6ebf3;
+  --on-nav-muted: #9aa6b8;
+  --brand: #2f5bea;
+  --brand-strong: #1f3fc4;
+  --on-brand: #ffffff;
+  --brand-soft: #e3eafd;
+  --target: #c9d1de;
+  --success: #15803d;
+  --success-soft: #dcfce7;
+  --danger: #b42318;
+  --danger-soft: #fde4e1;
+  --warning: #a15c07;
+  --warning-soft: #fef3c7;
+  --info: #1d4ed8;
+  --info-soft: #dbe7ff;
+  --neutral-soft: #e8ecf2;
+  --shadow-sm: 0 1px 2px rgba(16, 24, 40, 0.05), 0 1px 3px rgba(16, 24, 40, 0.06);
+  --shadow-md: 0 4px 8px -2px rgba(16, 24, 40, 0.08), 0 2px 4px -2px rgba(16, 24, 40, 0.05);
+  --shadow-lg: 0 16px 32px -12px rgba(16, 24, 40, 0.18), 0 4px 8px -4px rgba(16, 24, 40, 0.06);
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-pill: 999px;
+  --font-sans: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --surface: #0d1320;
+    --surface-raised: #161e2e;
+    --line: #273246;
+    --ink: #e8edf5;
+    --ink-muted: #9aa6b8;
+    --nav: #0a0f1a;
+    --nav-2: #111a30;
+    --on-nav: #e6ebf3;
+    --on-nav-muted: #8b97aa;
+    --brand: #6b8cff;
+    --brand-strong: #5a7cf5;
+    --on-brand: #0d1320;
+    --brand-soft: #1c2a52;
+    --target: #3a4760;
+    --success: #4ade80;
+    --success-soft: #0f2e1c;
+    --danger: #f87171;
+    --danger-soft: #3a1513;
+    --warning: #fbbf24;
+    --warning-soft: #33240a;
+    --info: #93b4ff;
+    --info-soft: #18264a;
+    --neutral-soft: #232d40;
+    --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4), 0 1px 3px rgba(0, 0, 0, 0.3);
+    --shadow-md: 0 4px 10px -2px rgba(0, 0, 0, 0.5), 0 2px 4px -2px rgba(0, 0, 0, 0.35);
+    --shadow-lg: 0 16px 32px -12px rgba(0, 0, 0, 0.6), 0 4px 8px -4px rgba(0, 0, 0, 0.4);
+    color-scheme: dark;
+  }
+}
+
+:root[data-theme='dark'] {
+  --surface: #0d1320;
+  --surface-raised: #161e2e;
+  --line: #273246;
+  --ink: #e8edf5;
+  --ink-muted: #9aa6b8;
+  --nav: #0a0f1a;
+  --nav-2: #111a30;
+  --on-nav: #e6ebf3;
+  --on-nav-muted: #8b97aa;
+  --brand: #6b8cff;
+  --brand-strong: #5a7cf5;
+  --on-brand: #0d1320;
+  --brand-soft: #1c2a52;
+  --target: #3a4760;
+  --success: #4ade80;
+  --success-soft: #0f2e1c;
+  --danger: #f87171;
+  --danger-soft: #3a1513;
+  --warning: #fbbf24;
+  --warning-soft: #33240a;
+  --info: #93b4ff;
+  --info-soft: #18264a;
+  --neutral-soft: #232d40;
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4), 0 1px 3px rgba(0, 0, 0, 0.3);
+  --shadow-md: 0 4px 10px -2px rgba(0, 0, 0, 0.5), 0 2px 4px -2px rgba(0, 0, 0, 0.35);
+  --shadow-lg: 0 16px 32px -12px rgba(0, 0, 0, 0.6), 0 4px 8px -4px rgba(0, 0, 0, 0.4);
+  color-scheme: dark;
+}
+
+/* KOPYA — elle değiştirmeyin. Kaynak: docs/design/design-system/project/components/bundle.css
+   Yeniden üret: pnpm --dir web run gen:styles */
+body { margin: 0; font-family: var(--font-sans); font-size: 14px; line-height: 20px; background: var(--surface); color: var(--ink); font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased; }
+.sk-pad { padding: var(--space-4); }
+.sk-row { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; }
+
+/* Badge — durum rozeti (spec 0026: hap biçimi, önünde renk noktası; renk eşlemesi aynı) */
+.sk-badge { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; line-height: 16px; font-weight: 600; letter-spacing: .04em; padding: 2px var(--space-2); border-radius: var(--radius-pill); background: var(--neutral-soft); color: var(--ink-muted); white-space: nowrap; }
+.sk-badge::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; opacity: .85; flex: none; }
+.sk-badge-success { background: var(--success-soft); color: var(--success); }
+.sk-badge-danger { background: var(--danger-soft); color: var(--danger); }
+.sk-badge-warning { background: var(--warning-soft); color: var(--warning); }
+.sk-badge-info { background: var(--info-soft); color: var(--info); }
+
+/* KpiCard — kahraman sayı kartı (spec 0026: gölge, üst vurgu çizgisi, degrade kahraman kart) */
+.sk-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-4); }
+@media (max-width: 560px) { .sk-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.sk-kpi { position: relative; overflow: hidden; background: var(--surface-raised); border: 1px solid var(--line); border-radius: var(--radius-lg); padding: var(--space-4) var(--space-4) calc(var(--space-4) + 2px); min-width: 0; box-shadow: var(--shadow-sm); transition: box-shadow .18s ease, transform .18s ease; }
+.sk-kpi::before { content: ""; position: absolute; inset: 0 0 auto; height: 3px; background: var(--brand); opacity: .9; }
+.sk-kpi:hover { box-shadow: var(--shadow-md); transform: translateY(-1px); }
+.sk-kpi-eyebrow { font-size: 11px; line-height: 16px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-muted); }
+.sk-kpi-value { font-size: 30px; line-height: 36px; font-weight: 800; letter-spacing: -.02em; margin-top: var(--space-2); }
+.sk-kpi-meta { font-size: 12px; line-height: 16px; color: var(--brand); font-weight: 600; margin-top: var(--space-1); }
+.sk-kpi-hero { background: radial-gradient(120% 140% at 100% 0%, color-mix(in srgb, var(--brand) 22%, transparent) 0%, transparent 50%), linear-gradient(135deg, var(--nav) 0%, var(--nav-2) 100%); border-color: transparent; color: var(--on-nav); box-shadow: var(--shadow-md); }
+.sk-kpi-hero::before { display: none; }
+.sk-kpi-hero .sk-kpi-eyebrow { color: var(--on-nav-muted); }
+.sk-kpi-hero .sk-kpi-meta { color: var(--on-nav); }
+.sk-kpi-danger::before { background: var(--danger); }
+.sk-kpi-danger .sk-kpi-value { color: var(--danger); }
+.sk-kpi-danger .sk-kpi-meta { color: var(--danger); }
+.sk-progress { height: 8px; border-radius: var(--radius-pill); background: color-mix(in srgb, var(--on-nav) 16%, transparent); margin-top: var(--space-3); overflow: hidden; }
+.sk-progress > span { display: block; height: 100%; border-radius: var(--radius-pill); background: linear-gradient(90deg, var(--brand-strong), var(--brand) 70%, color-mix(in srgb, var(--brand) 70%, white)); box-shadow: 0 0 12px color-mix(in srgb, var(--brand) 60%, transparent); }
+
+/* DataTable (spec 0026: başlık zemini, satır üzerine gelme, gölgeli kap) */
+.sk-table-wrap { background: var(--surface-raised); border: 1px solid var(--line); border-radius: var(--radius-lg); overflow-x: auto; box-shadow: var(--shadow-sm); }
+.sk-table { width: 100%; border-collapse: collapse; }
+.sk-table th { text-align: left; font-size: 11px; line-height: 16px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-muted); padding: var(--space-3) var(--space-4); border-bottom: 1px solid var(--line); background: color-mix(in srgb, var(--surface) 60%, var(--surface-raised)); }
+.sk-table tbody th { background: transparent; }
+.sk-table td { padding: var(--space-3) var(--space-4); border-bottom: 1px solid var(--line); vertical-align: middle; transition: background-color .12s ease; }
+.sk-table tr:last-child td { border-bottom: 0; }
+.sk-table tbody tr:hover td, .sk-table tbody tr:hover th { background: color-mix(in srgb, var(--brand-soft) 45%, transparent); }
+.sk-table tr.is-selected td, .sk-table tr.is-selected:hover td { background: var(--brand-soft); }
+.sk-table tr.is-selected td:first-child { box-shadow: inset 3px 0 0 var(--brand); }
+.sk-cell-title { font-weight: 600; }
+.sk-cell-id { display: block; font-size: 12px; line-height: 16px; color: var(--ink-muted); }
+.sk-amount { font-weight: 600; white-space: nowrap; }
+.sk-table tfoot td { font-weight: 600; background: var(--surface); }
+
+/* Sidebar (spec 0026: degrade zemin, marka işareti, ikonlu ve yuvarlatılmış öğeler) */
+.sk-shell { display: grid; grid-template-columns: 232px minmax(0, 1fr); min-height: 100%; }
+.sk-nav { background: linear-gradient(180deg, var(--nav) 0%, var(--nav-2) 100%); color: var(--on-nav-muted); padding: var(--space-4) var(--space-3); display: flex; flex-direction: column; gap: 2px; }
+.sk-nav-brand { display: flex; align-items: center; gap: 10px; color: var(--on-nav); font-weight: 700; letter-spacing: .02em; padding: var(--space-2) var(--space-2) var(--space-6); }
+.sk-nav-brand b { color: var(--on-nav); font-weight: 800; }
+.sk-nav-mark { width: 30px; height: 30px; flex: none; border-radius: 9px; display: grid; place-items: center; background: linear-gradient(135deg, var(--brand), var(--brand-strong)); color: #ffffff; box-shadow: 0 6px 16px -6px color-mix(in srgb, var(--brand) 80%, transparent); }
+.sk-nav-mark svg { width: 18px; height: 18px; }
+.sk-nav a { display: flex; align-items: center; gap: 10px; color: var(--on-nav-muted); text-decoration: none; padding: 9px var(--space-3); font-size: 13px; font-weight: 500; border-radius: var(--radius-md); transition: background-color .15s ease, color .15s ease; }
+.sk-nav a svg { width: 18px; height: 18px; flex: none; opacity: .85; }
+.sk-nav a:hover:not([aria-disabled="true"]):not([aria-current="page"]) { background: color-mix(in srgb, var(--on-nav) 8%, transparent); color: var(--on-nav); }
+.sk-nav a[aria-current="page"] { background: var(--brand); color: var(--on-brand); font-weight: 600; box-shadow: 0 6px 16px -8px color-mix(in srgb, var(--brand) 90%, transparent); }
+.sk-nav a[aria-current="page"] svg { opacity: 1; }
+@media (max-width: 560px) {
+  .sk-shell { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; }
+  .sk-nav { flex-direction: row; align-items: center; overflow-x: auto; padding: 0 var(--space-2); gap: 0; }
+  .sk-nav-brand { padding: var(--space-3) var(--space-2); white-space: nowrap; }
+  .sk-nav .sk-nav-mark { display: none; }
+  .sk-nav a { white-space: nowrap; padding: var(--space-3) var(--space-2); border-radius: 0; }
+  .sk-nav a svg { display: none; }
+  .sk-nav a[aria-current="page"] { box-shadow: none; }
+}
+.sk-topbar { display: flex; justify-content: space-between; align-items: center; padding: var(--space-3) var(--space-6); background: var(--surface-raised); border-bottom: 1px solid var(--line); font-weight: 600; }
+.sk-user { display: flex; align-items: center; gap: var(--space-2); font-weight: 400; font-size: 12px; color: var(--ink-muted); }
+.sk-avatar { width: 28px; height: 28px; border-radius: var(--radius-pill); background: linear-gradient(135deg, var(--brand), var(--brand-strong)); color: var(--on-brand); display: grid; place-items: center; font-size: 11px; font-weight: 700; box-shadow: 0 0 0 2px var(--surface-raised), 0 0 0 3px color-mix(in srgb, var(--brand) 35%, transparent); }
+
+/* States */
+.sk-state { background: var(--surface-raised); border: 1px solid var(--line); border-radius: var(--radius-lg); padding: var(--space-6); text-align: center; box-shadow: var(--shadow-sm); }
+.sk-state h3 { margin: 0 0 var(--space-1); font-size: 15px; line-height: 22px; }
+.sk-state p { margin: 0 0 var(--space-3); color: var(--ink-muted); }
+.sk-state-error h3 { color: var(--danger); }
+.sk-btn { font: inherit; font-weight: 600; font-size: 13px; height: 34px; padding: 0 var(--space-4); border-radius: var(--radius-md); border: 1px solid var(--line); background: var(--surface-raised); color: var(--ink); cursor: pointer; box-shadow: var(--shadow-sm); transition: background-color .15s ease, border-color .15s ease, box-shadow .15s ease, transform .05s ease; }
+.sk-btn:hover:not(:disabled) { border-color: color-mix(in srgb, var(--ink-muted) 45%, var(--line)); background: color-mix(in srgb, var(--surface) 50%, var(--surface-raised)); }
+.sk-btn:active:not(:disabled) { transform: translateY(1px); }
+.sk-btn-primary { background: linear-gradient(180deg, color-mix(in srgb, var(--brand) 88%, white), var(--brand)); border-color: var(--brand); color: var(--on-brand); box-shadow: var(--shadow-md), inset 0 1px 0 color-mix(in srgb, white 22%, transparent); }
+.sk-btn-primary:hover:not(:disabled) { background: var(--brand-strong); border-color: var(--brand-strong); }
+.sk-btn:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+.sk-skeleton { height: 12px; border-radius: var(--radius-sm); background: var(--neutral-soft); margin: var(--space-3) 0; }
+@media (prefers-reduced-motion: reduce) {
+  .sk-kpi, .sk-btn, .sk-nav a, .sk-table td { transition: none; }
+  .sk-kpi:hover { transform: none; }
+}
+
+/* Uygulamaya özgü düzen — mockup 0004 (docs/design/mockups/0004/index.html) sayfa stilleri.
+   Bileşen stilleri bundle.css'ten (tasarım sistemi), renkler tokens.css'ten gelir. */
+html,
+body {
+  height: 100%;
+}
+body {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 20px;
+  background: var(--surface);
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+#root {
+  min-height: 100%;
+}
+
+/* Giriş */
+.lg {
+  min-height: 100vh;
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  padding: var(--space-6) max(16px, env(safe-area-inset-right, 0px)) var(--space-6)
+    max(16px, env(safe-area-inset-left, 0px));
+}
+.lg-card {
+  width: 100%;
+  max-width: 380px;
+  box-sizing: border-box;
+  background: var(--surface-raised);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  padding: var(--space-6);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+.lg-brand {
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+.lg-brand b {
+  color: var(--brand);
+}
+.lg h1 {
+  margin: 0;
+  font-size: 20px;
+  line-height: 28px;
+}
+.lg p {
+  margin: 0;
+  color: var(--ink-muted);
+}
+.fld {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+.fld label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-muted);
+}
+.fld input {
+  font: inherit;
+  height: 36px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface-raised);
+  color: var(--ink);
+}
+.fld input:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 1px;
+}
+.fld input:disabled {
+  color: var(--ink-muted);
+}
+.lg .sk-btn {
+  height: 36px;
+  width: 100%;
+}
+.lg .sk-btn:disabled {
+  cursor: default;
+}
+.alert {
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--danger-soft);
+  color: var(--danger);
+  font-size: 13px;
+}
+
+/* Karne kabuğu */
+.sk-shell {
+  min-height: 100vh;
+}
+.app-main {
+  min-width: 0;
+}
+.sk-nav a[aria-disabled='true'] {
+  cursor: default;
+}
+.sk-nav a:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: -2px;
+}
+.sk-topbar {
+  min-height: 20px;
+}
+.topbar-skeleton-org,
+.topbar-skeleton-user {
+  display: block;
+  height: 14px;
+  margin: 3px 0;
+}
+.topbar-skeleton-org {
+  width: 180px;
+}
+.topbar-skeleton-user {
+  width: 120px;
+}
+.ct {
+  padding: var(--space-6) max(var(--space-6), env(safe-area-inset-right, 0px)) var(--space-6)
+    max(var(--space-6), env(safe-area-inset-left, 0px));
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+.ct h2 {
+  margin: 0;
+  font-size: 20px;
+  line-height: 28px;
+}
+.kpi-ghost .sk-kpi-value {
+  color: var(--ink-muted);
+}
+/* Koyu kahraman kartta hayalet değer: --ink-muted --nav üzerinde 2,95:1 kalır; --on-nav-muted 7,05:1
+   (spec 0016 UX, kontrast ≥ 4.5:1 — review round 1 M-1). */
+.sk-kpi-hero.kpi-ghost .sk-kpi-value {
+  color: var(--on-nav-muted);
+}
+
+@media (max-width: 560px) {
+  .ct {
+    padding: var(--space-4) max(16px, env(safe-area-inset-right, 0px)) var(--space-4)
+      max(16px, env(safe-area-inset-left, 0px));
+  }
+  .sk-topbar {
+    padding: var(--space-3) max(16px, env(safe-area-inset-right, 0px)) var(--space-3)
+      max(16px, env(safe-area-inset-left, 0px));
+    gap: var(--space-2);
+  }
+  .topbar-skeleton-org {
+    width: 120px;
+  }
+  .topbar-skeleton-user {
+    width: 80px;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .sk-skeleton {
+    animation: pulse 1.4s ease-in-out infinite;
+  }
+  @keyframes pulse {
+    50% {
+      opacity: 0.5;
+    }
+  }
+}
+
+/* Uygulamanın kendi hareket anahtarı (VITE_REDUCED_MOTION=1, docs/testing.md Determinism). */
+:root[data-motion='reduce'] *,
+:root[data-motion='reduce'] *::before,
+:root[data-motion='reduce'] *::after {
+  animation: none !important;
+  transition: none !important;
+}
+
+/* Müşteriler — mockup 0005 (docs/design/mockups/0005/index.html): liste, arama, sayfalama, sağ panel. */
+.cs-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: var(--space-4);
+}
+.cs-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+/* Başlık içindeki araçlar (Giderler) dar ekranda sağa yaslı alt satıra kayar; liste üstündeki araç satırı
+   (Müşteriler, Teklifler, Gelir planı) solda kalır. */
+.cs-head .cs-tools {
+  justify-content: flex-end;
+}
+.cs-search {
+  font: inherit;
+  height: 36px;
+  width: 100%;
+  max-width: 360px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface-raised);
+  color: var(--ink);
+}
+.cs-search:focus-visible,
+.sk-table tbody tr:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 1px;
+}
+.cs-note {
+  color: var(--ink-muted);
+  font-size: 13px;
+  margin: 0;
+}
+.cs-muted,
+.cs-tags {
+  color: var(--ink-muted);
+}
+.cs-tags {
+  font-size: 13px;
+}
+.sk-table tbody tr[tabindex] {
+  cursor: pointer;
+}
+.cs-pager {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--ink-muted);
+  font-size: 13px;
+}
+.ct .sk-btn:disabled {
+  cursor: default;
+}
+.cs-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* Müşteri kartı paneli (sağda; dar ekranda listenin altında). */
+.cs-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 380px;
+  gap: var(--space-4);
+  align-items: start;
+}
+.cs-left {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+.cs-panel {
+  background: var(--surface-raised);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  padding: var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  position: sticky;
+  top: var(--space-4);
+}
+.cs-panel .sk-state {
+  border: 0;
+  padding: var(--space-4) 0;
+}
+.cs-panel-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.cs-panel-head h3 {
+  margin: 0;
+  font-size: 16px;
+  line-height: 24px;
+  overflow-wrap: anywhere;
+}
+.cs-panel-head h3:focus {
+  outline: none;
+}
+.cs-x {
+  font: inherit;
+  font-size: 18px;
+  width: 32px;
+  height: 32px;
+  flex: none;
+  border: 0;
+  background: transparent;
+  color: var(--ink-muted);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+.cs-x:focus-visible {
+  outline: 2px solid var(--brand);
+}
+.cs-x:disabled {
+  cursor: default;
+}
+.fld input:disabled {
+  background: var(--surface);
+}
+.fld input.is-invalid {
+  border-color: var(--danger);
+}
+.cs-req {
+  font-weight: 400;
+}
+.cs-err {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--danger);
+}
+.cs-hint {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--ink-muted);
+}
+.cs-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  padding-top: var(--space-2);
+}
+.cs-alert {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  font-size: 13px;
+}
+.cs-alert-danger {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+.cs-alert-warning {
+  background: var(--warning-soft);
+  color: var(--warning);
+}
+.cs-dl {
+  display: grid;
+  grid-template-columns: 110px 1fr;
+  gap: var(--space-2) var(--space-3);
+  margin: 0;
+}
+.cs-dl dt {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-muted);
+}
+.cs-dl dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 900px) {
+  .cs-split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .cs-panel {
+    position: static;
+  }
+}
+
+/* Teklif Hattı sekmeleri — mockup 0006 (docs/design/mockups/0006/index.html, `.mk-tabs`). */
+.pl-tabs {
+  display: flex;
+  gap: var(--space-1);
+  border-bottom: 1px solid var(--line);
+}
+.pl-tabs a {
+  padding: var(--space-2) var(--space-3);
+  color: var(--ink-muted);
+  text-decoration: none;
+  font-weight: 600;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+}
+.pl-tabs a[aria-selected='true'] {
+  color: var(--brand);
+  border-bottom-color: var(--brand);
+}
+.pl-tabs a:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: -2px;
+}
+
+/* Müşteri süzgeci çipi — mockup 0006 `.mk-chip`. */
+.pl-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  background: var(--brand-soft);
+  color: var(--brand);
+  border-radius: var(--radius-pill);
+  padding: 2px var(--space-2) 2px var(--space-3);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  align-self: center;
+}
+.pl-chip button {
+  font: inherit;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  padding: 0 4px;
+  border-radius: var(--radius-sm);
+}
+.pl-chip button:focus-visible {
+  outline: 2px solid var(--brand);
+}
+
+/* Teklif paneli — mockup 0006 (#teklif-*): başlık altı kimlik satırı, iki sütunlu tarih satırı,
+   seçim kutusu ve not alanı, müşteri seçimi (combobox). */
+.qt-head-text {
+  min-width: 0;
+}
+.qt-meta {
+  font-size: 12px;
+  color: var(--ink-muted);
+}
+.qt-row2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-3);
+}
+.qt-link {
+  color: var(--brand);
+  font-weight: 600;
+  text-decoration: none;
+}
+.qt-link:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+.fld select,
+.fld textarea {
+  font: inherit;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface-raised);
+  color: var(--ink);
+}
+.fld select {
+  height: 36px;
+}
+.fld textarea {
+  padding: var(--space-2) var(--space-3);
+  min-height: 64px;
+  resize: vertical;
+}
+.fld select:focus-visible,
+.fld textarea:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 1px;
+}
+.fld select:disabled,
+.fld textarea:disabled {
+  background: var(--surface);
+  color: var(--ink-muted);
+}
+.fld select.is-invalid,
+.fld textarea.is-invalid {
+  border-color: var(--danger);
+}
+.qt-combo {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+}
+.qt-listbox {
+  position: absolute;
+  top: calc(100% + 2px);
+  left: 0;
+  right: 0;
+  z-index: 2;
+  max-height: 240px;
+  overflow-y: auto;
+  margin: 0;
+  padding: var(--space-1) 0;
+  list-style: none;
+  background: var(--surface-raised);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+}
+.qt-listbox[hidden] {
+  display: none;
+}
+.qt-listbox li {
+  padding: var(--space-2) var(--space-3);
+  cursor: pointer;
+}
+.qt-listbox li.is-active {
+  background: var(--brand-soft);
+}
+.qt-listbox li[aria-selected='true'] {
+  font-weight: 600;
+}
+.qt-combo-status {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--ink-muted);
+}
+
+/* Teklif durum geçişleri — mockup 0007 (docs/design/mockups/0007/index.html): özet kartlar, durum
+   süzgeci. */
+.qt-kpis {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+@media (max-width: 560px) {
+  .qt-kpis {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.qt-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+.qt-filters button {
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 4px var(--space-3);
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--line);
+  background: var(--surface-raised);
+  color: var(--ink-muted);
+  cursor: pointer;
+}
+.qt-filters button[aria-pressed='true'] {
+  background: var(--brand-soft);
+  border-color: var(--brand);
+  color: var(--brand);
+}
+.qt-filters button:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+
+/* Geçiş diyalogları — mockup 0007 #teklif-gonder-onay, #teklif-kaybedildi-formu. */
+.qt-dialog-back {
+  position: fixed;
+  inset: 0;
+  background: color-mix(in srgb, var(--nav) 45%, transparent);
+  display: grid;
+  place-items: center;
+  z-index: 5;
+}
+.qt-dialog {
+  background: var(--surface-raised);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  padding: var(--space-6);
+  width: 420px;
+  max-width: calc(100% - 32px);
+  box-sizing: border-box;
+}
+.qt-dialog form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.qt-dialog h3 {
+  margin: 0;
+  font-size: 16px;
+}
+.qt-radio {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-2);
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+.qt-radio legend {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-muted);
+  margin-bottom: var(--space-1);
+}
+.qt-radio label {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  padding: var(--space-2) var(--space-3);
+}
+.qt-radio.is-invalid label {
+  border-color: var(--danger);
+}
+
+/* Geçmiş — mockup 0007 #teklif-gonderildi. */
+.qt-hist-block {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.qt-hist-title {
+  margin: 0;
+}
+.qt-hist {
+  list-style: none;
+  margin: 0;
+  padding: var(--space-3) 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  border-top: 1px solid var(--line);
+}
+.qt-hist li {
+  display: flex;
+  flex-direction: column;
+  font-size: 13px;
+}
+.qt-hist small {
+  color: var(--ink-muted);
+  font-size: 12px;
+}
+.qt-hist-error {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--ink-muted);
+  font-size: 13px;
+}
+
+/* Sürümler ve eski sürüm görünümü — mockup 0008 #teklif-surumler, #teklif-eski-surum. Sürüm
+   görünümü açıkken panel gizli kalır (kaydedilmemiş değerler korunur). */
+.cs-panel[hidden] {
+  display: none;
+}
+.qt-vers {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+.qt-vers button {
+  font: inherit;
+  width: 100%;
+  display: grid;
+  grid-template-columns: 40px 1fr auto;
+  gap: var(--space-2);
+  align-items: center;
+  text-align: left;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface-raised);
+  color: var(--ink);
+  padding: var(--space-2) var(--space-3);
+  cursor: pointer;
+}
+.qt-vers button:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+.qt-sub {
+  font-size: 12px;
+  color: var(--ink-muted);
+}
+.qt-back {
+  font: inherit;
+  border: 0;
+  background: none;
+  color: var(--brand);
+  font-weight: 600;
+  padding: 0;
+  cursor: pointer;
+  text-align: left;
+  align-self: flex-start;
+}
+.qt-back:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+
+/* Kazanma sihirbazı — mockup 0011 #kazan-*: geniş diyalog, adım etiketi, gelir planı önizlemesi. */
+.qt-dialog-wide {
+  width: 520px;
+}
+.qt-step {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-muted);
+}
+.qt-dialog h3:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+.qt-prev-wrap {
+  max-height: 220px;
+  overflow: auto;
+}
+.qt-prev {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.qt-prev caption {
+  text-align: left;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-muted);
+  padding-bottom: var(--space-1);
+}
+.qt-prev th,
+.qt-prev td {
+  padding: 6px var(--space-2);
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+}
+.qt-prev thead th {
+  font-size: 12px;
+  color: var(--ink-muted);
+  font-weight: 600;
+}
+.qt-prev td.num,
+.qt-prev th.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.qt-prev tfoot th,
+.qt-prev tfoot td {
+  font-weight: 700;
+  border-bottom: 0;
+}
+
+/* Kazanılmış teklifin İş bölümü — mockup 0011 #teklif-kazanildi. */
+.qt-job {
+  border-top: 1px solid var(--line);
+  padding-top: var(--space-3);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.qt-job-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.qt-job-head b {
+  font-size: 15px;
+}
+/* İş bölümünün gelir planı tablosu kendi içinde kaydırılmaz: bölünmüş satırlarla birlikte tüm
+   satırlar ve Toplam görünür, panel kaydırır (mockup 0012 #teklif-is-bolumu; 0012 VERIFY F-3).
+   Sihirbaz önizlemesinin 220 px sınırı aynen kalır. */
+.qt-job .qt-prev-wrap {
+  max-height: none;
+  overflow: visible;
+}
+
+/* İş ve Gelir Planı — mockup 0012 (docs/design/mockups/0012/index.html): tutar sütunu sağa,
+   boş durumdaki bağlantı düğmesi. */
+.sk-table td.num,
+.sk-table th.num {
+  text-align: right;
+}
+.rv-link-btn {
+  display: inline-flex;
+  align-items: center;
+}
+/* Satır paneli "Tahsilat kaydedildi." — mockup 0012 #tahsilat-basari (`.mk-ok`). */
+.rv-ok {
+  background: var(--success-soft);
+  color: var(--success);
+}
+/* Tahsilat diyaloğu — mockup 0012 #tahsilat-*: satır özeti ve onay maddeleri (`.mk-sum`,
+   `.mk-confirm`). */
+.rv-sum {
+  font-size: 13px;
+  color: var(--ink-muted);
+  background: var(--surface);
+  border-radius: var(--radius-md);
+  padding: var(--space-2) var(--space-3);
+}
+.rv-sum b {
+  color: var(--ink);
+}
+.rv-confirm {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.rv-confirm li {
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  font-size: 13px;
+}
+.rv-confirm li.warn {
+  background: var(--warning-soft);
+  color: var(--warning);
+}
+.rv-confirm li.strong {
+  background: var(--brand-soft);
+  color: var(--ink);
+  font-weight: 600;
+}
+
+/* Hedefler — mockup 0015 (docs/design/mockups/0015/index.html): yıl seçici, çeyrek ve yıl
+   satırları, elle çeyrek notu, geçmiş ay düzeltmesi etiketi. */
+.tg-single {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+.tg-year {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.tg-year select {
+  font: inherit;
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--ink);
+}
+.tg-year select:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 1px;
+}
+/* Dönem sütunu satır başlığıdır (th scope="row"); görünüşü hücre gibidir. */
+.sk-table tbody th {
+  text-align: left;
+  font: inherit;
+  letter-spacing: normal;
+  text-transform: none;
+  color: var(--ink);
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--line);
+}
+.sk-table tr.tg-q td,
+.sk-table tr.tg-q th {
+  background: var(--surface);
+  font-weight: 600;
+}
+.sk-table tr.tg-y td,
+.sk-table tr.tg-y th {
+  background: var(--brand-soft);
+  font-weight: 700;
+  border-bottom: 0;
+}
+.sk-table tr.is-selected th,
+.sk-table tr.tg-q.is-selected td,
+.sk-table tr.tg-q.is-selected th {
+  background: var(--brand-soft);
+}
+.tg-warn {
+  display: block;
+  color: var(--warning);
+  font-weight: 600;
+  font-size: 12px;
+}
+.tg-tag {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 1px 6px;
+  border-radius: var(--radius-pill);
+  background: var(--warning-soft);
+  color: var(--warning);
+  margin-left: 6px;
+}
+.tg-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+/* Karne — mockup 0016 (docs/design/mockups/0016/index.html): kahraman kartların alt satırı ve
+   bağlantısı (`.kc-sub`, `.kc-link`). */
+.kc-sub {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--ink-muted);
+  margin-top: var(--space-1);
+}
+.sk-kpi-hero .kc-sub {
+  color: var(--on-nav-muted);
+}
+.kc-link {
+  color: inherit;
+  font-weight: 600;
+}
+.sk-kpi-hero .kc-link {
+  color: var(--on-nav);
+}
+.kc-link:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+
+/* Karne — grafik ve projeksiyon (mockup 0016 `.kc-*`). Çubuk renkleri tasarım sistemi: hedef
+   `--target`, gerçekleşme `--brand`. */
+/* Grafik, projeksiyon ve gider dağılımı tam genişlikte alt alta (spec 0020 CB-6: projeksiyon altı sütun). */
+.kc-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+}
+.kc-box {
+  position: relative;
+  background: var(--surface-raised);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  padding: var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.kc-figure {
+  margin: 0;
+}
+.kc-box h3 {
+  margin: 0;
+  font-size: 15px;
+  line-height: 22px;
+}
+.kc-box-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--space-2);
+}
+.kc-box-head .kc-muted {
+  font-size: 12px;
+}
+.kc-muted {
+  color: var(--ink-muted);
+}
+.kc-chart {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: var(--space-2);
+  align-items: end;
+  height: 180px;
+  border-bottom: 1px solid var(--line);
+  padding: 0 var(--space-1);
+}
+.kc-col {
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  gap: 3px;
+  height: 100%;
+}
+.kc-bar {
+  width: 40%;
+  max-width: 22px;
+  border-radius: 3px 3px 0 0;
+}
+.kc-bar-t {
+  background: var(--target);
+}
+.kc-bar-a {
+  background: var(--brand);
+}
+.kc-bar-none {
+  height: 2px;
+  background: var(--line);
+}
+.kc-xs {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: var(--space-2);
+  padding: 0 var(--space-1);
+  font-size: 12px;
+  text-align: center;
+  color: var(--ink-muted);
+}
+.kc-xs .is-now {
+  color: var(--ink);
+  font-weight: 700;
+}
+.kc-flag {
+  display: inline-block;
+  margin-top: 2px;
+  font-size: 10px;
+  line-height: 14px;
+  font-weight: 600;
+  padding: 0 5px;
+  border-radius: var(--radius-pill);
+  background: var(--warning-soft);
+  color: var(--warning);
+  white-space: nowrap;
+}
+.kc-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  font-size: 12px;
+  color: var(--ink-muted);
+}
+.kc-legend i {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  margin-right: 6px;
+  vertical-align: -1px;
+}
+.kc-key-t {
+  background: var(--target);
+}
+.kc-key-a {
+  background: var(--brand);
+}
+.kc-note {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--ink-muted);
+  margin: 0;
+}
+/* Görünmez metin tablosu: tablo width:1px'i yok sayar, bu yüzden kapsayıcı div gizlenir. */
+.kc-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+/* Projeksiyonda dönem satır başlığıdır (th scope="row"); görünüşü sıradan hücre gibi. */
+.kc-projection tbody th {
+  text-transform: none;
+  letter-spacing: normal;
+  font-size: inherit;
+  line-height: inherit;
+  font-weight: 400;
+  color: var(--ink);
+  white-space: nowrap;
+}
+.kc-projection tr:last-child th {
+  border-bottom: 0;
+}
+.kc-short,
+.kc-over,
+.kc-equal {
+  display: block;
+  font-weight: 600;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.kc-short {
+  color: var(--warning);
+}
+.kc-over {
+  color: var(--success);
+}
+.kc-equal {
+  color: var(--ink-muted);
+}
+
+/* Karne — iskelet ve mobil (390×844, spec 0016 Req 13): kartlar 2×2 (bundle.css), grafik ve
+   projeksiyon alt alta (900 px altı), sayfa yatay kaydırmasız; projeksiyon dar sütunlara sığar. */
+.kc-skeleton-chart {
+  height: 180px;
+}
+@media (max-width: 560px) {
+  .sk-kpi {
+    padding: var(--space-3);
+  }
+  .sk-kpi-value {
+    font-size: 22px;
+    line-height: 28px;
+  }
+  .kc-box {
+    padding: var(--space-3);
+  }
+  .kc-chart,
+  .kc-skeleton-chart {
+    height: 140px;
+  }
+  .kc-xs {
+    font-size: 11px;
+  }
+  .kc-flag {
+    white-space: normal;
+  }
+  .kc-projection td,
+  .kc-projection th {
+    padding: var(--space-2);
+  }
+  .kc-short,
+  .kc-over,
+  .kc-equal {
+    white-space: normal;
+  }
+}
+
+/* Giderler (spec 0019, mockup 0019) */
+.gd-month {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.gd-month b {
+  min-width: 120px;
+  text-align: center;
+}
+.gd-caption {
+  text-align: left;
+  padding: var(--space-3) var(--space-4);
+  font-weight: 600;
+}
+.sk-table tr.gd-sug td {
+  background: var(--warning-soft);
+}
+.gd-tag {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 1px 6px;
+  border-radius: var(--radius-pill);
+  background: var(--info-soft);
+  color: var(--info);
+  margin-left: 6px;
+}
+.gd-row-actions {
+  display: inline-flex;
+  gap: var(--space-1);
+  justify-content: flex-end;
+  flex-wrap: nowrap;
+}
+.gd-btn-sm {
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  height: 26px;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line);
+  background: var(--surface-raised);
+  color: var(--ink);
+  cursor: pointer;
+}
+.gd-btn-sm:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+.gd-btn-danger {
+  color: var(--danger);
+}
+.gd-check {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  font-size: 13px;
+}
+.gd-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.gd-rule {
+  background: var(--info-soft);
+  color: var(--info);
+  border-radius: var(--radius-md);
+  padding: var(--space-2) var(--space-3);
+  font-size: 13px;
+}
+.gd-cats {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+.gd-cats li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  padding: var(--space-2) var(--space-3);
+}
+.gd-cats li.gd-cat-edit {
+  display: block;
+}
+.gd-cat-name {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+/* Hatalı alan (VERIFY 0019 F-6; mockup .is-invalid) */
+.fld input[aria-invalid='true'],
+.fld select[aria-invalid='true'],
+.fld textarea[aria-invalid='true'] {
+  border-color: var(--danger);
+}
+
+/* Karne — gelir − gider kartında negatif net (spec 0020 CB-1, mockup 0020 #karne-dolu). */
+.kc-kpi-negative .sk-kpi-value,
+.kpi-ghost.kc-kpi-negative .sk-kpi-value {
+  color: var(--danger);
+}
+
+/* Excel'den müşteri aktarımı paneli — spec 0021, mockup 0021 #aktar-*. */
+.ix-drop {
+  border: 1px dashed var(--line);
+  border-radius: var(--radius-md, 8px);
+  padding: var(--space-4);
+  text-align: center;
+  margin: var(--space-3) 0;
+}
+.ix-sum {
+  font-weight: 600;
+  margin: var(--space-3) 0 var(--space-2);
+}
+.ix-err {
+  color: var(--danger);
+  margin: 0;
+  padding-left: 1.2em;
+}
+.ix-err li,
+.ix-warn li {
+  margin: 2px 0;
+}
+.ix-warn {
+  color: var(--warning);
+  margin: 0;
+  padding-left: 1.2em;
+}
+.ix-ok {
+  color: var(--success);
+  font-weight: 600;
+}
+.ix-note {
+  font-size: 12px;
+  color: var(--ink-muted);
+}
+.ix-actions {
+  display: flex;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+.ix-link {
+  background: none;
+  border: 0;
+  padding: 0;
+  color: var(--brand);
+  text-decoration: underline;
+  cursor: pointer;
+  font: inherit;
+}
+.cs-panel input.cs-sr:focus-visible ~ .ix-drop label {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+.ix-link:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+
+/* Kullanıcılar ve davet sayfası — spec 0024, mockup 0024. */
+.us-status {
+  font-size: 12px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--line);
+  white-space: nowrap;
+}
+.us-pending,
+.us-expired {
+  color: var(--warning);
+}
+.us-inactive {
+  color: var(--ink-muted);
+}
+.us-you,
+.us-note {
+  font-size: 12px;
+  color: var(--ink-muted);
+}
+.us-err {
+  font-size: 12px;
+  color: var(--danger);
+}
+.us-link {
+  font-family: ui-monospace, monospace;
+  font-size: 12px;
+  word-break: break-all;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm, 6px);
+  padding: var(--space-2);
+  margin: 0;
+}
+.us-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.us-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.us-confirm {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.us-skeleton {
+  height: 240px;
+}
+
+/* ── Görsel yenileme — spec 0026 (mockup docs/design/mockups/0026/index.html). Yalnız görünüm: bölgeler,
+   metinler, rozet eşlemesi ve tutar biçimi aynı (PB-1). Renkler/gölgeler tokens.css'ten. ── */
+.app-main {
+  background:
+    radial-gradient(
+      900px 420px at 100% -120px,
+      color-mix(in srgb, var(--brand) 9%, transparent),
+      transparent 70%
+    ),
+    var(--surface);
+}
+.ct {
+  animation: sk-enter 0.28s ease-out backwards;
+}
+@keyframes sk-enter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.ct h2 {
+  font-size: 24px;
+  line-height: 32px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+/* Kutular, paneller, diyaloglar */
+.kc-box,
+.cs-panel,
+.qt-job {
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+}
+.kc-box {
+  padding: var(--space-6);
+}
+.kc-box h3 {
+  font-size: 16px;
+  font-weight: 700;
+}
+.cs-panel {
+  box-shadow: var(--shadow-md);
+}
+.qt-dialog {
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+}
+.qt-dialog-back {
+  z-index: 50;
+  backdrop-filter: blur(3px);
+  -webkit-backdrop-filter: blur(3px);
+}
+
+/* Grafik: yuvarlatılmış ve degrade gerçekleşme çubukları, hafif kılavuz çizgileri */
+.kc-chart {
+  background-image: linear-gradient(to top, var(--line) 1px, transparent 1px);
+  background-size: 100% 25%;
+  background-position: 0 100%;
+  height: 200px;
+}
+.kc-col {
+  gap: 4px;
+}
+.kc-bar {
+  border-radius: 6px 6px 2px 2px;
+  max-width: 26px;
+  transition: filter 0.15s ease;
+}
+.kc-bar-a {
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--brand) 78%, white),
+    var(--brand-strong)
+  );
+  box-shadow: 0 4px 10px -4px color-mix(in srgb, var(--brand) 70%, transparent);
+}
+.kc-col:hover .kc-bar {
+  filter: brightness(1.08);
+}
+.kc-legend i {
+  border-radius: 3px;
+}
+
+/* Gelir − gider kartında negatif net: üst çizgi de kırmızı */
+.kc-kpi-negative::before {
+  background: var(--danger);
+}
+
+/* Formlar: yumuşak odak halkası */
+.fld input,
+.fld select,
+.fld textarea,
+.cs-search {
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+.fld input:focus-visible,
+.fld select:focus-visible,
+.fld textarea:focus-visible,
+.cs-search:focus-visible {
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--brand) 18%, transparent);
+}
+/* Odaktaki hatalı alan kırmızı kenarını korur (review 0026 F-3; VERIFY 0019 F-6). */
+.fld [aria-invalid='true']:focus-visible,
+.fld .is-invalid:focus-visible {
+  border-color: var(--danger);
+}
+
+/* Sekmeler ve süzgeç çipleri */
+.pl-tabs a {
+  transition: color 0.15s ease;
+}
+.pl-tabs a:hover {
+  color: var(--ink);
+}
+.qt-filters button {
+  border-radius: var(--radius-pill);
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease;
+}
+.qt-filters button:hover:not([aria-pressed='true']) {
+  border-color: color-mix(in srgb, var(--brand) 40%, var(--line));
+}
+
+/* Tablolar: kimlik (TKF-…, İŞ-…) tek satırda */
+@media (min-width: 900px) {
+  /* Yalnız altında kimlik satırı olan başlık (teklif no, iş no); serbest unvan sarar (review 0026 F-4). */
+  .sk-table td:first-child > .sk-cell-title:has(+ .sk-cell-id) {
+    white-space: nowrap;
+  }
+  /* Yan panel açıkken tablo daralır: kimlik yine sarabilir, diğer sütunlar görünür kalır (VERIFY 0026 F-1). */
+  .cs-split:has(.cs-panel:not([hidden])) .sk-table td:first-child > .sk-cell-title {
+    white-space: normal;
+  }
+}
+
+/* Giriş: marka degradeli zemin, gölgeli kart */
+.lg {
+  background:
+    radial-gradient(
+      700px 400px at 15% 10%,
+      color-mix(in srgb, var(--brand) 22%, transparent),
+      transparent 70%
+    ),
+    radial-gradient(
+      600px 380px at 90% 90%,
+      color-mix(in srgb, var(--brand-strong) 18%, transparent),
+      transparent 70%
+    ),
+    linear-gradient(
+      160deg,
+      var(--surface) 0%,
+      color-mix(in srgb, var(--brand-soft) 60%, var(--surface)) 100%
+    );
+}
+.lg-card {
+  max-width: 400px;
+  border-radius: var(--radius-lg);
+  padding: 32px;
+  box-shadow: var(--shadow-lg);
+  animation: sk-enter 0.3s ease-out backwards;
+}
+.lg-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.lg h1 {
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+.lg .sk-btn {
+  height: 40px;
+}
+.lg .fld input {
+  height: 38px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ct,
+  .lg-card {
+    animation: none;
+  }
+  .kc-bar,
+  .fld input,
+  .fld select,
+  .fld textarea,
+  .cs-search,
+  .pl-tabs a,
+  .qt-filters button {
+    transition: none;
+  }
+}
+@media (max-width: 560px) {
+  .kc-box {
+    padding: var(--space-4);
+  }
+}
+
+
+.mk-bar { position: fixed; z-index: 50; right: 12px; bottom: 12px; display: flex; flex-wrap: wrap; gap: 4px; max-width: 560px; padding: 6px; border-radius: 12px; background: #0b1220e6; font: 12px/16px var(--font-sans); }
+.mk-bar span { color: #9aa7bb; padding: 4px 8px; }
+.mk-bar a { color: #e6ebf3; text-decoration: none; padding: 4px 8px; border-radius: 8px; }
+.mk-bar a:hover { background: #ffffff1f; }
+.mk-tab { display: none; }
+.mk-tab:target { display: block; }
+body:not(:has(.mk-tab:target)) #is-suresiz-aktif { display: block; }
+.qt-job .cs-actions { margin-top: var(--space-3); }
+.qt-job .cs-hint { display: block; margin-top: var(--space-1); }
+</style>
+</head>
+<body>
+<nav class="mk-bar" aria-label="Mockup sekmeleri"><span>Mockup 0034 · bugün 14.12.2026</span><a href="#is-suresiz-aktif">İş · süresiz AKTİF (Finans)</a><a href="#is-suresiz-salt-okunur-rol">İş · süresiz, salt okunur rol (Satış)</a><a href="#sonlandir-onay">Sonlandır · onay (önizleme)</a><a href="#sonlandir-dogrulama-hatasi">Sonlandır · son ay hatası</a><a href="#sonlandir-kaydediliyor">Sonlandır · kaydediliyor</a><a href="#sonlandir-hata">Sonlandır · hata</a><a href="#sonlandir-cakisma">Sonlandır · çakışma</a><a href="#is-suresiz-sonlandirilmis">İş · sonlandırılmış (başarı)</a></nav>
+<section id="is-suresiz-aktif" class="mk-tab" aria-label="İş · süresiz AKTİF (Finans)"><div class="sk-shell"><nav class="sk-nav" aria-label="Ana menü"><div class="sk-nav-brand"><span class="sk-nav-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 18v-5M12 18V8M18 18V5"></path></svg></span><span>ŞİRKET <b>KARNESİ</b></span></div><a href="/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 19V9m6 10V5m6 14v-7m4 7H3"></path></svg>Karne</a><a href="/teklif-hatti/teklifler" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 5h16l-6 7v6l-4 2v-8L4 5z"></path></svg>Teklif Hattı</a><a href="/is-ve-gelir-plani"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 17l5-5 4 4 8-8m0 0h-5m5 0v5"></path></svg>İş ve Gelir Planı</a><a href="/giderler"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 7h16v12H4zM4 7l2-3h12l2 3M9 12h6"></path></svg>Giderler</a><a href="/hedefler"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zm0-5a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm0-3.5a.5.5 0 1 0 0-1 .5.5 0 0 0 0 1z"></path></svg>Hedefler</a><a href="/ayarlar/kullanicilar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zm7.4-3a7.4 7.4 0 0 0-.1-1.3l2-1.6-2-3.4-2.4 1a7.6 7.6 0 0 0-2.2-1.3L14.4 3h-4l-.4 2.4a7.6 7.6 0 0 0-2.2 1.3l-2.4-1-2 3.4 2 1.6a7.4 7.4 0 0 0 0 2.6l-2 1.6 2 3.4 2.4-1a7.6 7.6 0 0 0 2.2 1.3l.4 2.4h4l.4-2.4a7.6 7.6 0 0 0 2.2-1.3l2.4 1 2-3.4-2-1.6c.1-.4.1-.9.1-1.3z"></path></svg>Ayarlar</a></nav><div class="app-main"><header class="sk-topbar" aria-busy="false"><span>Boreas Mühendislik A.Ş.</span><span class="sk-user">Derya Akın (Finans) <span class="sk-avatar" aria-hidden="true">DA</span></span></header><main class="ct"><div class="cs-split"><div class="cs-left"><div class="cs-head"><div><div class="sk-kpi-eyebrow">Teklif Hattı</div><h2>Teklifler</h2><div class="sk-cell-id">18 teklif · Tüm tutarlar KDV hariç</div></div></div><div class="qt-filters" role="group" aria-label="Durum süzgeci"><button type="button" aria-pressed="false">Tümü</button><button type="button" aria-pressed="false">Açık</button><button type="button" aria-pressed="true">KAZANILDI</button></div><div class="sk-table-wrap"><table class="sk-table"><caption class="cs-sr">Teklifler</caption><thead><tr><th scope="col">No</th><th scope="col">Müşteri</th><th scope="col">Konu</th><th scope="col">Tutar</th><th scope="col">Durum</th><th scope="col">Yaş</th><th scope="col">Sorumlu</th></tr></thead><tbody><tr tabindex="0"><td><span class="sk-cell-title">TKF-2026-018</span><span class="sk-cell-id">R0</span></td><td>Meltem Turizm Ltd.</td><td>Havuz ısı pompası</td><td><span class="sk-amount">₺195.000</span></td><td><span class="sk-badge sk-badge-info">GÖNDERİLDİ</span></td><td>4 g</td><td>Ayşe Demir</td></tr><tr tabindex="0"><td><span class="sk-cell-title">TKF-2026-015</span><span class="sk-cell-id">R0</span></td><td>Kartal Makine Ltd.</td><td>Yedek parça çerçeve anlaşması</td><td><span class="sk-amount">₺360.000</span></td><td><span class="sk-badge sk-badge-success">KAZANILDI → İŞ-007</span></td><td>—</td><td>Ayşe Demir</td></tr><tr tabindex="0" class="is-selected" aria-current="true"><td><span class="sk-cell-title">TKF-2026-013</span><span class="sk-cell-id">R0</span></td><td>Şimşek Elektrik Taahhüt</td><td>Trafo merkezi bakım hizmeti</td><td><span class="sk-amount">₺45.000</span></td><td><span class="sk-badge sk-badge-success">KAZANILDI → İŞ-006</span></td><td>—</td><td>Ayşe Demir</td></tr><tr tabindex="0"><td><span class="sk-cell-title">TKF-2026-012</span><span class="sk-cell-id">R0</span></td><td>Meltem Turizm Ltd.</td><td>Otel klima bakımı</td><td><span class="sk-amount">₺35.000</span></td><td><span class="sk-badge sk-badge-success">KAZANILDI → İŞ-005</span></td><td>—</td><td>Ayşe Demir</td></tr><tr tabindex="0"><td><span class="sk-cell-title">TKF-2026-011</span><span class="sk-cell-id">R0</span></td><td>Lale Tekstil A.Ş.</td><td>Kazan dairesi yenileme</td><td><span class="sk-amount">₺275.000</span></td><td><span class="sk-badge sk-badge-danger">KAYBEDİLDİ</span></td><td>—</td><td>Ayşe Demir</td></tr><tr tabindex="0"><td><span class="sk-cell-title">TKF-2026-003</span><span class="sk-cell-id">R0</span></td><td>Kartal Makine Ltd.</td><td>Kompresör hattı bakım sözleşmesi</td><td><span class="sk-amount">₺96.000</span></td><td><span class="sk-badge sk-badge-info">GÖNDERİLDİ</span></td><td>10 g</td><td>Ayşe Demir</td></tr></tbody></table></div></div><section class="cs-panel" aria-label="Teklif"><div class="cs-sr" role="status" aria-live="polite"></div><div class="cs-panel-head"><div class="qt-head-text"><h3 tabindex="-1">Trafo merkezi bakım hizmeti</h3><div class="qt-meta">TKF-2026-013 · R0 · <span class="sk-badge sk-badge-success">KAZANILDI → İŞ-006</span></div></div><button class="cs-x" type="button" aria-label="Paneli kapat">×</button></div><dl class="cs-dl"><dt>Müşteri</dt><dd>Şimşek Elektrik Taahhüt</dd><dt>Tutar</dt><dd><span class="sk-amount">₺45.000,00</span></dd><dt>Sorumlu</dt><dd>Ayşe Demir</dd></dl><section class="qt-job" aria-label="İş"><h4 class="sk-kpi-eyebrow qt-hist-title">İş</h4><div class="qt-job-head"><b>İŞ-006</b><span class="sk-badge sk-badge-info">AKTİF</span></div><dl class="cs-dl"><dt>Sözleşme tutarı (planlanan)</dt><dd><span class="sk-amount">₺630.000,00</span><div class="cs-hint">Süresiz; plan her ay bir ay uzar.</div></dd><dt>Kazanma tarihi</dt><dd>10.10.2026</dd><dt>Dağıtım</dt><dd>Aylık tekrarlı · süresiz × ₺45.000,00</dd></dl><div class="cs-actions"><button class="sk-btn" type="button">Sonlandır</button><button class="sk-btn" type="button">İşi iptal et</button></div><div class="qt-prev-wrap"><table class="qt-prev"><caption>Gelir planı</caption><thead><tr><th scope="col">Dönem</th><th scope="col" class="num">Tutar</th><th scope="col">Durum</th></tr></thead><tbody><tr><td>Ekim 2026</td><td class="num">₺45.000,00</td><td><span class="sk-badge sk-badge-success">TAHSİL EDİLDİ</span></td></tr><tr><td>Kasım 2026</td><td class="num">₺45.000,00</td><td><span class="sk-badge sk-badge-success">TAHSİL EDİLDİ</span></td></tr><tr><td>Aralık 2026</td><td class="num">₺45.000,00</td><td><span class="sk-badge sk-badge-info">BEKLİYOR</span></td></tr><tr><td>Ocak 2027</td><td class="num">₺45.000,00</td><td><span class="sk-badge sk-badge-info">BEKLİYOR</span></td></tr><tr><td>Şubat 2027</td><td class="num">₺45.000,00</td><td><span class="sk-badge sk-badge-info">BEKLİYOR</span></td></tr><tr><td>Mart 2027</td><td class="num">₺45.000,00</td><td><span class="sk-badge sk-badge-info">BEKLİYOR</span></td></tr><tr><td>Nisan 2027</td><td class="num">₺45.000,00</td><td><span class="sk-badge sk-badge-info">BEKLİYOR</span></td></tr><tr><td>Mayıs 2027</td><td class="num">₺45.000,00</td><td><span class="sk-badge sk-badge-info">BEKLİYOR</span></td></tr><tr><td>Haziran 2027</td><td class="num">₺45.000,00</td><td><span class="sk-badge sk-badge-info">BEKLİYOR</span></td></tr><tr><td>Temmuz 2027</td><td class="num">₺45.000,00</td><td><span class="sk-badge sk-badge-info">BEKLİYOR</span></td></tr><tr><td>Ağustos 2027</td><td class="num">₺45.000,00</td><td><span class="sk-badge sk-badge-info">BEKLİYOR</span></td></tr><tr><td>Eylül 2027</td><td class="num">₺45.000,00</td><td><span class="sk-badge sk-badge-info">BEKLİYOR</span></td></tr><tr><td>Ekim 2027</td><td class="num">₺45.000,00</td><td><span class="sk-badge sk-badge-info">BEKLİYOR</span></td></tr><tr><td>Kasım 2027</td><td class="num">₺45.000,00</td><td><span class="sk-badge sk-badge-info">BEKLİYOR</span></td></tr></tbody><tfoot><tr><td>Toplam</td><td class="num">₺630.000,00</td><td></td></tr></tfoot></table></div></section><div class="qt-hist-block"><h4 class="sk-kpi-eyebrow qt-hist-title">Geçmiş</h4><ul class="qt-hist" aria-label="Geçmiş"><li>Oluşturuldu<small>Ayşe Demir · 02.08.2026 09:00</small></li><li>Gönderildi · 05.08.2026<small>Ayşe Demir · 05.08.2026 10:00</small></li><li>Kazanıldı → İŞ-006<small>Ayşe Demir · 10.10.2026 11:30</small></li></ul></div></section></div></main></div></div></section>
+<section id="is-suresiz-salt-okunur-rol" class="mk-tab" aria-label="İş · süresiz, salt okunur rol (Satış)"><div class="sk-shell"><nav class="sk-nav" aria-label="Ana menü"><div class="sk-nav-brand"><span class="sk-nav-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 18v-5M12 18V8M18 18V5"></path></svg></span><span>ŞİRKET <b>KARNESİ</b></span></div><a href="/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 19V9m6 10V5m6 14v-7m4 7H3"></path></svg>Karne</a><a href="/teklif-hatti/teklifler" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 5h16l-6 7v6l-4 2v-8L4 5z"></path></svg>Teklif Hattı</a><a href="/is-ve-gelir-plani"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 17l5-5 4 4 8-8m0 0h-5m5 0v5"></path></svg>İş ve Gelir Planı</a><a href="/giderler"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 7h16v12H4zM4 7l2-3h12l2 3M9 12h6"></path></svg>Giderler</a><a href="/hedefler"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zm0-5a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm0-3.5a.5.5 0 1 0 0-1 .5.5 0 0 0 0 1z"></path></svg>Hedefler</a><a href="/ayarlar/kullanicilar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zm7.4-3a7.4 7.4 0 0 0-.1-1.3l2-1.6-2-3.4-2.4 1a7.6 7.6 0 0 0-2.2-1.3L14.4 3h-4l-.4 2.4a7.6 7.6 0 0 0-2.2 1.3l-2.4-1-2 3.4 2 1.6a7.4 7.4 0 0 0 0 2.6l-2 1.6 2 3.4 2.4-1a7.6 7.6 0 0 0 2.2 1.3l.4 2.4h4l.4-2.4a7.6 7.6 0 0 0 2.2-1.3l2.4 1 2-3.4-2-1.6c.1-.4.1-.9.1-1.3z"></path></svg>Ayarlar</a></nav><div class="app-main"><header class="sk-topbar" aria-busy="false"><span>Boreas Mühendislik A.Ş.</span><span class="sk-user">Ayşe Demir (Satış) <span class="sk-avatar" aria-hidden="true">AD</span></span></header><main class="ct"><div class="cs-split"><div class="cs-left"><div class="cs-head"><div><div class="sk-kpi-eyebrow">Teklif Hattı</div><h2>Teklifler</h2><div class="sk-cell-id">18 teklif · Tüm tutarlar KDV hariç</div></div></div><div class="qt-filters" role="group" aria-label="Durum süzgeci"><button type="button" aria-pressed="false">Tümü</button><button type="button" aria-pressed="false">Açık</button><button type="button" aria-pressed="true">KAZANILDI</button></div><div class="sk-table-wrap"><table class="sk-table"><caption class="cs-sr">Teklifler</caption><thead><tr><th scope="col">No</th><th scope="col">Müşteri</th><th scope="col">Konu</th><th scope="col">Tutar</th><th scope="col">Durum</th><th scope="col">Yaş</th><th scope="col">Sorumlu</th></tr></thead><tbody><tr tabindex="0"><td><span class="sk-cell-title">TKF-2026-018</span><span class="sk-cell-id">R0</span></td><td>Meltem Turizm Ltd.</td><td>Havuz ısı pompası</td><td><span class="sk-amount">₺195.000</span></td><td><span class="sk-badge sk-badge-info">GÖNDERİLDİ</span></td><td>4 g</td><td>Ayşe Demir</td></tr><tr tabindex="0"><td><span class="sk-cell-title">TKF-2026-015</span><span class="sk-cell-id">R0</span></td><td>Kartal Makine Ltd.</td><td>Yedek parça çerçeve anlaşması</td><td><span class="sk-amount">₺360.000</span></td><td><span class="sk-badge sk-badge-success">KAZANILDI → İŞ-007</span></td><td>—</td><td>Ayşe Demir</td></tr><tr tabindex="0" class="is-selected" aria-current="true"><td><span class="sk-cell-title">TKF-2026-013</span><span class="sk-cell-id">R0</span></td><td>Şimşek Elektrik Taahhüt</td><td>Trafo merkezi bakım hizmeti</td><td><span class="sk-amount">₺45.000</span></td><td><span class="sk-badge sk-badge-success">KAZANILDI → İŞ-006</span></td><td>—</td><td>Ayşe Demir</td></tr><tr tabindex="0"><td><span class="sk-cell-title">TKF-2026-012</span><span class="sk-cell-id">R0</span></td><td>Meltem Turizm Ltd.</td><td>Otel klima bakımı</td><td><span class="sk-amount">₺35.000</span></td><td><span class="sk-badge sk-badge-success">KAZANILDI → İŞ-005</span></td><td>—</td><td>Ayşe Demir</td></tr><tr tabindex="0"><td><span class="sk-cell-title">TKF-2026-011</span><span class="sk-cell-id">R0</span></td><td>Lale Tekstil A.Ş.</td><td>Kazan dairesi yenileme</td><td><span class="sk-amount">₺275.000</span></td><td><span class="sk-badge sk-badge-danger">KAYBEDİLDİ</span></td><td>—</td><td>Ayşe Demir</td></tr><tr tabindex="0"><td><span class="sk-cell-title">TKF-2026-003</span><span class="sk-cell-id">R0</span></td><td>Kartal Makine Ltd.</td><td>Kompresör hattı bakım sözleşmesi</td><td><span class="sk-amount">₺96.000</span></td><td><span class="sk-badge sk-badge-info">GÖNDERİLDİ</span></td><td>10 g</td><td>Ayşe Demir</td></tr></tbody></table></div></div><section class="cs-panel" aria-label="Teklif"><div class="cs-sr" role="status" aria-live="polite"></div><div class="cs-panel-head"><div class="qt-head-text"><h3 tabindex="-1">Trafo merkezi bakım hizmeti</h3><div class="qt-meta">TKF-2026-013 · R0 · <span class="sk-badge sk-badge-success">KAZANILDI → İŞ-006</span></div></div><button class="cs-x" type="button" aria-label="Paneli kapat">×</button></div><dl class="cs-dl"><dt>Müşteri</dt><dd>Şimşek Elektrik Taahhüt</dd><dt>Tutar</dt><dd><span class="sk-amount">₺45.000,00</span></dd><dt>Sorumlu</dt><dd>Ayşe Demir</dd></dl><section class="qt-job" aria-label="İş"><h4 class="sk-kpi-eyebrow qt-hist-title">İş</h4><div class="qt-job-head"><b>İŞ-006</b><span class="sk-badge sk-badge-info">AKTİF</span></div><dl class="cs-dl"><dt>Sözleşme tutarı (planlanan)</dt><dd><span class="sk-amount">₺630.000,00</span><div class="cs-hint">Süresiz; plan her ay bir ay uzar.</div></dd><dt>Kazanma tarihi</dt><dd>10.10.2026</dd><dt>Dağıtım</dt><dd>Aylık tekrarlı · süresiz × ₺45.000,00</dd></dl><div class="qt-prev-wrap"><table class="qt-prev"><caption>Gelir planı</caption><thead><tr><th scope="col">Dönem</th><th scope="col" class="num">Tutar</th><th scope="col">Durum</th></tr></thead><tbody><tr><td>Ekim 2026</td><td class="num">₺45.000,00</td><td><span class="sk-badge sk-badge-success">TAHSİL EDİLDİ</span></td></tr><tr><td>Kasım 2026</td><td class="num">₺45.000,00</td><td><span class="sk-badge sk-badge-success">TAHSİL EDİLDİ</span></td></tr><tr><td>Aralık 2026</td><td class="num">₺45.000,00</td><td><span class="sk-badge sk-badge-info">BEKLİYOR</span></td></tr><tr><td>Ocak 2027</td><td class="num">₺45.000,00</td><td><span class="sk-badge sk-badge-info">BEKLİYOR</span></td></tr><tr><td>Şubat 2027</td><td class="num">₺45.000,00</td><td><span class="sk-badge sk-badge-info">BEKLİYOR</span></td></tr><tr><td>Mart 2027</td><td class="num">₺45.000,00</td><td><span class="sk-badge sk-badge-info">BEKLİYOR</span></td></tr><tr><td>Nisan 2027</td><td class="num">₺45.000,00</td><td><span class="sk-badge sk-badge-info">BEKLİYOR</span></td></tr><tr><td>Mayıs 2027</td><td class="num">₺45.000,00</td><td><span class="sk-badge sk-badge-info">BEKLİYOR</span></td></tr><tr><td>Haziran 2027</td><td class="num">₺45.000,00</td><td><span class="sk-badge sk-badge-info">BEKLİYOR</span></td></tr><tr><td>Temmuz 2027</td><td class="num">₺45.000,00</td><td><span class="sk-badge sk-badge-info">BEKLİYOR</span></td></tr><tr><td>Ağustos 2027</td><td class="num">₺45.000,00</td><td><span class="sk-badge sk-badge-info">BEKLİYOR</span></td></tr><tr><td>Eylül 2027</td><td class="num">₺45.000,00</td><td><span class="sk-badge sk-badge-info">BEKLİYOR</span></td></tr><tr><td>Ekim 2027</td><td class="num">₺45.000,00</td><td><span class="sk-badge sk-badge-info">BEKLİYOR</span></td></tr><tr><td>Kasım 2027</td><td class="num">₺45.000,00</td><td><span class="sk-badge sk-badge-info">BEKLİYOR</span></td></tr></tbody><tfoot><tr><td>Toplam</td><td class="num">₺630.000,00</td><td></td></tr></tfoot></table></div></section><div class="qt-hist-block"><h4 class="sk-kpi-eyebrow qt-hist-title">Geçmiş</h4><ul class="qt-hist" aria-label="Geçmiş"><li>Oluşturuldu<small>Ayşe Demir · 02.08.2026 09:00</small></li><li>Gönderildi · 05.08.2026<small>Ayşe Demir · 05.08.2026 10:00</small></li><li>Kazanıldı → İŞ-006<small>Ayşe Demir · 10.10.2026 11:30</small></li></ul></div></section></div></main></div></div></section>
+<section id="sonlandir-onay" class="mk-tab" aria-label="Sonlandır · onay"><div class="sk-shell"><nav class="sk-nav" aria-label="Ana menü"><div class="sk-nav-brand"><span class="sk-nav-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 18v-5M12 18V8M18 18V5"></path></svg></span><span>ŞİRKET <b>KARNESİ</b></span></div><a href="/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 19V9m6 10V5m6 14v-7m4 7H3"></path></svg>Karne</a><a href="/teklif-hatti/teklifler" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 5h16l-6 7v6l-4 2v-8L4 5z"></path></svg>Teklif Hattı</a><a href="/is-ve-gelir-plani"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 17l5-5 4 4 8-8m0 0h-5m5 0v5"></path></svg>İş ve Gelir Planı</a><a href="/giderler"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 7h16v12H4zM4 7l2-3h12l2 3M9 12h6"></path></svg>Giderler</a><a href="/hedefler"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zm0-5a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm0-3.5a.5.5 0 1 0 0-1 .5.5 0 0 0 0 1z"></path></svg>Hedefler</a><a href="/ayarlar/kullanicilar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zm7.4-3a7.4 7.4 0 0 0-.1-1.3l2-1.6-2-3.4-2.4 1a7.6 7.6 0 0 0-2.2-1.3L14.4 3h-4l-.4 2.4a7.6 7.6 0 0 0-2.2 1.3l-2.4-1-2 3.4 2 1.6a7.4 7.4 0 0 0 0 2.6l-2 1.6 2 3.4 2.4-1a7.6 7.6 0 0 0 2.2 1.3l.4 2.4h4l.4-2.4a7.6 7.6 0 0 0 2.2-1.3l2.4 1 2-3.4-2-1.6c.1-.4.1-.9.1-1.3z"></path></svg>Ayarlar</a></nav><div class="app-main"><header class="sk-topbar" aria-busy="false"><span>Boreas Mühendislik A.Ş.</span><span class="sk-user">Derya Akın (Finans) <span class="sk-avatar" aria-hidden="true">DA</span></span></header><main class="ct"><div class="cs-split"><div class="cs-left"><div class="cs-head"><div><div class="sk-kpi-eyebrow">Teklif Hattı</div><h2>Teklifler</h2><div class="sk-cell-id">18 teklif · Tüm tutarlar KDV hariç</div></div></div><div class="qt-filters" role="group" aria-label="Durum süzgeci"><button type="button" aria-pressed="false">Tümü</button><button type="button" aria-pressed="false">Açık</button><button type="button" aria-pressed="true">KAZANILDI</button></div><div class="sk-table-wrap"><table class="sk-table"><caption class="cs-sr">Teklifler</caption><thead><tr><th scope="col">No</th><th scope="col">Müşteri</th><th scope="col">Konu</th><th scope="col">Tutar</th><th scope="col">Durum</th><th scope="col">Yaş</th><th scope="col">Sorumlu</th></tr></thead><tbody><tr tabindex="0"><td><span class="sk-cell-title">TKF-2026-018</span><span class="sk-cell-id">R0</span></td><td>Meltem Turizm Ltd.</td><td>Havuz ısı pompası</td><td><span class="sk-amount">₺195.000</span></td><td><span class="sk-badge sk-badge-info">GÖNDERİLDİ</span></td><td>4 g</td><td>Ayşe Demir</td></tr><tr tabindex="0"><td><span class="sk-cell-title">TKF-2026-015</span><span class="sk-cell-id">R0</span></td><td>Kartal Makine Ltd.</td><td>Yedek parça çerçeve anlaşması</td><td><span class="sk-amount">₺360.000</span></td><td><span class="sk-badge sk-badge-success">KAZANILDI → İŞ-007</span></td><td>—</td><td>Ayşe Demir</td></tr><tr tabindex="0" class="is-selected" aria-current="true"><td><span class="sk-cell-title">TKF-2026-013</span><span class="sk-cell-id">R0</span></td><td>Şimşek Elektrik Taahhüt</td><td>Trafo merkezi bakım hizmeti</td><td><span class="sk-amount">₺45.000</span></td><td><span class="sk-badge sk-badge-success">KAZANILDI → İŞ-006</span></td><td>—</td><td>Ayşe Demir</td></tr><tr tabindex="0"><td><span class="sk-cell-title">TKF-2026-012</span><span class="sk-cell-id">R0</span></td><td>Meltem Turizm Ltd.</td><td>Otel klima bakımı</td><td><span class="sk-amount">₺35.000</span></td><td><span class="sk-badge sk-badge-success">KAZANILDI → İŞ-005</span></td><td>—</td><td>Ayşe Demir</td></tr><tr tabindex="0"><td><span class="sk-cell-title">TKF-2026-011</span><span class="sk-cell-id">R0</span></td><td>Lale Tekstil A.Ş.</td><td>Kazan dairesi yenileme</td><td><span class="sk-amount">₺275.000</span></td><td><span class="sk-badge sk-badge-danger">KAYBEDİLDİ</span></td><td>—</td><td>Ayşe Demir</td></tr><tr tabindex="0"><td><span class="sk-cell-title">TKF-2026-003</span><span class="sk-cell-id">R0</span></td><td>Kartal Makine Ltd.</td><td>Kompresör hattı bakım sözleşmesi</td><td><span class="sk-amount">₺96.000</span></td><td><span class="sk-badge sk-badge-info">GÖNDERİLDİ</span></td><td>10 g</td><td>Ayşe Demir</td></tr></tbody></table></div></div><section class="cs-panel" aria-label="Teklif"><div class="cs-sr" role="status" aria-live="polite"></div><div class="cs-panel-head"><div class="qt-head-text"><h3 tabindex="-1">Trafo merkezi bakım hizmeti</h3><div class="qt-meta">TKF-2026-013 · R0 · <span class="sk-badge sk-badge-success">KAZANILDI → İŞ-006</span></div></div><button class="cs-x" type="button" aria-label="Paneli kapat">×</button></div><dl class="cs-dl"><dt>Müşteri</dt><dd>Şimşek Elektrik Taahhüt</dd><dt>Tutar</dt><dd><span class="sk-amount">₺45.000,00</span></dd><dt>Sorumlu</dt><dd>Ayşe Demir</dd></dl><section class="qt-job" aria-label="İş"><h4 class="sk-kpi-eyebrow qt-hist-title">İş</h4><div class="qt-job-head"><b>İŞ-006</b><span class="sk-badge sk-badge-info">AKTİF</span></div><dl class="cs-dl"><dt>Sözleşme tutarı (planlanan)</dt><dd><span class="sk-amount">₺630.000,00</span><div class="cs-hint">Süresiz; plan her ay bir ay uzar.</div></dd><dt>Kazanma tarihi</dt><dd>10.10.2026</dd><dt>Dağıtım</dt><dd>Aylık tekrarlı · süresiz × ₺45.000,00</dd></dl><div class="cs-actions"><button class="sk-btn" type="button">Sonlandır</button><button class="sk-btn" type="button">İşi iptal et</button></div><div class="qt-prev-wrap"><table class="qt-prev"><caption>Gelir planı</caption><thead><tr><th scope="col">Dönem</th><th scope="col" class="num">Tutar</th><th scope="col">Durum</th></tr></thead><tbody><tr><td>Ekim 2026</td><td class="num">₺45.000,00</td><td><span class="sk-badge sk-badge-success">TAHSİL EDİLDİ</span></td></tr><tr><td>Kasım 2026</td><td class="num">₺45.000,00</td><td><span class="sk-badge sk-badge-success">TAHSİL EDİLDİ</span></td></tr><tr><td>Aralık 2026</td><td class="num">₺45.000,00</td><td><span class="sk-badge sk-badge-info">BEKLİYOR</span></td></tr><tr><td>Ocak 2027</td><td class="num">₺45.000,00</td><td><span class="sk-badge sk-badge-info">BEKLİYOR</span></td></tr><tr><td>Şubat 2027</td><td class="num">₺45.000,00</td><td><span class="sk-badge sk-badge-info">BEKLİYOR</span></td></tr><tr><td>Mart 2027</td><td class="num">₺45.000,00</td><td><span class="sk-badge sk-badge-info">BEKLİYOR</span></td></tr><tr><td>Nisan 2027</td><td class="num">₺45.000,00</td><td><span class="sk-badge sk-badge-info">BEKLİYOR</span></td></tr><tr><td>Mayıs 2027</td><td class="num">₺45.000,00</td><td><span class="sk-badge sk-badge-info">BEKLİYOR</span></td></tr><tr><td>Haziran 2027</td><td class="num">₺45.000,00</td><td><span class="sk-badge sk-badge-info">BEKLİYOR</span></td></tr><tr><td>Temmuz 2027</td><td class="num">₺45.000,00</td><td><span class="sk-badge sk-badge-info">BEKLİYOR</span></td></tr><tr><td>Ağustos 2027</td><td class="num">₺45.000,00</td><td><span class="sk-badge sk-badge-info">BEKLİYOR</span></td></tr><tr><td>Eylül 2027</td><td class="num">₺45.000,00</td><td><span class="sk-badge sk-badge-info">BEKLİYOR</span></td></tr><tr><td>Ekim 2027</td><td class="num">₺45.000,00</td><td><span class="sk-badge sk-badge-info">BEKLİYOR</span></td></tr><tr><td>Kasım 2027</td><td class="num">₺45.000,00</td><td><span class="sk-badge sk-badge-info">BEKLİYOR</span></td></tr></tbody><tfoot><tr><td>Toplam</td><td class="num">₺630.000,00</td><td></td></tr></tfoot></table></div></section><div class="qt-hist-block"><h4 class="sk-kpi-eyebrow qt-hist-title">Geçmiş</h4><ul class="qt-hist" aria-label="Geçmiş"><li>Oluşturuldu<small>Ayşe Demir · 02.08.2026 09:00</small></li><li>Gönderildi · 05.08.2026<small>Ayşe Demir · 05.08.2026 10:00</small></li><li>Kazanıldı → İŞ-006<small>Ayşe Demir · 10.10.2026 11:30</small></li></ul></div></section></div></main></div></div><div class="qt-dialog-back"><div class="qt-dialog qt-dialog-wide" role="dialog" aria-modal="true" aria-labelledby="dlg-t" tabindex="-1"><form novalidate><h3 id="dlg-t" tabindex="-1">Süresiz işi sonlandır</h3><div class="rv-sum"><b>İŞ-006</b> · Şimşek Elektrik Taahhüt · Planlanan <b>₺630.000,00</b> · 14 satır</div><div class="fld"><label for="sa">Son ay</label><input id="sa" type="month" value="2027-03" aria-describedby="sa-hint"><span class="cs-hint" id="sa-hint">Tahsil edilmiş son ay (Kasım 2026) ile Kasım 2027 arası.</span></div><ul class="rv-confirm" aria-live="polite"><li class="strong">Mart 2027'den sonraki 8 satır (₺360.000,00) plandan çıkar; yeni sözleşme tutarı ₺270.000,00 (6 satır).</li><li>Plan artık uzamaz; kalan satırlar tahsil edilince iş tamamlanabilir.</li><li>Tahsil edilmiş 2 satır (₺90.000,00) değişmez.</li><li class="warn">Bu işlem geri alınamaz.</li></ul><div class="cs-actions"><button class="sk-btn" type="button">Vazgeç</button><button class="sk-btn sk-btn-primary" type="submit">Sonlandır</button></div></form></div></div></section>
+<section id="sonlandir-dogrulama-hatasi" class="mk-tab" aria-label="Sonlandır · son ay hatası"><div class="sk-shell"><nav class="sk-nav" aria-label="Ana menü"><div class="sk-nav-brand"><span class="sk-nav-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 18v-5M12 18V8M18 18V5"></path></svg></span><span>ŞİRKET <b>KARNESİ</b></span></div><a href="/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 19V9m6 10V5m6 14v-7m4 7H3"></path></svg>Karne</a><a href="/teklif-hatti/teklifler" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 5h16l-6 7v6l-4 2v-8L4 5z"></path></svg>Teklif Hattı</a><a href="/is-ve-gelir-plani"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 17l5-5 4 4 8-8m0 0h-5m5 0v5"></path></svg>İş ve Gelir Planı</a><a href="/giderler"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 7h16v12H4zM4 7l2-3h12l2 3M9 12h6"></path></svg>Giderler</a><a href="/hedefler"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zm0-5a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm0-3.5a.5.5 0 1 0 0-1 .5.5 0 0 0 0 1z"></path></svg>Hedefler</a><a href="/ayarlar/kullanicilar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zm7.4-3a7.4 7.4 0 0 0-.1-1.3l2-1.6-2-3.4-2.4 1a7.6 7.6 0 0 0-2.2-1.3L14.4 3h-4l-.4 2.4a7.6 7.6 0 0 0-2.2 1.3l-2.4-1-2 3.4 2 1.6a7.4 7.4 0 0 0 0 2.6l-2 1.6 2 3.4 2.4-1a7.6 7.6 0 0 0 2.2 1.3l.4 2.4h4l.4-2.4a7.6 7.6 0 0 0 2.2-1.3l2.4 1 2-3.4-2-1.6c.1-.4.1-.9.1-1.3z"></path></svg>Ayarlar</a></nav><div class="app-main"><header class="sk-topbar" aria-busy="false"><span>Boreas Mühendislik A.Ş.</span><span class="sk-user">Derya Akın (Finans) <span class="sk-avatar" aria-hidden="true">DA</span></span></header><main class="ct"><div class="cs-split"><div class="cs-left"><div class="cs-head"><div><div class="sk-kpi-eyebrow">Teklif Hattı</div><h2>Teklifler</h2><div class="sk-cell-id">18 teklif · Tüm tutarlar KDV hariç</div></div></div><div class="qt-filters" role="group" aria-label="Durum süzgeci"><button type="button" aria-pressed="false">Tümü</button><button type="button" aria-pressed="false">Açık</button><button type="button" aria-pressed="true">KAZANILDI</button></div><div class="sk-table-wrap"><table class="sk-table"><caption class="cs-sr">Teklifler</caption><thead><tr><th scope="col">No</th><th scope="col">Müşteri</th><th scope="col">Konu</th><th scope="col">Tutar</th><th scope="col">Durum</th><th scope="col">Yaş</th><th scope="col">Sorumlu</th></tr></thead><tbody><tr tabindex="0"><td><span class="sk-cell-title">TKF-2026-018</span><span class="sk-cell-id">R0</span></td><td>Meltem Turizm Ltd.</td><td>Havuz ısı pompası</td><td><span class="sk-amount">₺195.000</span></td><td><span class="sk-badge sk-badge-info">GÖNDERİLDİ</span></td><td>4 g</td><td>Ayşe Demir</td></tr><tr tabindex="0"><td><span class="sk-cell-title">TKF-2026-015</span><span class="sk-cell-id">R0</span></td><td>Kartal Makine Ltd.</td><td>Yedek parça çerçeve anlaşması</td><td><span class="sk-amount">₺360.000</span></td><td><span class="sk-badge sk-badge-success">KAZANILDI → İŞ-007</span></td><td>—</td><td>Ayşe Demir</td></tr><tr tabindex="0" class="is-selected" aria-current="true"><td><span class="sk-cell-title">TKF-2026-013</span><span class="sk-cell-id">R0</span></td><td>Şimşek Elektrik Taahhüt</td><td>Trafo merkezi bakım hizmeti</td><td><span class="sk-amount">₺45.000</span></td><td><span class="sk-badge sk-badge-success">KAZANILDI → İŞ-006</span></td><td>—</td><td>Ayşe Demir</td></tr><tr tabindex="0"><td><span class="sk-cell-title">TKF-2026-012</span><span class="sk-cell-id">R0</span></td><td>Meltem Turizm Ltd.</td><td>Otel klima bakımı</td><td><span class="sk-amount">₺35.000</span></td><td><span class="sk-badge sk-badge-success">KAZANILDI → İŞ-005</span></td><td>—</td><td>Ayşe Demir</td></tr><tr tabindex="0"><td><span class="sk-cell-title">TKF-2026-011</span><span class="sk-cell-id">R0</span></td><td>Lale Tekstil A.Ş.</td><td>Kazan dairesi yenileme</td><td><span class="sk-amount">₺275.000</span></td><td><span class="sk-badge sk-badge-danger">KAYBEDİLDİ</span></td><td>—</td><td>Ayşe Demir</td></tr><tr tabindex="0"><td><span class="sk-cell-title">TKF-2026-003</span><span class="sk-cell-id">R0</span></td><td>Kartal Makine Ltd.</td><td>Kompresör hattı bakım sözleşmesi</td><td><span class="sk-amount">₺96.000</span></td><td><span class="sk-badge sk-badge-info">GÖNDERİLDİ</span></td><td>10 g</td><td>Ayşe Demir</td></tr></tbody></table></div></div><section class="cs-panel" aria-label="Teklif"><div class="cs-sr" role="status" aria-live="polite"></div><div class="cs-panel-head"><div class="qt-head-text"><h3 tabindex="-1">Trafo merkezi bakım hizmeti</h3><div class="qt-meta">TKF-2026-013 · R0 · <span class="sk-badge sk-badge-success">KAZANILDI → İŞ-006</span></div></div><button class="cs-x" type="button" aria-label="Paneli kapat">×</button></div><dl class="cs-dl"><dt>Müşteri</dt><dd>Şimşek Elektrik Taahhüt</dd><dt>Tutar</dt><dd><span class="sk-amount">₺45.000,00</span></dd><dt>Sorumlu</dt><dd>Ayşe Demir</dd></dl><section class="qt-job" aria-label="İş"><h4 class="sk-kpi-eyebrow qt-hist-title">İş</h4><div class="qt-job-head"><b>İŞ-006</b><span class="sk-badge sk-badge-info">AKTİF</span></div><dl class="cs-dl"><dt>Sözleşme tutarı (planlanan)</dt><dd><span class="sk-amount">₺630.000,00</span><div class="cs-hint">Süresiz; plan her ay bir ay uzar.</div></dd><dt>Kazanma tarihi</dt><dd>10.10.2026</dd><dt>Dağıtım</dt><dd>Aylık tekrarlı · süresiz × ₺45.000,00</dd></dl><div class="cs-actions"><button class="sk-btn" type="button">Sonlandır</button><button class="sk-btn" type="button">İşi iptal et</button></div><div class="qt-prev-wrap"><table class="qt-prev"><caption>Gelir planı</caption><thead><tr><th scope="col">Dönem</th><th scope="col" class="num">Tutar</th><th scope="col">Durum</th></tr></thead><tbody><tr><td>Ekim 2026</td><td class="num">₺45.000,00</td><td><span class="sk-badge sk-badge-success">TAHSİL EDİLDİ</span></td></tr><tr><td>Kasım 2026</td><td class="num">₺45.000,00</td><td><span class="sk-badge sk-badge-success">TAHSİL EDİLDİ</span></td></tr><tr><td>Aralık 2026</td><td class="num">₺45.000,00</td><td><span class="sk-badge sk-badge-info">BEKLİYOR</span></td></tr><tr><td>Ocak 2027</td><td class="num">₺45.000,00</td><td><span class="sk-badge sk-badge-info">BEKLİYOR</span></td></tr><tr><td>Şubat 2027</td><td class="num">₺45.000,00</td><td><span class="sk-badge sk-badge-info">BEKLİYOR</span></td></tr><tr><td>Mart 2027</td><td class="num">₺45.000,00</td><td><span class="sk-badge sk-badge-info">BEKLİYOR</span></td></tr><tr><td>Nisan 2027</td><td class="num">₺45.000,00</td><td><span class="sk-badge sk-badge-info">BEKLİYOR</span></td></tr><tr><td>Mayıs 2027</td><td class="num">₺45.000,00</td><td><span class="sk-badge sk-badge-info">BEKLİYOR</span></td></tr><tr><td>Haziran 2027</td><td class="num">₺45.000,00</td><td><span class="sk-badge sk-badge-info">BEKLİYOR</span></td></tr><tr><td>Temmuz 2027</td><td class="num">₺45.000,00</td><td><span class="sk-badge sk-badge-info">BEKLİYOR</span></td></tr><tr><td>Ağustos 2027</td><td class="num">₺45.000,00</td><td><span class="sk-badge sk-badge-info">BEKLİYOR</span></td></tr><tr><td>Eylül 2027</td><td class="num">₺45.000,00</td><td><span class="sk-badge sk-badge-info">BEKLİYOR</span></td></tr><tr><td>Ekim 2027</td><td class="num">₺45.000,00</td><td><span class="sk-badge sk-badge-info">BEKLİYOR</span></td></tr><tr><td>Kasım 2027</td><td class="num">₺45.000,00</td><td><span class="sk-badge sk-badge-info">BEKLİYOR</span></td></tr></tbody><tfoot><tr><td>Toplam</td><td class="num">₺630.000,00</td><td></td></tr></tfoot></table></div></section><div class="qt-hist-block"><h4 class="sk-kpi-eyebrow qt-hist-title">Geçmiş</h4><ul class="qt-hist" aria-label="Geçmiş"><li>Oluşturuldu<small>Ayşe Demir · 02.08.2026 09:00</small></li><li>Gönderildi · 05.08.2026<small>Ayşe Demir · 05.08.2026 10:00</small></li><li>Kazanıldı → İŞ-006<small>Ayşe Demir · 10.10.2026 11:30</small></li></ul></div></section></div></main></div></div><div class="qt-dialog-back"><div class="qt-dialog qt-dialog-wide" role="dialog" aria-modal="true" aria-labelledby="dlg-t" tabindex="-1"><form novalidate><h3 id="dlg-t" tabindex="-1">Süresiz işi sonlandır</h3><div class="rv-sum"><b>İŞ-006</b> · Şimşek Elektrik Taahhüt · Planlanan <b>₺630.000,00</b> · 14 satır</div><div class="fld"><label for="sa">Son ay</label><input id="sa" type="month" value="2026-10" class="is-invalid" aria-invalid="true" aria-describedby="sa-hint sa-err"><span class="cs-hint" id="sa-hint">Tahsil edilmiş son ay (Kasım 2026) ile Kasım 2027 arası.</span><span class="cs-err" id="sa-err">Son ay tahsil edilmiş son aydan (Kasım 2026) önce olamaz.</span></div><p class="cs-hint" aria-live="polite">Hatayı düzeltince önizleme görünür.</p><div class="cs-actions"><button class="sk-btn" type="button">Vazgeç</button><button class="sk-btn sk-btn-primary" type="submit">Sonlandır</button></div></form></div></div></section>
+<section id="sonlandir-kaydediliyor" class="mk-tab" aria-label="Sonlandır · kaydediliyor"><div class="sk-shell"><nav class="sk-nav" aria-label="Ana menü"><div class="sk-nav-brand"><span class="sk-nav-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 18v-5M12 18V8M18 18V5"></path></svg></span><span>ŞİRKET <b>KARNESİ</b></span></div><a href="/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 19V9m6 10V5m6 14v-7m4 7H3"></path></svg>Karne</a><a href="/teklif-hatti/teklifler" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 5h16l-6 7v6l-4 2v-8L4 5z"></path></svg>Teklif Hattı</a><a href="/is-ve-gelir-plani"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 17l5-5 4 4 8-8m0 0h-5m5 0v5"></path></svg>İş ve Gelir Planı</a><a href="/giderler"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 7h16v12H4zM4 7l2-3h12l2 3M9 12h6"></path></svg>Giderler</a><a href="/hedefler"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zm0-5a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm0-3.5a.5.5 0 1 0 0-1 .5.5 0 0 0 0 1z"></path></svg>Hedefler</a><a href="/ayarlar/kullanicilar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zm7.4-3a7.4 7.4 0 0 0-.1-1.3l2-1.6-2-3.4-2.4 1a7.6 7.6 0 0 0-2.2-1.3L14.4 3h-4l-.4 2.4a7.6 7.6 0 0 0-2.2 1.3l-2.4-1-2 3.4 2 1.6a7.4 7.4 0 0 0 0 2.6l-2 1.6 2 3.4 2.4-1a7.6 7.6 0 0 0 2.2 1.3l.4 2.4h4l.4-2.4a7.6 7.6 0 0 0 2.2-1.3l2.4 1 2-3.4-2-1.6c.1-.4.1-.9.1-1.3z"></path></svg>Ayarlar</a></nav><div class="app-main"><header class="sk-topbar" aria-busy="false"><span>Boreas Mühendislik A.Ş.</span><span class="sk-user">Derya Akın (Finans) <span class="sk-avatar" aria-hidden="true">DA</span></span></header><main class="ct"><div class="cs-split"><div class="cs-left"><div class="cs-head"><div><div class="sk-kpi-eyebrow">Teklif Hattı</div><h2>Teklifler</h2><div class="sk-cell-id">18 teklif · Tüm tutarlar KDV hariç</div></div></div><div class="qt-filters" role="group" aria-label="Durum süzgeci"><button type="button" aria-pressed="false">Tümü</button><button type="button" aria-pressed="false">Açık</button><button type="button" aria-pressed="true">KAZANILDI</button></div><div class="sk-table-wrap"><table class="sk-table"><caption class="cs-sr">Teklifler</caption><thead><tr><th scope="col">No</th><th scope="col">Müşteri</th><th scope="col">Konu</th><th scope="col">Tutar</th><th scope="col">Durum</th><th scope="col">Yaş</th><th scope="col">Sorumlu</th></tr></thead><tbody><tr tabindex="0"><td><span class="sk-cell-title">TKF-2026-018</span><span class="sk-cell-id">R0</span></td><td>Meltem Turizm Ltd.</td><td>Havuz ısı pompası</td><td><span class="sk-amount">₺195.000</span></td><td><span class="sk-badge sk-badge-info">GÖNDERİLDİ</span></td><td>4 g</td><td>Ayşe Demir</td></tr><tr tabindex="0"><td><span class="sk-cell-title">TKF-2026-015</span><span class="sk-cell-id">R0</span></td><td>Kartal Makine Ltd.</td><td>Yedek parça çerçeve anlaşması</td><td><span class="sk-amount">₺360.000</span></td><td><span class="sk-badge sk-badge-success">KAZANILDI → İŞ-007</span></td><td>—</td><td>Ayşe Demir</td></tr><tr tabindex="0" class="is-selected" aria-current="true"><td><span class="sk-cell-title">TKF-2026-013</span><span class="sk-cell-id">R0</span></td><td>Şimşek Elektrik Taahhüt</td><td>Trafo merkezi bakım hizmeti</td><td><span class="sk-amount">₺45.000</span></td><td><span class="sk-badge sk-badge-success">KAZANILDI → İŞ-006</span></td><td>—</td><td>Ayşe Demir</td></tr><tr tabindex="0"><td><span class="sk-cell-title">TKF-2026-012</span><span class="sk-cell-id">R0</span></td><td>Meltem Turizm Ltd.</td><td>Otel klima bakımı</td><td><span class="sk-amount">₺35.000</span></td><td><span class="sk-badge sk-badge-success">KAZANILDI → İŞ-005</span></td><td>—</td><td>Ayşe Demir</td></tr><tr tabindex="0"><td><span class="sk-cell-title">TKF-2026-011</span><span class="sk-cell-id">R0</span></td><td>Lale Tekstil A.Ş.</td><td>Kazan dairesi yenileme</td><td><span class="sk-amount">₺275.000</span></td><td><span class="sk-badge sk-badge-danger">KAYBEDİLDİ</span></td><td>—</td><td>Ayşe Demir</td></tr><tr tabindex="0"><td><span class="sk-cell-title">TKF-2026-003</span><span class="sk-cell-id">R0</span></td><td>Kartal Makine Ltd.</td><td>Kompresör hattı bakım sözleşmesi</td><td><span class="sk-amount">₺96.000</span></td><td><span class="sk-badge sk-badge-info">GÖNDERİLDİ</span></td><td>10 g</td><td>Ayşe Demir</td></tr></tbody></table></div></div><section class="cs-panel" aria-label="Teklif"><div class="cs-sr" role="status" aria-live="polite"></div><div class="cs-panel-head"><div class="qt-head-text"><h3 tabindex="-1">Trafo merkezi bakım hizmeti</h3><div class="qt-meta">TKF-2026-013 · R0 · <span class="sk-badge sk-badge-success">KAZANILDI → İŞ-006</span></div></div><button class="cs-x" type="button" aria-label="Paneli kapat">×</button></div><dl class="cs-dl"><dt>Müşteri</dt><dd>Şimşek Elektrik Taahhüt</dd><dt>Tutar</dt><dd><span class="sk-amount">₺45.000,00</span></dd><dt>Sorumlu</dt><dd>Ayşe Demir</dd></dl><section class="qt-job" aria-label="İş"><h4 class="sk-kpi-eyebrow qt-hist-title">İş</h4><div class="qt-job-head"><b>İŞ-006</b><span class="sk-badge sk-badge-info">AKTİF</span></div><dl class="cs-dl"><dt>Sözleşme tutarı (planlanan)</dt><dd><span class="sk-amount">₺630.000,00</span><div class="cs-hint">Süresiz; plan her ay bir ay uzar.</div></dd><dt>Kazanma tarihi</dt><dd>10.10.2026</dd><dt>Dağıtım</dt><dd>Aylık tekrarlı · süresiz × ₺45.000,00</dd></dl><div class="cs-actions"><button class="sk-btn" type="button">Sonlandır</button><button class="sk-btn" type="button">İşi iptal et</button></div><div class="qt-prev-wrap"><table class="qt-prev"><caption>Gelir planı</caption><thead><tr><th scope="col">Dönem</th><th scope="col" class="num">Tutar</th><th scope="col">Durum</th></tr></thead><tbody><tr><td>Ekim 2026</td><td class="num">₺45.000,00</td><td><span class="sk-badge sk-badge-success">TAHSİL EDİLDİ</span></td></tr><tr><td>Kasım 2026</td><td class="num">₺45.000,00</td><td><span class="sk-badge sk-badge-success">TAHSİL EDİLDİ</span></td></tr><tr><td>Aralık 2026</td><td class="num">₺45.000,00</td><td><span class="sk-badge sk-badge-info">BEKLİYOR</span></td></tr><tr><td>Ocak 2027</td><td class="num">₺45.000,00</td><td><span class="sk-badge sk-badge-info">BEKLİYOR</span></td></tr><tr><td>Şubat 2027</td><td class="num">₺45.000,00</td><td><span class="sk-badge sk-badge-info">BEKLİYOR</span></td></tr><tr><td>Mart 2027</td><td class="num">₺45.000,00</td><td><span class="sk-badge sk-badge-info">BEKLİYOR</span></td></tr><tr><td>Nisan 2027</td><td class="num">₺45.000,00</td><td><span class="sk-badge sk-badge-info">BEKLİYOR</span></td></tr><tr><td>Mayıs 2027</td><td class="num">₺45.000,00</td><td><span class="sk-badge sk-badge-info">BEKLİYOR</span></td></tr><tr><td>Haziran 2027</td><td class="num">₺45.000,00</td><td><span class="sk-badge sk-badge-info">BEKLİYOR</span></td></tr><tr><td>Temmuz 2027</td><td class="num">₺45.000,00</td><td><span class="sk-badge sk-badge-info">BEKLİYOR</span></td></tr><tr><td>Ağustos 2027</td><td class="num">₺45.000,00</td><td><span class="sk-badge sk-badge-info">BEKLİYOR</span></td></tr><tr><td>Eylül 2027</td><td class="num">₺45.000,00</td><td><span class="sk-badge sk-badge-info">BEKLİYOR</span></td></tr><tr><td>Ekim 2027</td><td class="num">₺45.000,00</td><td><span class="sk-badge sk-badge-info">BEKLİYOR</span></td></tr><tr><td>Kasım 2027</td><td class="num">₺45.000,00</td><td><span class="sk-badge sk-badge-info">BEKLİYOR</span></td></tr></tbody><tfoot><tr><td>Toplam</td><td class="num">₺630.000,00</td><td></td></tr></tfoot></table></div></section><div class="qt-hist-block"><h4 class="sk-kpi-eyebrow qt-hist-title">Geçmiş</h4><ul class="qt-hist" aria-label="Geçmiş"><li>Oluşturuldu<small>Ayşe Demir · 02.08.2026 09:00</small></li><li>Gönderildi · 05.08.2026<small>Ayşe Demir · 05.08.2026 10:00</small></li><li>Kazanıldı → İŞ-006<small>Ayşe Demir · 10.10.2026 11:30</small></li></ul></div></section></div></main></div></div><div class="qt-dialog-back"><div class="qt-dialog qt-dialog-wide" role="dialog" aria-modal="true" aria-labelledby="dlg-t" aria-busy="true" tabindex="-1"><form novalidate><h3 id="dlg-t" tabindex="-1">Süresiz işi sonlandır</h3><div class="rv-sum"><b>İŞ-006</b> · Şimşek Elektrik Taahhüt · Planlanan <b>₺630.000,00</b> · 14 satır</div><div class="fld"><label for="sa">Son ay</label><input id="sa" type="month" value="2027-03" aria-describedby="sa-hint" disabled><span class="cs-hint" id="sa-hint">Tahsil edilmiş son ay (Kasım 2026) ile Kasım 2027 arası.</span></div><ul class="rv-confirm" aria-live="polite"><li class="strong">Mart 2027'den sonraki 8 satır (₺360.000,00) plandan çıkar; yeni sözleşme tutarı ₺270.000,00 (6 satır).</li><li>Plan artık uzamaz; kalan satırlar tahsil edilince iş tamamlanabilir.</li><li>Tahsil edilmiş 2 satır (₺90.000,00) değişmez.</li><li class="warn">Bu işlem geri alınamaz.</li></ul><div class="cs-actions"><button class="sk-btn" type="button" disabled>Vazgeç</button><button class="sk-btn sk-btn-primary" type="submit" disabled>Sonlandırılıyor…</button></div></form></div></div></section>
+<section id="sonlandir-hata" class="mk-tab" aria-label="Sonlandır · hata"><div class="sk-shell"><nav class="sk-nav" aria-label="Ana menü"><div class="sk-nav-brand"><span class="sk-nav-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 18v-5M12 18V8M18 18V5"></path></svg></span><span>ŞİRKET <b>KARNESİ</b></span></div><a href="/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 19V9m6 10V5m6 14v-7m4 7H3"></path></svg>Karne</a><a href="/teklif-hatti/teklifler" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 5h16l-6 7v6l-4 2v-8L4 5z"></path></svg>Teklif Hattı</a><a href="/is-ve-gelir-plani"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 17l5-5 4 4 8-8m0 0h-5m5 0v5"></path></svg>İş ve Gelir Planı</a><a href="/giderler"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 7h16v12H4zM4 7l2-3h12l2 3M9 12h6"></path></svg>Giderler</a><a href="/hedefler"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zm0-5a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm0-3.5a.5.5 0 1 0 0-1 .5.5 0 0 0 0 1z"></path></svg>Hedefler</a><a href="/ayarlar/kullanicilar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zm7.4-3a7.4 7.4 0 0 0-.1-1.3l2-1.6-2-3.4-2.4 1a7.6 7.6 0 0 0-2.2-1.3L14.4 3h-4l-.4 2.4a7.6 7.6 0 0 0-2.2 1.3l-2.4-1-2 3.4 2 1.6a7.4 7.4 0 0 0 0 2.6l-2 1.6 2 3.4 2.4-1a7.6 7.6 0 0 0 2.2 1.3l.4 2.4h4l.4-2.4a7.6 7.6 0 0 0 2.2-1.3l2.4 1 2-3.4-2-1.6c.1-.4.1-.9.1-1.3z"></path></svg>Ayarlar</a></nav><div class="app-main"><header class="sk-topbar" aria-busy="false"><span>Boreas Mühendislik A.Ş.</span><span class="sk-user">Derya Akın (Finans) <span class="sk-avatar" aria-hidden="true">DA</span></span></header><main class="ct"><div class="cs-split"><div class="cs-left"><div class="cs-head"><div><div class="sk-kpi-eyebrow">Teklif Hattı</div><h2>Teklifler</h2><div class="sk-cell-id">18 teklif · Tüm tutarlar KDV hariç</div></div></div><div class="qt-filters" role="group" aria-label="Durum süzgeci"><button type="button" aria-pressed="false">Tümü</button><button type="button" aria-pressed="false">Açık</button><button type="button" aria-pressed="true">KAZANILDI</button></div><div class="sk-table-wrap"><table class="sk-table"><caption class="cs-sr">Teklifler</caption><thead><tr><th scope="col">No</th><th scope="col">Müşteri</th><th scope="col">Konu</th><th scope="col">Tutar</th><th scope="col">Durum</th><th scope="col">Yaş</th><th scope="col">Sorumlu</th></tr></thead><tbody><tr tabindex="0"><td><span class="sk-cell-title">TKF-2026-018</span><span class="sk-cell-id">R0</span></td><td>Meltem Turizm Ltd.</td><td>Havuz ısı pompası</td><td><span class="sk-amount">₺195.000</span></td><td><span class="sk-badge sk-badge-info">GÖNDERİLDİ</span></td><td>4 g</td><td>Ayşe Demir</td></tr><tr tabindex="0"><td><span class="sk-cell-title">TKF-2026-015</span><span class="sk-cell-id">R0</span></td><td>Kartal Makine Ltd.</td><td>Yedek parça çerçeve anlaşması</td><td><span class="sk-amount">₺360.000</span></td><td><span class="sk-badge sk-badge-success">KAZANILDI → İŞ-007</span></td><td>—</td><td>Ayşe Demir</td></tr><tr tabindex="0" class="is-selected" aria-current="true"><td><span class="sk-cell-title">TKF-2026-013</span><span class="sk-cell-id">R0</span></td><td>Şimşek Elektrik Taahhüt</td><td>Trafo merkezi bakım hizmeti</td><td><span class="sk-amount">₺45.000</span></td><td><span class="sk-badge sk-badge-success">KAZANILDI → İŞ-006</span></td><td>—</td><td>Ayşe Demir</td></tr><tr tabindex="0"><td><span class="sk-cell-title">TKF-2026-012</span><span class="sk-cell-id">R0</span></td><td>Meltem Turizm Ltd.</td><td>Otel klima bakımı</td><td><span class="sk-amount">₺35.000</span></td><td><span class="sk-badge sk-badge-success">KAZANILDI → İŞ-005</span></td><td>—</td><td>Ayşe Demir</td></tr><tr tabindex="0"><td><span class="sk-cell-title">TKF-2026-011</span><span class="sk-cell-id">R0</span></td><td>Lale Tekstil A.Ş.</td><td>Kazan dairesi yenileme</td><td><span class="sk-amount">₺275.000</span></td><td><span class="sk-badge sk-badge-danger">KAYBEDİLDİ</span></td><td>—</td><td>Ayşe Demir</td></tr><tr tabindex="0"><td><span class="sk-cell-title">TKF-2026-003</span><span class="sk-cell-id">R0</span></td><td>Kartal Makine Ltd.</td><td>Kompresör hattı bakım sözleşmesi</td><td><span class="sk-amount">₺96.000</span></td><td><span class="sk-badge sk-badge-info">GÖNDERİLDİ</span></td><td>10 g</td><td>Ayşe Demir</td></tr></tbody></table></div></div><section class="cs-panel" aria-label="Teklif"><div class="cs-sr" role="status" aria-live="polite"></div><div class="cs-panel-head"><div class="qt-head-text"><h3 tabindex="-1">Trafo merkezi bakım hizmeti</h3><div class="qt-meta">TKF-2026-013 · R0 · <span class="sk-badge sk-badge-success">KAZANILDI → İŞ-006</span></div></div><button class="cs-x" type="button" aria-label="Paneli kapat">×</button></div><dl class="cs-dl"><dt>Müşteri</dt><dd>Şimşek Elektrik Taahhüt</dd><dt>Tutar</dt><dd><span class="sk-amount">₺45.000,00</span></dd><dt>Sorumlu</dt><dd>Ayşe Demir</dd></dl><section class="qt-job" aria-label="İş"><h4 class="sk-kpi-eyebrow qt-hist-title">İş</h4><div class="qt-job-head"><b>İŞ-006</b><span class="sk-badge sk-badge-info">AKTİF</span></div><dl class="cs-dl"><dt>Sözleşme tutarı (planlanan)</dt><dd><span class="sk-amount">₺630.000,00</span><div class="cs-hint">Süresiz; plan her ay bir ay uzar.</div></dd><dt>Kazanma tarihi</dt><dd>10.10.2026</dd><dt>Dağıtım</dt><dd>Aylık tekrarlı · süresiz × ₺45.000,00</dd></dl><div class="cs-actions"><button class="sk-btn" type="button">Sonlandır</button><button class="sk-btn" type="button">İşi iptal et</button></div><div class="qt-prev-wrap"><table class="qt-prev"><caption>Gelir planı</caption><thead><tr><th scope="col">Dönem</th><th scope="col" class="num">Tutar</th><th scope="col">Durum</th></tr></thead><tbody><tr><td>Ekim 2026</td><td class="num">₺45.000,00</td><td><span class="sk-badge sk-badge-success">TAHSİL EDİLDİ</span></td></tr><tr><td>Kasım 2026</td><td class="num">₺45.000,00</td><td><span class="sk-badge sk-badge-success">TAHSİL EDİLDİ</span></td></tr><tr><td>Aralık 2026</td><td class="num">₺45.000,00</td><td><span class="sk-badge sk-badge-info">BEKLİYOR</span></td></tr><tr><td>Ocak 2027</td><td class="num">₺45.000,00</td><td><span class="sk-badge sk-badge-info">BEKLİYOR</span></td></tr><tr><td>Şubat 2027</td><td class="num">₺45.000,00</td><td><span class="sk-badge sk-badge-info">BEKLİYOR</span></td></tr><tr><td>Mart 2027</td><td class="num">₺45.000,00</td><td><span class="sk-badge sk-badge-info">BEKLİYOR</span></td></tr><tr><td>Nisan 2027</td><td class="num">₺45.000,00</td><td><span class="sk-badge sk-badge-info">BEKLİYOR</span></td></tr><tr><td>Mayıs 2027</td><td class="num">₺45.000,00</td><td><span class="sk-badge sk-badge-info">BEKLİYOR</span></td></tr><tr><td>Haziran 2027</td><td class="num">₺45.000,00</td><td><span class="sk-badge sk-badge-info">BEKLİYOR</span></td></tr><tr><td>Temmuz 2027</td><td class="num">₺45.000,00</td><td><span class="sk-badge sk-badge-info">BEKLİYOR</span></td></tr><tr><td>Ağustos 2027</td><td class="num">₺45.000,00</td><td><span class="sk-badge sk-badge-info">BEKLİYOR</span></td></tr><tr><td>Eylül 2027</td><td class="num">₺45.000,00</td><td><span class="sk-badge sk-badge-info">BEKLİYOR</span></td></tr><tr><td>Ekim 2027</td><td class="num">₺45.000,00</td><td><span class="sk-badge sk-badge-info">BEKLİYOR</span></td></tr><tr><td>Kasım 2027</td><td class="num">₺45.000,00</td><td><span class="sk-badge sk-badge-info">BEKLİYOR</span></td></tr></tbody><tfoot><tr><td>Toplam</td><td class="num">₺630.000,00</td><td></td></tr></tfoot></table></div></section><div class="qt-hist-block"><h4 class="sk-kpi-eyebrow qt-hist-title">Geçmiş</h4><ul class="qt-hist" aria-label="Geçmiş"><li>Oluşturuldu<small>Ayşe Demir · 02.08.2026 09:00</small></li><li>Gönderildi · 05.08.2026<small>Ayşe Demir · 05.08.2026 10:00</small></li><li>Kazanıldı → İŞ-006<small>Ayşe Demir · 10.10.2026 11:30</small></li></ul></div></section></div></main></div></div><div class="qt-dialog-back"><div class="qt-dialog qt-dialog-wide" role="dialog" aria-modal="true" aria-labelledby="dlg-t" tabindex="-1"><form novalidate><h3 id="dlg-t" tabindex="-1">Süresiz işi sonlandır</h3><div class="rv-sum"><b>İŞ-006</b> · Şimşek Elektrik Taahhüt · Planlanan <b>₺630.000,00</b> · 14 satır</div><div class="fld"><label for="sa">Son ay</label><input id="sa" type="month" value="2027-03" aria-describedby="sa-hint"><span class="cs-hint" id="sa-hint">Tahsil edilmiş son ay (Kasım 2026) ile Kasım 2027 arası.</span></div><ul class="rv-confirm" aria-live="polite"><li class="strong">Mart 2027'den sonraki 8 satır (₺360.000,00) plandan çıkar; yeni sözleşme tutarı ₺270.000,00 (6 satır).</li><li>Plan artık uzamaz; kalan satırlar tahsil edilince iş tamamlanabilir.</li><li>Tahsil edilmiş 2 satır (₺90.000,00) değişmez.</li><li class="warn">Bu işlem geri alınamaz.</li></ul><div class="cs-alert cs-alert-danger" role="alert" tabindex="-1"><span>İş sonlandırılamadı. Bağlantınızı kontrol edip tekrar deneyin.</span></div><div class="cs-actions"><button class="sk-btn" type="button">Vazgeç</button><button class="sk-btn sk-btn-primary" type="submit">Sonlandır</button></div></form></div></div></section>
+<section id="sonlandir-cakisma" class="mk-tab" aria-label="Sonlandır · çakışma"><div class="sk-shell"><nav class="sk-nav" aria-label="Ana menü"><div class="sk-nav-brand"><span class="sk-nav-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 18v-5M12 18V8M18 18V5"></path></svg></span><span>ŞİRKET <b>KARNESİ</b></span></div><a href="/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 19V9m6 10V5m6 14v-7m4 7H3"></path></svg>Karne</a><a href="/teklif-hatti/teklifler" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 5h16l-6 7v6l-4 2v-8L4 5z"></path></svg>Teklif Hattı</a><a href="/is-ve-gelir-plani"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 17l5-5 4 4 8-8m0 0h-5m5 0v5"></path></svg>İş ve Gelir Planı</a><a href="/giderler"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 7h16v12H4zM4 7l2-3h12l2 3M9 12h6"></path></svg>Giderler</a><a href="/hedefler"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zm0-5a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm0-3.5a.5.5 0 1 0 0-1 .5.5 0 0 0 0 1z"></path></svg>Hedefler</a><a href="/ayarlar/kullanicilar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zm7.4-3a7.4 7.4 0 0 0-.1-1.3l2-1.6-2-3.4-2.4 1a7.6 7.6 0 0 0-2.2-1.3L14.4 3h-4l-.4 2.4a7.6 7.6 0 0 0-2.2 1.3l-2.4-1-2 3.4 2 1.6a7.4 7.4 0 0 0 0 2.6l-2 1.6 2 3.4 2.4-1a7.6 7.6 0 0 0 2.2 1.3l.4 2.4h4l.4-2.4a7.6 7.6 0 0 0 2.2-1.3l2.4 1 2-3.4-2-1.6c.1-.4.1-.9.1-1.3z"></path></svg>Ayarlar</a></nav><div class="app-main"><header class="sk-topbar" aria-busy="false"><span>Boreas Mühendislik A.Ş.</span><span class="sk-user">Derya Akın (Finans) <span class="sk-avatar" aria-hidden="true">DA</span></span></header><main class="ct"><div class="cs-split"><div class="cs-left"><div class="cs-head"><div><div class="sk-kpi-eyebrow">Teklif Hattı</div><h2>Teklifler</h2><div class="sk-cell-id">18 teklif · Tüm tutarlar KDV hariç</div></div></div><div class="qt-filters" role="group" aria-label="Durum süzgeci"><button type="button" aria-pressed="false">Tümü</button><button type="button" aria-pressed="false">Açık</button><button type="button" aria-pressed="true">KAZANILDI</button></div><div class="sk-table-wrap"><table class="sk-table"><caption class="cs-sr">Teklifler</caption><thead><tr><th scope="col">No</th><th scope="col">Müşteri</th><th scope="col">Konu</th><th scope="col">Tutar</th><th scope="col">Durum</th><th scope="col">Yaş</th><th scope="col">Sorumlu</th></tr></thead><tbody><tr tabindex="0"><td><span class="sk-cell-title">TKF-2026-018</span><span class="sk-cell-id">R0</span></td><td>Meltem Turizm Ltd.</td><td>Havuz ısı pompası</td><td><span class="sk-amount">₺195.000</span></td><td><span class="sk-badge sk-badge-info">GÖNDERİLDİ</span></td><td>4 g</td><td>Ayşe Demir</td></tr><tr tabindex="0"><td><span class="sk-cell-title">TKF-2026-015</span><span class="sk-cell-id">R0</span></td><td>Kartal Makine Ltd.</td><td>Yedek parça çerçeve anlaşması</td><td><span class="sk-amount">₺360.000</span></td><td><span class="sk-badge sk-badge-success">KAZANILDI → İŞ-007</span></td><td>—</td><td>Ayşe Demir</td></tr><tr tabindex="0" class="is-selected" aria-current="true"><td><span class="sk-cell-title">TKF-2026-013</span><span class="sk-cell-id">R0</span></td><td>Şimşek Elektrik Taahhüt</td><td>Trafo merkezi bakım hizmeti</td><td><span class="sk-amount">₺45.000</span></td><td><span class="sk-badge sk-badge-success">KAZANILDI → İŞ-006</span></td><td>—</td><td>Ayşe Demir</td></tr><tr tabindex="0"><td><span class="sk-cell-title">TKF-2026-012</span><span class="sk-cell-id">R0</span></td><td>Meltem Turizm Ltd.</td><td>Otel klima bakımı</td><td><span class="sk-amount">₺35.000</span></td><td><span class="sk-badge sk-badge-success">KAZANILDI → İŞ-005</span></td><td>—</td><td>Ayşe Demir</td></tr><tr tabindex="0"><td><span class="sk-cell-title">TKF-2026-011</span><span class="sk-cell-id">R0</span></td><td>Lale Tekstil A.Ş.</td><td>Kazan dairesi yenileme</td><td><span class="sk-amount">₺275.000</span></td><td><span class="sk-badge sk-badge-danger">KAYBEDİLDİ</span></td><td>—</td><td>Ayşe Demir</td></tr><tr tabindex="0"><td><span class="sk-cell-title">TKF-2026-003</span><span class="sk-cell-id">R0</span></td><td>Kartal Makine Ltd.</td><td>Kompresör hattı bakım sözleşmesi</td><td><span class="sk-amount">₺96.000</span></td><td><span class="sk-badge sk-badge-info">GÖNDERİLDİ</span></td><td>10 g</td><td>Ayşe Demir</td></tr></tbody></table></div></div><section class="cs-panel" aria-label="Teklif"><div class="cs-sr" role="status" aria-live="polite"></div><div class="cs-panel-head"><div class="qt-head-text"><h3 tabindex="-1">Trafo merkezi bakım hizmeti</h3><div class="qt-meta">TKF-2026-013 · R0 · <span class="sk-badge sk-badge-success">KAZANILDI → İŞ-006</span></div></div><button class="cs-x" type="button" aria-label="Paneli kapat">×</button></div><dl class="cs-dl"><dt>Müşteri</dt><dd>Şimşek Elektrik Taahhüt</dd><dt>Tutar</dt><dd><span class="sk-amount">₺45.000,00</span></dd><dt>Sorumlu</dt><dd>Ayşe Demir</dd></dl><section class="qt-job" aria-label="İş"><h4 class="sk-kpi-eyebrow qt-hist-title">İş</h4><div class="qt-job-head"><b>İŞ-006</b><span class="sk-badge sk-badge-info">AKTİF</span></div><dl class="cs-dl"><dt>Sözleşme tutarı (planlanan)</dt><dd><span class="sk-amount">₺630.000,00</span><div class="cs-hint">Süresiz; plan her ay bir ay uzar.</div></dd><dt>Kazanma tarihi</dt><dd>10.10.2026</dd><dt>Dağıtım</dt><dd>Aylık tekrarlı · süresiz × ₺45.000,00</dd></dl><div class="cs-actions"><button class="sk-btn" type="button">Sonlandır</button><button class="sk-btn" type="button">İşi iptal et</button></div><div class="qt-prev-wrap"><table class="qt-prev"><caption>Gelir planı</caption><thead><tr><th scope="col">Dönem</th><th scope="col" class="num">Tutar</th><th scope="col">Durum</th></tr></thead><tbody><tr><td>Ekim 2026</td><td class="num">₺45.000,00</td><td><span class="sk-badge sk-badge-success">TAHSİL EDİLDİ</span></td></tr><tr><td>Kasım 2026</td><td class="num">₺45.000,00</td><td><span class="sk-badge sk-badge-success">TAHSİL EDİLDİ</span></td></tr><tr><td>Aralık 2026</td><td class="num">₺45.000,00</td><td><span class="sk-badge sk-badge-info">BEKLİYOR</span></td></tr><tr><td>Ocak 2027</td><td class="num">₺45.000,00</td><td><span class="sk-badge sk-badge-info">BEKLİYOR</span></td></tr><tr><td>Şubat 2027</td><td class="num">₺45.000,00</td><td><span class="sk-badge sk-badge-info">BEKLİYOR</span></td></tr><tr><td>Mart 2027</td><td class="num">₺45.000,00</td><td><span class="sk-badge sk-badge-info">BEKLİYOR</span></td></tr><tr><td>Nisan 2027</td><td class="num">₺45.000,00</td><td><span class="sk-badge sk-badge-info">BEKLİYOR</span></td></tr><tr><td>Mayıs 2027</td><td class="num">₺45.000,00</td><td><span class="sk-badge sk-badge-info">BEKLİYOR</span></td></tr><tr><td>Haziran 2027</td><td class="num">₺45.000,00</td><td><span class="sk-badge sk-badge-info">BEKLİYOR</span></td></tr><tr><td>Temmuz 2027</td><td class="num">₺45.000,00</td><td><span class="sk-badge sk-badge-info">BEKLİYOR</span></td></tr><tr><td>Ağustos 2027</td><td class="num">₺45.000,00</td><td><span class="sk-badge sk-badge-info">BEKLİYOR</span></td></tr><tr><td>Eylül 2027</td><td class="num">₺45.000,00</td><td><span class="sk-badge sk-badge-info">BEKLİYOR</span></td></tr><tr><td>Ekim 2027</td><td class="num">₺45.000,00</td><td><span class="sk-badge sk-badge-info">BEKLİYOR</span></td></tr><tr><td>Kasım 2027</td><td class="num">₺45.000,00</td><td><span class="sk-badge sk-badge-info">BEKLİYOR</span></td></tr></tbody><tfoot><tr><td>Toplam</td><td class="num">₺630.000,00</td><td></td></tr></tfoot></table></div></section><div class="qt-hist-block"><h4 class="sk-kpi-eyebrow qt-hist-title">Geçmiş</h4><ul class="qt-hist" aria-label="Geçmiş"><li>Oluşturuldu<small>Ayşe Demir · 02.08.2026 09:00</small></li><li>Gönderildi · 05.08.2026<small>Ayşe Demir · 05.08.2026 10:00</small></li><li>Kazanıldı → İŞ-006<small>Ayşe Demir · 10.10.2026 11:30</small></li></ul></div></section></div></main></div></div><div class="qt-dialog-back"><div class="qt-dialog" role="dialog" aria-modal="true" aria-labelledby="dlg-t" tabindex="-1"><h3 id="dlg-t" tabindex="-1">İş değişti</h3><div class="cs-alert cs-alert-warning" role="alert"><span>Bu iş siz işlem yaparken değişti. İş sonlandırılmadı.</span></div><div class="cs-actions"><button class="sk-btn" type="button">Kapat</button><button class="sk-btn" type="button">İşi yeniden aç</button></div></div></div></section>
+<section id="is-suresiz-sonlandirilmis" class="mk-tab" aria-label="İş · sonlandırılmış"><div class="sk-shell"><nav class="sk-nav" aria-label="Ana menü"><div class="sk-nav-brand"><span class="sk-nav-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 18v-5M12 18V8M18 18V5"></path></svg></span><span>ŞİRKET <b>KARNESİ</b></span></div><a href="/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 19V9m6 10V5m6 14v-7m4 7H3"></path></svg>Karne</a><a href="/teklif-hatti/teklifler" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 5h16l-6 7v6l-4 2v-8L4 5z"></path></svg>Teklif Hattı</a><a href="/is-ve-gelir-plani"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 17l5-5 4 4 8-8m0 0h-5m5 0v5"></path></svg>İş ve Gelir Planı</a><a href="/giderler"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 7h16v12H4zM4 7l2-3h12l2 3M9 12h6"></path></svg>Giderler</a><a href="/hedefler"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zm0-5a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm0-3.5a.5.5 0 1 0 0-1 .5.5 0 0 0 0 1z"></path></svg>Hedefler</a><a href="/ayarlar/kullanicilar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zm7.4-3a7.4 7.4 0 0 0-.1-1.3l2-1.6-2-3.4-2.4 1a7.6 7.6 0 0 0-2.2-1.3L14.4 3h-4l-.4 2.4a7.6 7.6 0 0 0-2.2 1.3l-2.4-1-2 3.4 2 1.6a7.4 7.4 0 0 0 0 2.6l-2 1.6 2 3.4 2.4-1a7.6 7.6 0 0 0 2.2 1.3l.4 2.4h4l.4-2.4a7.6 7.6 0 0 0 2.2-1.3l2.4 1 2-3.4-2-1.6c.1-.4.1-.9.1-1.3z"></path></svg>Ayarlar</a></nav><div class="app-main"><header class="sk-topbar" aria-busy="false"><span>Boreas Mühendislik A.Ş.</span><span class="sk-user">Derya Akın (Finans) <span class="sk-avatar" aria-hidden="true">DA</span></span></header><main class="ct"><div class="cs-split"><div class="cs-left"><div class="cs-head"><div><div class="sk-kpi-eyebrow">Teklif Hattı</div><h2>Teklifler</h2><div class="sk-cell-id">18 teklif · Tüm tutarlar KDV hariç</div></div></div><div class="qt-filters" role="group" aria-label="Durum süzgeci"><button type="button" aria-pressed="false">Tümü</button><button type="button" aria-pressed="false">Açık</button><button type="button" aria-pressed="true">KAZANILDI</button></div><div class="sk-table-wrap"><table class="sk-table"><caption class="cs-sr">Teklifler</caption><thead><tr><th scope="col">No</th><th scope="col">Müşteri</th><th scope="col">Konu</th><th scope="col">Tutar</th><th scope="col">Durum</th><th scope="col">Yaş</th><th scope="col">Sorumlu</th></tr></thead><tbody><tr tabindex="0"><td><span class="sk-cell-title">TKF-2026-018</span><span class="sk-cell-id">R0</span></td><td>Meltem Turizm Ltd.</td><td>Havuz ısı pompası</td><td><span class="sk-amount">₺195.000</span></td><td><span class="sk-badge sk-badge-info">GÖNDERİLDİ</span></td><td>4 g</td><td>Ayşe Demir</td></tr><tr tabindex="0"><td><span class="sk-cell-title">TKF-2026-015</span><span class="sk-cell-id">R0</span></td><td>Kartal Makine Ltd.</td><td>Yedek parça çerçeve anlaşması</td><td><span class="sk-amount">₺360.000</span></td><td><span class="sk-badge sk-badge-success">KAZANILDI → İŞ-007</span></td><td>—</td><td>Ayşe Demir</td></tr><tr tabindex="0" class="is-selected" aria-current="true"><td><span class="sk-cell-title">TKF-2026-013</span><span class="sk-cell-id">R0</span></td><td>Şimşek Elektrik Taahhüt</td><td>Trafo merkezi bakım hizmeti</td><td><span class="sk-amount">₺45.000</span></td><td><span class="sk-badge sk-badge-success">KAZANILDI → İŞ-006</span></td><td>—</td><td>Ayşe Demir</td></tr><tr tabindex="0"><td><span class="sk-cell-title">TKF-2026-012</span><span class="sk-cell-id">R0</span></td><td>Meltem Turizm Ltd.</td><td>Otel klima bakımı</td><td><span class="sk-amount">₺35.000</span></td><td><span class="sk-badge sk-badge-success">KAZANILDI → İŞ-005</span></td><td>—</td><td>Ayşe Demir</td></tr><tr tabindex="0"><td><span class="sk-cell-title">TKF-2026-011</span><span class="sk-cell-id">R0</span></td><td>Lale Tekstil A.Ş.</td><td>Kazan dairesi yenileme</td><td><span class="sk-amount">₺275.000</span></td><td><span class="sk-badge sk-badge-danger">KAYBEDİLDİ</span></td><td>—</td><td>Ayşe Demir</td></tr><tr tabindex="0"><td><span class="sk-cell-title">TKF-2026-003</span><span class="sk-cell-id">R0</span></td><td>Kartal Makine Ltd.</td><td>Kompresör hattı bakım sözleşmesi</td><td><span class="sk-amount">₺96.000</span></td><td><span class="sk-badge sk-badge-info">GÖNDERİLDİ</span></td><td>10 g</td><td>Ayşe Demir</td></tr></tbody></table></div></div><section class="cs-panel" aria-label="Teklif"><div class="cs-sr" role="status" aria-live="polite"></div><div class="cs-panel-head"><div class="qt-head-text"><h3 tabindex="-1">Trafo merkezi bakım hizmeti</h3><div class="qt-meta">TKF-2026-013 · R0 · <span class="sk-badge sk-badge-success">KAZANILDI → İŞ-006</span></div></div><button class="cs-x" type="button" aria-label="Paneli kapat">×</button></div><dl class="cs-dl"><dt>Müşteri</dt><dd>Şimşek Elektrik Taahhüt</dd><dt>Tutar</dt><dd><span class="sk-amount">₺45.000,00</span></dd><dt>Sorumlu</dt><dd>Ayşe Demir</dd></dl><section class="qt-job" aria-label="İş"><h4 class="sk-kpi-eyebrow qt-hist-title">İş</h4><div class="qt-job-head"><b>İŞ-006</b><span class="sk-badge sk-badge-info">AKTİF</span></div><dl class="cs-dl"><dt>Sözleşme tutarı</dt><dd><span class="sk-amount">₺270.000,00</span></dd><dt>Kazanma tarihi</dt><dd>10.10.2026</dd><dt>Dağıtım</dt><dd>Aylık tekrarlı · süresiz, sonlandırıldı (son ay Mart 2027) × ₺45.000,00</dd><dt>Sonlandırma</dt><dd>14.12.2026 · Derya Akın</dd></dl><div class="cs-actions"><button class="sk-btn" type="button" disabled aria-describedby="done-hint">İşi tamamla</button><button class="sk-btn" type="button">İşi iptal et</button></div><span class="cs-hint" id="done-hint">Tüm satırlar tahsil edilince tamamlanabilir · 4 satır tahsil bekliyor</span><div class="qt-prev-wrap"><table class="qt-prev"><caption>Gelir planı</caption><thead><tr><th scope="col">Dönem</th><th scope="col" class="num">Tutar</th><th scope="col">Durum</th></tr></thead><tbody><tr><td>Ekim 2026</td><td class="num">₺45.000,00</td><td><span class="sk-badge sk-badge-success">TAHSİL EDİLDİ</span></td></tr><tr><td>Kasım 2026</td><td class="num">₺45.000,00</td><td><span class="sk-badge sk-badge-success">TAHSİL EDİLDİ</span></td></tr><tr><td>Aralık 2026</td><td class="num">₺45.000,00</td><td><span class="sk-badge sk-badge-info">BEKLİYOR</span></td></tr><tr><td>Ocak 2027</td><td class="num">₺45.000,00</td><td><span class="sk-badge sk-badge-info">BEKLİYOR</span></td></tr><tr><td>Şubat 2027</td><td class="num">₺45.000,00</td><td><span class="sk-badge sk-badge-info">BEKLİYOR</span></td></tr><tr><td>Mart 2027</td><td class="num">₺45.000,00</td><td><span class="sk-badge sk-badge-info">BEKLİYOR</span></td></tr></tbody><tfoot><tr><td>Toplam</td><td class="num">₺270.000,00</td><td></td></tr></tfoot></table></div></section><div class="qt-hist-block"><h4 class="sk-kpi-eyebrow qt-hist-title">Geçmiş</h4><ul class="qt-hist" aria-label="Geçmiş"><li>Oluşturuldu<small>Ayşe Demir · 02.08.2026 09:00</small></li><li>Gönderildi · 05.08.2026<small>Ayşe Demir · 05.08.2026 10:00</small></li><li>Kazanıldı → İŞ-006<small>Ayşe Demir · 10.10.2026 11:30</small></li><li>Sonlandırıldı · son ay Mart 2027<small>Derya Akın · 14.12.2026 15:10</small></li></ul></div></section></div></main></div></div></section>
+</body>
+</html>
