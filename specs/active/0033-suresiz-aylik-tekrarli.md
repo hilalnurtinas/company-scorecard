@@ -46,8 +46,9 @@ Bilinçli olarak yapılmayanlar: süresiz işi **sonlandırma** (son ay seçip s
    değiştirmez; karnede "geçmiş ay değişti" işareti üretmez (BR-12).
 6. **İptal.** Süresiz iş 0031'deki gibi İPTAL edilebilir (Sahip, Finans; gerekçeli); tahsil edilmemiş
    satırlar İPTAL görünür ve plan o andan sonra uzamaz. TAMAMLANDI kuralı (tüm satırlar TAHSİL
-   EDİLDİ) değişmez; AKTİF süresiz işte gelecek aylar hep BEKLİYOR olduğundan süresiz iş bu spec'te
-   tamamlanamaz (sonlandırma sonraki spec).
+   EDİLDİ) diğer işler için değişmez; süresiz iş bu spec'te **tamamlanamaz** — satırların hepsi peşin
+   tahsil edilmiş olsa bile tamamlama reddedilir ("Süresiz iş tamamlanamaz.") ve İş bölümünde "İşi
+   tamamla" düğmesi gösterilmez (bitiş yolu sonlandırma spec'inde; R-08, hilalnurtinas, 2026-12-15).
 7. **Olay kaydı.** "Kazanıldı" olayı şablonu süresiz aylık tekrarlı olarak ve ilk plandaki satır
    sayısıyla taşır; Geçmiş "Kazanıldı · İŞ-NNN" gösterir (değişmez). Aylık uzatma için olay yazılmaz.
 8. **Görünüm.** İş bölümünde "Dağıtım": "Aylık tekrarlı · süresiz × ₺45.000,00"; sözleşme tutarı
@@ -112,7 +113,8 @@ Bilinçli olarak yapılmayanlar: süresiz işi **sonlandırma** (son ay seçip s
   tutarından biri yazılamazsa ikisi de değişmez; her durumda satır toplamı = sözleşme tutarı; kısmi
   tahsilatla bölünmüş dönem yeniden eklenmez.
 - [ ] AC-5 — Kapalı iş: İPTAL edilmiş süresiz işin planı sonraki aylarda uzamaz ve tahsil edilmemiş
-  satırları İPTAL görünür; AKTİF süresiz iş TAMAMLANDI yapılamaz (0031 kuralı).
+  satırları İPTAL görünür; AKTİF süresiz iş TAMAMLANDI yapılamaz —
+  tüm satırları tahsil edilmiş olsa bile sunucu reddeder ve "İşi tamamla" düğmesi görünmez (R-08).
 - [ ] AC-6 — Sonraki adımlar: uzatılan satırda tahsilat (kısmi bölme dahil), tahsilatı geri alma ve
   GECİKTİ 0032 satırları gibi çalışır; karnenin ileri 3 aylık projeksiyonunun planlı geliri her ay
   süresiz işin bedelini içerir (iş 12 ay önce açılmış olsa da).
