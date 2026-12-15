@@ -419,6 +419,8 @@ public sealed class QuoteWinNewTemplatesTests(ApiFactory factory)
     [InlineData("negative-amount")]
     [InlineData("empty-amount")]
     [InlineData("bad-format")]
+    [InlineData("null-line")]
+    [InlineData("far-too-many-lines")]
     public async Task WinQuote_Manual_InvalidRequests_NothingWritten(string invalid)
     {
         var (client, tenant, owner, customer) = await TenantAsync($"Elle Geçersiz {invalid}");
@@ -489,6 +491,16 @@ public sealed class QuoteWinNewTemplatesTests(ApiFactory factory)
                         ("lines", string.Format(TotalRemaining, "1.000,00")),
                     }
                 ),
+                // Review round 1 L-1: null öğe boş satır gibi alan hatasına düşer (500 değil).
+                "null-line" => (
+                    [(today.Month(), "1.000,00"), (today.Month(1), "1,00")],
+                    new[] { ("lines[1].period", "Dönem seçin."), ("lines[1].amount", minimum) }
+                ),
+                // Review round 1 L-2: sınırın belirgin üstünde yalnız sayı hatası, satır hatası yansıtılmaz.
+                "far-too-many-lines" => (
+                    [.. Enumerable.Range(0, 101).Select(i => ("", "x"))],
+                    [("lines", count)]
+                ),
                 _ => throw new ArgumentOutOfRangeException(nameof(invalid)),
             };
         var (lines, expected) = data;
@@ -496,6 +508,12 @@ public sealed class QuoteWinNewTemplatesTests(ApiFactory factory)
         if (invalid == "no-lines")
         {
             body.Remove("lines");
+        }
+
+        if (invalid == "null-line")
+        {
+            var entered = (List<Dictionary<string, string>>)body["lines"]!;
+            body["lines"] = new object?[] { entered[0], null };
         }
 
         using var response = await client.WinQuoteAsync(owner, sent.Id(), body);

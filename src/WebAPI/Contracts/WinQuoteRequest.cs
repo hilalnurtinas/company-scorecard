@@ -46,6 +46,9 @@ public sealed class ManualAllocationLineBody
     public required string Amount { get; init; }
 
     public static IReadOnlyList<ManualLineRequest>? ToRequest(
-        IReadOnlyList<ManualAllocationLineBody>? lines
-    ) => lines?.Select(l => new ManualLineRequest(l.Period, l.Amount)).ToList();
+        IReadOnlyList<ManualAllocationLineBody?>? lines
+    ) =>
+        // `"lines": [null]` model doğrulamasından geçer (koleksiyon öğesine örtük Required yok); null öğe boş
+        // satır olarak eşlenir ve alan hatasına düşer (review round 1 L-1).
+        lines?.Select(l => new ManualLineRequest(l?.Period, l?.Amount)).ToList();
 }
