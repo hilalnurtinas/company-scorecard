@@ -1,13 +1,16 @@
 namespace CompanyScorecard.Domain.Jobs;
 
 /// <summary>
-/// Dağıtım şablonu (spec 0011 Req 4): tek seferlik ya da N eşit aylık taksit. Aylık tekrarlı ve elle
-/// şablon sonraki spec'tedir. 1'den başlar (0 "yok" demektir).
+/// Dağıtım şablonu (spec 0011 Req 4; spec 0032 Req 1): tek seferlik, N eşit aylık taksit, aylık tekrarlı
+/// (bitişli; geçerli tutar aylık bedeldir) ya da elle (dönem ve tutar kullanıcıdan). Veritabanında enum adı
+/// dize olarak saklanır. 1'den başlar (0 "yok" demektir).
 /// </summary>
 public enum AllocationTemplate
 {
     OneTime = 1,
     EqualInstallments = 2,
+    Recurring = 3,
+    Manual = 4,
 }
 
 /// <summary>
