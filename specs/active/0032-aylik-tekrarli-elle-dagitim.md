@@ -106,7 +106,7 @@ süresiz yorumu ve sonlandırma davranışı orada), teklifsiz doğrudan sözle�
     sınırı ("Satır ekle" kapalı + açıklama).
   - Adım 2 · kaydediliyor, hata, çakışma: 0011'deki gibi (metin ve davranış değişmez).
   - Teklif paneli · kazanılmış iş: aylık tekrarlı iş · elle iş ("Dağıtım" etiketi ve satırlar).
-- Design reference: Mockup: yayımlanmadı (insan kararı) · kaynak: docs/design/mockups/0032/index.html
+- Design reference: Mockup: yayımlanmadı (insan kararı) · kaynak: docs/design/mockups/0032/index.html @8431a3a
   (sekmeler: `#kazan-adim1`, `#kazan-aylik-tekrarli`, `#kazan-aylik-tekrarli-hata`, `#kazan-elle`, `#kazan-elle-kalan`,
   `#kazan-elle-fazla`, `#kazan-elle-hata`, `#kazan-elle-24-satir`, `#teklif-kazanildi-tekrarli`,
   `#teklif-kazanildi-elle`); değişmeyen durumlar için docs/design/mockups/0011/index.html.
