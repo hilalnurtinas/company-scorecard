@@ -234,6 +234,22 @@ public sealed class OpenEndedTests
         active.Status.ShouldBe(JobStatus.Active);
     }
 
+    // Spec 0033 Req 6 (plan A-3): süresiz iş, satırlarının hepsi peşin tahsil edilmiş olsa bile tamamlanamaz.
+    [Fact]
+    public void Complete_OpenEnded_Throws()
+    {
+        var user = Guid.CreateVersion7();
+        var job = NewJob(December, Today, December);
+        foreach (var line in job.Lines)
+        {
+            line.Collect(line.Amount, Today, null, user, Now, Today, Today);
+        }
+
+        job.Lines.ShouldAllBe(l => l.Status == RevenueLineStatus.Collected);
+        Should.Throw<InvalidOperationException>(() => job.Complete(job.Lines, user, Today, Now));
+        job.Status.ShouldBe(JobStatus.Active);
+    }
+
     private static AllocationPlan Plan(
         decimal amount,
         Period start,

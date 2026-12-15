@@ -508,8 +508,8 @@ export type JobTransitionOutcome =
 
 /**
  * Geçiş yanıtı → diyalog sonucu. 400 alan hatası (`reason`) alanın yanında, diğerleri uyarıda;
- * 404 ve 409 (`job.concurrency_conflict`, `job.closed`, `job.has_open_lines`) çakışmadır (spec
- * 0031 Req 13): iş yeniden açılarak güncel hali görülür.
+ * 404 ve 409 (`job.concurrency_conflict`, `job.closed`, `job.has_open_lines`, `job.open_ended` — spec
+ * 0033 A-3) çakışmadır (spec 0031 Req 13): iş yeniden açılarak güncel hali görülür.
  */
 async function jobTransitionOutcome(
   request: Promise<{ data?: Job; error?: unknown; response: Response }>,
@@ -537,7 +537,8 @@ async function jobTransitionOutcome(
       (response.status === 409 &&
         (error?.code === 'job.concurrency_conflict' ||
           error?.code === 'job.closed' ||
-          error?.code === 'job.has_open_lines'))
+          error?.code === 'job.has_open_lines' ||
+          error?.code === 'job.open_ended'))
     ) {
       return { kind: 'conflict' };
     }

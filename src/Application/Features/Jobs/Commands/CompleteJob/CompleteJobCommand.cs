@@ -47,6 +47,7 @@ public sealed class CompleteJobCommandHandler(
                 var job = rules.EnsureFound(await jobs.GetForUpdateAsync(request.Id, token));
                 rules.EnsureActive(job);
                 rules.EnsureVersionIsCurrent(job, request.Version, JobStatus.Completed);
+                rules.EnsureNotOpenEnded(job);
                 rules.EnsureNoOpenLines(job);
 
                 job.Complete(job.Lines, userId, today, now);

@@ -307,6 +307,15 @@ public sealed class JobBusinessRules(ITenantContext tenantContext) : BaseBusines
         }
     }
 
+    /// <summary>Süresiz aylık tekrarlı iş tamamlanamaz: 409 <c>job.open_ended</c> (spec 0033 Req 6, plan A-3).</summary>
+    public void EnsureNotOpenEnded(Job job)
+    {
+        if (job.Template == AllocationTemplate.RecurringOpenEnded)
+        {
+            throw new JobOpenEndedException();
+        }
+    }
+
     /// <summary>Tahsil bekleyen (BEKLİYOR ya da GECİKTİ) satır varken tamamlama 409 <c>job.has_open_lines</c> (Req 3).</summary>
     public void EnsureNoOpenLines(Job job)
     {

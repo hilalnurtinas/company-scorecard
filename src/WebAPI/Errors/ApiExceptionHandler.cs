@@ -178,6 +178,14 @@ public sealed class ApiExceptionHandler(ILogger<ApiExceptionHandler> logger) : I
                     ProblemTitles.JobHasOpenLines
                 );
                 break;
+            case JobOpenEndedException:
+                await ApiProblemWriter.WriteAsync(
+                    httpContext,
+                    StatusCodes.Status409Conflict,
+                    ErrorCodes.JobOpenEnded,
+                    ProblemTitles.JobOpenEnded
+                );
+                break;
             case JobConcurrencyConflictException jobConflict:
                 await ApiProblemWriter.WriteAsync(
                     httpContext,

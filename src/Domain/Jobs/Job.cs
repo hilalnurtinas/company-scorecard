@@ -215,6 +215,12 @@ public sealed class Job : ITenantOwned
     {
         ArgumentNullException.ThrowIfNull(lines);
         EnsureActive();
+        if (Template == AllocationTemplate.RecurringOpenEnded)
+        {
+            // Spec 0033 Req 6 (plan A-3): süresiz iş tamamlanamaz; bitiş sonlandırma spec'inde.
+            throw new InvalidOperationException("Süresiz iş tamamlanamaz.");
+        }
+
         EnsureOwnLines(lines);
         if (lines.Any(l => l.Status != RevenueLineStatus.Collected))
         {

@@ -371,13 +371,41 @@ public sealed class OpenEndedPlanTests(ApiFactory factory)
             JobRequests.CompleteBody(job.Version())
         );
 
-        await response.ShouldBeProblemAsync(HttpStatusCode.Conflict, "job.has_open_lines");
+        // Spec 0033 Req 6 (R-08, plan A-3): süresiz iş tamamlanamaz — tahsil bekleyen satırdan önce reddedilir.
+        await response.ShouldBeProblemAsync(HttpStatusCode.Conflict, "job.open_ended");
         (await factory.JobStateAsync(tenant)).ShouldBe(before);
 
         // İş AKTİF kalır ve planı sonraki ay uzar.
         var february = await ReadJobAtAsync(February, tenant, quote);
         february.Text("status").ShouldBe("active");
         Periods(february).ShouldBe(MonthsFrom("2026-12", 14));
+    }
+
+    // Spec 0033 Req 6, AC-5 (R-08, plan A-3): planlı satırların hepsi peşin tahsil edilmiş olsa da tamamlanamaz.
+    [Fact]
+    public async Task OpenEnded_PrepaidAll_CannotComplete()
+    {
+        var (client, tenant, quote) = await DecemberJobAsync("Süresiz Peşin");
+        var owner = await client.TokenForAsync(factory, tenant);
+        var job = await client.JobOkAsync(owner, quote.Id());
+        foreach (var line in job.JobLines())
+        {
+            await client.CollectOkAsync(owner, line.Id(), "45.000,00", factory.Today());
+        }
+
+        job = await client.JobOkAsync(owner, quote.Id());
+        job.JobLines().ShouldAllBe(l => l.Text("status") == "collected");
+        var before = await factory.JobStateAsync(tenant);
+
+        using var response = await client.CompleteJobAsync(
+            owner,
+            job.JobId(),
+            JobRequests.CompleteBody(job.Version())
+        );
+
+        await response.ShouldBeProblemAsync(HttpStatusCode.Conflict, "job.open_ended");
+        (await factory.JobStateAsync(tenant)).ShouldBe(before);
+        (await client.JobOkAsync(owner, quote.Id())).Text("status").ShouldBe("active");
     }
 
     [Fact]

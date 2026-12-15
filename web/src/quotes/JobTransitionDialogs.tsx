@@ -458,6 +458,8 @@ export function JobTransitionActions({
   const cancelRef = useRef<HTMLButtonElement>(null);
   const restoreFocus = useRef<JobTransition | null>(null);
   const hintId = useId();
+  // Süresiz iş tamamlanamaz (spec 0033 Req 6, plan A-3): "İşi tamamla" ve açıklaması hiç çizilmez.
+  const openEnded = job.template === 'recurring_open_ended';
   const canComplete = job.lineSummary.openCount === 0;
 
   useEffect(() => {
@@ -488,18 +490,20 @@ export function JobTransitionActions({
   return (
     <>
       <div className="cs-actions">
-        <button
-          ref={completeRef}
-          className={canComplete ? 'sk-btn sk-btn-primary' : 'sk-btn'}
-          type="button"
-          disabled={!canComplete}
-          aria-describedby={canComplete ? undefined : hintId}
-          onClick={() => {
-            setOpen('completed');
-          }}
-        >
-          İşi tamamla
-        </button>
+        {!openEnded && (
+          <button
+            ref={completeRef}
+            className={canComplete ? 'sk-btn sk-btn-primary' : 'sk-btn'}
+            type="button"
+            disabled={!canComplete}
+            aria-describedby={canComplete ? undefined : hintId}
+            onClick={() => {
+              setOpen('completed');
+            }}
+          >
+            İşi tamamla
+          </button>
+        )}
         <button
           ref={cancelRef}
           className="sk-btn"
@@ -511,7 +515,7 @@ export function JobTransitionActions({
           İşi iptal et
         </button>
       </div>
-      {!canComplete && (
+      {!openEnded && !canComplete && (
         <span className="cs-hint" id={hintId}>
           Tüm satırlar tahsil edilince tamamlanabilir · {job.lineSummary.openCount} satır tahsil
           bekliyor

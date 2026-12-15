@@ -5921,7 +5921,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description İş bu arada değişti (job.concurrency_conflict), kapalı (job.closed) ya da tahsil bekleyen satırı var (job.has_open_lines) */
+            /** @description İş bu arada değişti (job.concurrency_conflict), kapalı (job.closed) ya da tahsil bekleyen satırı var (job.has_open_lines); süresiz iş tamamlanamaz (job.open_ended, spec 0033) */
             409: {
                 headers: {
                     [name: string]: unknown;

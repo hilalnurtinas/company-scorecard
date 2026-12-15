@@ -4967,7 +4967,7 @@
             }
           },
           "409": {
-            "description": "İş bu arada değişti (job.concurrency_conflict), kapalı (job.closed) ya da tahsil bekleyen satırı var (job.has_open_lines)",
+            "description": "İş bu arada değişti (job.concurrency_conflict), kapalı (job.closed) ya da tahsil bekleyen satırı var (job.has_open_lines); süresiz iş tamamlanamaz (job.open_ended, spec 0033)",
             "content": {
               "application/problem+json": {
                 "schema": {
