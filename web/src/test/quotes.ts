@@ -322,3 +322,41 @@ export const PREVIEW_RECURRING_12 = {
   total: '540000.00',
   difference: '0.00',
 };
+
+/** Aylık tekrarlı iş (spec 0032 AC-9): 12 ay × ₺45.000,00, aylık bedel sunucudan (`monthlyAmount`). */
+export const JOB_001_RECURRING = {
+  ...JOB_001,
+  contractAmount: '540000.00',
+  template: 'recurring',
+  installments: 12,
+  monthlyAmount: '45000.00',
+  lines: MONTHS_FROM_2026_12.map((period, index) => ({
+    id: `line-${index + 1}`,
+    period,
+    amount: '45000.00',
+    status: 'pending',
+  })),
+  lineSummary: {
+    collectedCount: 0,
+    collectedAmount: '0.00',
+    openCount: 12,
+    openAmount: '540000.00',
+  },
+};
+
+/** Elle iş (spec 0032 AC-4, AC-9): 2026-12 ₺375.000,15 ve 2027-03 ₺875.000,35, dönem sırasıyla. */
+export const JOB_001_MANUAL = {
+  ...JOB_001,
+  template: 'manual',
+  installments: 2,
+  lines: [
+    { id: 'line-1', period: '2026-12', amount: '375000.15', status: 'pending' },
+    { id: 'line-2', period: '2027-03', amount: '875000.35', status: 'pending' },
+  ],
+  lineSummary: {
+    collectedCount: 0,
+    collectedAmount: '0.00',
+    openCount: 2,
+    openAmount: '1250000.50',
+  },
+};
