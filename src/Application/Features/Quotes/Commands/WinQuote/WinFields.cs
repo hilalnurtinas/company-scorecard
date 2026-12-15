@@ -11,11 +11,14 @@ public interface IWinFields
     /// <summary>Kazanma tarihi (kurum takvimi).</summary>
     DateOnly Date { get; }
 
-    /// <summary><c>one_time</c> · <c>equal_installments</c> · <c>recurring</c> · <c>manual</c>.</summary>
+    /// <summary>
+    /// <c>one_time</c> · <c>equal_installments</c> · <c>recurring</c> · <c>manual</c> · <c>recurring_open_ended</c>.
+    /// </summary>
     string Template { get; }
 
     /// <summary>
-    /// Eşit taksitte taksit sayısı (2–12), aylık tekrarlıda ay sayısı (2–24); diğerlerinde dikkate alınmaz.
+    /// Eşit taksitte taksit sayısı (2–12), aylık tekrarlıda ay sayısı (2–24); diğerlerinde (süresiz dahil) dikkate
+    /// alınmaz.
     /// </summary>
     int? Installments { get; }
 
