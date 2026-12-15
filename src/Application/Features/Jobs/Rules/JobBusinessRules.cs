@@ -134,7 +134,16 @@ public sealed class JobBusinessRules(ITenantContext tenantContext) : BaseBusines
     {
         var amountMessages = new Dictionary<int, string>();
         IReadOnlyList<ManualLineInput>? manual = null;
-        if (template == AllocationTemplate.Manual)
+        if (
+            template == AllocationTemplate.Manual
+            && lines?.Count > Allocation.MaxValidatedManualLines
+        )
+        {
+            // Sınırın belirgin üstü: satırlar ayrıştırılmaz; domain yalnız sayı hatası döndürür ve öğelere
+            // bakmaz (review round 1 L-2).
+            manual = new ManualLineInput[lines.Count];
+        }
+        else if (template == AllocationTemplate.Manual)
         {
             manual =
             [

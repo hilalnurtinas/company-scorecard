@@ -517,6 +517,25 @@ public sealed class AllocationTests
             CultureInfo.InvariantCulture
         );
 
+    // Review round 1 L-2: sınırın belirgin üstünde (101 satır) satırlar tek tek doğrulanmaz, yalnız sayı hatası;
+    // 100 satırda satır hataları hâlâ raporlanır.
+    [Fact]
+    public void Manual_FarTooManyLines_OnlyCountError()
+    {
+        var hundredOne = Manual(
+            100m,
+            [.. Enumerable.Range(0, 101).Select(_ => ((Period?)null, (decimal?)null))]
+        );
+        hundredOne.Issues.ShouldBe([new AllocationIssue(AllocationError.LineCountOutOfRange)]);
+        hundredOne.Lines.ShouldBeEmpty();
+
+        var hundred = Manual(
+            100m,
+            [.. Enumerable.Range(0, 100).Select(_ => ((Period?)null, (decimal?)null))]
+        );
+        hundred.Issues.ShouldContain(new AllocationIssue(AllocationError.LinePeriodMissing, 99));
+    }
+
     private static AllocationPlan Manual(
         decimal contractAmount,
         params (Period? Period, decimal? Amount)[] lines

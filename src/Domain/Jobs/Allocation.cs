@@ -124,6 +124,12 @@ public static class Allocation
 
     public const int MaxManualMonthsAhead = 23;
 
+    /// <summary>
+    /// Bundan fazla elle satırda satırlar tek tek doğrulanmaz, yalnız satır sayısı hatası döner (review round 1
+    /// L-2): sınırın belirgin üstündeki bir gövde ayrıştırılmaz ve satır başına hata yansıtılmaz.
+    /// </summary>
+    public const int MaxValidatedManualLines = 100;
+
     /// <summary>Varsayılan başlangıç dönemi: kazanma tarihinin ayı.</summary>
     public static Period DefaultStartPeriod(DateOnly wonDate) => Period.FromDate(wonDate);
 
@@ -243,6 +249,11 @@ public static class Allocation
         if (!countInRange)
         {
             errors.Add(new AllocationIssue(AllocationError.LineCountOutOfRange));
+        }
+
+        if (input.Count > MaxValidatedManualLines)
+        {
+            return new AllocationPlan(contractAmount, [], errors);
         }
 
         var periodCounts = input
