@@ -26,11 +26,6 @@ import {
   CANCEL_ERROR_MESSAGE,
   COMPLETE_CONFLICT_MESSAGE,
   COMPLETE_ERROR_MESSAGE,
-  END_CONFLICT_MESSAGE,
-  END_ERROR_MESSAGE,
-  END_PREVIEW_ERROR_MESSAGE,
-  END_PREVIEW_HIDDEN_MESSAGE,
-  END_PREVIEW_WAITING_MESSAGE,
   endBoundsHint,
   JobTransitionActions,
   periodAblative,
@@ -785,7 +780,7 @@ describe('süresiz işi sonlandırma (spec 0034)', () => {
       expect(input).toHaveAccessibleDescription(`${HINT_COLLECTED} ${PERIOD_ERROR}`);
       expect(within(dialog).queryByRole('list')).not.toBeInTheDocument();
       const live = dialog.querySelector('[aria-live="polite"]');
-      expect(live).toHaveTextContent(END_PREVIEW_HIDDEN_MESSAGE);
+      expect(live).toHaveTextContent('Hatayı düzeltince önizleme görünür.');
 
       await user.click(within(dialog).getByRole('button', { name: 'Sonlandır' }));
 
@@ -820,7 +815,7 @@ describe('süresiz işi sonlandırma (spec 0034)', () => {
 
       // Yükleniyor.
       expect(submit).toHaveAttribute('aria-disabled', 'true');
-      expect(submit).toHaveAccessibleDescription(END_PREVIEW_WAITING_MESSAGE);
+      expect(submit).toHaveAccessibleDescription('Önizleme bekleniyor.');
       await user.click(submit);
       expect(posts(requests)).toEqual([]);
       expect(screen.getByRole('dialog')).toBeInTheDocument();
@@ -831,12 +826,12 @@ describe('süresiz işi sonlandırma (spec 0034)', () => {
         expect(submit).not.toHaveAttribute('aria-disabled');
       });
       expect(submit).not.toHaveAttribute('aria-describedby');
-      expect(within(dialog).queryByText(END_PREVIEW_WAITING_MESSAGE)).not.toBeInTheDocument();
+      expect(within(dialog).queryByText('Önizleme bekleniyor.')).not.toBeInTheDocument();
 
       // Son ay değişti, bekleme süresi dolmadı: yine pasif ve açıklamalı.
       fireEvent.change(input, { target: { value: '2027-03' } });
       expect(submit).toHaveAttribute('aria-disabled', 'true');
-      expect(submit).toHaveAccessibleDescription(END_PREVIEW_WAITING_MESSAGE);
+      expect(submit).toHaveAccessibleDescription('Önizleme bekleniyor.');
       await waitFor(() => {
         expect(confirmItems(dialog)).toEqual(MARCH_ITEMS);
       });
@@ -845,9 +840,9 @@ describe('süresiz işi sonlandırma (spec 0034)', () => {
       // Önizleme hatası: pasif ve açıklamalı; istek gitmez.
       fail = true;
       fireEvent.change(input, { target: { value: '2027-04' } });
-      expect(await within(dialog).findByText(END_PREVIEW_ERROR_MESSAGE)).toBeInTheDocument();
+      expect(await within(dialog).findByText('Önizleme alınamadı.')).toBeInTheDocument();
       expect(submit).toHaveAttribute('aria-disabled', 'true');
-      expect(submit).toHaveAccessibleDescription(END_PREVIEW_WAITING_MESSAGE);
+      expect(submit).toHaveAccessibleDescription('Önizleme bekleniyor.');
       await user.click(submit);
       expect(posts(requests)).toEqual([]);
     });
@@ -866,7 +861,7 @@ describe('süresiz işi sonlandırma (spec 0034)', () => {
 
       expect(submit).toHaveAttribute('aria-disabled', 'true');
       expect(submit).not.toHaveAttribute('aria-describedby');
-      expect(within(dialog).queryByText(END_PREVIEW_WAITING_MESSAGE)).not.toBeInTheDocument();
+      expect(within(dialog).queryByText('Önizleme bekleniyor.')).not.toBeInTheDocument();
       await user.click(submit);
       expect(input).toHaveFocus();
       expect(posts(requests)).toEqual([]);
@@ -879,7 +874,7 @@ describe('süresiz işi sonlandırma (spec 0034)', () => {
           preview: () => (fail ? problem(500, 'Hata') : json(200, END_PREVIEW_2026_12)),
         }),
       );
-      expect(await within(dialog).findByText(END_PREVIEW_ERROR_MESSAGE)).toBeInTheDocument();
+      expect(await within(dialog).findByText('Önizleme alınamadı.')).toBeInTheDocument();
       fail = false;
 
       await user.click(within(dialog).getByRole('button', { name: 'Önizlemeyi yeniden dene' }));
@@ -929,7 +924,9 @@ describe('süresiz işi sonlandırma (spec 0034)', () => {
       await user.click(within(dialog).getByRole('button', { name: 'Sonlandır' }));
 
       const alert = await within(dialog).findByRole('alert');
-      expect(alert).toHaveTextContent(END_ERROR_MESSAGE);
+      expect(alert).toHaveTextContent(
+        'İş sonlandırılamadı. Bağlantınızı kontrol edip tekrar deneyin.',
+      );
       expect(alert).toHaveClass('cs-alert', 'cs-alert-danger');
       expect(alert).toHaveFocus();
       expect(input).toHaveValue('2027-03');
@@ -964,7 +961,7 @@ describe('süresiz işi sonlandırma (spec 0034)', () => {
       });
       expect(input).toHaveAccessibleDescription(`${HINT_COLLECTED} ${message}`);
       expect(input).toHaveFocus();
-      expect(within(dialog).getByText(END_PREVIEW_HIDDEN_MESSAGE)).toBeInTheDocument();
+      expect(within(dialog).getByText('Hatayı düzeltince önizleme görünür.')).toBeInTheDocument();
     });
 
     it('403 geldiğinde iken yetki mesajı gösterilir, bağlantı hatası değil', async () => {
@@ -989,7 +986,9 @@ describe('süresiz işi sonlandırma (spec 0034)', () => {
         const conflict = await screen.findByRole('dialog', { name: 'İş değişti' });
         expect(conflict).not.toHaveClass('qt-dialog-wide');
         expect(within(conflict).getByRole('heading', { name: 'İş değişti' })).toHaveFocus();
-        expect(within(conflict).getByRole('alert')).toHaveTextContent(END_CONFLICT_MESSAGE);
+        expect(within(conflict).getByRole('alert')).toHaveTextContent(
+          'Bu iş siz işlem yaparken değişti. İş sonlandırılmadı.',
+        );
         expect(
           within(conflict)
             .getAllByRole('button')
@@ -1017,12 +1016,14 @@ describe('süresiz işi sonlandırma (spec 0034)', () => {
       async (_, preview, message) => {
         const { dialog, input } = await openEnd(endApi({ preview }));
 
-        expect(await within(dialog).findByText(END_PREVIEW_ERROR_MESSAGE)).toBeInTheDocument();
+        expect(await within(dialog).findByText('Önizleme alınamadı.')).toBeInTheDocument();
         expect(
           within(dialog).getByRole('button', { name: 'Önizlemeyi yeniden dene' }),
         ).toBeInTheDocument();
         expect(within(dialog).getByRole('alert')).toHaveTextContent(message);
-        expect(within(dialog).queryByText(END_PREVIEW_HIDDEN_MESSAGE)).not.toBeInTheDocument();
+        expect(
+          within(dialog).queryByText('Hatayı düzeltince önizleme görünür.'),
+        ).not.toBeInTheDocument();
         expect(input).not.toHaveAttribute('aria-invalid');
         expect(within(dialog).getByRole('button', { name: 'Sonlandır' })).toHaveAttribute(
           'aria-disabled',
@@ -1039,7 +1040,9 @@ describe('süresiz işi sonlandırma (spec 0034)', () => {
       );
 
       const conflict = await screen.findByRole('dialog', { name: 'İş değişti' });
-      expect(within(conflict).getByRole('alert')).toHaveTextContent(END_CONFLICT_MESSAGE);
+      expect(within(conflict).getByRole('alert')).toHaveTextContent(
+        'Bu iş siz işlem yaparken değişti. İş sonlandırılmadı.',
+      );
     });
 
     it('çakışmada "Kapat" seçildiğinde iken diyalog kapanır, odak "Sonlandır" düğmesine döner', async () => {
