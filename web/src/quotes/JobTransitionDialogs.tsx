@@ -39,6 +39,7 @@ export const END_CONFLICT_MESSAGE = 'Bu iş siz işlem yaparken değişti. İş 
 export const JOB_ENDED_MESSAGE = 'İş sonlandırıldı.';
 export const END_PREVIEW_HIDDEN_MESSAGE = 'Hatayı düzeltince önizleme görünür.';
 export const END_PREVIEW_ERROR_MESSAGE = 'Önizleme alınamadı.';
+export const END_PREVIEW_WAITING_MESSAGE = 'Önizleme bekleniyor.';
 /** Son ay değişince önizleme bu kadar sonra istenir (kazanma sihirbazı deseni). */
 export const END_PREVIEW_DEBOUNCE_MS = 250;
 export const REASON_REQUIRED_MESSAGE = 'İptal gerekçesini yazın.';
@@ -596,11 +597,13 @@ export function EndJobDialog({ job, customerTitle, onCancel, onDone, onReload }:
     setAlert((current) => (current.kind === 'other' ? { kind: 'none' } : current));
   }
 
+  const previewCurrent = preview.period === endPeriod && preview.status === 'ready';
+
   async function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
     event.stopPropagation();
     if (saving || conflict) return;
-    if (preview.period !== endPeriod || preview.status !== 'ready') {
+    if (!previewCurrent) {
       // Önizleme seçili ay için hazır değil: istek gitmez; hata varsa odak alana.
       if (preview.status === 'invalid') inputRef.current?.focus();
       return;
@@ -627,8 +630,12 @@ export function EndJobDialog({ job, customerTitle, onCancel, onDone, onReload }:
   const inputId = `${id}-end`;
   const hintId = `${inputId}-hint`;
   const errorId = `${inputId}-err`;
+  const waitingId = `${id}-waiting`;
   const fieldErrors = preview.status === 'invalid' ? preview.messages : [];
   const invalid = fieldErrors.length > 0;
+  // Önizleme seçili ay için hazır değilken (yükleniyor, bekleme, hata) "Sonlandır" pasif ve açıklamalı
+  // (review 0034 round 1 L-2; 0031 deseni); alan hatasında açıklama alanın hatasıdır.
+  const waiting = !previewCurrent && !invalid;
   const hint = bounds === undefined ? undefined : endBoundsHint(bounds, job.startPeriod);
   const describedBy =
     [hint === undefined ? '' : hintId, invalid ? errorId : ''].filter((x) => x !== '').join(' ') ||
@@ -721,11 +728,22 @@ export function EndJobDialog({ job, customerTitle, onCancel, onDone, onReload }:
             </div>
           )}
           <OtherAlert alert={alert} />
+          {waiting && (
+            <p className="cs-hint" id={waitingId}>
+              {END_PREVIEW_WAITING_MESSAGE}
+            </p>
+          )}
           <div className="cs-actions">
             <button className="sk-btn" type="button" disabled={saving} onClick={onCancel}>
               Vazgeç
             </button>
-            <button className="sk-btn sk-btn-primary" type="submit" disabled={saving}>
+            <button
+              className="sk-btn sk-btn-primary"
+              type="submit"
+              disabled={saving}
+              aria-disabled={previewCurrent ? undefined : true}
+              aria-describedby={waiting ? waitingId : undefined}
+            >
               {saving ? 'Sonlandırılıyor…' : 'Sonlandır'}
             </button>
           </div>

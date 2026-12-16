@@ -30,6 +30,7 @@ import {
   END_ERROR_MESSAGE,
   END_PREVIEW_ERROR_MESSAGE,
   END_PREVIEW_HIDDEN_MESSAGE,
+  END_PREVIEW_WAITING_MESSAGE,
   endBoundsHint,
   JobTransitionActions,
   periodAblative,
@@ -800,6 +801,75 @@ describe('süresiz işi sonlandırma (spec 0034)', () => {
 
       expect(posts(requests)).toEqual([]);
       expect(screen.getByRole('dialog')).toBeInTheDocument();
+    });
+
+    it('önizleme hazır değilken (yükleniyor, bekleme, hata) iken "Sonlandır" aria-disabled ve "Önizleme bekleniyor." ile açıklanır; tıklanınca istek gitmez (review round 1 L-2)', async () => {
+      const first = deferred();
+      let fail = false;
+      const { dialog, input, user, requests } = await openEnd(
+        endApi({
+          preview: (request) => {
+            const period = new URL(request.url).searchParams.get('endPeriod');
+            if (period === '2026-12') return first.promise;
+            if (fail) return problem(500, 'Hata');
+            return json(200, END_PREVIEW_2027_03);
+          },
+        }),
+      );
+      const submit = within(dialog).getByRole('button', { name: 'Sonlandır' });
+
+      // Yükleniyor.
+      expect(submit).toHaveAttribute('aria-disabled', 'true');
+      expect(submit).toHaveAccessibleDescription(END_PREVIEW_WAITING_MESSAGE);
+      await user.click(submit);
+      expect(posts(requests)).toEqual([]);
+      expect(screen.getByRole('dialog')).toBeInTheDocument();
+
+      // Hazır: etkin, açıklama yok.
+      first.resolve(json(200, END_PREVIEW_2026_12));
+      await waitFor(() => {
+        expect(submit).not.toHaveAttribute('aria-disabled');
+      });
+      expect(submit).not.toHaveAttribute('aria-describedby');
+      expect(within(dialog).queryByText(END_PREVIEW_WAITING_MESSAGE)).not.toBeInTheDocument();
+
+      // Son ay değişti, bekleme süresi dolmadı: yine pasif ve açıklamalı.
+      fireEvent.change(input, { target: { value: '2027-03' } });
+      expect(submit).toHaveAttribute('aria-disabled', 'true');
+      expect(submit).toHaveAccessibleDescription(END_PREVIEW_WAITING_MESSAGE);
+      await waitFor(() => {
+        expect(confirmItems(dialog)).toEqual(MARCH_ITEMS);
+      });
+      expect(submit).not.toHaveAttribute('aria-disabled');
+
+      // Önizleme hatası: pasif ve açıklamalı; istek gitmez.
+      fail = true;
+      fireEvent.change(input, { target: { value: '2027-04' } });
+      expect(await within(dialog).findByText(END_PREVIEW_ERROR_MESSAGE)).toBeInTheDocument();
+      expect(submit).toHaveAttribute('aria-disabled', 'true');
+      expect(submit).toHaveAccessibleDescription(END_PREVIEW_WAITING_MESSAGE);
+      await user.click(submit);
+      expect(posts(requests)).toEqual([]);
+    });
+
+    it('son ay alan hatasında iken "Sonlandır" aria-disabled, açıklaması "Önizleme bekleniyor." değil; tıklanınca odak alana (review round 1 L-2)', async () => {
+      const { dialog, input, user, requests } = await openEnd(
+        endApi({
+          preview: () =>
+            json(400, { title: 'Doğrulama', status: 400, errors: { endPeriod: [PERIOD_ERROR] } }),
+        }),
+      );
+      await waitFor(() => {
+        expect(input).toHaveAttribute('aria-invalid', 'true');
+      });
+      const submit = within(dialog).getByRole('button', { name: 'Sonlandır' });
+
+      expect(submit).toHaveAttribute('aria-disabled', 'true');
+      expect(submit).not.toHaveAttribute('aria-describedby');
+      expect(within(dialog).queryByText(END_PREVIEW_WAITING_MESSAGE)).not.toBeInTheDocument();
+      await user.click(submit);
+      expect(input).toHaveFocus();
+      expect(posts(requests)).toEqual([]);
     });
 
     it('önizleme alınamadığında iken mesaj ve "Yeniden dene" gösterilir; yeniden denenince önizleme görünür', async () => {
