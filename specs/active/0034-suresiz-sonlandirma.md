@@ -128,17 +128,17 @@ uzatmak, sonlandırma gerekçesi.
   hiçbir şey yazılmaz; oturumsuz istek reddedilir.
 
 ## Definition of Done
-- [ ] Every acceptance criterion mapped to proof (test or reproducible observation)
-- [ ] `scripts/check` green
-- [ ] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
-- [ ] Docs / ADRs updated if behavior or architecture changed
-- [ ] Spec moved to `specs/done/` (it becomes immutable there)
+- [x] Every acceptance criterion mapped to proof (test or reproducible observation)
+- [x] `scripts/check` green
+- [x] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
+- [x] Docs / ADRs updated if behavior or architecture changed
+- [x] Spec moved to `specs/done/` (it becomes immutable there)
 
 ## Scorecard (fill at ship — honest numbers make the process improvable)
 | Metric | Value |
 |---|---|
-| Spec revisions | |
-| Fix rounds | |
-| Review findings: real / noise / deferred | |
-| Regressions introduced | |
-| Bugs escaped to production | |
+| Spec revisions | 2 (taslak + öz-eleştiri kararları; BUILD'de R-08: Req 9 eşzamanlılık netleşmesi — gece toplu onay) |
+| Fix rounds | 3 (review 1 → fix-1, review 2 → fix-2 yalnız belge, VERIFY 1 → fix-3; review 3 ve VERIFY 2 temiz) |
+| Review findings: real / noise / deferred | 9 / 7 / 1 (real: review 1 M-1, L-1…L-3, I-2, I-4, review 2 I-1, VERIFY 1 Low-1, Info-3; noise: review 1 I-1, I-3, I-5, VERIFY 1 Info-1, Info-2 …; deferred: B-41) |
+| Regressions introduced | 0 (BUILD'de G1 bulduğu satır ayrıntısı 500'ü birleştirmeden önce düzeltildi — A-1) |
+| Bugs escaped to production | — (ship anında bilinmiyor) |
