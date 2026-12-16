@@ -1004,6 +1004,33 @@ describe('süresiz işi sonlandırma (spec 0034)', () => {
       },
     );
 
+    it.each([
+      ['403', () => problem(403, 'Yasak'), JOB_FORBIDDEN_MESSAGE],
+      [
+        'endPeriod dışı alanla 400',
+        () =>
+          json(400, { title: 'Doğrulama', status: 400, errors: { version: ['Sürüm geçersiz.'] } }),
+        'Sürüm geçersiz.',
+      ],
+    ])(
+      'önizlemede %s geldiğinde iken önizleme hata durumu ve uyarı gösterilir; "Hatayı düzeltince önizleme görünür." gösterilmez (review round 1 L-3)',
+      async (_, preview, message) => {
+        const { dialog, input } = await openEnd(endApi({ preview }));
+
+        expect(await within(dialog).findByText(END_PREVIEW_ERROR_MESSAGE)).toBeInTheDocument();
+        expect(
+          within(dialog).getByRole('button', { name: 'Önizlemeyi yeniden dene' }),
+        ).toBeInTheDocument();
+        expect(within(dialog).getByRole('alert')).toHaveTextContent(message);
+        expect(within(dialog).queryByText(END_PREVIEW_HIDDEN_MESSAGE)).not.toBeInTheDocument();
+        expect(input).not.toHaveAttribute('aria-invalid');
+        expect(within(dialog).getByRole('button', { name: 'Sonlandır' })).toHaveAttribute(
+          'aria-disabled',
+          'true',
+        );
+      },
+    );
+
     it('önizlemede 409 job.cannot_end geldiğinde iken çakışma görünümü gösterilir', async () => {
       await openEnd(
         endApi({

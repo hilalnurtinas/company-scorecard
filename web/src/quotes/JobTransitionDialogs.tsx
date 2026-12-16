@@ -556,7 +556,13 @@ export function EndJobDialog({ job, customerTitle, onCancel, onDone, onReload }:
         setBounds(outcome.data);
         return;
       case 'invalid':
-        setPreview({ status: 'invalid', period, messages: outcome.field });
+        // Alan hatası yoksa (403, başka alanın 400'ü) önizleme hata durumuna düşer; "Hatayı düzeltince
+        // önizleme görünür." yalnız son ay hatasında (review 0034 round 1 L-3).
+        setPreview(
+          outcome.field.length > 0
+            ? { status: 'invalid', period, messages: outcome.field }
+            : { status: 'error', period },
+        );
         if (outcome.other.length > 0) setAlert({ kind: 'other', messages: outcome.other });
         return;
       case 'conflict':
