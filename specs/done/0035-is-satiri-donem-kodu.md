@@ -1,6 +1,6 @@
 # Spec 0035 — İş satırlarında dönem kodu (mini)
 
-- Status: In progress
+- Status: Shipped
 - Mode: lite
 - Plan: `specs/plans/0035-plan.md`
 - Self-critique: done
@@ -15,22 +15,22 @@ muhasebe ve Excel'deki dönem kodlarıyla eşleştirirken kodu görmek istiyor. 
 satırların dönem hücresine kodu ekler.
 
 ## Changed behavior
-- [ ] CB-1 — İş bölümündeki gelir planı tablosunun her satırında dönem hücresi ay adını ve yanında, ikincil
+- [x] CB-1 — İş bölümündeki gelir planı tablosunun her satırında dönem hücresi ay adını ve yanında, ikincil
   (soluk, küçük) metinle dönem kodunu gösterir: "Ekim 2026" + "2026-10". Kod, satırın sunucudan gelen dönem
   değeridir; önyüz dönem hesaplamaz. Gösterim, kazanma sihirbazı önizlemesindekiyle aynıdır (ay adı + ikincil
   metinle kod, aynı biçem).
-- [ ] CB-2 — Kod, ekran okuyucuda ay adıyla birlikte okunur ("Ekim 2026 2026-10") ve tablo başlığı ("Dönem")
+- [x] CB-2 — Kod, ekran okuyucuda ay adıyla birlikte okunur ("Ekim 2026 2026-10") ve tablo başlığı ("Dönem")
   değişmez; dar panelde kod ay adının altına kayabilir, satır yüksekliği dışında yerleşim değişmez.
-- [ ] CB-3 — Tüm iş türlerinde (tek seferlik, eşit taksit, aylık tekrarlı bitişli/süresiz, elle) ve tüm iş
+- [x] CB-3 — Tüm iş türlerinde (tek seferlik, eşit taksit, aylık tekrarlı bitişli/süresiz, elle) ve tüm iş
   durumlarında (AKTİF, sonlandırılmış, TAMAMLANDI, İPTAL) ve tüm rollerde aynı gösterim; kısmi tahsilatla bölünmüş
   aynı dönemli satırların ikisi de kodu gösterir.
 
 ## Preserved behavior
-- [ ] PB-1 — Satırların sırası, tutarları, durum rozetleri (BEKLİYOR, GECİKTİ · N g, TAHSİL EDİLDİ, İPTAL) ve
+- [x] PB-1 — Satırların sırası, tutarları, durum rozetleri (BEKLİYOR, GECİKTİ · N g, TAHSİL EDİLDİ, İPTAL) ve
   "Toplam" satırı bugünkü gibidir.
-- [ ] PB-2 — İş bölümünün diğer alanları (sözleşme tutarı, kazanma tarihi, dağıtım, sonlandırma, iptal/gerekçe)
+- [x] PB-2 — İş bölümünün diğer alanları (sözleşme tutarı, kazanma tarihi, dağıtım, sonlandırma, iptal/gerekçe)
   ve iş geçiş düğmeleri değişmez.
-- [ ] PB-3 — İş ve Gelir Planı ekranı, karne ve sihirbaz önizlemesi değişmez (bu değişiklik yalnız İş bölümü
+- [x] PB-3 — İş ve Gelir Planı ekranı, karne ve sihirbaz önizlemesi değişmez (bu değişiklik yalnız İş bölümü
   tablosundadır).
 
 ## Out of scope
