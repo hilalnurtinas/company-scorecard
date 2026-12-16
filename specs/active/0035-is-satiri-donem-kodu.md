@@ -5,7 +5,7 @@
 - Plan: `specs/plans/0035-plan.md`
 - Self-critique: done
 - Source: VERIFY 0032 V-3 · VERIFY 0033 F-4 (iş satırında dönem kodu, onaylı mockup'larla fark)
-- Design: Mockup: yayımlanmadı (insan kararı) · kaynak: docs/design/mockups/0035/index.html (sekmeler: `#is-aktif`, `#is-sonlandirilmis`); önceki onaylı mockup'lar 0011, 0032, 0033 aynı gösterimi taşır
+- Design: Mockup: yayımlanmadı (insan kararı) · kaynak: docs/design/mockups/0035/index.html @576178d (sekmeler: `#is-aktif`, `#is-sonlandirilmis`); önceki onaylı mockup'lar 0011, 0032, 0033 aynı gösterimi taşır
 - Supersedes: —
 
 ## Intent
