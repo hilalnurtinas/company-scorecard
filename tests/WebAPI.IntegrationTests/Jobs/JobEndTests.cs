@@ -260,6 +260,101 @@ public sealed class JobEndTests(ApiFactory factory)
         );
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task EndJob_CollectedWhileOpen_RecheckedEarliest(bool reversed)
+    {
+        var (client, tenant, owner, quote) = await OctoberJobAsync(
+            $"Sonlandırma Açıkken Tahsil {reversed}"
+        );
+        var opened = await client.JobOkAsync(owner, quote.Id());
+        var may = opened.JobLines().Single(l => l.Text("period") == "2027-05");
+
+        // Diyalog açıkken Mayıs 2027 tahsil edildi (ve geri alındı): son ay sunucuda yeniden denetlenir.
+        await client.CollectOkAsync(owner, may.Id(), Monthly, factory.Today());
+        if (reversed)
+        {
+            await client.ReverseOkAsync(owner, may.Id(), "Banka iadesi");
+        }
+
+        var before = await EndStateAsync(tenant);
+
+        using (
+            var response = await client.EndJobAsync(
+                owner,
+                opened.JobId(),
+                "2027-03",
+                opened.Version()
+            )
+        )
+        {
+            (
+                await response.ShouldBeProblemAsync(
+                    HttpStatusCode.BadRequest,
+                    "request.validation_failed"
+                )
+            )
+                .FieldErrors()
+                .ShouldBe([
+                    ("endPeriod", "Son ay tahsil edilmiş son aydan (Mayıs 2027) önce olamaz."),
+                ]);
+        }
+
+        (await EndStateAsync(tenant)).ShouldBe(before);
+        await ShouldHoldSumAsync(tenant, quote, 14);
+
+        // A-3: tahsilat (ve geri alma) işin sürümünü değiştirmez.
+        (await client.JobOkAsync(owner, quote.Id())).Version().ShouldBe(opened.Version());
+    }
+
+    [Fact]
+    public async Task EndJob_CollectionRace_Conflict()
+    {
+        var (client, tenant, owner, quote) = await OctoberJobAsync("Sonlandırma Tahsil Yarışı");
+        var opened = await client.JobOkAsync(owner, quote.Id());
+        var may = opened.JobLines().Single(l => l.Text("period") == "2027-05");
+
+        // Sonlandırma işi ve satırları okuduktan sonra, kaydetmeden önce Mayıs 2027 ayrı istekte tahsil edilir (commit).
+        await using (
+            var racing = WithBeforeEndSave(async () =>
+                await client.CollectOkAsync(owner, may.Id(), Monthly, factory.Today())
+            )
+        )
+        {
+            using var racingClient = racing.CreateClient();
+            var token = await racingClient.TokenForAsync(factory, tenant);
+            using var response = await racingClient.EndJobAsync(
+                token,
+                opened.JobId(),
+                "2027-03",
+                opened.Version()
+            );
+            (
+                await response.ShouldBeProblemAsync(
+                    HttpStatusCode.Conflict,
+                    "job.concurrency_conflict"
+                )
+            )
+                .Text("title")
+                .ShouldBe("Bu iş siz işlem yaparken değişti. İş sonlandırılmadı.");
+        }
+
+        // Tahsil edilen satır ve tahsilatı silinmedi; iş sonlandırılmadı; Σ satır = sözleşme.
+        var stored = await ShouldHoldSumAsync(tenant, quote, 14);
+        stored.EndedPeriod.ShouldBeNull();
+        var line = (await factory.LinesOfJobAsync(tenant, opened.JobId())).Single(l =>
+            l.Id == may.Id()
+        );
+        (line.Status, line.Amount, line.CollectedDate).ShouldBe(
+            (RevenueLineStatus.Collected, 45_000m, (DateOnly?)factory.Today())
+        );
+        (await factory.LineEventsAsync(tenant, may.Id()))
+            .Select(e => e.Type)
+            .ShouldBe([EventLogType.Collected]);
+        (await factory.JobEventsAsync(tenant, opened.JobId())).ShouldBeEmpty();
+    }
+
     [Fact]
     public async Task JobEndPreview_Figures()
     {
@@ -1110,6 +1205,22 @@ public sealed class JobEndTests(ApiFactory factory)
             })
         );
 
+    /// <summary>İş deposu <see cref="BeforeEndSaveJobRepository"/> ile sarılmış uygulama (paylaşılan saatle).</summary>
+    private WebApplicationFactory<Program> WithBeforeEndSave(Func<Task> hook) =>
+        factory.WithWebHostBuilder(builder =>
+            builder.ConfigureTestServices(services =>
+            {
+                var original = services.Last(d => d.ServiceType == typeof(IJobRepository));
+                services.Remove(original);
+                var once = new BeforeSaveHook(hook);
+                services.AddScoped<IJobRepository>(provider => new BeforeEndSaveJobRepository(
+                    (IJobRepository)
+                        ActivatorUtilities.CreateInstance(provider, original.ImplementationType!),
+                    once
+                ));
+            })
+        );
+
     /// <summary>
     /// Kurumun saat diliminde (Europe/Istanbul, UTC+3) verilen an, UTC olarak (Npgsql <c>timestamptz</c>'e yalnız UTC
     /// yazar; docs/conventions.md, Known traps).
@@ -1175,6 +1286,68 @@ public sealed class JobEndTests(ApiFactory factory)
             {
                 throw new InvalidOperationException("Test: sonlandırma yazıldıktan sonra düştü.");
             }
+        }
+
+        public Task<Period?> GetLastReversedPeriodAsync(
+            Guid jobId,
+            CancellationToken cancellationToken
+        ) => inner.GetLastReversedPeriodAsync(jobId, cancellationToken);
+
+        public Task<IReadOnlyList<Guid>> ListOpenEndedDueAsync(
+            Period horizon,
+            CancellationToken cancellationToken
+        ) => inner.ListOpenEndedDueAsync(horizon, cancellationToken);
+
+        public Task<Job?> LockOpenEndedForExtensionAsync(
+            Guid jobId,
+            CancellationToken cancellationToken
+        ) => inner.LockOpenEndedForExtensionAsync(jobId, cancellationToken);
+
+        public Task SaveOpenEndedExtensionAsync(Job job, CancellationToken cancellationToken) =>
+            inner.SaveOpenEndedExtensionAsync(job, cancellationToken);
+
+        public void Detach(Job job) => inner.Detach(job);
+    }
+
+    /// <summary>Bir kez çalışan kanca (yarış testi; uygulama boyunca paylaşılır).</summary>
+    private sealed class BeforeSaveHook(Func<Task> hook)
+    {
+        private int _fired;
+
+        public Task FireAsync() =>
+            Interlocked.Exchange(ref _fired, 1) == 0 ? hook() : Task.CompletedTask;
+    }
+
+    /// <summary>
+    /// Test-yalnız <see cref="IJobRepository"/> dekoratörü (review 0034 round 1 M-1; <c>HookedUserRepository</c>
+    /// deseni): sonlandırma işi, satırları ve geri alınmış dönemi okuduktan SONRA, kaydetmeden önce kancayı bir kez
+    /// çalıştırır — kanca ayrı istekte commit olan bir yazım yapar; yarış belirlenimli kurulur.
+    /// </summary>
+    private sealed class BeforeEndSaveJobRepository(IJobRepository inner, BeforeSaveHook hook)
+        : IJobRepository
+    {
+        public Task<Job> AddWithNextNumberAsync(
+            Guid organizationId,
+            Func<JobNumber, Job> create,
+            CancellationToken cancellationToken
+        ) => inner.AddWithNextNumberAsync(organizationId, create, cancellationToken);
+
+        public Task<JobView?> GetByQuoteIdAsync(
+            Guid quoteId,
+            CancellationToken cancellationToken
+        ) => inner.GetByQuoteIdAsync(quoteId, cancellationToken);
+
+        public Task<Job?> GetForUpdateAsync(Guid jobId, CancellationToken cancellationToken) =>
+            inner.GetForUpdateAsync(jobId, cancellationToken);
+
+        public async Task UpdateAsync(
+            Job job,
+            uint expectedVersion,
+            CancellationToken cancellationToken
+        )
+        {
+            await hook.FireAsync();
+            await inner.UpdateAsync(job, expectedVersion, cancellationToken);
         }
 
         public Task<Period?> GetLastReversedPeriodAsync(
