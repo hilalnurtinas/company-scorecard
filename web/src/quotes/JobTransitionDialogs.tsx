@@ -701,7 +701,7 @@ export function EndJobDialog({ job, customerTitle, onCancel, onDone, onReload }:
               </span>
             )}
           </div>
-          <div className="qt-end-preview" aria-live="polite">
+          <div aria-live="polite">
             {preview.status === 'invalid' ? (
               <p className="cs-hint">{END_PREVIEW_HIDDEN_MESSAGE}</p>
             ) : preview.status === 'error' ? (
