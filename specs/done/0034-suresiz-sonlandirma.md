@@ -1,6 +1,6 @@
 # Spec 0034 — Süresiz aylık tekrarlı işi sonlandırma
 
-- Status: In progress
+- Status: Shipped
 - Mode: lite
 - Plan: `specs/plans/0034-plan.md`
 - Self-critique: done
@@ -97,34 +97,34 @@ uzatmak, sonlandırma gerekçesi.
   (`docs/process.md` adım 2'den sapma; 0007'den beri insan kararı, 0034 netleştirme 6).
 
 ## Acceptance criteria
-- [ ] AC-1 — Yetki ve uygunluk: Sahip ve Finans süresiz AKTİF sonlandırılmamış işte "Sonlandır"ı görür;
+- [x] AC-1 — Yetki ve uygunluk: Sahip ve Finans süresiz AKTİF sonlandırılmamış işte "Sonlandır"ı görür;
   Satış ve Görüntüleyici görmez ve sunucu 403 döner; süresiz olmayan, sonlandırılmış, TAMAMLANDI ve İPTAL
   işte düğme yoktur ve istek "Bu iş sonlandırılamaz." ile reddedilir, hiçbir şey yazılmaz.
-- [ ] AC-2 — Son ay sınırları: tahsil edilmiş son ay (Kasım 2026) ve bu ay + 11 (Kasım 2027) kabul; bir ay
+- [x] AC-2 — Son ay sınırları: tahsil edilmiş son ay (Kasım 2026) ve bu ay + 11 (Kasım 2027) kabul; bir ay
   öncesi ve bir ay sonrası reddedilir (mesajlar Req 2); tahsilatsız işte sınır başlangıç dönemidir;
   varsayılan bu aydır; geçmiş ay kabul edilir ve sonrasındaki GECİKTİ satırlar da silinir; tahsilatı
   geri alınmış satırın dönemi de en erken sınırdır (o satır ve geri alma kaydı değişmez).
-- [ ] AC-3 — Önizleme: Mart 2027 için "8 satır (₺360.000,00)", "₺270.000,00 (6 satır)", "Tahsil edilmiş 2
+- [x] AC-3 — Önizleme: Mart 2027 için "8 satır (₺360.000,00)", "₺270.000,00 (6 satır)", "Tahsil edilmiş 2
   satır (₺90.000,00)" sunucudan gelir ve son ay değişince güncellenir; hata varken önizleme yerine ipucu;
   önizleme hiçbir şey yazmaz.
-- [ ] AC-4 — Sonlandırma: Ekim 2026 başlangıçlı, 14 satırlı (₺630.000,00) işte son ay Mart 2027 → 6 satır,
+- [x] AC-4 — Sonlandırma: Ekim 2026 başlangıçlı, 14 satırlı (₺630.000,00) işte son ay Mart 2027 → 6 satır,
   sözleşme ₺270.000,00, Σ satır = sözleşme; tahsil edilmiş satırlar ve kalan satırlar değişmez; son ay =
   son satırın dönemi → satır silinmez, sözleşme değişmez, iş sonlandırılmış olur.
-- [ ] AC-5 — Sonrası: sonlandırılmış işin planı sonraki aylarda uzamaz; kalan satırlar tahsil edilince İş
+- [x] AC-5 — Sonrası: sonlandırılmış işin planı sonraki aylarda uzamaz; kalan satırlar tahsil edilince İş
   TAMAMLANDI yapılabilir (tahsil bekleyen varken 0031 kuralıyla reddedilir); İPTAL mümkündür; ikinci
   sonlandırma reddedilir.
-- [ ] AC-6 — Hep-ya-hiç ve eşzamanlılık: satır silme, sözleşme düşüşü, işaret ve olaydan biri yazılamazsa
+- [x] AC-6 — Hep-ya-hiç ve eşzamanlılık: satır silme, sözleşme düşüşü, işaret ve olaydan biri yazılamazsa
   hiçbiri yazılmaz; açılan sürümden sonra değişmiş iş 409 ile reddedilir ve "İşi yeniden aç" sunulur;
   sonlandırma ile eşzamanlı uzatma her durumda Σ satır = sözleşme bırakır ve son aydan sonra satır kalmaz.
-- [ ] AC-7 — Olay kaydı: "Sonlandırıldı" olayı iş no, son ay, silinen satır sayısı ve tutarıyla yazılır;
+- [x] AC-7 — Olay kaydı: "Sonlandırıldı" olayı iş no, son ay, silinen satır sayısı ve tutarıyla yazılır;
   Geçmiş "Sonlandırıldı · son ay Mart 2027" gösterir; olay kaydı güncellenemez ve silinemez.
-- [ ] AC-8 — Toplamlar: silinen satırlar karnenin projeksiyonundan, gelir planının bekleyen ve geciken
+- [x] AC-8 — Toplamlar: silinen satırlar karnenin projeksiyonundan, gelir planının bekleyen ve geciken
   toplamlarından düşer; gerçekleşme değişmez ve "geçmiş ay değişti" işareti üretilmez.
-- [ ] AC-9 — Görünüm: sonlandırılmış iş "Aylık tekrarlı · süresiz, sonlandırıldı (son ay Mart 2027) ×
+- [x] AC-9 — Görünüm: sonlandırılmış iş "Aylık tekrarlı · süresiz, sonlandırıldı (son ay Mart 2027) ×
   ₺45.000,00", "Sözleşme tutarı" ve "Sonlandırma · 14.12.2026 · Derya Akın" gösterir; diyalog durumları
   (onay, son ay hatası, kaydediliyor, hata, çakışma) mockup 0034 ile aynı anlamdadır; klavyeyle baştan sona
   tamamlanır, odak tuzağı ve Esc çalışır.
-- [ ] AC-10 — Kiracı ve oturum: başka kurumun işinde sonlandırma ve önizleme "bulunamadı" ile reddedilir,
+- [x] AC-10 — Kiracı ve oturum: başka kurumun işinde sonlandırma ve önizleme "bulunamadı" ile reddedilir,
   hiçbir şey yazılmaz; oturumsuz istek reddedilir.
 
 ## Definition of Done
