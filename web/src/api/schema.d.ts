@@ -6133,7 +6133,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Bu iş sonlandırılamaz (job.cannot_end: süresiz değil, sonlandırılmış ya da kapalı), iş bu arada değişti (job.concurrency_conflict) ya da kapalı (job.closed) */
+            /** @description Bu iş sonlandırılamaz (job.cannot_end: süresiz değil, sonlandırılmış ya da kapalı) ya da iş bu arada değişti (job.concurrency_conflict) */
             409: {
                 headers: {
                     [name: string]: unknown;
