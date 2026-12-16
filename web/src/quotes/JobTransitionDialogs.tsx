@@ -637,11 +637,14 @@ export function EndJobDialog({ job, customerTitle, onCancel, onDone, onReload }:
   const hintId = `${inputId}-hint`;
   const errorId = `${inputId}-err`;
   const waitingId = `${id}-waiting`;
+  const previewErrorId = `${id}-preview-err`;
   const fieldErrors = preview.status === 'invalid' ? preview.messages : [];
   const invalid = fieldErrors.length > 0;
   // Önizleme seçili ay için hazır değilken (yükleniyor, bekleme, hata) "Sonlandır" pasif ve açıklamalı
   // (review 0034 round 1 L-2; 0031 deseni); alan hatasında açıklama alanın hatasıdır.
-  const waiting = !previewCurrent && !invalid;
+  // Önizleme hatasında bekleme metni gösterilmez; açıklama "Önizleme alınamadı." olur (VERIFY 0034 round 1 Info-3).
+  const previewFailed = preview.status === 'error';
+  const waiting = !previewCurrent && !invalid && !previewFailed;
   const hint = bounds === undefined ? undefined : endBoundsHint(bounds, job.startPeriod);
   const describedBy =
     [hint === undefined ? '' : hintId, invalid ? errorId : ''].filter((x) => x !== '').join(' ') ||
@@ -706,7 +709,7 @@ export function EndJobDialog({ job, customerTitle, onCancel, onDone, onReload }:
               <p className="cs-hint">{END_PREVIEW_HIDDEN_MESSAGE}</p>
             ) : preview.status === 'error' ? (
               <div className="qt-hist-error">
-                <span>{END_PREVIEW_ERROR_MESSAGE}</span>
+                <span id={previewErrorId}>{END_PREVIEW_ERROR_MESSAGE}</span>
                 <button
                   className="sk-btn"
                   type="button"
@@ -748,7 +751,7 @@ export function EndJobDialog({ job, customerTitle, onCancel, onDone, onReload }:
               type="submit"
               disabled={saving}
               aria-disabled={previewCurrent ? undefined : true}
-              aria-describedby={waiting ? waitingId : undefined}
+              aria-describedby={waiting ? waitingId : previewFailed ? previewErrorId : undefined}
             >
               {saving ? 'Sonlandırılıyor…' : 'Sonlandır'}
             </button>

@@ -837,12 +837,13 @@ describe('süresiz işi sonlandırma (spec 0034)', () => {
       });
       expect(submit).not.toHaveAttribute('aria-disabled');
 
-      // Önizleme hatası: pasif ve açıklamalı; istek gitmez.
+      // Önizleme hatası: pasif, açıklaması "Önizleme alınamadı." — bekleme metni yok (VERIFY round 1 Info-3); istek gitmez.
       fail = true;
       fireEvent.change(input, { target: { value: '2027-04' } });
       expect(await within(dialog).findByText('Önizleme alınamadı.')).toBeInTheDocument();
       expect(submit).toHaveAttribute('aria-disabled', 'true');
-      expect(submit).toHaveAccessibleDescription('Önizleme bekleniyor.');
+      expect(submit).toHaveAccessibleDescription('Önizleme alınamadı.');
+      expect(within(dialog).queryByText('Önizleme bekleniyor.')).not.toBeInTheDocument();
       await user.click(submit);
       expect(posts(requests)).toEqual([]);
     });
