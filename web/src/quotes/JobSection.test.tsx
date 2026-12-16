@@ -791,9 +791,18 @@ describe('Süresiz işi sonlandırma', () => {
           .queryAllByRole('button')
           .map((b) => b.textContent),
       ).toEqual(buttons);
-      expect(within(job).getByRole('table', { name: 'Gelir planı' })).toHaveTextContent(
-        'Toplam₺270.000,00',
-      );
+      const table = within(job).getByRole('table', { name: 'Gelir planı' });
+      expect(table).toHaveTextContent('Toplam₺270.000,00');
+      // Spec 0035 CB-3: sonlandırılmış işte de her satırda dönem kodu.
+      expect(rows(table).map((row) => row[0])).toEqual([
+        'Ekim 2026 2026-10',
+        'Kasım 2026 2026-11',
+        'Aralık 2026 2026-12',
+        'Ocak 2027 2027-01',
+        'Şubat 2027 2027-02',
+        'Mart 2027 2027-03',
+        'Toplam',
+      ]);
     },
   );
 
@@ -813,6 +822,17 @@ describe('Süresiz işi sonlandırma', () => {
       ...ENDED_TERMS,
       Tamamlanma: '02.04.2027 · Selim Boreas',
     });
+    // Spec 0035 CB-3: TAMAMLANDI işte de her satırda dönem kodu.
+    const table = within(job).getByRole('table', { name: 'Gelir planı' });
+    expect(rows(table).map((row) => row[0])).toEqual([
+      'Ekim 2026 2026-10',
+      'Kasım 2026 2026-11',
+      'Aralık 2026 2026-12',
+      'Ocak 2027 2027-01',
+      'Şubat 2027 2027-02',
+      'Mart 2027 2027-03',
+      'Toplam',
+    ]);
   });
 
   it('sonlandırma: Finans son ay Mart 2027 ile sonlandırır; "İş sonlandırıldı." duyurulur, odak panel başlığında, sonlandırılmış görünüm ve Geçmiş\'te "Sonlandırıldı · son ay Mart 2027" (Req 4, 7, 8)', async () => {
