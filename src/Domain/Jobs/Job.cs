@@ -12,7 +12,9 @@ namespace CompanyScorecard.Domain.Jobs;
 /// (tüm satırlar TAHSİL EDİLDİ) ya da <see cref="Cancel"/> (gerekçeyle) ile kapanır; kapanış bilgileri ve gerekçe bir
 /// kez yazılır — kapalı işi değiştiren metot yoktur (veritabanı tetikleyicisi de reddeder, plan R3). Spec 0033:
 /// süresiz aylık tekrarlı işte sözleşme tutarı o ana kadar planlanan satırların toplamıdır ve AKTİF işin planı
-/// <see cref="ExtendOpenEnded"/> ile uzadıkça aynı adımda artar (BR-6, BR-14).
+/// <see cref="ExtendOpenEnded"/> ile uzadıkça aynı adımda artar (BR-6, BR-14). Spec 0034: süresiz iş bir son ay seçilerek
+/// <see cref="EndOpenEnded"/> ile sonlandırılır — son aydan sonraki satırlar silinir, sözleşme aynı adımda düşer, iş AKTİF
+/// kalır, plan artık uzamaz ve kalan satırlar tahsil edilince 0031 kuralıyla tamamlanabilir.
 /// </summary>
 public sealed class Job : ITenantOwned
 {
@@ -85,8 +87,25 @@ public sealed class Job : ITenantOwned
     /// <summary>İptal gerekçesi (kırpılmış, en çok 500 karakter); yalnız İPTAL işte. Olay kaydına girmez (Req 11).</summary>
     public string? CancelReason { get; private set; }
 
+    /// <summary>Yalnız sonlandırılmış süresiz işte: son ay (spec 0034 Req 4). Bir kez yazılır.</summary>
+    public Period? EndedPeriod { get; private set; }
+
+    /// <summary>Yalnız sonlandırılmış süresiz işte: sonlandırma günü (kurum takvimi; işlem günü).</summary>
+    public DateOnly? EndedOn { get; private set; }
+
+    /// <summary>Yalnız sonlandırılmış süresiz işte: sonlandıran kullanıcı.</summary>
+    public Guid? EndedBy { get; private set; }
+
     /// <summary>İyimser kilit: PostgreSQL <c>xmin</c> (docs/conventions.md, Eşzamanlılık).</summary>
     public uint Version { get; private set; }
+
+    /// <summary>
+    /// Sonlandırılabilir mi (spec 0034 Req 1): AKTİF, süresiz aylık tekrarlı ve henüz sonlandırılmamış.
+    /// </summary>
+    public bool CanEnd =>
+        Status == JobStatus.Active
+        && Template == AllocationTemplate.RecurringOpenEnded
+        && EndedPeriod is null;
 
     /// <summary>Plan satırları, dönem sırasıyla.</summary>
     public IReadOnlyList<RevenueLine> Lines => _lines;
@@ -215,9 +234,10 @@ public sealed class Job : ITenantOwned
     {
         ArgumentNullException.ThrowIfNull(lines);
         EnsureActive();
-        if (Template == AllocationTemplate.RecurringOpenEnded)
+        if (Template == AllocationTemplate.RecurringOpenEnded && EndedPeriod is null)
         {
-            // Spec 0033 Req 6 (plan A-3): süresiz iş tamamlanamaz; bitiş sonlandırma spec'inde.
+            // Spec 0033 Req 6 (plan A-3): sonlandırılmamış süresiz iş tamamlanamaz; sonlandırılmış iş 0031 kuralıyla
+            // tamamlanır (spec 0034 Req 5).
             throw new InvalidOperationException("Süresiz iş tamamlanamaz.");
         }
 
@@ -252,7 +272,8 @@ public sealed class Job : ITenantOwned
     /// <paramref name="currentMonth"/> + 11'e kadar, aylık bedelle ardışık BEKLİYOR satır olarak ekler ve sözleşme
     /// tutarını aynı adımda eklenenlerin toplamı kadar artırır (Σ satır = sözleşme; BR-6, değişmez 2). Kısmi tahsilatla
     /// bölünmüş satırlar aynı dönemdir: son dönem hesabını değiştirmez. Plan zaten ufku kapsıyorsa hiçbir şey değişmez
-    /// (boş liste). Yalnız AKTİF süresiz iş; kapalı iş, başka şablon ya da bozulmuş değişmez istisnadır.
+    /// (boş liste). Yalnız AKTİF süresiz iş; kapalı iş, başka şablon ya da bozulmuş değişmez istisnadır. Spec 0034 Req 5
+    /// (BR-14): sonlandırılmış işin planı uzamaz (boş liste, hiçbir şey değişmez).
     /// </summary>
     /// <returns>Eklenen satırlar, dönem sırasıyla.</returns>
     public IReadOnlyList<RevenueLine> ExtendOpenEnded(Period currentMonth, DateTimeOffset now)
@@ -263,6 +284,11 @@ public sealed class Job : ITenantOwned
         }
 
         EnsureActive();
+        if (EndedPeriod is not null)
+        {
+            return [];
+        }
+
         if (_lines.Count == 0 || _lines.Sum(l => l.Amount) != ContractAmount)
         {
             // Değişmez 2 (BR-6): bozuk durumdan uzatılmaz.
@@ -287,6 +313,118 @@ public sealed class Job : ITenantOwned
         _lines.AddRange(added);
         ContractAmount += monthly * added.Count;
         return added;
+    }
+
+    /// <summary>
+    /// Sonlandırmada seçilebilecek son ay aralığı (spec 0034 Req 2): en erken, başlangıç dönemi ile tahsilat geçmişi olan
+    /// son satırın döneminin büyüğü — tahsil edilmiş (bu işin satırları) ya da tahsilatı geri alınmış
+    /// (<paramref name="lastReversedPeriod"/>: geri alma kaydı olan satırların en büyük dönemi; kayıt Collections'tadır);
+    /// en geç kurumun bu ayı + 11 (planın ufku). Geçmiş ay seçilebilir.
+    /// </summary>
+    public EndPeriodBounds EndBounds(Period? lastReversedPeriod, Period currentMonth)
+    {
+        var history = _lines
+            .Where(l => l.Status == RevenueLineStatus.Collected)
+            .Select(l => (Period?)l.Period)
+            .Append(lastReversedPeriod)
+            .Max();
+        var earliest = history is { } last && last > StartPeriod ? last : StartPeriod;
+        return new EndPeriodBounds(
+            earliest,
+            currentMonth.AddMonths(Allocation.OpenEndedHorizonMonths),
+            history is not null
+        );
+    }
+
+    /// <summary>Son ayın kuralı (spec 0034 Req 2): aralıkta değilse nedeni; uygunsa <c>null</c>.</summary>
+    public static EndPeriodError? CheckEndPeriod(Period endPeriod, EndPeriodBounds bounds)
+    {
+        ArgumentNullException.ThrowIfNull(bounds);
+        if (endPeriod < bounds.Earliest)
+        {
+            return bounds.EarliestFromCollections
+                ? EndPeriodError.BeforeCollected
+                : EndPeriodError.BeforeStart;
+        }
+
+        return endPeriod > bounds.Latest ? EndPeriodError.AfterLatest : null;
+    }
+
+    /// <summary>Son aydan sonraki dönemlerin satırları (sonlandırmada silinecekler; önizleme de bunları sayar).</summary>
+    public IReadOnlyList<RevenueLine> LinesAfter(Period endPeriod) =>
+        [.. _lines.Where(l => l.Period > endPeriod)];
+
+    /// <summary>
+    /// Süresiz işi sonlandırır (spec 0034 Req 4, 5; BR-5, BR-6): son aydan (<paramref name="endPeriod"/>) sonraki
+    /// dönemlerin satırları plandan çıkar ve sözleşme tutarı aynı adımda silinenlerin toplamı kadar düşer (Σ satır =
+    /// sözleşme, değişmez 2); son ay, sonlandırma günü ve sonlandıran yazılır. Son ay son satırın dönemiyse hiçbir satır
+    /// silinmez, iş yine sonlandırılır. İş AKTİF kalır. Yalnız sonlandırılabilir iş (<see cref="CanEnd"/>);
+    /// <paramref name="earliest"/> ≤ son ay ≤ <paramref name="latest"/>. Son savunmalar (asıl denetim Application'dadır):
+    /// en erken sınır başlangıçtan ve tahsil edilmiş son satırdan önce olamaz; silinecek her satır BEKLİYOR olmalı —
+    /// tahsil edilmiş satır plandan çıkmaz (aksi programlama hatasıdır, hiçbir şey değişmez).
+    /// </summary>
+    /// <returns>Silinen satırlar, dönem sırasıyla.</returns>
+    public IReadOnlyList<RevenueLine> EndOpenEnded(
+        Period endPeriod,
+        Period earliest,
+        Period latest,
+        Guid userId,
+        DateOnly today
+    )
+    {
+        if (!CanEnd)
+        {
+            throw new InvalidOperationException("Bu iş sonlandırılamaz.");
+        }
+
+        if (userId == Guid.Empty)
+        {
+            throw new ArgumentException("Kullanıcı kimliği boş olamaz.", nameof(userId));
+        }
+
+        if (
+            earliest < StartPeriod
+            || _lines.Any(l => l.Status == RevenueLineStatus.Collected && l.Period > earliest)
+        )
+        {
+            throw new ArgumentException(
+                "En erken son ay başlangıçtan ya da tahsil edilmiş son satırdan önce olamaz.",
+                nameof(earliest)
+            );
+        }
+
+        if (endPeriod < earliest || endPeriod > latest)
+        {
+            throw new ArgumentOutOfRangeException(nameof(endPeriod), "Son ay aralıkta değil.");
+        }
+
+        if (_lines.Count == 0 || _lines.Sum(l => l.Amount) != ContractAmount)
+        {
+            // Değişmez 2 (BR-6): bozuk durumdan sonlandırılmaz.
+            throw new InvalidOperationException("Satır toplamı sözleşme tutarına eşit değil.");
+        }
+
+        var removed = _lines.Where(l => l.Period > endPeriod).OrderBy(l => l.Period).ToList();
+        if (removed.Any(l => l.Status != RevenueLineStatus.Pending))
+        {
+            throw new InvalidOperationException("Tahsil edilmiş satır plandan çıkarılamaz.");
+        }
+
+        if (removed.Count == _lines.Count)
+        {
+            throw new InvalidOperationException("Sonlandırılan işte en az bir satır kalır.");
+        }
+
+        foreach (var line in removed)
+        {
+            _lines.Remove(line);
+        }
+
+        ContractAmount -= removed.Sum(l => l.Amount);
+        EndedPeriod = endPeriod;
+        EndedOn = today;
+        EndedBy = userId;
+        return removed;
     }
 
     private void EnsureActive()
@@ -324,6 +462,25 @@ public sealed class Job : ITenantOwned
         ClosedAt = now;
         ClosedBy = userId;
     }
+}
+
+/// <summary>
+/// Sonlandırmada seçilebilecek son ay aralığı (spec 0034 Req 2). <see cref="EarliestFromCollections"/>: işin tahsilat
+/// geçmişi var (en erken sınır onun dönemi ya da başlangıç dönemidir; mesaj seçimi için).
+/// </summary>
+public sealed record EndPeriodBounds(Period Earliest, Period Latest, bool EarliestFromCollections);
+
+/// <summary>Son ayın neden kabul edilmediği (alan mesajı seçimi için; değer içermez).</summary>
+public enum EndPeriodError
+{
+    /// <summary>Tahsilat geçmişi olan son satırın döneminden önce.</summary>
+    BeforeCollected = 1,
+
+    /// <summary>Başlangıç döneminden önce (tahsilat geçmişi yok).</summary>
+    BeforeStart,
+
+    /// <summary>Kurumun bu ayı + 11'den sonra.</summary>
+    AfterLatest,
 }
 
 /// <summary>İptal gerekçesinin neden kabul edilmediği (alan mesajı seçimi için; değer içermez).</summary>

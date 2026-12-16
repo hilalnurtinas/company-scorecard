@@ -13,7 +13,16 @@ public sealed class JobConcurrencyConflictException : BusinessException
 
     public const string CancelMessage = "Bu iş siz işlem yaparken değişti. İş iptal edilmedi.";
 
+    /// <summary>Sonlandırma (spec 0034 Req 9).</summary>
+    public const string EndMessage = "Bu iş siz işlem yaparken değişti. İş sonlandırılmadı.";
+
     /// <param name="attempted">Denenen yeni durum: TAMAMLANDI ya da İPTAL.</param>
     public JobConcurrencyConflictException(JobStatus attempted)
         : base(attempted == JobStatus.Cancelled ? CancelMessage : CompleteMessage) { }
+
+    private JobConcurrencyConflictException(string message)
+        : base(message) { }
+
+    /// <summary>Sonlandırma çakışması (spec 0034 Req 9): iş açıldıktan sonra değişti, sonlandırılmadı.</summary>
+    public static JobConcurrencyConflictException Ending() => new(EndMessage);
 }

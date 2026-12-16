@@ -14,7 +14,8 @@ namespace CompanyScorecard.Application.Features.Jobs.Rules;
 /// (<see cref="EnsureActive"/>), sürüm güncel (<see cref="EnsureVersionIsCurrent"/>), tamamlamada tahsil bekleyen satır
 /// yok (<see cref="EnsureNoOpenLines"/>); iptal gerekçesi mesajları. Spec 0032: aylık tekrarlı ve elle dağıtım
 /// mesajları, elle satır tutarı ayrıştırma. Spec 0033: süresiz aylık tekrarlıda ilk plan kurumun bu ayına göre (ay sayısı
-/// dikkate alınmaz).
+/// dikkate alınmaz). Spec 0034: sonlandırma uygunluğu (<see cref="EnsureCanEnd"/>), sürüm ve son ay sınırları
+/// (<see cref="EnsureEndPeriod"/>).
 /// </summary>
 public sealed class JobBusinessRules(ITenantContext tenantContext) : BaseBusinessRules
 {
@@ -63,6 +64,23 @@ public sealed class JobBusinessRules(ITenantContext tenantContext) : BaseBusines
     public const string ReasonRequiredMessage = "İptal gerekçesini yazın.";
 
     public const string ReasonTooLongMessage = "Gerekçe en fazla 500 karakter olabilir.";
+
+    /// <summary>Son ay alanı (istekteki <c>endPeriod</c>; spec 0034 Req 2).</summary>
+    public const string EndPeriodField = "EndPeriod";
+
+    public const string EndPeriodMissingMessage = "Son ayı seçin.";
+
+    /// <summary>"Son ay tahsil edilmiş son aydan (Kasım 2026) önce olamaz."</summary>
+    public static string EndBeforeCollectedMessage(Period earliest) =>
+        $"Son ay tahsil edilmiş son aydan ({JobCodes.MonthLabel(earliest)}) önce olamaz.";
+
+    /// <summary>"Son ay başlangıç döneminden (Ekim 2026) önce olamaz."</summary>
+    public static string EndBeforeStartMessage(Period earliest) =>
+        $"Son ay başlangıç döneminden ({JobCodes.MonthLabel(earliest)}) önce olamaz.";
+
+    /// <summary>"Son ay en fazla Kasım 2027 olabilir."</summary>
+    public static string EndAfterLatestMessage(Period latest) =>
+        $"Son ay en fazla {JobCodes.MonthLabel(latest)} olabilir.";
 
     /// <summary>Kurum ve kullanıcı yalnız oturumdan gelir (yasak 6); oturum yoksa 401.</summary>
     public (Guid OrganizationId, Guid UserId) EnsureSession()
@@ -307,14 +325,69 @@ public sealed class JobBusinessRules(ITenantContext tenantContext) : BaseBusines
         }
     }
 
-    /// <summary>Süresiz aylık tekrarlı iş tamamlanamaz: 409 <c>job.open_ended</c> (spec 0033 Req 6, plan A-3).</summary>
+    /// <summary>
+    /// Sonlandırılmamış süresiz aylık tekrarlı iş tamamlanamaz: 409 <c>job.open_ended</c> (spec 0033 Req 6, plan A-3).
+    /// Sonlandırılmış süresiz iş 0031 kuralıyla tamamlanır (spec 0034 Req 5, plan R6).
+    /// </summary>
     public void EnsureNotOpenEnded(Job job)
     {
-        if (job.Template == AllocationTemplate.RecurringOpenEnded)
+        if (job.Template == AllocationTemplate.RecurringOpenEnded && job.EndedPeriod is null)
         {
             throw new JobOpenEndedException();
         }
     }
+
+    /// <summary>
+    /// Yalnız AKTİF, süresiz ve sonlandırılmamış iş sonlandırılır; aksi 409 <c>job.cannot_end</c> (spec 0034 Req 1).
+    /// </summary>
+    public void EnsureCanEnd(Job job)
+    {
+        if (!job.CanEnd)
+        {
+            throw new JobCannotEndException();
+        }
+    }
+
+    /// <summary>Kullanıcının açtığı sürüm güncel değilse sonlandırma reddedilir (spec 0034 Req 9).</summary>
+    public void EnsureEndVersionIsCurrent(Job job, uint expectedVersion)
+    {
+        if (job.Version != expectedVersion)
+        {
+            throw JobConcurrencyConflictException.Ending();
+        }
+    }
+
+    /// <summary>
+    /// Son ay (spec 0034 Req 2): <c>YYYY-AA</c> ve işin aralığında (<see cref="Job.EndBounds"/>); değilse
+    /// <c>endPeriod</c> alan hatasıyla 400 (mesajda aralığın gerçek dönemi). Uygunsa son ay ve aralık.
+    /// <paramref name="lastReversedPeriod"/> tahsilatı geri alınmış son satırın dönemidir.
+    /// </summary>
+    public (Period EndPeriod, EndPeriodBounds Bounds) EnsureEndPeriod(
+        Job job,
+        string? endPeriod,
+        Period? lastReversedPeriod,
+        Period currentMonth
+    )
+    {
+        var bounds = job.EndBounds(lastReversedPeriod, currentMonth);
+        if (!Period.TryParse(endPeriod, out var period))
+        {
+            throw EndPeriodInvalid(EndPeriodMissingMessage);
+        }
+
+        var message = Job.CheckEndPeriod(period, bounds) switch
+        {
+            null => null,
+            EndPeriodError.BeforeCollected => EndBeforeCollectedMessage(bounds.Earliest),
+            EndPeriodError.BeforeStart => EndBeforeStartMessage(bounds.Earliest),
+            EndPeriodError.AfterLatest => EndAfterLatestMessage(bounds.Latest),
+            var error => throw new InvalidOperationException($"Tanımsız son ay hatası: {error}."),
+        };
+        return message is null ? (period, bounds) : throw EndPeriodInvalid(message);
+    }
+
+    private static ValidationException EndPeriodInvalid(string message) =>
+        new([new ValidationExceptionModel { Property = EndPeriodField, Errors = [message] }]);
 
     /// <summary>Tahsil bekleyen (BEKLİYOR ya da GECİKTİ) satır varken tamamlama 409 <c>job.has_open_lines</c> (Req 3).</summary>
     public void EnsureNoOpenLines(Job job)

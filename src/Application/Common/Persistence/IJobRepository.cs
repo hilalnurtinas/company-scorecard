@@ -40,8 +40,19 @@ public interface IJobRepository
     Task UpdateAsync(Job job, uint expectedVersion, CancellationToken cancellationToken);
 
     /// <summary>
+    /// Spec 0034 (plan R2): işin tahsilatı geri alınmış (salt ekleme geri alma kaydı olan) satırlarının en büyük dönemi;
+    /// yoksa <c>null</c>. Geri alma kaydı Collections'ındır, yalnız okunur; kiracı süzgeçli, izlenmez, yazmaz. Açık bir
+    /// zincir transaction'ına katılır.
+    /// </summary>
+    Task<Domain.Common.Period?> GetLastReversedPeriodAsync(
+        Guid jobId,
+        CancellationToken cancellationToken
+    );
+
+    /// <summary>
     /// Spec 0033 (plan R2): oturumun kurumunda planı <paramref name="horizon"/>'u kapsamayan (son satırının dönemi
-    /// ondan önce olan) AKTİF süresiz işlerin kimlikleri; kısmi indeksli ucuz sorgu, izlenmez, yazmaz.
+    /// ondan önce olan) AKTİF süresiz işlerin kimlikleri; kısmi indeksli ucuz sorgu, izlenmez, yazmaz. Spec 0034:
+    /// sonlandırılmış iş listelenmez.
     /// </summary>
     Task<IReadOnlyList<Guid>> ListOpenEndedDueAsync(
         Domain.Common.Period horizon,
@@ -50,8 +61,8 @@ public interface IJobRepository
 
     /// <summary>
     /// Spec 0033 (plan R4): açık transaction içinde AKTİF süresiz işin satırını kilitler (commit'e kadar; eşzamanlı
-    /// uzatma bekler) ve işi tüm satırlarıyla kilit altında yeniden okur (izlenir). İş yoksa, başka kurumunsa ya da
-    /// artık AKTİF değilse <c>null</c>. Açık transaction yoksa istisna.
+    /// uzatma bekler) ve işi tüm satırlarıyla kilit altında yeniden okur (izlenir). İş yoksa, başka kurumunsa, artık
+    /// AKTİF değilse ya da sonlandırılmışsa (spec 0034 plan R3) <c>null</c>. Açık transaction yoksa istisna.
     /// </summary>
     Task<Job?> LockOpenEndedForExtensionAsync(Guid jobId, CancellationToken cancellationToken);
 
@@ -66,7 +77,8 @@ public interface IJobRepository
 
 /// <summary>
 /// İşin okuma görünümü (izlenmez). Spec 0031: sürüm (iyimser kilit), kapanış günü, kapatanın adı (kiracı filtreli
-/// birleşim; e-posta yok) ve iptal gerekçesi. Spec 0033: saklanan aylık bedel (yalnız süresizde).
+/// birleşim; e-posta yok) ve iptal gerekçesi. Spec 0033: saklanan aylık bedel (yalnız süresizde). Spec 0034: son ay,
+/// sonlandırma günü ve sonlandıranın adı (yalnız sonlandırılmış süresizde).
 /// </summary>
 public sealed record JobView(
     Guid Id,
@@ -82,7 +94,10 @@ public sealed record JobView(
     DateOnly? ClosedOn,
     string? ClosedByName,
     string? CancelReason,
-    decimal? MonthlyAmount = null
+    decimal? MonthlyAmount = null,
+    Domain.Common.Period? EndedPeriod = null,
+    DateOnly? EndedOn = null,
+    string? EndedByName = null
 );
 
 /// <summary>

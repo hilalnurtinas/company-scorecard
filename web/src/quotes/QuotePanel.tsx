@@ -29,7 +29,11 @@ import { CustomerPicker, type PickedCustomer } from './CustomerPicker';
 import { formatAmountFull, formatDate, toAmountInput, todayInOrganization } from './formatAmount';
 import { canWinQuotes, canWriteQuotes } from './permissions';
 import { JobSection } from './JobSection';
-import { JOB_CANCELLED_MESSAGE, JOB_COMPLETED_MESSAGE } from './JobTransitionDialogs';
+import {
+  JOB_CANCELLED_MESSAGE,
+  JOB_COMPLETED_MESSAGE,
+  JOB_ENDED_MESSAGE,
+} from './JobTransitionDialogs';
 import { QuoteHistory } from './QuoteHistory';
 import { UNSAVED_CHANGES_HINT } from './messages';
 import { currentPdfRevision, QuotePdfButton } from './QuotePdfButton';
@@ -783,7 +787,11 @@ function QuoteDetails({
             onDialogChange={setDialogOpen}
             onTransitioned={(_, transition) => {
               setJobMessage(
-                transition === 'completed' ? JOB_COMPLETED_MESSAGE : JOB_CANCELLED_MESSAGE,
+                transition === 'completed'
+                  ? JOB_COMPLETED_MESSAGE
+                  : transition === 'ended'
+                    ? JOB_ENDED_MESSAGE
+                    : JOB_CANCELLED_MESSAGE,
               );
               setHistoryKey((key) => key + 1);
               // Başarıda odak panel başlığına (spec 0031 Accessibility).

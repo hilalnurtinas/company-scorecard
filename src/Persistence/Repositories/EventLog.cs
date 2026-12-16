@@ -36,12 +36,13 @@ internal sealed class EventLog(ScorecardDbContext dbContext) : IEventLog
                 user.FullName,
                 entry.JobNumber,
                 entry.AllocationTemplate,
-                entry.Installments
+                entry.Installments,
+                null
             )
         ).ToListAsync(cancellationToken);
 
         // Spec 0031 Req 11 (plan R6): teklifin işinin geçiş olayları (varlık iş, ilgili varlık teklif). Teklif KAZANILDI
-        // kalır (G2); gerekçe olayda yoktur.
+        // kalır (G2); gerekçe olayda yoktur. Spec 0034: sonlandırma olayı son ayıyla.
         var jobEvents = await (
             from entry in dbContext.EventLog.AsNoTracking()
             join user in dbContext.Users.AsNoTracking() on entry.UserId equals user.Id
@@ -59,7 +60,8 @@ internal sealed class EventLog(ScorecardDbContext dbContext) : IEventLog
                 user.FullName,
                 entry.JobNumber,
                 null,
-                null
+                null,
+                entry.EndPeriod
             )
         ).ToListAsync(cancellationToken);
         quoteEvents = [.. quoteEvents.Concat(jobEvents).OrderBy(view => view.OccurredAt)];
@@ -99,6 +101,7 @@ internal sealed class EventLog(ScorecardDbContext dbContext) : IEventLog
                         e.RevisionNo,
                         e.OccurredAt,
                         CustomerDecisionActorName,
+                        null,
                         null,
                         null,
                         null

@@ -201,12 +201,19 @@ internal sealed class RevenueLineRepository(ScorecardDbContext dbContext) : IRev
             }
         ).ToListAsync(cancellationToken);
 
-        // Spec 0031 Req 11 (plan R6): satırın işinin geçiş olayları (varlık iş); gerekçe olayda yoktur.
+        // Spec 0031 Req 11 (plan R6): satırın işinin geçiş olayları (varlık iş); gerekçe olayda yoktur. Spec 0034: işin
+        // sonlandırma olayı satır Geçmiş'inde yoktur (sözleşmede satır olayı türü değil; teklif Geçmiş'inde görünür).
         var jobEvents = await (
             from line in dbContext.RevenueLines.AsNoTracking()
             join entry in dbContext.EventLog.AsNoTracking() on line.JobId equals entry.EntityId
             join user in dbContext.Users.AsNoTracking() on entry.UserId equals user.Id
-            where line.Id == id && entry.EntityType == EventLogEntry.JobEntityType
+            where
+                line.Id == id
+                && entry.EntityType == EventLogEntry.JobEntityType
+                && (
+                    entry.Type == EventLogType.JobCompleted
+                    || entry.Type == EventLogType.JobCancelled
+                )
             select new
             {
                 entry.Sequence,

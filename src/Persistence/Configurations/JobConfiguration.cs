@@ -15,7 +15,9 @@ namespace CompanyScorecard.Persistence.Configurations;
 /// için en fazla bir iş (<see cref="QuoteIndexName"/>, Req 7): eşzamanlı ikinci kazanmada son söz
 /// (plan R6). Para <c>numeric(18,2)</c>; dönem ayın ilk günü olarak <c>date</c>. Spec 0033: aylık bedel yalnız süresiz
 /// aylık tekrarlıda dolu ve 0'dan büyük (<see cref="MonthlyAmountCheckName"/>); uzatılacak işler kurum başına AKTİF
-/// süresiz işlerin kısmi indeksiyle bulunur (<see cref="OpenEndedIndexName"/>, plan R2).
+/// süresiz işlerin kısmi indeksiyle bulunur (<see cref="OpenEndedIndexName"/>, plan R2). Spec 0034: sonlandırma alanları
+/// (son ay, gün, sonlandıran) üçü birlikte, yalnız süresizde ve son ay başlangıçtan önce değil
+/// (<see cref="EndedFieldsCheckName"/>); sonlandırılmış iş uzatma indeksinden çıkar.
 /// </summary>
 internal sealed class JobConfiguration : IEntityTypeConfiguration<Job>
 {
@@ -25,11 +27,16 @@ internal sealed class JobConfiguration : IEntityTypeConfiguration<Job>
 
     public const string QuoteIndexName = "ux_jobs_quote_id";
 
-    /// <summary>Kurumun AKTİF süresiz işleri (spec 0033 plan R2): uzatma varlık sorgusu.</summary>
+    /// <summary>
+    /// Kurumun AKTİF, sonlandırılmamış süresiz işleri (spec 0033 plan R2; spec 0034 plan R3): uzatma varlık sorgusu.
+    /// </summary>
     public const string OpenEndedIndexName = "ix_jobs_organization_id_open_ended_active";
 
     /// <summary>Süresiz ⇔ aylık bedel dolu; dolu bedel 0'dan büyük (spec 0033 plan R1).</summary>
     public const string MonthlyAmountCheckName = "ck_jobs_monthly_amount";
+
+    /// <summary>Sonlandırma alanları üçü birlikte; yalnız süresizde; son ay ≥ başlangıç (spec 0034 plan R4).</summary>
+    public const string EndedFieldsCheckName = "ck_jobs_ended_fields";
 
     /// <summary>Kapalı işin satırı yazılamaz (plan 0031 R2, <c>revenue_lines</c> tetikleyicisi).</summary>
     public const string LineOfClosedJobSqlState = "SCJ01";
@@ -64,6 +71,12 @@ internal sealed class JobConfiguration : IEntityTypeConfiguration<Job>
                 "(template = 'RecurringOpenEnded') = (monthly_amount IS NOT NULL)"
                     + " AND (monthly_amount IS NULL OR monthly_amount > 0)"
             );
+            table.HasCheckConstraint(
+                EndedFieldsCheckName,
+                "(ended_period IS NULL) = (ended_on IS NULL) AND (ended_period IS NULL) = (ended_by IS NULL)"
+                    + " AND (ended_period IS NULL OR (template = 'RecurringOpenEnded'"
+                    + " AND ended_period >= start_period))"
+            );
         });
         builder.HasKey(j => j.Id);
         builder.Property(j => j.Id).ValueGeneratedNever();
@@ -86,6 +99,13 @@ internal sealed class JobConfiguration : IEntityTypeConfiguration<Job>
             .IsRequired();
         builder.Property(j => j.CreatedAt).IsRequired();
 
+        // Sonlandırma (spec 0034): son ay başlangıç dönemi gibi ayın ilk günü; bir kez yazılır.
+        builder
+            .Property(j => j.EndedPeriod)
+            .HasConversion(PeriodConverter.Instance)
+            .HasColumnType("date");
+        builder.Property(j => j.EndedOn);
+
         // Kapanış bilgisi ve gerekçe (spec 0031): bir kez yazılır; kapalı işin UPDATE'ini tetikleyici reddeder.
         builder.Property(j => j.CancelReason).HasMaxLength(Job.CancelReasonMaxLength);
 
@@ -101,7 +121,9 @@ internal sealed class JobConfiguration : IEntityTypeConfiguration<Job>
         builder
             .HasIndex(j => j.OrganizationId, OpenEndedIndexName)
             .HasDatabaseName(OpenEndedIndexName)
-            .HasFilter("template = 'RecurringOpenEnded' AND status = 'Active'");
+            .HasFilter(
+                "template = 'RecurringOpenEnded' AND status = 'Active' AND ended_period IS NULL"
+            );
 
         builder
             .HasMany(j => j.Lines)
@@ -134,6 +156,13 @@ internal sealed class JobConfiguration : IEntityTypeConfiguration<Job>
             .HasOne<User>()
             .WithMany()
             .HasForeignKey(j => j.ClosedBy)
+            .OnDelete(DeleteBehavior.NoAction);
+
+        // NO ACTION: işi sonlandıran kullanıcı tek başına silinemez (spec 0034).
+        builder
+            .HasOne<User>()
+            .WithMany()
+            .HasForeignKey(j => j.EndedBy)
             .OnDelete(DeleteBehavior.NoAction);
     }
 }

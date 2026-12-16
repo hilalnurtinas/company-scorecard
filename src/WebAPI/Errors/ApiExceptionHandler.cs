@@ -186,6 +186,15 @@ public sealed class ApiExceptionHandler(ILogger<ApiExceptionHandler> logger) : I
                     ProblemTitles.JobOpenEnded
                 );
                 break;
+            // Spec 0034: süresiz olmayan, sonlandırılmış ya da kapalı iş sonlandırılamaz.
+            case JobCannotEndException:
+                await ApiProblemWriter.WriteAsync(
+                    httpContext,
+                    StatusCodes.Status409Conflict,
+                    ErrorCodes.JobCannotEnd,
+                    ProblemTitles.JobCannotEnd
+                );
+                break;
             case JobConcurrencyConflictException jobConflict:
                 await ApiProblemWriter.WriteAsync(
                     httpContext,

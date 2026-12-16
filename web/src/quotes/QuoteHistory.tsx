@@ -1,7 +1,7 @@
 // Teklif paneli "Geçmiş" — spec 0007 Req 7–8 (mockup #teklif-gonderildi, #teklif-kapali). Olay
 // kaydının görünen özeti: olay, kim, ne zaman. Kayıp/vazgeçme açıklaması burada hiç gösterilmez.
 import type { QuoteEvent } from '../api/client';
-import { formatDate } from './formatAmount';
+import { formatDate, formatPeriod } from './formatAmount';
 import { lossReasonLabel } from './QuoteTransitions';
 import { useQuoteHistory } from './useQuotes';
 
@@ -61,6 +61,11 @@ export function eventLabel(event: QuoteEvent): string {
       return event.jobNumber === undefined
         ? 'İş iptal edildi'
         : `İş iptal edildi · ${event.jobNumber}`;
+    // Spec 0034 Req 7: süresiz işin sonlandırılması (son ay sunucudan).
+    case 'job_ended':
+      return event.endPeriod === undefined
+        ? 'Sonlandırıldı'
+        : `Sonlandırıldı · son ay ${formatPeriod(event.endPeriod)}`;
   }
 }
 

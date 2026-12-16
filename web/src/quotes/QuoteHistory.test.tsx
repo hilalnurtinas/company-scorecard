@@ -169,6 +169,38 @@ describe('QuoteHistory', () => {
     ]);
   });
 
+  it('süresiz iş sonlandırıldığında iken "Sonlandırıldı · son ay Mart 2027" ve işlemi yapan görünür (spec 0034 Req 7, AC-7)', async () => {
+    mockFetch(
+      historyApi(
+        'viewer',
+        () => QUOTE_041_WON,
+        () =>
+          json(200, [
+            CREATED,
+            {
+              type: 'job_ended',
+              jobNumber: 'İŞ-006',
+              endPeriod: '2027-03',
+              occurredAt: '2026-12-14T09:30:00Z',
+              userName: 'Derya Akın',
+            },
+          ]),
+      ).handler,
+    );
+    renderAt(`${LIST_PATH}/${QUOTE_041_WON.id}`);
+
+    await screen.findByRole('list', { name: 'Geçmiş' });
+    expect(historyItems().slice(1)).toEqual([
+      ['Sonlandırıldı · son ay Mart 2027', 'Derya Akın · 14.12.2026 12:30'],
+    ]);
+  });
+
+  it('son ayı olmayan sonlandırma olayında iken yalnız "Sonlandırıldı" gösterilir', () => {
+    expect(
+      eventLabel({ type: 'job_ended', occurredAt: '2026-12-14T09:30:00Z', userName: 'Derya Akın' }),
+    ).toBe('Sonlandırıldı');
+  });
+
   it('iş numarası olmayan iş olayında iken yalnız "İş tamamlandı" / "İş iptal edildi" gösterilir', () => {
     const base = { occurredAt: '2026-12-06T09:30:00Z', userName: SELIM.name };
     expect(eventLabel({ ...base, type: 'job_completed' })).toBe('İş tamamlandı');

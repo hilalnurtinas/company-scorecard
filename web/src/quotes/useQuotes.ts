@@ -4,6 +4,7 @@ import {
   type AllocationPreview,
   type Assignee,
   type Job,
+  type JobEndPreview,
   type ProblemDetails,
   type Quote,
   type QuoteEvent,
@@ -502,35 +503,46 @@ export const JOB_FORBIDDEN_MESSAGE = 'Bu işlem için yetkiniz yok.';
 
 export type JobTransitionOutcome =
   | { kind: 'ok'; job: Job }
-  | { kind: 'invalid'; reason: string[]; other: string[] }
+  | { kind: 'invalid'; field: string[]; other: string[] }
+  | { kind: 'conflict' }
+  | { kind: 'error' };
+
+/** İş isteğinin genel sonucu: `field` isteğin tek alanının (gerekçe, son ay) sunucu mesajları. */
+type JobRequestOutcome<T> =
+  | { kind: 'ok'; data: T }
+  | { kind: 'invalid'; field: string[]; other: string[] }
   | { kind: 'conflict' }
   | { kind: 'error' };
 
 /**
- * Geçiş yanıtı → diyalog sonucu. 400 alan hatası (`reason`) alanın yanında, diğerleri uyarıda;
- * 404 ve 409 (`job.concurrency_conflict`, `job.closed`, `job.has_open_lines`, `job.open_ended` — spec
- * 0033 A-3) çakışmadır (spec 0031 Req 13): iş yeniden açılarak güncel hali görülür.
+ * İş isteğinin yanıtı → diyalog sonucu. 400 alan hatası (`field`: `reason`, `endPeriod`) alanın
+ * yanında, diğerleri uyarıda; 404 ve 409 (`job.concurrency_conflict`, `job.closed`,
+ * `job.has_open_lines`, `job.open_ended` — spec 0033 A-3, `job.cannot_end` — spec 0034) çakışmadır
+ * (spec 0031 Req 13): iş yeniden açılarak güncel hali görülür.
  */
-async function jobTransitionOutcome(
-  request: Promise<{ data?: Job; error?: unknown; response: Response }>,
-): Promise<JobTransitionOutcome> {
+async function jobRequestOutcome<T>(
+  request: Promise<{ data?: T; error?: unknown; response: Response }>,
+  valid: (data: T) => boolean,
+  field: string,
+): Promise<JobRequestOutcome<T>> {
   try {
     const result = await request;
     const { data, response } = result;
     // Gövde okunamazsa (vekil sayfası, boş yanıt) hata nesnesi olmayabilir.
     const error = result.error as ProblemDetails | undefined;
-    if (data !== undefined) return isJob(data) ? { kind: 'ok', job: data } : { kind: 'error' };
+    if (data !== undefined) return valid(data) ? { kind: 'ok', data } : { kind: 'error' };
     if (response.status === 400 && error?.errors !== undefined) {
-      const reason: string[] = [];
+      const fieldMessages: string[] = [];
       const other: string[] = [];
       for (const [key, messages] of Object.entries(error.errors)) {
-        if (key.replace(/^\$\./, '').toLowerCase() === 'reason') reason.push(...messages);
-        else other.push(...messages);
+        if (key.replace(/^\$\./, '').toLowerCase() === field.toLowerCase()) {
+          fieldMessages.push(...messages);
+        } else other.push(...messages);
       }
-      return { kind: 'invalid', reason: [...new Set(reason)], other };
+      return { kind: 'invalid', field: [...new Set(fieldMessages)], other };
     }
     if (response.status === 403) {
-      return { kind: 'invalid', reason: [], other: [JOB_FORBIDDEN_MESSAGE] };
+      return { kind: 'invalid', field: [], other: [JOB_FORBIDDEN_MESSAGE] };
     }
     if (
       response.status === 404 ||
@@ -538,7 +550,8 @@ async function jobTransitionOutcome(
         (error?.code === 'job.concurrency_conflict' ||
           error?.code === 'job.closed' ||
           error?.code === 'job.has_open_lines' ||
-          error?.code === 'job.open_ended'))
+          error?.code === 'job.open_ended' ||
+          error?.code === 'job.cannot_end'))
     ) {
       return { kind: 'conflict' };
     }
@@ -547,6 +560,15 @@ async function jobTransitionOutcome(
     // Ağ hatası, okunamayan yanıt.
     return { kind: 'error' };
   }
+}
+
+/** Geçiş yanıtı → diyalog sonucu (sunucunun döndürdüğü iş). */
+async function jobTransitionOutcome(
+  request: Promise<{ data?: Job; error?: unknown; response: Response }>,
+  field = 'reason',
+): Promise<JobTransitionOutcome> {
+  const outcome = await jobRequestOutcome(request, isJob, field);
+  return outcome.kind === 'ok' ? { kind: 'ok', job: outcome.data } : outcome;
 }
 
 /** POST /api/jobs/{id}/complete — iş TAMAMLANDI olur; iş ve olay tek işlemde (spec 0031 Req 3, 12). */
@@ -567,5 +589,49 @@ export function cancelJob(
 ): Promise<JobTransitionOutcome> {
   return jobTransitionOutcome(
     api.POST('/api/jobs/{id}/cancel', { params: { path: { id } }, body: { reason, version } }),
+  );
+}
+
+export type JobEndPreviewOutcome = JobRequestOutcome<JobEndPreview>;
+
+function isJobEndPreview(data: JobEndPreview): boolean {
+  return (
+    typeof data.endPeriod === 'string' &&
+    typeof data.earliestPeriod === 'string' &&
+    typeof data.latestPeriod === 'string' &&
+    typeof data.removedCount === 'number' &&
+    typeof data.removedAmount === 'string' &&
+    typeof data.remainingCount === 'number' &&
+    typeof data.newContractAmount === 'string' &&
+    typeof data.collectedCount === 'number' &&
+    typeof data.collectedAmount === 'string'
+  );
+}
+
+/**
+ * GET /api/jobs/{id}/end-preview — sonlandırma önizlemesi (spec 0034 Req 3; hiçbir şey yazılmaz).
+ * Sayılar, tutarlar ve son ay sınırları sunucudan; önyüz yalnız biçimlendirir (yasak 7). Son ay
+ * kurallarının son sözü sunucuda: 400 `errors.endPeriod`.
+ */
+export function previewJobEnd(id: string, endPeriod: string): Promise<JobEndPreviewOutcome> {
+  return jobRequestOutcome(
+    api.GET('/api/jobs/{id}/end-preview', { params: { path: { id }, query: { endPeriod } } }),
+    isJobEndPreview,
+    'endPeriod',
+  );
+}
+
+/**
+ * POST /api/jobs/{id}/end — süresiz iş son ayla sonlandırılır; satır silme, sözleşme düşüşü, işaret
+ * ve olay tek işlemde (spec 0034 Req 4).
+ */
+export function endJob(
+  id: string,
+  endPeriod: string,
+  version: number,
+): Promise<JobTransitionOutcome> {
+  return jobTransitionOutcome(
+    api.POST('/api/jobs/{id}/end', { params: { path: { id } }, body: { endPeriod, version } }),
+    'endPeriod',
   );
 }

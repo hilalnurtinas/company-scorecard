@@ -80,6 +80,13 @@ internal sealed class EventLogEntryConfiguration : IEntityTypeConfiguration<Even
         builder.Property(e => e.FromJobStatus).HasConversion<int>();
         builder.Property(e => e.ToJobStatus).HasConversion<int>();
 
+        // Sonlandırma olayının son ayı (spec 0034 Req 7, plan R5): isteğe bağlı sütun, yalnız eklendi; salt ekleme
+        // tetikleyicisi değişmez. Silinen satır sayısı ve tutarı mevcut item_count / amount sütunlarında.
+        builder
+            .Property(e => e.EndPeriod)
+            .HasConversion(PeriodConverter.Instance)
+            .HasColumnType("date");
+
         builder.HasIndex(e => new
         {
             e.OrganizationId,
