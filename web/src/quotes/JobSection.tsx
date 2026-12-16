@@ -240,7 +240,10 @@ function JobDetails({ job, actions }: { job: Job; actions: ReactNode }) {
               const badge = lineBadge(line);
               return (
                 <tr key={line.id}>
-                  <td>{formatPeriod(line.period)}</td>
+                  {/* Spec 0035 CB-1: ay adı + dönem kodu, sihirbaz önizlemesiyle aynı biçem. */}
+                  <td>
+                    {formatPeriod(line.period)} <span className="qt-sub">{line.period}</span>
+                  </td>
                   <td className="num">{formatAmountFull(line.amount)}</td>
                   <td>
                     <span className={badge.className}>{badge.label}</span>
