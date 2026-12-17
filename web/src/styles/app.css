@@ -1994,3 +1994,7 @@ body {
   color: var(--brand);
   border-color: var(--brand);
 }
+/* Gelir planı boş durumu — mockup 0036 #gelir-plani-bos: "Yeni iş" ve "Teklif Hattı'na git" ortada. */
+.rv-empty-actions {
+  justify-content: center;
+}

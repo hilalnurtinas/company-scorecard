@@ -378,3 +378,74 @@ export const DETAIL_003_JOB_COMPLETED = {
     },
   ],
 };
+
+// Spec 0036 — teklifsiz doğrudan sözleşmeyle açılan iş (mockup 0036 #yeni-is-*, #gelir-plani-dogrudan-is).
+// Önizleme satırları, toplam ve sözleşme tutarı sunucunun hesabıdır; burada sabit yanıttır.
+
+export const KARTAL = { id: 'b0000009-0000-4000-8000-000000000009', title: 'Kartal Makine Ltd.' };
+export const DIRECT_SUBJECT = 'Kompresör bakım sözleşmesi 2027';
+
+/** İŞ-009 · Ocak 2027 — teklifsiz işin ilk satırı, BEKLİYOR. */
+export const LINE_009_DIRECT = {
+  id: 'd0000009-0000-4000-8000-000000000009',
+  jobNumber: 'İŞ-009',
+  customerTitle: KARTAL.title,
+  period: '2027-01',
+  amount: '90000.00',
+  amountWhole: '90000',
+  status: 'pending',
+} as const;
+
+/** LINE_009_DIRECT'in paneli: teklif yok; konu ve sözleşme tarihi (`wonDate`) var (Req 10). */
+export const DETAIL_009_DIRECT = {
+  id: LINE_009_DIRECT.id,
+  jobNumber: LINE_009_DIRECT.jobNumber,
+  customerTitle: LINE_009_DIRECT.customerTitle,
+  subject: DIRECT_SUBJECT,
+  wonDate: '2026-12-01',
+  period: LINE_009_DIRECT.period,
+  amount: LINE_009_DIRECT.amount,
+  status: 'pending',
+  version: 1,
+  jobStatus: 'active',
+  events: [{ type: 'job_opened', occurredAt: '2026-12-06T07:42:00Z', userName: 'Derya Akın' }],
+};
+
+/** `POST /api/jobs` 201 yanıtı. */
+export const CREATED_DIRECT_JOB = {
+  id: 'e0000009-0000-4000-8000-000000000009',
+  number: 'İŞ-009',
+  firstLineId: LINE_009_DIRECT.id,
+};
+
+/** Tek seferlik önizleme: ₺360.000,00, sözleşme ayı (Aralık 2026). */
+export const DIRECT_PREVIEW_ONE_TIME = {
+  contractAmount: '360000.00',
+  lines: [{ period: '2026-12', amount: '360000.00' }],
+  total: '360000.00',
+  difference: '0.00',
+};
+
+/** 4 eşit taksit, başlangıç 2027-01 (AC-1). */
+export const DIRECT_PREVIEW_FOUR = {
+  contractAmount: '360000.00',
+  lines: [
+    { period: '2027-01', amount: '90000.00' },
+    { period: '2027-02', amount: '90000.00' },
+    { period: '2027-03', amount: '90000.00' },
+    { period: '2027-04', amount: '90000.00' },
+  ],
+  total: '360000.00',
+  difference: '0.00',
+};
+
+/** Aylık tekrarlı: aylık bedel ₺45.000,00 × 12 = ₺540.000,00 (sunucunun hesabı). */
+export const DIRECT_PREVIEW_RECURRING_12 = {
+  contractAmount: '540000.00',
+  lines: Array.from({ length: 12 }, (_, index) => ({
+    period: `${index < 1 ? '2026' : '2027'}-${String(((index + 11) % 12) + 1).padStart(2, '0')}`,
+    amount: '45000.00',
+  })),
+  total: '540000.00',
+  difference: '0.00',
+};
