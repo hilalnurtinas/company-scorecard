@@ -840,6 +840,41 @@ public sealed class EventLogEntry : ITenantOwned
         };
     }
 
+    /// <summary>
+    /// Teklifsiz iş açıldıktan sonra (spec 0036 Req 9): varlık iş, ilgili varlık yok; ek bilgi iş no, şablon ve satır
+    /// sayısı (<see cref="Job.Installments"/>: aylık tekrarlıda ay sayısı, süresizde ilk plandaki satır sayısı — kazanma
+    /// olayının alanlarında). Konu, tutar ve müşteri yazılmaz; geçmiş ay işareti yoktur. Yalnız AKTİF, teklifsiz iş.
+    /// </summary>
+    public static EventLogEntry JobOpenedDirect(Job job, Guid userId, DateTimeOffset now)
+    {
+        ArgumentNullException.ThrowIfNull(job);
+        if (!job.IsDirect || job.Status != JobStatus.Active)
+        {
+            throw new InvalidOperationException(
+                "Olay, yeni açılmış teklifsiz bir işe karşılık gelmiyor."
+            );
+        }
+
+        if (userId == Guid.Empty)
+        {
+            throw new ArgumentException("Kullanıcı kimliği boş olamaz.", nameof(userId));
+        }
+
+        return new EventLogEntry
+        {
+            Id = Guid.CreateVersion7(now),
+            OrganizationId = job.OrganizationId,
+            EntityType = JobEntityType,
+            EntityId = job.Id,
+            Type = EventLogType.JobOpened,
+            JobNumber = job.Number,
+            AllocationTemplate = job.Template,
+            Installments = job.Installments,
+            UserId = userId,
+            OccurredAt = now,
+        };
+    }
+
     private static EventLogEntry UserEvent(
         EventLogType type,
         string entityType,
