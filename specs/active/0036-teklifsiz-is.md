@@ -1,6 +1,6 @@
 # Spec 0036 — Teklifsiz doğrudan sözleşme ile iş açma
 
-- Status: Approved
+- Status: In progress
 - Mode: lite
 - Plan: `specs/plans/0036-plan.md`
 - Self-critique: done
