@@ -13,7 +13,8 @@ namespace CompanyScorecard.WebAPI.IntegrationTests.Jobs;
 
 /// <summary>
 /// Spec 0031 uçları için istek yardımcıları: işi tamamla ve iptal et; işin, satırlarının ve olaylarının
-/// veritabanından (kiracı bağlamıyla) okunması; "hiçbir şey yazılmadı" anlık görüntüsü.
+/// veritabanından (kiracı bağlamıyla) okunması; "hiçbir şey yazılmadı" anlık görüntüsü. Spec 0036: teklifsiz iş açma ve
+/// önizlemesi, teklifsiz işlerin veritabanından okunması.
 /// </summary>
 internal static class JobRequests
 {
@@ -177,6 +178,133 @@ internal static class JobRequests
             summary.GetProperty("openCount").GetInt32(),
             summary.Text("openAmount")
         );
+    }
+
+    /// <summary>Spec 0036: teklifsiz iş açma (<c>POST /api/jobs</c>).</summary>
+    public static Task<HttpResponseMessage> CreateDirectJobAsync(
+        this HttpClient client,
+        string? token,
+        object body
+    ) => client.SendAsync(HttpMethod.Post, BasePath, token, body);
+
+    /// <summary>Spec 0036: teklifsiz iş önizlemesi (<c>POST /api/jobs/preview</c>).</summary>
+    public static Task<HttpResponseMessage> PreviewDirectJobAsync(
+        this HttpClient client,
+        string? token,
+        object body
+    ) => client.SendAsync(HttpMethod.Post, BasePath + "/preview", token, body);
+
+    /// <summary>Teklifsiz iş gövdesi (elle şablon dışında başlangıç dönemi varsayılan olarak sözleşme ayı).</summary>
+    public static Dictionary<string, object?> DirectJobBody(
+        Guid customerId,
+        string subject,
+        DateOnly date,
+        string amount,
+        string template = QuoteWinRequests.OneTime,
+        int? installments = null,
+        string? startPeriod = null
+    ) =>
+        new(StringComparer.Ordinal)
+        {
+            ["customerId"] = customerId,
+            ["subject"] = subject,
+            ["date"] = date.Iso(),
+            ["amount"] = amount,
+            ["template"] = template,
+            ["installments"] = installments,
+            ["startPeriod"] = startPeriod ?? Domain.Common.Period.FromDate(date).ToString(),
+        };
+
+    /// <summary>Elle şablonlu teklifsiz iş gövdesi: satırlar istekteki sırayla (dönem, tr-TR tutar).</summary>
+    public static Dictionary<string, object?> DirectManualBody(
+        Guid customerId,
+        string subject,
+        DateOnly date,
+        string amount,
+        params (string Period, string Amount)[] lines
+    ) =>
+        new(StringComparer.Ordinal)
+        {
+            ["customerId"] = customerId,
+            ["subject"] = subject,
+            ["date"] = date.Iso(),
+            ["amount"] = amount,
+            ["template"] = QuoteWinRequests.Manual,
+            ["lines"] = lines
+                .Select(l => new Dictionary<string, string>(StringComparer.Ordinal)
+                {
+                    ["period"] = l.Period,
+                    ["amount"] = l.Amount,
+                })
+                .ToList(),
+        };
+
+    /// <summary>Açılış gövdesinin önizleme hâli (müşterisiz, konusuz).</summary>
+    public static Dictionary<string, object?> DirectPreviewBodyOf(Dictionary<string, object?> body)
+    {
+        var preview = new Dictionary<string, object?>(body, StringComparer.Ordinal);
+        preview.Remove("customerId");
+        preview.Remove("subject");
+        return preview;
+    }
+
+    /// <summary>Teklifsiz iş açar, 201 bekler ve yanıtı (id, number, firstLineId) döndürür.</summary>
+    public static async Task<JsonElement> CreateDirectJobOkAsync(
+        this HttpClient client,
+        string token,
+        object body
+    )
+    {
+        using var response = await client.CreateDirectJobAsync(token, body);
+        response.StatusCode.ShouldBe(
+            HttpStatusCode.Created,
+            await response.Content.ReadAsStringAsync()
+        );
+        return await response.ReadElementAsync();
+    }
+
+    /// <summary>Teklifsiz iş önizlemesi, 200 bekler.</summary>
+    public static async Task<JsonElement> PreviewDirectJobOkAsync(
+        this HttpClient client,
+        string token,
+        object body
+    )
+    {
+        using var response = await client.PreviewDirectJobAsync(token, body);
+        response.StatusCode.ShouldBe(HttpStatusCode.OK, await response.Content.ReadAsStringAsync());
+        return await response.ReadElementAsync();
+    }
+
+    /// <summary>İş, satırlarıyla (veritabanından, izlenmeden).</summary>
+    public static async Task<Job> StoredJobWithLinesAsync(
+        this ApiFactory factory,
+        TestTenant tenant,
+        Guid jobId
+    )
+    {
+        Job job = null!;
+        await factory.WithTenantDbAsync(tenant, async db =>
+            job = await db.Jobs.AsNoTracking().Include(j => j.Lines).SingleAsync(j => j.Id == jobId)
+        );
+        return job;
+    }
+
+    /// <summary>Kurumun teklif sayısı ve teklif/revizyon anlık görüntüsü (durum, sürüm): "hiçbir teklif değişmedi".</summary>
+    public static async Task<string> QuoteStateAsync(this ApiFactory factory, TestTenant tenant)
+    {
+        var state = string.Empty;
+        await factory.WithTenantDbAsync(tenant, async db =>
+        {
+            var quotes = await db.Quotes.AsNoTracking().OrderBy(q => q.Id).ToListAsync();
+            var revisions = await db.QuoteRevisions.CountAsync();
+            state = string.Join(
+                '\n',
+                quotes
+                    .Select(q => string.Join('|', q.Id, q.Number, q.Status, q.Version))
+                    .Append($"revizyon: {revisions}")
+            );
+        });
+        return state;
     }
 
     public static string Invariant(decimal value) =>
