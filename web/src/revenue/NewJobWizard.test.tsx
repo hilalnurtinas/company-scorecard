@@ -328,6 +328,32 @@ describe('NewJobWizard', () => {
     });
   });
 
+  it('aylık tekrarlıda güncel önizleme yokken (400) bilgi kutusu kullanıcının yazdığı tutarı yansıtmaz, "—" gösterir (review 1 L-1; Known traps)', async () => {
+    const opened = await openWizard('finance', {
+      preview: async (request) => {
+        const body = (await request.clone().json()) as { template?: string };
+        return body.template === 'recurring'
+          ? json(400, {
+              title: 'Doğrulama hatası',
+              status: 400,
+              errors: { installments: ['Ay sayısı 2 ile 24 arasında olmalı.'] },
+            })
+          : json(200, DIRECT_PREVIEW_ONE_TIME);
+      },
+    });
+    await fillStepOne(opened, '45000');
+    const { dialog, user } = opened;
+    await user.click(within(dialog).getByRole('button', { name: 'Devam' }));
+    await within(dialog).findByRole('heading', { description: 'Adım 2/2' });
+
+    await user.click(within(dialog).getByRole('radio', { name: 'Aylık tekrarlı' }));
+
+    expect(await within(dialog).findByText('Ay sayısı 2 ile 24 arasında olmalı.')).toBeInTheDocument();
+    const info = dialog.querySelector('.qt-info');
+    expect(info).toHaveTextContent('Aylık bedel — — girilen tutar.');
+    expect(info).not.toHaveTextContent('45000');
+  });
+
   it('elle şablonda iken ipucu dönemi "sözleşme ayı"na bağlar ve ilk satır sözleşme ayıyla açılır (Req 5)', async () => {
     const { dialog, user } = await openStepTwo();
 

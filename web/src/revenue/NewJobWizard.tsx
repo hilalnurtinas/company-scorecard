@@ -89,11 +89,11 @@ export function NewJobWizard({ onCancel, onDone }: NewJobWizardProps) {
   const monthly = useCallback(
     (current: AllocationPreview | undefined) => {
       // Aylık tekrarlıda her satır aylık bedeldir: sunucunun okuduğu tutar gösterilir (Known traps);
-      // önizleme henüz yoksa girilen metin.
+      // güncel önizleme yoksa yer tutucu — kullanıcının yazdığı metin geri yansıtılmaz (review 1 L-1).
       const first = current?.lines[0];
-      return first !== undefined ? formatAmountFull(first.amount) : `₺${amount.trim()}`;
+      return first !== undefined ? formatAmountFull(first.amount) : '—';
     },
-    [amount],
+    [],
   );
   const plan = useAllocationStep({
     id,
