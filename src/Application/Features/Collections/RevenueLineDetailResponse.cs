@@ -10,14 +10,16 @@ namespace CompanyScorecard.Application.Features.Collections;
 /// <c>YYYY-AA</c>; durum ve gecikme günü kurumun bugününe göre hesaplanır (<see cref="RevenueLineState"/>);
 /// tahsil edilmiş satırda tarih, not, kaydedenin adı ve kayıt zamanı; geçmiş eskiden yeniye. Spec 0013:
 /// tahsil edilmiş satırda geri almanın etkisi (<see cref="ReversalPreview"/>; önyüz hesaplamaz — yasak 7). Spec 0031:
-/// işin durumu (<see cref="JobStatus"/>); iptal edilmiş işin tahsil edilmemiş satırı İPTAL; işin geçiş olayları.
+/// işin durumu (<see cref="JobStatus"/>); iptal edilmiş işin tahsil edilmemiş satırı İPTAL; işin geçiş olayları. Spec 0036
+/// (Req 10): teklifsiz işte teklif kimliği ve numarası yok, <see cref="Subject"/> var; tekliften açılan işte konu yok.
 /// </summary>
 public sealed record RevenueLineDetailResponse(
     Guid Id,
     string JobNumber,
     string CustomerTitle,
-    Guid QuoteId,
-    string QuoteNumber,
+    Guid? QuoteId,
+    string? QuoteNumber,
+    string? Subject,
     DateOnly WonDate,
     string Period,
     string Amount,
@@ -46,6 +48,7 @@ public sealed record RevenueLineDetailResponse(
             view.CustomerTitle,
             view.QuoteId,
             view.QuoteNumber,
+            view.Subject,
             view.WonDate,
             view.Period.ToString(),
             CollectionCodes.Amount(view.Amount),
@@ -128,6 +131,9 @@ public enum RevenueLineEventKind
 
     /// <summary>Satırın işi iptal edildi (spec 0031); gerekçe yok.</summary>
     JobCancelled,
+
+    /// <summary>Satırın işi teklifsiz doğrudan sözleşmeyle açıldı (spec 0036).</summary>
+    JobOpened,
 }
 
 /// <summary>
@@ -186,10 +192,13 @@ public sealed record RevenueLineEventResponse(
                 view.PastMonthCorrection ?? false,
                 view.Reason
             ),
-            EventLogType.JobCompleted or EventLogType.JobCancelled => new(
-                view.Type == EventLogType.JobCompleted
-                    ? RevenueLineEventKind.JobCompleted
-                    : RevenueLineEventKind.JobCancelled,
+            EventLogType.JobCompleted or EventLogType.JobCancelled or EventLogType.JobOpened => new(
+                view.Type switch
+                {
+                    EventLogType.JobCompleted => RevenueLineEventKind.JobCompleted,
+                    EventLogType.JobCancelled => RevenueLineEventKind.JobCancelled,
+                    _ => RevenueLineEventKind.JobOpened,
+                },
                 view.OccurredAt,
                 view.UserName,
                 null,

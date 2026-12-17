@@ -59,13 +59,22 @@ public sealed class GetCollectPreviewQueryHandler(
             throw new InvalidOperationException("Önizleme alanları doğrulanmamış.");
         }
 
-        var (line, _, wonDate, jobStatus) = rules.EnsureFound(
+        var collectable = rules.EnsureFound(
             await lines.GetForUpdateAsync(request.Id, cancellationToken)
         );
+        var (line, _, wonDate, jobStatus) = collectable;
         rules.EnsureJobActiveForCollect(jobStatus);
         rules.EnsureNotCollected(line);
         var today = OrganizationClock.Today(timeProvider);
-        rules.EnsureCollection(line, amount, request.Date, null, today, wonDate);
+        rules.EnsureCollection(
+            line,
+            amount,
+            request.Date,
+            null,
+            today,
+            wonDate,
+            collectable.IsDirect
+        );
 
         var month = Period.FromDate(request.Date);
         return new CollectPreviewResponse(

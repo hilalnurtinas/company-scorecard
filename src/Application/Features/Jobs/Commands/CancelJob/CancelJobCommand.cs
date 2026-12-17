@@ -55,7 +55,7 @@ public sealed class CancelJobCommandHandler(
         var (_, userId) = rules.EnsureSession();
         var now = timeProvider.GetUtcNow();
         var today = OrganizationClock.Today(now);
-        var quoteId = await chain.ExecuteAsync(
+        var jobId = await chain.ExecuteAsync(
             async token =>
             {
                 var job = rules.EnsureFound(await jobs.GetForUpdateAsync(request.Id, token));
@@ -65,12 +65,13 @@ public sealed class CancelJobCommandHandler(
                 job.Cancel(request.Reason, userId, today, now);
                 eventLog.Append(EventLogEntry.JobTransitioned(job, job.Lines));
                 await jobs.UpdateAsync(job, request.Version, token);
-                return job.QuoteId;
+                return job.Id;
             },
             cancellationToken
         );
 
-        var view = rules.EnsureFound(await jobs.GetByQuoteIdAsync(quoteId, cancellationToken));
+        // Yanıt iş kimliğiyle okunur: teklifsiz işte de (spec 0036 plan R3).
+        var view = rules.EnsureFound(await jobs.GetViewByIdAsync(jobId, cancellationToken));
         return JobResponse.From(view, today);
     }
 }
