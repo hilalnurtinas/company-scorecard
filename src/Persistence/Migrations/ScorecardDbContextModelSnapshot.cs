@@ -589,7 +589,7 @@ namespace CompanyScorecard.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("organization_id");
 
-                    b.Property<Guid>("QuoteId")
+                    b.Property<Guid?>("QuoteId")
                         .HasColumnType("uuid")
                         .HasColumnName("quote_id");
 
@@ -612,6 +612,11 @@ namespace CompanyScorecard.Persistence.Migrations
                         .HasMaxLength(32)
                         .HasColumnType("character varying(32)")
                         .HasColumnName("status");
+
+                    b.Property<string>("Subject")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("subject");
 
                     b.Property<string>("Template")
                         .IsRequired()
@@ -660,6 +665,8 @@ namespace CompanyScorecard.Persistence.Migrations
                             t.HasCheckConstraint("ck_jobs_closure_fields", "(status = 'Active') = (closed_on IS NULL AND closed_at IS NULL AND closed_by IS NULL) AND (status = 'Active' OR (closed_on IS NOT NULL AND closed_at IS NOT NULL AND closed_by IS NOT NULL))");
 
                             t.HasCheckConstraint("ck_jobs_contract_amount_positive", "contract_amount > 0");
+
+                            t.HasCheckConstraint("ck_jobs_direct_subject", "(quote_id IS NULL) = (subject IS NOT NULL) AND (subject IS NULL OR char_length(subject) BETWEEN 1 AND 200)");
 
                             t.HasCheckConstraint("ck_jobs_ended_fields", "(ended_period IS NULL) = (ended_on IS NULL) AND (ended_period IS NULL) = (ended_by IS NULL) AND (ended_period IS NULL OR (template = 'RecurringOpenEnded' AND ended_period >= start_period))");
 
@@ -1531,7 +1538,6 @@ namespace CompanyScorecard.Persistence.Migrations
                         .WithMany()
                         .HasForeignKey("QuoteId")
                         .OnDelete(DeleteBehavior.NoAction)
-                        .IsRequired()
                         .HasConstraintName("fk_jobs_quotes_quote_id");
                 });
 

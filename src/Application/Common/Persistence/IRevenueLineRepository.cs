@@ -42,13 +42,17 @@ public interface IRevenueLineRepository
         CancellationToken cancellationToken
     );
 
-    /// <summary>Satırın ayrıntısı (iş, müşteri, teklif, kaydeden adı); yoksa ya da başka kurumunsa <c>null</c>.</summary>
+    /// <summary>
+    /// Satırın ayrıntısı (iş, müşteri, teklif, kaydeden adı); yoksa ya da başka kurumunsa <c>null</c>. Teklife sol
+    /// birleşim: teklifsiz işin satırı da okunur (spec 0036 plan R5).
+    /// </summary>
     Task<RevenueLineDetailView?> GetDetailAsync(Guid id, CancellationToken cancellationToken);
 
     /// <summary>
     /// Satırın olayları, eskiden yeniye, işlemi yapanın adıyla: satırın kendi olayları ve satırı ilgili
     /// varlık olarak anan bölme olayı (bölünerek oluşan satır); geri alma olayında geri alma kaydının
-    /// gerekçesiyle (spec 0013). Spec 0031: satırın işinin geçiş olayları (iş numarasıyla).
+    /// gerekçesiyle (spec 0013). Spec 0031: satırın işinin geçiş olayları (iş numarasıyla). Spec 0036: teklifsiz işin
+    /// açılış olayı (iş numarasıyla).
     /// </summary>
     Task<IReadOnlyList<RevenueLineEventView>> ListEventsAsync(
         Guid id,
@@ -121,13 +125,17 @@ public sealed record CollectionSummaryView(
     int PendingCount
 );
 
-/// <summary>Satır ayrıntısı (izlenmez).</summary>
+/// <summary>
+/// Satır ayrıntısı (izlenmez). Spec 0036: teklifsiz işte teklif kimliği ve numarası yok, konu var; tekliften açılan işte
+/// konu yok (konusu teklifindedir). <see cref="WonDate"/> teklifsiz işte sözleşme tarihidir.
+/// </summary>
 public sealed record RevenueLineDetailView(
     Guid Id,
     string JobNumber,
     string CustomerTitle,
-    Guid QuoteId,
-    string QuoteNumber,
+    Guid? QuoteId,
+    string? QuoteNumber,
+    string? Subject,
     DateOnly WonDate,
     Period Period,
     decimal Amount,
@@ -165,11 +173,15 @@ public sealed record RevenueLineEventView(
 
 /// <summary>
 /// Tahsil edilecek satır (izlenir) ve işinin numarası, kazanma tarihi ve durumu (yalnız okunur; spec 0031: kapalı
-/// işte tahsilat ve geri alma yok).
+/// işte tahsilat ve geri alma yok). Spec 0036: <see cref="IsDirect"/> teklifsiz iş — <see cref="WonDate"/> sözleşme
+/// tarihidir (alt sınır mesajı için).
 /// </summary>
 public sealed record CollectableLine(
     RevenueLine Line,
     string JobNumber,
     DateOnly WonDate,
     JobStatus JobStatus
-);
+)
+{
+    public bool IsDirect { get; init; }
+}

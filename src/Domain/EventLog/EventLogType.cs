@@ -93,4 +93,9 @@ public enum EventLogType
     /// Süresiz iş sonlandırıldı (spec 0034 Req 7): iş no, son ay, silinen satır sayısı ve tutarı; iş AKTİF kalır.
     /// </summary>
     JobEnded = 35,
+
+    /// <summary>
+    /// Teklifsiz iş açıldı (doğrudan sözleşme; spec 0036 Req 9): iş no, şablon, satır sayısı; konu, tutar ve müşteri yok.
+    /// </summary>
+    JobOpened = 36,
 }

@@ -67,13 +67,22 @@ public sealed class CollectRevenueLineCommandHandler(
         await chain.ExecuteAsync(
             async token =>
             {
-                var (line, jobNumber, wonDate, jobStatus) = rules.EnsureFound(
+                var collectable = rules.EnsureFound(
                     await lines.GetForUpdateAsync(request.Id, token)
                 );
+                var (line, jobNumber, wonDate, jobStatus) = collectable;
                 rules.EnsureJobActiveForCollect(jobStatus);
                 rules.EnsureNotCollected(line);
                 rules.EnsureVersionIsCurrent(line, request.Version);
-                rules.EnsureCollection(line, amount, request.Date, request.Note, today, wonDate);
+                rules.EnsureCollection(
+                    line,
+                    amount,
+                    request.Date,
+                    request.Note,
+                    today,
+                    wonDate,
+                    collectable.IsDirect
+                );
 
                 var remainder = line.Collect(
                     amount,

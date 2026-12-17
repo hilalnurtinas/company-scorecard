@@ -796,6 +796,10 @@ public sealed class JobTransitionConcurrencyTests(ApiFactory factory)
             CancellationToken cancellationToken
         ) => inner.GetByQuoteIdAsync(quoteId, cancellationToken);
 
+        // Spec 0036 (plan R3): geçiş yanıtı iş kimliğiyle okunur; aynen geçer.
+        public Task<JobView?> GetViewByIdAsync(Guid jobId, CancellationToken cancellationToken) =>
+            inner.GetViewByIdAsync(jobId, cancellationToken);
+
         public async Task<Job?> GetForUpdateAsync(Guid jobId, CancellationToken cancellationToken)
         {
             var job = await inner.GetForUpdateAsync(jobId, cancellationToken);

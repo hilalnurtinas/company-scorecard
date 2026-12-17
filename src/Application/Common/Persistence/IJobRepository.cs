@@ -27,6 +27,12 @@ public interface IJobRepository
     Task<JobView?> GetByQuoteIdAsync(Guid quoteId, CancellationToken cancellationToken);
 
     /// <summary>
+    /// İşin görünümü iş kimliğiyle (<see cref="GetByQuoteIdAsync"/> ile aynı içerik); geçiş yanıtları teklifsiz işte de
+    /// okunur (spec 0036 plan R3). İş yoksa ya da başka kurumunsa <c>null</c>.
+    /// </summary>
+    Task<JobView?> GetViewByIdAsync(Guid jobId, CancellationToken cancellationToken);
+
+    /// <summary>
     /// Geçiş için iş (izlenir) ve tüm satırları (spec 0031); yoksa ya da başka kurumunsa <c>null</c>. Açık bir zincir
     /// transaction'ına katılır.
     /// </summary>

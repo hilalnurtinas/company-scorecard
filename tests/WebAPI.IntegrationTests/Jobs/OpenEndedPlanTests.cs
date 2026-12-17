@@ -976,6 +976,10 @@ internal static class OpenEndedFaults
             CancellationToken cancellationToken
         ) => inner.GetByQuoteIdAsync(quoteId, cancellationToken);
 
+        // Spec 0036 (plan R3): geçiş yanıtı iş kimliğiyle okunur; aynen geçer.
+        public Task<JobView?> GetViewByIdAsync(Guid jobId, CancellationToken cancellationToken) =>
+            inner.GetViewByIdAsync(jobId, cancellationToken);
+
         public Task<Job?> GetForUpdateAsync(Guid jobId, CancellationToken cancellationToken) =>
             inner.GetForUpdateAsync(jobId, cancellationToken);
 
