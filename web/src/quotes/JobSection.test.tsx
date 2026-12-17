@@ -161,9 +161,9 @@ describe('Kazanılmış teklif paneli ve İş bölümü', () => {
         ['Durum', 'col'],
       ]);
       expect(rows(table)).toEqual([
-        ['Aralık 2026', '₺416.666,83', 'BEKLİYOR'],
-        ['Ocak 2027', '₺416.666,83', 'BEKLİYOR'],
-        ['Şubat 2027', '₺416.666,84', 'BEKLİYOR'],
+        ['Aralık 2026 2026-12', '₺416.666,83', 'BEKLİYOR'],
+        ['Ocak 2027 2027-01', '₺416.666,83', 'BEKLİYOR'],
+        ['Şubat 2027 2027-02', '₺416.666,84', 'BEKLİYOR'],
         ['Toplam', '₺1.250.000,50', ''],
       ]);
       for (const badge of within(table).getAllByText('BEKLİYOR')) {
@@ -223,9 +223,22 @@ describe('Kazanılmış teklif paneli ve İş bölümü', () => {
     const table = await within(job).findByRole('table', { name: 'Gelir planı' });
     expect(terms(job.querySelector('dl') as Element).Dağıtım).toBe('Tek seferlik');
     expect(rows(table)).toEqual([
-      ['Aralık 2026', '₺1.250.000,50', 'BEKLİYOR'],
+      ['Aralık 2026 2026-12', '₺1.250.000,50', 'BEKLİYOR'],
       ['Toplam', '₺1.250.000,50', ''],
     ]);
+  });
+
+  it('gelir planı satırında iken dönem ay adı ve yanında ikincil metinle sunucunun dönem kodu (2026-12) olarak okunur; başlık "Dönem" değişmez (spec 0035 CB-1, CB-2)', async () => {
+    const { panel } = await openWon('viewer', () => json(200, JOB_001_ONE_TIME));
+
+    const job = within(panel).getByRole('region', { name: 'İş' });
+    const table = await within(job).findByRole('table', { name: 'Gelir planı' });
+    expect(within(table).getAllByRole('columnheader')[0]).toHaveTextContent(/^Dönem$/);
+    const [, firstRow] = within(table).getAllByRole('row');
+    const [cell] = within(firstRow as HTMLElement).getAllByRole('cell');
+    expect(cell).toHaveTextContent(/^Aralık 2026 2026-12$/);
+    const code = (cell as HTMLElement).querySelector('.qt-sub');
+    expect(code).toHaveTextContent(/^2026-12$/);
   });
 
   it('aylık tekrarlı işte iken dağıtım "Aylık tekrarlı · 12 ay × ₺45.000,00" (ay sayısı ve aylık bedel sunucudan), sözleşme tutarı ve 12 BEKLİYOR satır gösterilir (spec 0032 Req 11, AC-9; mockup #teklif-kazanildi-tekrarli)', async () => {
@@ -238,7 +251,7 @@ describe('Kazanılmış teklif paneli ve İş bölümü', () => {
     expect(dl['Sözleşme tutarı']).toBe('₺540.000,00');
     const lines = rows(table);
     expect(lines).toHaveLength(13);
-    expect(lines[0]).toEqual(['Aralık 2026', '₺45.000,00', 'BEKLİYOR']);
+    expect(lines[0]).toEqual(['Aralık 2026 2026-12', '₺45.000,00', 'BEKLİYOR']);
     expect(lines.at(-1)).toEqual(['Toplam', '₺540.000,00', '']);
   });
 
@@ -256,8 +269,8 @@ describe('Kazanılmış teklif paneli ve İş bölümü', () => {
     expect(job).not.toHaveTextContent('plan artık uzamaz');
     const lines = rows(table);
     expect(lines).toHaveLength(13);
-    expect(lines[0]).toEqual(['Aralık 2026', '₺45.000,00', 'BEKLİYOR']);
-    expect(lines[11]).toEqual(['Kasım 2027', '₺45.000,00', 'BEKLİYOR']);
+    expect(lines[0]).toEqual(['Aralık 2026 2026-12', '₺45.000,00', 'BEKLİYOR']);
+    expect(lines[11]).toEqual(['Kasım 2027 2027-11', '₺45.000,00', 'BEKLİYOR']);
     expect(lines.at(-1)).toEqual(['Toplam', '₺540.000,00', '']);
   });
 
@@ -271,9 +284,9 @@ describe('Kazanılmış teklif paneli ve İş bölümü', () => {
     expect(dl.Dağıtım).toBe('Aylık tekrarlı · süresiz × ₺45.000,00');
     const lines = rows(table);
     expect(lines).toHaveLength(15);
-    expect(lines[0]).toEqual(['Aralık 2026', '₺45.000,00', 'TAHSİL EDİLDİ']);
-    expect(lines[1]).toEqual(['Ocak 2027', '₺45.000,00', 'TAHSİL EDİLDİ']);
-    expect(lines[13]).toEqual(['Ocak 2028', '₺45.000,00', 'BEKLİYOR']);
+    expect(lines[0]).toEqual(['Aralık 2026 2026-12', '₺45.000,00', 'TAHSİL EDİLDİ']);
+    expect(lines[1]).toEqual(['Ocak 2027 2027-01', '₺45.000,00', 'TAHSİL EDİLDİ']);
+    expect(lines[13]).toEqual(['Ocak 2028 2028-01', '₺45.000,00', 'BEKLİYOR']);
     expect(lines.at(-1)).toEqual(['Toplam', '₺630.000,00', '']);
   });
 
@@ -324,8 +337,8 @@ describe('Kazanılmış teklif paneli ve İş bölümü', () => {
     const table = await within(job).findByRole('table', { name: 'Gelir planı' });
     expect(terms(job.querySelector('dl') as Element).Dağıtım).toBe('Elle · 2 satır');
     expect(rows(table)).toEqual([
-      ['Aralık 2026', '₺375.000,15', 'BEKLİYOR'],
-      ['Mart 2027', '₺875.000,35', 'BEKLİYOR'],
+      ['Aralık 2026 2026-12', '₺375.000,15', 'BEKLİYOR'],
+      ['Mart 2027 2027-03', '₺875.000,35', 'BEKLİYOR'],
       ['Toplam', '₺1.250.000,50', ''],
     ]);
   });
@@ -363,10 +376,10 @@ describe('Kazanılmış teklif paneli ve İş bölümü', () => {
     const job = within(panel).getByRole('region', { name: 'İş' });
     const table = await within(job).findByRole('table', { name: 'Gelir planı' });
     expect(rows(table)).toEqual([
-      ['Kasım 2026', '₺250.000,00', 'TAHSİL EDİLDİ'],
-      ['Kasım 2026', '₺166.666,83', 'GECİKTİ · 9 g'],
-      ['Aralık 2026', '₺416.666,83', 'BEKLİYOR'],
-      ['Ocak 2027', '₺416.666,84', 'BEKLİYOR'],
+      ['Kasım 2026 2026-11', '₺250.000,00', 'TAHSİL EDİLDİ'],
+      ['Kasım 2026 2026-11', '₺166.666,83', 'GECİKTİ · 9 g'],
+      ['Aralık 2026 2026-12', '₺416.666,83', 'BEKLİYOR'],
+      ['Ocak 2027 2027-01', '₺416.666,84', 'BEKLİYOR'],
       // Toplam satırı sunucunun sözleşme tutarıdır, bölünmeden sonra da aynı (BR-8).
       ['Toplam', '₺1.250.000,50', ''],
     ]);
@@ -573,9 +586,9 @@ describe('İş durum geçişleri', () => {
     });
     const table = within(job).getByRole('table', { name: 'Gelir planı' });
     expect(rows(table)).toEqual([
-      ['Kasım 2026', '₺416.666,83', 'TAHSİL EDİLDİ'],
-      ['Aralık 2026', '₺416.666,83', 'İPTAL'],
-      ['Ocak 2027', '₺416.666,84', 'İPTAL'],
+      ['Kasım 2026 2026-11', '₺416.666,83', 'TAHSİL EDİLDİ'],
+      ['Aralık 2026 2026-12', '₺416.666,83', 'İPTAL'],
+      ['Ocak 2027 2027-01', '₺416.666,84', 'İPTAL'],
       ['Toplam', '₺1.250.000,50', ''],
     ]);
     for (const badge of within(table).getAllByText('İPTAL')) {
@@ -769,7 +782,8 @@ describe('Süresiz işi sonlandırma', () => {
       const { job } = await open(wonApi(role, () => json(200, JOB_006_ENDED)).handler);
 
       expect(terms(job.querySelector('dl') as Element)).toEqual(ENDED_TERMS);
-      expect(job.querySelector('.qt-sub')).toBeNull();
+      // "Planlanan" açıklaması iş alanlarında (dl) yok; tablodaki `.qt-sub` dönem kodudur (spec 0035).
+      expect(job.querySelector('dl .qt-sub')).toBeNull();
       expect(job).not.toHaveTextContent('plan her ay bir ay uzar');
       expect(within(job).getByText('AKTİF')).toHaveAttribute('class', 'sk-badge sk-badge-info');
       expect(
@@ -777,9 +791,18 @@ describe('Süresiz işi sonlandırma', () => {
           .queryAllByRole('button')
           .map((b) => b.textContent),
       ).toEqual(buttons);
-      expect(within(job).getByRole('table', { name: 'Gelir planı' })).toHaveTextContent(
-        'Toplam₺270.000,00',
-      );
+      const table = within(job).getByRole('table', { name: 'Gelir planı' });
+      expect(table).toHaveTextContent('Toplam₺270.000,00');
+      // Spec 0035 CB-3: sonlandırılmış işte de her satırda dönem kodu.
+      expect(rows(table).map((row) => row[0])).toEqual([
+        'Ekim 2026 2026-10',
+        'Kasım 2026 2026-11',
+        'Aralık 2026 2026-12',
+        'Ocak 2027 2027-01',
+        'Şubat 2027 2027-02',
+        'Mart 2027 2027-03',
+        'Toplam',
+      ]);
     },
   );
 
@@ -799,6 +822,17 @@ describe('Süresiz işi sonlandırma', () => {
       ...ENDED_TERMS,
       Tamamlanma: '02.04.2027 · Selim Boreas',
     });
+    // Spec 0035 CB-3: TAMAMLANDI işte de her satırda dönem kodu.
+    const table = within(job).getByRole('table', { name: 'Gelir planı' });
+    expect(rows(table).map((row) => row[0])).toEqual([
+      'Ekim 2026 2026-10',
+      'Kasım 2026 2026-11',
+      'Aralık 2026 2026-12',
+      'Ocak 2027 2027-01',
+      'Şubat 2027 2027-02',
+      'Mart 2027 2027-03',
+      'Toplam',
+    ]);
   });
 
   it('sonlandırma: Finans son ay Mart 2027 ile sonlandırır; "İş sonlandırıldı." duyurulur, odak panel başlığında, sonlandırılmış görünüm ve Geçmiş\'te "Sonlandırıldı · son ay Mart 2027" (Req 4, 7, 8)', async () => {
