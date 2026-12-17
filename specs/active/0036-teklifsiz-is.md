@@ -3,7 +3,7 @@
 - Status: Draft
 - Mode: lite
 - Plan: `specs/plans/0036-plan.md`
-- Self-critique: pending (öz-eleştiri boşlukları G1–G6 insan kararını bekliyor)
+- Self-critique: done
 
 ## Intent
 Her iş tekliften doğmuyor: yenilenen bakım sözleşmeleri, pilot öncesinden süren sözleşmeler, telefonda
@@ -30,7 +30,8 @@ açılmış işi düzenleme ya da silme; açılıştan önceki tahsilatları top
    sihirbazındaki gibidir (spec 0011, 0032 Req 8). İptal ya da kapatmada hiçbir şey yazılmaz.
 3. **Adım 1 — alanlar.** Hepsi zorunludur:
    - **Müşteri:** kurumun mevcut müşteri kartlarından aranarak seçilir (teklif formundaki müşteri seçicisi;
-     sihirbazdan yeni müşteri açılmaz). Seçilmezse "Müşteri seçin.".
+     sihirbazdan yeni müşteri açılmaz). Seçilmezse "Müşteri seçin.". Aramada sonuç yoksa seçici "Müşteri
+     bulunamadı. Önce Teklif Hattı › Müşteriler'den ekleyin." gösterir (öz-eleştiri G2).
    - **Konu:** kırpılır, ardışık boşluklar teke iner; 1–200 karakter (teklif konusuyla aynı kural ve
      mesajlar).
    - **Sözleşme tarihi:** varsayılan kurumun saat dilimine göre bugün; bugünden ileri olamaz ("Sözleşme
@@ -54,19 +55,26 @@ açılmış işi düzenleme ya da silme; açılıştan önceki tahsilatları top
    bedel ₺45.000,00 — girilen tutar. Sözleşme tutarı = aylık bedel × ay sayısı." der (süresizde 0033'teki
    süresiz metniyle). Sözleşme tarihi geçmiş bir aydaysa başlangıç dönemi de geçmiş ay olabilir; bu satırlar
    geçmiş ay düzeltmesi sayılmaz, gerçekleşmeyi değiştirmez, tahsil edilmemişse GECİKTİ hesaplanır (0011
-   Req 5 ile aynı).
+   Req 5 ile aynı). Süresiz şablonda ilk plan başlangıç döneminden bu ay + 11'e kadar her ayı kapsar; 24 ay
+   geride başlayan süresiz işte bu 36 satıra kadar çıkar ve geçmiş satırlar GECİKTİ görünür. Açılıştan önceki
+   tahsilatlar satır satır, geçmiş tarihle girilir ve geçmiş ay düzeltmesi olarak işaretlenir (BR-9, BR-12);
+   toplu giriş yoktur (öz-eleştiri G4).
 6. **Kayıt.** Adım 2'de "İş aç" (onay metni: "Yeni bir iş açılır ve gelir planı yazılır. Açılan iş
    silinemez."; iş numarası kayıttan önce gösterilmez) tek işlemde yazar: kurumun iş sayacından yeni iş
    (`İŞ-NNN`, BR-16; tekliften açılan işlerle aynı sayaç), durum AKTİF, müşteri, konu, sözleşme tarihi,
    sözleşme tutarı, şablon ve parametreleri, kaynak teklif yok; BEKLİYOR satırlar; olay kaydı (Req 9).
    Biri yazılamazsa hiçbiri yazılmaz. Eşzamanlı iki açılış iki ayrı numara alır; numara atlanmaz ve
-   tekrarlanmaz. Satır toplamı sözleşme tutarına eşit olmayan plan hiçbir yoldan yazılmaz (BR-6).
+   tekrarlanmaz. Satır toplamı sözleşme tutarına eşit olmayan plan hiçbir yoldan yazılmaz (BR-6). Sunucu aynı
+   bilgilerle gelen iki isteği ayırt etmez (aynı müşteriyle iki aynı sözleşme meşrudur); çift gönderimi istemci
+   önler: kayıt sürerken "İş aç" ve diğer düğmeler kapalıdır (öz-eleştiri G1).
 7. **Sunucu doğrulaması.** Req 3 ve 5'teki her kural sunucuda da uygulanır; istemciyi atlayan istek (müşteri
    yok, başka kurumun müşterisi, 201 karakter konu, yarın ya da 24 aydan eski tarih, ₺0,00 ya da 3 ondalıklı
    tutar, kurala aykırı şablon parametreleri) reddedilir ve hiçbir şey yazılmaz.
 8. **Sonuç.** Kayıttan sonra sihirbaz kapanır; liste (arama ve süzgeç korunarak) ve özet kartlar yenilenir;
    yeni işin ilk satırının (dönem sırasıyla) paneli açılır ve ekran okuyucuya "İŞ-NNN açıldı."
-   duyurulur. Kaydediliyor ("Kaydediliyor…", düğmeler kapalı) ve hata ("İş açılamadı. Bağlantınızı kontrol
+   duyurulur. Etkin süzgeç ve arama değişmez; yeni satır süzgece uymasa da panel açılır (öz-eleştiri G3).
+   Panelin düğmeleri rolün bugünkü yetkisine göredir: Satış'ın açtığı işin panelinde "Tahsil edildi"
+   görünmez (tahsilatı Sahip ve Finans girer, BR-8; öz-eleştiri G5). Kaydediliyor ("Kaydediliyor…", düğmeler kapalı) ve hata ("İş açılamadı. Bağlantınızı kontrol
    edip tekrar deneyin."; girdiler korunur, sihirbaz açık kalır) durumları kazanma sihirbazındaki gibidir.
 9. **Olay kaydı.** Yeni **"İş açıldı (doğrudan sözleşme)"** olayı: iş no, şablon, satır sayısı (aylık
    tekrarlıda ay sayısı; süresizde ilk plandaki satır sayısı), yapan kullanıcı ve zaman. Konu, tutar ve
@@ -97,7 +105,7 @@ açılmış işi düzenleme ya da silme; açılıştan önceki tahsilatları top
     "sözleşme ayı").
   - Sonuç: liste + yeni işin satır paneli ("Doğrudan sözleşme", konu, sözleşme tarihi, Geçmiş).
 - Design reference: Mockup: yayımlanmadı (insan kararı) · kaynak: docs/design/mockups/0036/index.html
-  (sekmeler: `#gelir-plani-yeni-is`, `#gelir-plani-salt-okunur`, `#gelir-plani-bos`, `#yeni-is-adim1`,
+  @4e9561e (sekmeler: `#gelir-plani-yeni-is`, `#gelir-plani-salt-okunur`, `#gelir-plani-bos`, `#yeni-is-adim1`,
   `#yeni-is-adim1-hata`, `#yeni-is-esit-taksit`, `#yeni-is-aylik-tekrarli`, `#yeni-is-kaydediliyor`,
   `#yeni-is-hata`, `#gelir-plani-dogrudan-is`); değişmeyen sihirbaz durumları için
   docs/design/mockups/0032/index.html ve docs/design/mockups/0033/index.html.
@@ -116,7 +124,7 @@ açılmış işi düzenleme ya da silme; açılıştan önceki tahsilatları top
   tarihinin alt sınırı: kazanma ya da sözleşme tarihi), olay kaydı satırı (yeni olay).
 - **Geçici boşluk:** iş paneli (0037) ship edilene kadar teklifsiz iş tamamlanamaz, iptal edilemez ve
   sonlandırılamaz — geçişler bugün yalnız teklif panelindeki İş bölümündedir. 0037 bu spec'in hemen ardından
-  gelir. Split: önerilen 0036 (açma) + 0037 (iş paneli); ikiye bölündü — S1 kararı, hilalnurtinas,
+  gelir; 0037'nin ANALYZE'ı bu spec ship edilince başlar (öz-eleştiri G6). Split: önerilen 0036 (açma) + 0037 (iş paneli); ikiye bölündü — S1 kararı, hilalnurtinas,
   2026-12-17.
 - Kapsam dışı: iş paneli ve teklifsiz işin geçişleri (0037); konu ile arama; sihirbazdan müşteri açma;
   Excel'den iş aktarımı; açılmış işin müşterisini, konusunu, tutarını, tarihini ya da planını değiştirmek;
@@ -139,7 +147,8 @@ açılmış işi düzenleme ya da silme; açılıştan önceki tahsilatları top
   +12 ay kabul, −1 ay ve +13 ay reddedilir; elle dönem sözleşme ayı ve +23 kabul, −1 ve +24 reddedilir;
   mesajlar "sözleşme ayı" der.
 - [ ] AC-4 — Adım 1 doğrulaması (istemci ve sunucu): müşterisiz, boş ve 201 karakterli konu, 200 karakter
-  sınırı kabul; tutar ₺0,01 kabul, boş, ₺0,00, negatif, 3 ondalıklı ve üst sınırın üstü reddedilir; her red
+  sınırı kabul; müşteri aramasında sonuç yokken "Müşteri bulunamadı. Önce Teklif Hattı › Müşteriler'den
+  ekleyin." görünür; tutar ₺0,01 kabul, boş, ₺0,00, negatif, 3 ondalıklı ve üst sınırın üstü reddedilir; her red
   alanın yanında, "Devam" adım 2'ye geçmez; sunucuyu doğrudan çağıran geçersiz istek reddedilir ve hiçbir
   şey yazılmaz.
 - [ ] AC-5 — Hep-ya-hiç ve sayaç: iş, satır ya da olay kaydından biri yazılamazsa iş, satır, olay ve sayaç
@@ -151,7 +160,8 @@ açılmış işi düzenleme ya da silme; açılıştan önceki tahsilatları top
 - [ ] AC-7 — Görünüm: satır panelinde "Teklif: Doğrudan sözleşme", "Konu", "Sözleşme tarihi" ve Geçmiş'te
   "İş açıldı · doğrudan sözleşme"; tekliften açılan işin satır paneli değişmez; liste araması iş no ve
   müşteriyle teklifsiz işi bulur; kayıttan sonra liste ve kartlar yenilenir, yeni işin ilk satırının paneli
-  açılır ve "İŞ-NNN açıldı." duyurulur.
+  açılır ve "İŞ-NNN açıldı." duyurulur — süzgeç TAHSİL EDİLDİ iken de süzgeç değişmeden; Satış'ın açtığı
+  işin panelinde "Tahsil edildi" yoktur; "İş aç" kayıt sürerken kapalıdır (ikinci tıklama ikinci iş açmaz).
 - [ ] AC-8 — Zincir: teklifsiz işin satırında kısmi tahsilat satırı böler ve toplam sözleşme tutarına eşit
   kalır; tahsilat tarihi sözleşme tarihi ve bugün kabul, sözleşme tarihinden bir gün önce reddedilir;
   dönemi geçmiş BEKLİYOR satır GECİKTİ hesaplanır; karne gerçekleşmesi ve projeksiyonu bu satırları içerir;
