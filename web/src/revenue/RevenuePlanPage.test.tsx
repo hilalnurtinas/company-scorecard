@@ -4,11 +4,16 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { withOrganization } from '../test/customers';
+import { customerPage, withOrganization } from '../test/customers';
 import { deferred, json, mockFetch, problem, type Handler } from '../test/fetch';
 import { freezeClock, renderAt, signIn } from '../test/render';
 import {
+  CREATED_DIRECT_JOB,
   DETAIL_001,
+  DETAIL_009_DIRECT,
+  DIRECT_PREVIEW_ONE_TIME,
+  DIRECT_SUBJECT,
+  KARTAL,
   LINE_001,
   LINE_003,
   LINE_004,
@@ -26,7 +31,13 @@ interface Recorded {
 }
 
 /** Gelir planı API sahtesi: liste ve özet yanıtı değiştirilebilir; istekler kaydedilir. */
-function revenueApi(options: { list?: Handler; summary?: Handler } = {}) {
+function revenueApi(
+  options: {
+    list?: Handler;
+    summary?: Handler;
+    role?: 'owner' | 'sales' | 'finance' | 'viewer';
+  } = {},
+) {
   const requests: Recorded[] = [];
   const handler: Handler = (request) => {
     const url = new URL(request.url);
@@ -40,9 +51,18 @@ function revenueApi(options: { list?: Handler; summary?: Handler } = {}) {
         : json(200, linePage([LINE_001, LINE_004]));
     }
     if (url.pathname === `/api/revenue-lines/${LINE_001.id}`) return json(200, DETAIL_001);
+    // Spec 0036: yeni iş sihirbazının müşteri araması, önizleme ve kaydı; açılan işin ilk satırı.
+    if (url.pathname === `/api/revenue-lines/${DETAIL_009_DIRECT.id}`) {
+      return json(200, DETAIL_009_DIRECT);
+    }
+    if (url.pathname === '/api/customers') return json(200, customerPage([KARTAL]));
+    if (url.pathname === '/api/jobs/preview') return json(200, DIRECT_PREVIEW_ONE_TIME);
+    if (url.pathname === '/api/jobs' && request.method === 'POST') {
+      return json(201, CREATED_DIRECT_JOB);
+    }
     return problem(404, 'Bulunamadı');
   };
-  return { handler: withOrganization('finance', handler), requests };
+  return { handler: withOrganization(options.role ?? 'finance', handler), requests };
 }
 
 function listQueries(requests: Recorded[]) {
@@ -119,7 +139,10 @@ describe('RevenuePlanPage', () => {
 
     const empty = await screen.findByRole('status');
     expect(within(empty).getByRole('heading', { name: 'Henüz gelir planı yok' })).toBeVisible();
-    expect(empty).toHaveTextContent('Kazanılan teklifler burada gelir planı satırlarıyla görünür.');
+    // Spec 0036 Req 1: metin doğrudan sözleşmeleri de anar.
+    expect(empty).toHaveTextContent(
+      'Kazanılan teklifler ve doğrudan sözleşmeler burada gelir planı satırlarıyla görünür.',
+    );
     expect(screen.getByText('0 satır · Tüm tutarlar KDV hariç')).toBeInTheDocument();
     expect(screen.queryByRole('table')).not.toBeInTheDocument();
     // Kartlar sıfırla görünür; arama ve süzgeç yok (mockup #gelir-plani-bos).
@@ -363,5 +386,153 @@ describe('RevenuePlanPage', () => {
     expect(screen.getByText('İŞ-004')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Sonraki' })).toBeDisabled();
     expect(listQueries(fake.requests).at(-1)).toEqual({ page: '2', status: 'open' });
+  });
+
+  // Spec 0036 — "Yeni iş" girişi, boş durum ve sonuç (Req 1, 8; AC-7, AC-9, AC-11; mockup 0036
+  // #gelir-plani-yeni-is, #gelir-plani-salt-okunur, #gelir-plani-bos, #gelir-plani-dogrudan-is).
+  describe('Yeni iş', () => {
+    it.each(['owner', 'sales', 'finance'] as const)(
+      '%s rolünde iken başlıkta birincil "Yeni iş" düğmesi gösterilir',
+      async (role) => {
+        mockFetch(revenueApi({ role }).handler);
+        renderAt(PATH);
+        await screen.findByRole('table', { name: 'Gelir planı satırları' });
+
+        const header = screen
+          .getByRole('heading', { level: 2, name: 'Gelir planı' })
+          .closest('.cs-head') as HTMLElement;
+        expect(within(header).getByRole('button', { name: 'Yeni iş' })).toHaveClass(
+          'sk-btn-primary',
+        );
+      },
+    );
+
+    it('Görüntüleyicide iken "Yeni iş" düğmesi yoktur (Req 1; AC-9; mockup #gelir-plani-salt-okunur)', async () => {
+      mockFetch(revenueApi({ role: 'viewer' }).handler);
+      renderAt(PATH);
+      await screen.findByRole('table', { name: 'Gelir planı satırları' });
+
+      expect(screen.queryByRole('button', { name: 'Yeni iş' })).not.toBeInTheDocument();
+    });
+
+    it.each([
+      ['finance', ['Yeni iş', "Teklif Hattı'na git"]],
+      ['viewer', ["Teklif Hattı'na git"]],
+    ] as const)(
+      '%s rolünde boş durumda iken yeni metin ve %j gösterilir (Req 1; AC-11; mockup #gelir-plani-bos)',
+      async (role, actions) => {
+        mockFetch(
+          revenueApi({
+            role,
+            list: () => json(200, linePage([], { organizationTotal: 0 })),
+            summary: () => json(200, SUMMARY_EMPTY),
+          }).handler,
+        );
+        renderAt(PATH);
+
+        const empty = await screen.findByRole('status');
+        expect(empty).toHaveTextContent(
+          'Kazanılan teklifler ve doğrudan sözleşmeler burada gelir planı satırlarıyla görünür.',
+        );
+        expect(
+          [...empty.querySelectorAll('a, button')].map((element) => element.textContent),
+        ).toEqual([...actions]);
+      },
+    );
+
+    it('boş durumdaki "Yeni iş" iken sihirbazı açar; Esc ile kapanınca odak o düğmeye döner', async () => {
+      mockFetch(
+        revenueApi({
+          list: () => json(200, linePage([], { organizationTotal: 0 })),
+          summary: () => json(200, SUMMARY_EMPTY),
+        }).handler,
+      );
+      renderAt(PATH);
+      const empty = await screen.findByRole('status');
+      const user = userEvent.setup();
+      const button = within(empty).getByRole('button', { name: 'Yeni iş' });
+
+      await user.click(button);
+      await screen.findByRole('dialog', { name: 'Yeni iş · doğrudan sözleşme' });
+      await user.keyboard('{Escape}');
+
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      expect(button).toHaveFocus();
+    });
+
+    it.each(['finance', 'sales'] as const)(
+      '%s rolünde iş açılınca iken sihirbaz kapanır; liste süzgeç (TAHSİL EDİLDİ) ve arama korunarak, kartlar yeniden istenir; yeni işin ilk satırının paneli süzgece uymasa da açılır, odak başlığında ve "İŞ-009 açıldı." duyurulur (Req 8; öz-eleştiri G3, G5; AC-7)',
+      async (role) => {
+        const fake = revenueApi({ role });
+        mockFetch(fake.handler);
+        renderAt(PATH);
+        await screen.findByRole('table', { name: 'Gelir planı satırları' });
+        const user = userEvent.setup();
+        await user.click(screen.getByRole('button', { name: 'TAHSİL EDİLDİ' }));
+        fireEvent.change(screen.getByRole('searchbox', { name: 'Satır ara' }), {
+          target: { value: 'doruk' },
+        });
+        await waitFor(() => {
+          expect(listQueries(fake.requests).at(-1)).toEqual({
+            page: '1',
+            status: 'collected',
+            search: 'doruk',
+          });
+        });
+        const listsBefore = listQueries(fake.requests).length;
+        const summariesBefore = fake.requests.filter(
+          (r) => r.path === '/api/revenue-lines/summary',
+        ).length;
+
+        await user.click(screen.getByRole('button', { name: 'Yeni iş' }));
+        const dialog = await screen.findByRole('dialog', { name: 'Yeni iş · doğrudan sözleşme' });
+        await user.type(within(dialog).getByRole('combobox', { name: /Müşteri/ }), 'Kartal');
+        await user.click(await within(dialog).findByRole('option', { name: KARTAL.title }));
+        await user.type(within(dialog).getByRole('textbox', { name: /Konu/ }), DIRECT_SUBJECT);
+        await user.type(within(dialog).getByRole('textbox', { name: /Tutar/ }), '360.000,00');
+        await user.click(within(dialog).getByRole('button', { name: 'Devam' }));
+        await within(dialog).findByRole('heading', { description: 'Adım 2/2' });
+        const open = within(dialog).getByRole('button', { name: 'İş aç' });
+        await waitFor(() => {
+          expect(open).not.toHaveAttribute('aria-disabled');
+        });
+        await user.click(open);
+
+        const heading = await screen.findByRole('heading', {
+          level: 3,
+          name: 'İŞ-009 · Ocak 2027',
+        });
+        expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+        expect(window.location.pathname).toBe(`${PATH}/${CREATED_DIRECT_JOB.firstLineId}`);
+        expect(heading).toHaveFocus();
+        expect(screen.getByText('İŞ-009 açıldı.')).toHaveAttribute('aria-live', 'polite');
+        // Süzgeç ve arama değişmez; liste ve kartlar yeniden istenir.
+        expect(screen.getByRole('button', { name: 'TAHSİL EDİLDİ' })).toHaveAttribute(
+          'aria-pressed',
+          'true',
+        );
+        expect(screen.getByRole('searchbox', { name: 'Satır ara' })).toHaveValue('doruk');
+        await waitFor(() => {
+          expect(listQueries(fake.requests).length).toBeGreaterThan(listsBefore);
+        });
+        expect(listQueries(fake.requests).at(-1)).toEqual({
+          page: '1',
+          status: 'collected',
+          search: 'doruk',
+        });
+        expect(
+          fake.requests.filter((r) => r.path === '/api/revenue-lines/summary').length,
+        ).toBeGreaterThan(summariesBefore);
+        // Panelin düğmeleri rolün bugünkü yetkisine göre: Satış tahsilat girmez (BR-8, G5).
+        const panel = heading.closest('aside') as HTMLElement;
+        if (role === 'sales') {
+          expect(
+            within(panel).queryByRole('button', { name: 'Tahsil edildi' }),
+          ).not.toBeInTheDocument();
+        } else {
+          expect(within(panel).getByRole('button', { name: 'Tahsil edildi' })).toBeVisible();
+        }
+      },
+    );
   });
 });

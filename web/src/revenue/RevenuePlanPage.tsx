@@ -1,12 +1,15 @@
 // İş ve Gelir Planı ekranı — spec 0012 Req 1–4, UX "Liste" durumları (mockup 0012 #gelir-plani-*).
 // Süzgeç, arama, sıra, sayfalama, satır durumu (GECİKTİ ve gün sayısı) ve kart toplamları sunucuda;
 // tutar yuvarlaması sunucuda (`amountWhole`); önyüz yalnız gösterir ve biçimlendirir
-// (docs/architecture.md, yasak 7).
-import { useCallback, useEffect, useState } from 'react';
+// (docs/architecture.md, yasak 7). "Yeni iş" teklifsiz doğrudan sözleşmeyle iş açar (spec 0036 Req 1, 8;
+// mockup 0036 #gelir-plani-*).
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import type { RevenueLineItem, RevenueStatusFilter as Filter, Role } from '../api/client';
 import { formatAmountWhole, formatDate, formatPeriod } from '../quotes/formatAmount';
 import { lineBadge } from '../quotes/JobSection';
+import { canOpenDirectJob } from '../quotes/permissions';
 import { navigate, QUOTES_PATH, REVENUE_PATH, revenueLinePath } from '../router';
+import { NewJobWizard } from './NewJobWizard';
 import { RevenueLinePanel } from './RevenueLinePanel';
 import { RevenueStatusFilter } from './RevenueStatusFilter';
 import { RevenueSummaryCards } from './RevenueSummaryCards';
@@ -41,6 +44,12 @@ export function RevenuePlanPage({ role, lineId }: RevenuePlanPageProps) {
   const [reloadKey, setReloadKey] = useState(0);
   const lines = useRevenueLines({ search, status, page, reloadKey });
   const summary = useCollectionSummary(reloadKey);
+  const canOpen = canOpenDirectJob(role);
+  const [wizardOpen, setWizardOpen] = useState(false);
+  /** "İŞ-NNN açıldı." — ekran okuyucuya duyurulur (Req 8). */
+  const [announcement, setAnnouncement] = useState('');
+  /** Sihirbazı açan "Yeni iş" düğmesi (başlık ya da boş durum): iptalde odak oraya döner. */
+  const opener = useRef<HTMLButtonElement | null>(null);
 
   // Yazarken her tuşta istek atılmaz: son tuştan SEARCH_DEBOUNCE_MS sonra sunucuda aranır.
   useEffect(() => {
@@ -63,6 +72,25 @@ export function RevenuePlanPage({ role, lineId }: RevenuePlanPageProps) {
     // kalan satır listede görünür (UX "Sonuç", AC-7).
     setReloadKey((n) => n + 1);
   }, []);
+
+  function openWizard(button: HTMLButtonElement) {
+    opener.current = button;
+    setAnnouncement('');
+    setWizardOpen(true);
+  }
+
+  const newJobButton = (primary: boolean): ReactNode =>
+    canOpen ? (
+      <button
+        className={primary ? 'sk-btn sk-btn-primary' : 'sk-btn'}
+        type="button"
+        onClick={(event) => {
+          openWizard(event.currentTarget);
+        }}
+      >
+        Yeni iş
+      </button>
+    ) : null;
 
   function changeStatus(next: Filter) {
     setStatus(next);
@@ -106,7 +134,7 @@ export function RevenuePlanPage({ role, lineId }: RevenuePlanPageProps) {
       <>
         <RevenueSummaryCards summary={summary.state.summary} />
         {data.organizationTotal === 0 ? (
-          <EmptyPlan />
+          <EmptyPlan newJob={newJobButton(false)} />
         ) : (
           <>
             <div className="cs-tools">
@@ -163,14 +191,50 @@ export function RevenuePlanPage({ role, lineId }: RevenuePlanPageProps) {
               : 'Tüm tutarlar KDV hariç'}
           </div>
         </div>
+        {canOpen && <span className="sk-row">{newJobButton(true)}</span>}
       </div>
       {body}
     </>
   );
 
-  if (lineId === undefined) return <main className="ct">{list}</main>;
+  // Canlı bölge ve sihirbaz ana kabın sabit yerinde: panel açılınca liste yeniden kurulsa da
+  // duyuru kaybolmaz.
+  const shared = (
+    <>
+      <div className="cs-sr" aria-live="polite">
+        {announcement}
+      </div>
+      {wizardOpen && (
+        <NewJobWizard
+          onCancel={() => {
+            // İptal ya da Esc: hiçbir şey yazılmaz, odak "Yeni iş" düğmesine döner (Req 2).
+            setWizardOpen(false);
+            if (opener.current?.isConnected === true) opener.current.focus();
+          }}
+          onDone={(job) => {
+            // Liste (süzgeç ve arama korunarak) ve kartlar yenilenir; yeni işin ilk satırının paneli
+            // süzgece uymasa da açılır, odak panelin başlığına gider (Req 8, öz-eleştiri G3).
+            setWizardOpen(false);
+            setReloadKey((n) => n + 1);
+            setAnnouncement(`${job.number} açıldı.`);
+            navigate(revenueLinePath(job.firstLineId));
+          }}
+        />
+      )}
+    </>
+  );
+
+  if (lineId === undefined) {
+    return (
+      <main className="ct">
+        {shared}
+        {list}
+      </main>
+    );
+  }
   return (
     <main className="ct">
+      {shared}
       <div className="cs-split">
         <div className="cs-left">{list}</div>
         <RevenueLinePanel
@@ -206,22 +270,28 @@ function PageSkeleton() {
   );
 }
 
-/** Kurumda hiç gelir planı satırı yok (mockup #gelir-plani-bos). */
-function EmptyPlan() {
+/**
+ * Kurumda hiç gelir planı satırı yok (mockup 0036 #gelir-plani-bos): yetkili rolde "Yeni iş" ve
+ * "Teklif Hattı'na git", Görüntüleyicide yalnız "Teklif Hattı'na git" (spec 0036 Req 1).
+ */
+function EmptyPlan({ newJob }: { newJob: ReactNode }) {
   return (
     <div className="sk-state" role="status">
       <h3>Henüz gelir planı yok</h3>
-      <p>Kazanılan teklifler burada gelir planı satırlarıyla görünür.</p>
-      <a
-        className="sk-btn qt-link rv-link-btn"
-        href={QUOTES_PATH}
-        onClick={(event) => {
-          event.preventDefault();
-          navigate(QUOTES_PATH);
-        }}
-      >
-        Teklif Hattı'na git
-      </a>
+      <p>Kazanılan teklifler ve doğrudan sözleşmeler burada gelir planı satırlarıyla görünür.</p>
+      <div className="sk-row rv-empty-actions">
+        {newJob}
+        <a
+          className="sk-btn qt-link rv-link-btn"
+          href={QUOTES_PATH}
+          onClick={(event) => {
+            event.preventDefault();
+            navigate(QUOTES_PATH);
+          }}
+        >
+          Teklif Hattı'na git
+        </a>
+      </div>
     </div>
   );
 }
