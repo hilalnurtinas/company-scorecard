@@ -1,6 +1,8 @@
 using CompanyScorecard.Application.Features.Jobs.Commands.CancelJob;
 using CompanyScorecard.Application.Features.Jobs.Commands.CompleteJob;
+using CompanyScorecard.Application.Features.Jobs.Commands.CreateDirectJob;
 using CompanyScorecard.Application.Features.Jobs.Commands.EndJob;
+using CompanyScorecard.Application.Features.Jobs.Queries.GetDirectJobPreview;
 using CompanyScorecard.Application.Features.Jobs.Queries.GetJobEndPreview;
 using CompanyScorecard.WebAPI.Contracts;
 using CompanyScorecard.WebAPI.Errors;
@@ -15,13 +17,78 @@ namespace CompanyScorecard.WebAPI.Controllers;
 /// İş durum geçişleri (spec 0031): tamamla ve iptal et; süresiz işi sonlandırma ve önizlemesi (spec 0034); yalnız Sahip
 /// ve Finans (komutların rol listesi). Kurum yalnız
 /// oturumdan belirlenir; başka kurumun işi "bulunamadı" yanıtıyla aynıdır. İş, kazanılmış teklifin İş bölümünden
-/// okunur (<c>GET /api/quotes/{id}/job</c>).
+/// okunur (<c>GET /api/quotes/{id}/job</c>). Spec 0036: teklifsiz, doğrudan sözleşmeden iş açma ve önizlemesi (Sahip,
+/// Satış, Finans); başka kurumun müşterisi "bulunamadı".
 /// </summary>
 [ApiController]
 [Authorize]
 [Route("api/jobs")]
 public sealed class JobsController(ISender sender) : ControllerBase
 {
+    [HttpPost]
+    [EndpointName("createDirectJob")]
+    [EndpointSummary(
+        "Teklifsiz doğrudan sözleşme ile iş aç (Sahip, Satış, Finans; spec 0036): iş, gelir planı ve olay tek işlemde"
+    )]
+    [ProducesResponseType<CreatedDirectJobBody>(StatusCodes.Status201Created, "application/json")]
+    [ProducesResponseType<ApiProblem>(StatusCodes.Status400BadRequest, ApiProblem.ContentType)]
+    [ProducesResponseType<ApiProblem>(StatusCodes.Status401Unauthorized, ApiProblem.ContentType)]
+    [ProducesResponseType<ApiProblem>(StatusCodes.Status403Forbidden, ApiProblem.ContentType)]
+    [ProducesResponseType<ApiProblem>(StatusCodes.Status404NotFound, ApiProblem.ContentType)]
+    public async Task<ActionResult<CreatedDirectJobBody>> CreateDirect(
+        [FromBody] CreateDirectJobRequest request,
+        CancellationToken cancellationToken
+    )
+    {
+        var result = await sender.Send(
+            new CreateDirectJobCommand(
+                request.CustomerId,
+                request.Subject,
+                request.Date,
+                request.Amount,
+                request.Template,
+                request.Installments,
+                request.StartPeriod,
+                ManualAllocationLineBody.ToRequest(request.Lines)
+            ),
+            cancellationToken
+        );
+
+        // İşin kendi okuma ucu yok (iş paneli spec 0037): konum ilk satırın panelidir.
+        return Created(
+            $"/api/revenue-lines/{result.FirstLineId}",
+            CreatedDirectJobBody.From(result)
+        );
+    }
+
+    [HttpPost("preview")]
+    [EndpointName("previewDirectJob")]
+    [EndpointSummary(
+        "Teklifsiz iş gelir planı önizlemesi (Sahip, Satış, Finans; spec 0036 Req 5): hiçbir şey yazılmaz"
+    )]
+    [ProducesResponseType<AllocationPreviewBody>(StatusCodes.Status200OK, "application/json")]
+    [ProducesResponseType<ApiProblem>(StatusCodes.Status400BadRequest, ApiProblem.ContentType)]
+    [ProducesResponseType<ApiProblem>(StatusCodes.Status401Unauthorized, ApiProblem.ContentType)]
+    [ProducesResponseType<ApiProblem>(StatusCodes.Status403Forbidden, ApiProblem.ContentType)]
+    public async Task<ActionResult<AllocationPreviewBody>> PreviewDirect(
+        [FromBody] DirectJobPreviewRequest request,
+        CancellationToken cancellationToken
+    )
+    {
+        var result = await sender.Send(
+            new GetDirectJobPreviewQuery(
+                request.Date,
+                request.Amount,
+                request.Template,
+                request.Installments,
+                request.StartPeriod,
+                ManualAllocationLineBody.ToRequest(request.Lines)
+            ),
+            cancellationToken
+        );
+        return Ok(AllocationPreviewBody.From(result));
+    }
+
     [HttpPost("{id:guid}/complete")]
     [EndpointName("completeJob")]
     [EndpointSummary(

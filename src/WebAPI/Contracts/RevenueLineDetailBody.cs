@@ -6,7 +6,8 @@ namespace CompanyScorecard.WebAPI.Contracts;
 /// <summary>
 /// <c>contracts/openapi.json</c> → <c>RevenueLineDetail</c> (spec 0012 Req 5): satır paneli ve geçmişi.
 /// <see cref="Version"/> tahsilat ve geri alma isteğinde geri gönderilir (iyimser kilit). Spec 0013:
-/// <see cref="ReversalPreview"/> yalnız TAHSİL EDİLDİ satırda.
+/// <see cref="ReversalPreview"/> yalnız TAHSİL EDİLDİ satırda. Spec 0036: teklif kimliği ve numarası yalnız tekliften açılan
+/// işte, <see cref="Subject"/> yalnız teklifsiz işte; <see cref="WonDate"/> teklifsiz işte sözleşme tarihidir.
 /// </summary>
 public sealed class RevenueLineDetailBody
 {
@@ -16,11 +17,16 @@ public sealed class RevenueLineDetailBody
 
     public required string CustomerTitle { get; init; }
 
-    public required Guid QuoteId { get; init; }
+    /// <summary>Yalnız tekliften açılan işte (spec 0036: teklifsiz işte yok).</summary>
+    public Guid? QuoteId { get; init; }
 
-    /// <summary>TKF-2026-041</summary>
-    public required string QuoteNumber { get; init; }
+    /// <summary>TKF-2026-041; yalnız tekliften açılan işte.</summary>
+    public string? QuoteNumber { get; init; }
 
+    /// <summary>Yalnız teklifsiz işte: konu (spec 0036).</summary>
+    public string? Subject { get; init; }
+
+    /// <summary>Kazanma tarihi; teklifsiz işte sözleşme tarihi (spec 0036).</summary>
     public required DateOnly WonDate { get; init; }
 
     /// <summary>YYYY-AA</summary>
@@ -65,6 +71,7 @@ public sealed class RevenueLineDetailBody
             CustomerTitle = line.CustomerTitle,
             QuoteId = line.QuoteId,
             QuoteNumber = line.QuoteNumber,
+            Subject = line.Subject,
             WonDate = line.WonDate,
             Period = line.Period,
             Amount = line.Amount,

@@ -8,7 +8,8 @@ namespace CompanyScorecard.WebAPI.Contracts;
 /// tutar, dönem, tarih, kısmi ve geçmiş ay işareti; bölmede (<c>split</c> bu satır bölündü,
 /// <c>split_created</c> bu satır bölünerek oluştu — aynı olay) kalan tutar ve dönem; geri almada
 /// (<c>collection_reversed</c>, spec 0013) geri alınan tutar, dönem, tahsilat tarihi, geçmiş ay işareti ve
-/// gerekçe (geri alma kaydından).
+/// gerekçe (geri alma kaydından). Spec 0036: <c>job_opened</c> — satırın işi teklifsiz doğrudan sözleşmeyle açıldı (iş
+/// numarasıyla).
 /// </summary>
 public sealed class RevenueLineEventBody
 {
@@ -32,7 +33,7 @@ public sealed class RevenueLineEventBody
     /// <summary>Yalnız collection_reversed: geri alma gerekçesi.</summary>
     public string? Reason { get; init; }
 
-    /// <summary>Yalnız job_completed ve job_cancelled: işin numarası (spec 0031).</summary>
+    /// <summary>Yalnız job_completed, job_cancelled ve job_opened: işin numarası (spec 0031, 0036).</summary>
     public string? JobNumber { get; init; }
 
     public static RevenueLineEventBody From(RevenueLineEventResponse view) =>
@@ -47,6 +48,7 @@ public sealed class RevenueLineEventBody
                     RevenueLineEventTypeName.CollectionReversed,
                 RevenueLineEventKind.JobCompleted => RevenueLineEventTypeName.JobCompleted,
                 RevenueLineEventKind.JobCancelled => RevenueLineEventTypeName.JobCancelled,
+                RevenueLineEventKind.JobOpened => RevenueLineEventTypeName.JobOpened,
                 _ => throw new InvalidOperationException("Bilinmeyen satır olayı."),
             },
             OccurredAt = view.OccurredAt,
@@ -63,7 +65,7 @@ public sealed class RevenueLineEventBody
 
 /// <summary>
 /// Satır olayının dış adı (<c>collected</c> · <c>split</c> · <c>split_created</c> ·
-/// <c>collection_reversed</c>).
+/// <c>collection_reversed</c> · <c>job_completed</c> · <c>job_cancelled</c> · <c>job_opened</c>).
 /// </summary>
 [JsonConverter(typeof(JsonStringEnumConverter<RevenueLineEventTypeName>))]
 public enum RevenueLineEventTypeName
@@ -87,4 +89,8 @@ public enum RevenueLineEventTypeName
     /// <summary>Satırın işi iptal edildi (spec 0031).</summary>
     [JsonStringEnumMemberName("job_cancelled")]
     JobCancelled,
+
+    /// <summary>Satırın işi teklifsiz doğrudan sözleşmeyle açıldı (spec 0036).</summary>
+    [JsonStringEnumMemberName("job_opened")]
+    JobOpened,
 }
