@@ -4,7 +4,9 @@
 // BEKLİYOR ve GECİKTİ satırda çizilir; "Tahsilatı geri al" (spec 0013 Req 1, 8, mockup 0013
 // #satir-*, #geri-alma-basari) yalnız Sahip ve Finans için TAHSİL EDİLDİ satırda. Kapalı işin
 // (TAMAMLANDI, İPTAL) satırında iki düğme de yoktur; "İş durumu" ve açıklama görünür (spec 0031
-// Req 9, mockup 0031 #gelir-plani-*). Yetkinin son sözü sunucuda.
+// Req 9, mockup 0031 #gelir-plani-*). Teklifsiz işin satırında "Teklif: Doğrudan sözleşme", konu ve
+// sözleşme tarihi görünür (spec 0036 Req 10, mockup 0036 #gelir-plani-dogrudan-is). Yetkinin son sözü
+// sunucuda.
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { RevenueLineDetail, RevenueLineEvent, Role } from '../api/client';
 import { formatAmountFull, formatDate, formatPeriod } from '../quotes/formatAmount';
@@ -20,6 +22,8 @@ export const COLLECTED_MESSAGE = 'Tahsilat kaydedildi.';
 export const REVERSED_MESSAGE = 'Tahsilat geri alındı.';
 export const JOB_CANCELLED_NOTE = 'İş iptal edildi; bu satır tahsil edilmez ve toplamlara girmez.';
 export const JOB_COMPLETED_NOTE = 'İş tamamlandı; bu satırın tahsilatı geri alınamaz.';
+/** Teklifsiz işin "Teklif" alanı (spec 0036 Req 10). */
+export const DIRECT_CONTRACT_LABEL = 'Doğrudan sözleşme';
 
 /** "Tahsil edildi · ₺250.000,00 (kısmi)", "Bölündü · kalan … yeni satıra (Kasım 2026)", "Bölünerek oluştu · … (Kasım 2026 satırından)". */
 export function revenueEventLabel(event: RevenueLineEvent): string {
@@ -211,7 +215,18 @@ function LineDetails({
         <dt>Müşteri</dt>
         <dd>{line.customerTitle}</dd>
         <dt>Teklif</dt>
-        <dd>{line.quoteNumber}</dd>
+        {line.quoteNumber === undefined ? (
+          <>
+            {/* Teklifsiz iş: kaynak teklif yok; konu ve sözleşme tarihi işin kendisinden. */}
+            <dd>{DIRECT_CONTRACT_LABEL}</dd>
+            <dt>Konu</dt>
+            <dd>{line.subject ?? missing}</dd>
+            <dt>Sözleşme tarihi</dt>
+            <dd>{formatDate(line.wonDate)}</dd>
+          </>
+        ) : (
+          <dd>{line.quoteNumber}</dd>
+        )}
         {line.jobStatus !== 'active' && (
           <>
             <dt>İş durumu</dt>
