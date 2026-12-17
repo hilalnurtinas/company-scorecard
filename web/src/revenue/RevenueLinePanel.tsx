@@ -39,6 +39,9 @@ export function revenueEventLabel(event: RevenueLineEvent): string {
       return `İş tamamlandı${event.jobNumber === undefined ? '' : ` · ${event.jobNumber}`}`;
     case 'job_cancelled':
       return `İş iptal edildi${event.jobNumber === undefined ? '' : ` · ${event.jobNumber}`}`;
+    // Spec 0036 Req 10: satırın işi teklifsiz doğrudan sözleşmeyle açıldı.
+    case 'job_opened':
+      return 'İş açıldı · doğrudan sözleşme';
   }
 }
 

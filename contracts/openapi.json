@@ -3,7 +3,7 @@
   "info": {
     "title": "Şirket Karnesi API",
     "version": "0.1.0",
-    "description": "Spec 0004 walking skeleton + spec 0005 müşteri kartı + spec 0006 teklif + spec 0007 durum geçişleri + spec 0008 revizyon zinciri + spec 0011 teklif kazanma + spec 0012 tahsilat sözleşmesi. Önyüz istemcisi bu dosyadan üretilir; backend'in ürettiği OpenAPI bu sözleşmeyi kapsamalıdır (sözleşme testi). + spec 0013 tahsilatı geri alma + spec 0015 aylık hedefler + spec 0019 giderler + spec 0027 teklif PDF'i + spec 0029 müşteri teklif bağlantısı + spec 0030 müşteri onayı/reddi + spec 0031 iş durum geçişleri"
+    "description": "Spec 0004 walking skeleton + spec 0005 müşteri kartı + spec 0006 teklif + spec 0007 durum geçişleri + spec 0008 revizyon zinciri + spec 0011 teklif kazanma + spec 0012 tahsilat sözleşmesi. Önyüz istemcisi bu dosyadan üretilir; backend'in ürettiği OpenAPI bu sözleşmeyi kapsamalıdır (sözleşme testi). + spec 0013 tahsilatı geri alma + spec 0015 aylık hedefler + spec 0019 giderler + spec 0027 teklif PDF'i + spec 0029 müşteri teklif bağlantısı + spec 0030 müşteri onayı/reddi + spec 0031 iş durum geçişleri + spec 0036 teklifsiz doğrudan sözleşme ile iş açma"
   },
   "paths": {
     "/api/auth/login": {
@@ -5259,6 +5259,142 @@
           }
         }
       }
+    },
+    "/api/jobs": {
+      "post": {
+        "operationId": "createDirectJob",
+        "summary": "Teklifsiz doğrudan sözleşme ile iş aç (Sahip, Satış, Finans; spec 0036): iş, gelir planı ve olay tek işlemde",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateDirectJobRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Açılan iş: numara ve dönem sırasıyla ilk satırın kimliği",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreatedDirectJob"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Alan kurala uymuyor (errors: alan → mesajlar)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Oturum yok ya da süresi dolmuş",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Rol iş açamaz (Görüntüleyici)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Müşteri yok ya da başka kurumun (aynı yanıt)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/jobs/preview": {
+      "post": {
+        "operationId": "previewDirectJob",
+        "summary": "Teklifsiz iş gelir planı önizlemesi (Sahip, Satış, Finans; spec 0036 Req 5): hiçbir şey yazılmaz",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DirectJobPreviewRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Oluşacak satırlar ve toplam",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AllocationPreview"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Alan kurala uymuyor (errors: alan → mesajlar)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Oturum yok ya da süresi dolmuş",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Rol iş açamaz (Görüntüleyici)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -6334,9 +6470,10 @@
               "split_created",
               "collection_reversed",
               "job_completed",
-              "job_cancelled"
+              "job_cancelled",
+              "job_opened"
             ],
-            "description": "split: bu satır bölündü; split_created: bu satır bölünerek oluştu (aynı olay); collection_reversed: tahsilat gerekçeyle geri alındı (spec 0013); job_completed / job_cancelled: satırın işi kapandı (spec 0031)"
+            "description": "split: bu satır bölündü; split_created: bu satır bölünerek oluştu (aynı olay); collection_reversed: tahsilat gerekçeyle geri alındı (spec 0013); job_completed / job_cancelled: satırın işi kapandı (spec 0031); job_opened: satırın işi teklifsiz doğrudan sözleşmeyle açıldı (spec 0036)"
           },
           "occurredAt": {
             "type": "string",
@@ -6382,8 +6519,6 @@
           "id",
           "jobNumber",
           "customerTitle",
-          "quoteId",
-          "quoteNumber",
           "wonDate",
           "period",
           "amount",
@@ -6405,15 +6540,21 @@
           },
           "quoteId": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "description": "Yalnız tekliften açılan işte (spec 0036: teklifsiz işte yok)"
           },
           "quoteNumber": {
             "type": "string",
-            "description": "TKF-2026-041"
+            "description": "TKF-2026-041; yalnız tekliften açılan işte"
+          },
+          "subject": {
+            "type": "string",
+            "description": "Yalnız teklifsiz işte: konu (spec 0036)"
           },
           "wonDate": {
             "type": "string",
-            "format": "date"
+            "format": "date",
+            "description": "Kazanma tarihi; teklifsiz işte sözleşme tarihi (spec 0036)"
           },
           "period": {
             "type": "string",
@@ -8492,6 +8633,116 @@
           "collectedAmount": {
             "type": "string",
             "description": "Tam tutar, değişmez kültür"
+          }
+        }
+      },
+      "DirectJobPreviewRequest": {
+        "type": "object",
+        "required": [
+          "date",
+          "amount",
+          "template"
+        ],
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date",
+            "description": "Sözleşme tarihi: bugünden ileri ve bugünden 24 ay öncesinden eski olamaz (kurumun saat dilimi)"
+          },
+          "amount": {
+            "type": "string",
+            "description": "tr-TR biçimi: 45.000,00; en az 0,01, en çok 2 ondalık, en çok 999.999.999.999,99 (teklif tutarı kuralı). Aylık tekrarlıda aylık bedel"
+          },
+          "template": {
+            "type": "string",
+            "description": "one_time · equal_installments · recurring · manual · recurring_open_ended; tanımsız değer 400"
+          },
+          "installments": {
+            "type": "integer",
+            "description": "equal_installments: taksit sayısı 2–12; recurring: ay sayısı 2–24 (girilen tutar aylık bedeldir, sözleşme = tutar × ay); diğerlerinde dikkate alınmaz"
+          },
+          "startPeriod": {
+            "type": "string",
+            "description": "YYYY-AA; sözleşme ayından önce olamaz, en fazla 12 ay ileri; manual'da dikkate alınmaz"
+          },
+          "lines": {
+            "type": "array",
+            "description": "Yalnız manual: 1–24 satır; dönem sözleşme ayı ile +23 ay arası ve tekil, tutar en az 0.01 ve en çok 2 ondalık, toplam sözleşme tutarına tam eşit",
+            "items": {
+              "$ref": "#/components/schemas/ManualAllocationLine"
+            }
+          }
+        }
+      },
+      "CreateDirectJobRequest": {
+        "type": "object",
+        "required": [
+          "customerId",
+          "subject",
+          "date",
+          "amount",
+          "template"
+        ],
+        "properties": {
+          "customerId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Kurumun mevcut müşterisi"
+          },
+          "subject": {
+            "type": "string",
+            "description": "Konu: kırpılır, ardışık boşluk teke iner; 1–200 karakter"
+          },
+          "date": {
+            "type": "string",
+            "format": "date",
+            "description": "Sözleşme tarihi: bugünden ileri ve bugünden 24 ay öncesinden eski olamaz (kurumun saat dilimi)"
+          },
+          "amount": {
+            "type": "string",
+            "description": "tr-TR biçimi: 45.000,00; en az 0,01, en çok 2 ondalık, en çok 999.999.999.999,99 (teklif tutarı kuralı). Aylık tekrarlıda aylık bedel"
+          },
+          "template": {
+            "type": "string",
+            "description": "one_time · equal_installments · recurring · manual · recurring_open_ended; tanımsız değer 400"
+          },
+          "installments": {
+            "type": "integer",
+            "description": "equal_installments: taksit sayısı 2–12; recurring: ay sayısı 2–24 (girilen tutar aylık bedeldir, sözleşme = tutar × ay); diğerlerinde dikkate alınmaz"
+          },
+          "startPeriod": {
+            "type": "string",
+            "description": "YYYY-AA; sözleşme ayından önce olamaz, en fazla 12 ay ileri; manual'da dikkate alınmaz"
+          },
+          "lines": {
+            "type": "array",
+            "description": "Yalnız manual: 1–24 satır; dönem sözleşme ayı ile +23 ay arası ve tekil, tutar en az 0.01 ve en çok 2 ondalık, toplam sözleşme tutarına tam eşit",
+            "items": {
+              "$ref": "#/components/schemas/ManualAllocationLine"
+            }
+          }
+        }
+      },
+      "CreatedDirectJob": {
+        "type": "object",
+        "required": [
+          "id",
+          "number",
+          "firstLineId"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "number": {
+            "type": "string",
+            "description": "İŞ-NNN"
+          },
+          "firstLineId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Dönem sırasıyla ilk gelir planı satırı"
           }
         }
       }
