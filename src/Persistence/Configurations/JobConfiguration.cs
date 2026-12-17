@@ -17,7 +17,8 @@ namespace CompanyScorecard.Persistence.Configurations;
 /// aylık tekrarlıda dolu ve 0'dan büyük (<see cref="MonthlyAmountCheckName"/>); uzatılacak işler kurum başına AKTİF
 /// süresiz işlerin kısmi indeksiyle bulunur (<see cref="OpenEndedIndexName"/>, plan R2). Spec 0034: sonlandırma alanları
 /// (son ay, gün, sonlandıran) üçü birlikte, yalnız süresizde ve son ay başlangıçtan önce değil
-/// (<see cref="EndedFieldsCheckName"/>); sonlandırılmış iş uzatma indeksinden çıkar.
+/// (<see cref="EndedFieldsCheckName"/>); sonlandırılmış iş uzatma indeksinden çıkar. Spec 0036: teklifsiz işte kaynak teklif
+/// yok, konu var (<see cref="DirectSubjectCheckName"/>); teklif benzersiz indeksi kalır (PostgreSQL NULL'ları çakıştırmaz).
 /// </summary>
 internal sealed class JobConfiguration : IEntityTypeConfiguration<Job>
 {
@@ -37,6 +38,9 @@ internal sealed class JobConfiguration : IEntityTypeConfiguration<Job>
 
     /// <summary>Sonlandırma alanları üçü birlikte; yalnız süresizde; son ay ≥ başlangıç (spec 0034 plan R4).</summary>
     public const string EndedFieldsCheckName = "ck_jobs_ended_fields";
+
+    /// <summary>Teklifsiz iş ⇔ konu dolu; dolu konu 1–200 karakter (spec 0036).</summary>
+    public const string DirectSubjectCheckName = "ck_jobs_direct_subject";
 
     /// <summary>Kapalı işin satırı yazılamaz (plan 0031 R2, <c>revenue_lines</c> tetikleyicisi).</summary>
     public const string LineOfClosedJobSqlState = "SCJ01";
@@ -77,6 +81,11 @@ internal sealed class JobConfiguration : IEntityTypeConfiguration<Job>
                     + " AND (ended_period IS NULL OR (template = 'RecurringOpenEnded'"
                     + " AND ended_period >= start_period))"
             );
+            table.HasCheckConstraint(
+                DirectSubjectCheckName,
+                "(quote_id IS NULL) = (subject IS NOT NULL)"
+                    + " AND (subject IS NULL OR char_length(subject) BETWEEN 1 AND 200)"
+            );
         });
         builder.HasKey(j => j.Id);
         builder.Property(j => j.Id).ValueGeneratedNever();
@@ -89,6 +98,9 @@ internal sealed class JobConfiguration : IEntityTypeConfiguration<Job>
         builder.Property(j => j.ContractAmount).HasPrecision(18, 2).IsRequired();
         builder.Property(j => j.MonthlyAmount).HasPrecision(18, 2);
         builder.Property(j => j.WonDate).IsRequired();
+
+        // Teklifsiz işin konusu (spec 0036); tekliften açılan işte boş.
+        builder.Property(j => j.Subject).HasMaxLength(Job.SubjectMaxLength);
         builder.Property(j => j.Status).HasConversion<string>().HasMaxLength(32).IsRequired();
         builder.Property(j => j.Template).HasConversion<string>().HasMaxLength(32).IsRequired();
         builder.Property(j => j.Installments).IsRequired();
@@ -139,7 +151,7 @@ internal sealed class JobConfiguration : IEntityTypeConfiguration<Job>
             .OnDelete(DeleteBehavior.Cascade);
 
         // NO ACTION: kurum silindiğinde zincirleme silme tamamlanır; tek başına teklif/müşteri silinmesi
-        // işi yetim bırakamaz.
+        // işi yetim bırakamaz. Teklifsiz işte (spec 0036) kaynak teklif yoktur: isteğe bağlı ilişki.
         builder
             .HasOne<Quote>()
             .WithMany()

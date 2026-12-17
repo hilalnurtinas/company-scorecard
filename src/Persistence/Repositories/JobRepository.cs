@@ -54,11 +54,19 @@ internal sealed class JobRepository(ScorecardDbContext dbContext) : IJobReposito
         return job;
     }
 
-    public async Task<JobView?> GetByQuoteIdAsync(Guid quoteId, CancellationToken cancellationToken)
+    public Task<JobView?> GetByQuoteIdAsync(Guid quoteId, CancellationToken cancellationToken) =>
+        GetViewAsync(dbContext.Jobs.Where(j => j.QuoteId == quoteId), cancellationToken);
+
+    public Task<JobView?> GetViewByIdAsync(Guid jobId, CancellationToken cancellationToken) =>
+        GetViewAsync(dbContext.Jobs.Where(j => j.Id == jobId), cancellationToken);
+
+    private async Task<JobView?> GetViewAsync(
+        IQueryable<Job> source,
+        CancellationToken cancellationToken
+    )
     {
-        var job = await dbContext
-            .Jobs.AsNoTracking()
-            .Where(j => j.QuoteId == quoteId)
+        var job = await source
+            .AsNoTracking()
             .Select(j => new
             {
                 j.Id,
