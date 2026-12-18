@@ -1,6 +1,6 @@
 # Spec 0036 — Teklifsiz doğrudan sözleşme ile iş açma
 
-- Status: In progress
+- Status: Shipped
 - Mode: lite
 - Plan: `specs/plans/0036-plan.md`
 - Self-critique: done
@@ -134,54 +134,54 @@ açılmış işi düzenleme ya da silme; açılıştan önceki tahsilatları top
 - Size: tek kullanıcı yeteneği (teklifsiz iş açmak), 12 gereksinim, 11 kabul kriteri.
 
 ## Acceptance criteria
-- [ ] AC-1 — Finans, Kartal Makine Ltd. için "Kompresör bakım sözleşmesi 2027", sözleşme tarihi 15.12.2026,
+- [x] AC-1 — Finans, Kartal Makine Ltd. için "Kompresör bakım sözleşmesi 2027", sözleşme tarihi 15.12.2026,
   tutar ₺360.000,00, 4 eşit taksit, başlangıç 2027-01 ile iş açar → yeni AKTİF iş sıradaki `İŞ-NNN`,
   sözleşme tutarı ₺360.000,00, 2027-01 … 2027-04 arası 4 BEKLİYOR ₺90.000,00 satır, kaynak teklif yok;
   hiçbir teklif oluşmaz ya da değişmez; Sahip ve Satış da aynı sonucu alır.
-- [ ] AC-2 — Şablonlar: tek seferlik, eşit taksit (kuruş farkı son taksitte), aylık tekrarlı bitişli
+- [x] AC-2 — Şablonlar: tek seferlik, eşit taksit (kuruş farkı son taksitte), aylık tekrarlı bitişli
   (₺45.000,00 × 12 = ₺540.000,00), süresiz (ilk plan bu ay + 11'e kadar) ve elle (toplam tam eşit) 0011,
   0032 ve 0033'ün örnekleriyle aynı satırları üretir; her durumda satır toplamı sözleşme tutarına eşittir;
   24 ay × ₺999.999.999.999,99 saklanır.
-- [ ] AC-3 — Sözleşme tarihi sınırları (bugün 17.12.2026): bugün ve 17.12.2024 kabul; 18.12.2026 ve
+- [x] AC-3 — Sözleşme tarihi sınırları (bugün 17.12.2026): bugün ve 17.12.2024 kabul; 18.12.2026 ve
   16.12.2024 reddedilir; 29.02.2028 için alt sınır 28.02.2026'dır (birim). Başlangıç dönemi sözleşme ayı ve
   +12 ay kabul, −1 ay ve +13 ay reddedilir; elle dönem sözleşme ayı ve +23 kabul, −1 ve +24 reddedilir;
   mesajlar "sözleşme ayı" der.
-- [ ] AC-4 — Adım 1 doğrulaması (istemci ve sunucu): müşterisiz, boş ve 201 karakterli konu, 200 karakter
+- [x] AC-4 — Adım 1 doğrulaması (istemci ve sunucu): müşterisiz, boş ve 201 karakterli konu, 200 karakter
   sınırı kabul; müşteri aramasında sonuç yokken "Müşteri bulunamadı. Önce Teklif Hattı › Müşteriler'den
   ekleyin." görünür; tutar ₺0,01 kabul, boş, ₺0,00, negatif, 3 ondalıklı ve üst sınırın üstü reddedilir; her red
   alanın yanında, "Devam" adım 2'ye geçmez; sunucuyu doğrudan çağıran geçersiz istek reddedilir ve hiçbir
   şey yazılmaz.
-- [ ] AC-5 — Hep-ya-hiç ve sayaç: iş, satır ya da olay kaydından biri yazılamazsa iş, satır, olay ve sayaç
+- [x] AC-5 — Hep-ya-hiç ve sayaç: iş, satır ya da olay kaydından biri yazılamazsa iş, satır, olay ve sayaç
   değişmez; eşzamanlı iki açılış iki farklı ardışık numara alır; tekliften kazanma ile teklifsiz açılış aynı
   sayacı paylaşır, numara tekrarlanmaz.
-- [ ] AC-6 — Olay kaydı: "İş açıldı (doğrudan sözleşme)" iş no, şablon ve satır sayısını (aylık tekrarlıda
+- [x] AC-6 — Olay kaydı: "İş açıldı (doğrudan sözleşme)" iş no, şablon ve satır sayısını (aylık tekrarlıda
   ay sayısı) taşır, konu, tutar ve müşteri içermez; güncellenemez ve silinemez; geçmiş sözleşme ayında açılış
   karnede "geçmiş ay değişti" işareti üretmez.
-- [ ] AC-7 — Görünüm: satır panelinde "Teklif: Doğrudan sözleşme", "Konu", "Sözleşme tarihi" ve Geçmiş'te
+- [x] AC-7 — Görünüm: satır panelinde "Teklif: Doğrudan sözleşme", "Konu", "Sözleşme tarihi" ve Geçmiş'te
   "İş açıldı · doğrudan sözleşme"; tekliften açılan işin satır paneli değişmez; liste araması iş no ve
   müşteriyle teklifsiz işi bulur; kayıttan sonra liste ve kartlar yenilenir, yeni işin ilk satırının paneli
   açılır ve "İŞ-NNN açıldı." duyurulur — süzgeç TAHSİL EDİLDİ iken de süzgeç değişmeden; Satış'ın açtığı
   işin panelinde "Tahsil edildi" yoktur; "İş aç" kayıt sürerken kapalıdır (ikinci tıklama ikinci iş açmaz).
-- [ ] AC-8 — Zincir: teklifsiz işin satırında kısmi tahsilat satırı böler ve toplam sözleşme tutarına eşit
+- [x] AC-8 — Zincir: teklifsiz işin satırında kısmi tahsilat satırı böler ve toplam sözleşme tutarına eşit
   kalır; tahsilat tarihi sözleşme tarihi ve bugün kabul, sözleşme tarihinden bir gün önce reddedilir;
   dönemi geçmiş BEKLİYOR satır GECİKTİ hesaplanır; karne gerçekleşmesi ve projeksiyonu bu satırları içerir;
   kazanma oranı ve açık teklif hattı açılıştan önceki ve sonraki değerde aynıdır.
-- [ ] AC-9 — Yetki ve kiracı: Görüntüleyici "Yeni iş" düğmesini görmez ve isteği sunucuda reddedilir;
+- [x] AC-9 — Yetki ve kiracı: Görüntüleyici "Yeni iş" düğmesini görmez ve isteği sunucuda reddedilir;
   başka kurumun müşterisiyle istek "bulunamadı" ile reddedilir ve hiçbir şey yazılmaz; oturumsuz istek
   reddedilir; A kurumunun teklifsiz işi B kurumunun listesinde ve satır panelinde görünmez.
-- [ ] AC-10 — Sihirbaz davranışı: "Geri" ve şablon değiştirmede girdiler korunur; iptal ya da Esc'te hiçbir
+- [x] AC-10 — Sihirbaz davranışı: "Geri" ve şablon değiştirmede girdiler korunur; iptal ya da Esc'te hiçbir
   şey yazılmaz ve odak "Yeni iş" düğmesine döner; kaydediliyor ve hata durumları mockup'taki metinle; hata
   sonrası girdiler korunur ve yeniden denenir.
-- [ ] AC-11 — Ekran durumları mockup 0036'daki sekmelerle aynı anlamdadır; boş durum yetkili rolde "Yeni iş"
+- [x] AC-11 — Ekran durumları mockup 0036'daki sekmelerle aynı anlamdadır; boş durum yetkili rolde "Yeni iş"
   ve "Teklif Hattı'na git", Görüntüleyicide yalnız "Teklif Hattı'na git" gösterir; sihirbaz klavyeyle baştan
   sona doldurulup kaydedilir.
 
 ## Definition of Done
-- [ ] Every acceptance criterion mapped to proof (test or reproducible observation)
-- [ ] `scripts/check` green
-- [ ] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
-- [ ] Docs / ADRs updated if behavior or architecture changed
-- [ ] Spec moved to `specs/done/` (it becomes immutable there)
+- [x] Every acceptance criterion mapped to proof (test or reproducible observation)
+- [x] `scripts/check` green
+- [x] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
+- [x] Docs / ADRs updated if behavior or architecture changed
+- [x] Spec moved to `specs/done/` (it becomes immutable there)
 
 ## Scorecard (fill at ship — honest numbers make the process improvable)
 | Metric | Value |
