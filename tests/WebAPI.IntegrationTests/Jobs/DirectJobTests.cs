@@ -599,8 +599,10 @@ public sealed class DirectJobTests(ApiFactory factory)
                 ]);
         }
 
-        // Tutar: teklif tutarıyla aynı kurallar ve mesajlar.
-        foreach (var amount in new[] { "", "0,00", "-5,00", "1,234", "1.000.000.000.000,00" })
+        // Tutar: teklif tutarıyla aynı kurallar ve mesajlar ("abc": biçim dalı; review round 1 I-3).
+        foreach (
+            var amount in new[] { "", "0,00", "-5,00", "1,234", "1.000.000.000.000,00", "abc" }
+        )
         {
             using var direct = await client.CreateDirectJobAsync(
                 setup.Owner,
