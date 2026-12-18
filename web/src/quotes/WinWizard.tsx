@@ -1158,6 +1158,11 @@ export function StepTwo({
   const recurring = template === 'recurring';
   // Süresiz: ay sayısı alanı DOM'dan (ve odak sırasından) kalkar (spec 0033 Req 1, Accessibility).
   const unbounded = recurring && openEnded;
+  // Özet satırı gösterilen önizlemeyle tutarlı kalır: güncel aylık bedel yokken (yenileniyor) gösterilen
+  // önizlemenin sunucu tutarı — kullanıcı metni yansıtılmaz (review 0036 round 3 L-1); kazanma hep dolu geçer.
+  const firstLine = preview.status === 'ready' ? preview.preview.lines[0] : undefined;
+  const shownMonthly =
+    monthly !== '' || firstLine === undefined ? monthly : formatAmountFull(firstLine.amount);
   const period = (
     <div className="fld">
       <label htmlFor={periodField.attrs.id}>Başlangıç dönemi</label>
@@ -1337,13 +1342,13 @@ export function StepTwo({
                 <div className="qt-sub">
                   {/* Ay sayısı sunucunun satır sayısı, aylık bedel teklif tutarı, planlanan tutar
                   sunucudan: önyüz çarpmaz, toplamaz (yasak 7). */}
-                  {`${preview.preview.lines.length} ay × ${monthly} = ${formatAmountFull(preview.preview.contractAmount)} · sonra her ay +${monthly}`}
+                  {`${preview.preview.lines.length} ay × ${shownMonthly} = ${formatAmountFull(preview.preview.contractAmount)} · sonra her ay +${shownMonthly}`}
                 </div>
               ) : recurring ? (
                 <div className="qt-sub">
                   {/* Ay sayısı önizlemenin istendiği girdiden, aylık bedel teklif tutarından, sözleşme
                   tutarı sunucudan: önyüz çarpmaz (yasak 7). */}
-                  {`${previewMonths(preview.key)} ay × ${monthly} = ${formatAmountFull(preview.preview.contractAmount)}`}
+                  {`${previewMonths(preview.key)} ay × ${shownMonthly} = ${formatAmountFull(preview.preview.contractAmount)}`}
                 </div>
               ) : (
                 <div className="qt-sub">

@@ -359,6 +359,38 @@ describe('NewJobWizard', () => {
     expect(info).not.toHaveTextContent('—');
   });
 
+  it('aylık tekrarlıda önizleme yenilenirken özet satırı gösterilen önizlemenin sunucu tutarıyla okunur, tutar boş kalmaz (review 3 L-1)', async () => {
+    let hold = false;
+    const pending = deferred();
+    const opened = await openWizard('finance', {
+      preview: async (request) => {
+        const body = (await request.clone().json()) as { template?: string };
+        if (body.template !== 'recurring') return json(200, DIRECT_PREVIEW_ONE_TIME);
+        return hold ? pending.promise : json(200, DIRECT_PREVIEW_RECURRING_12);
+      },
+    });
+    await fillStepOne(opened, '45.000,00');
+    const { dialog, user } = opened;
+    await user.click(within(dialog).getByRole('button', { name: 'Devam' }));
+    await within(dialog).findByRole('heading', { description: 'Adım 2/2' });
+    await user.click(within(dialog).getByRole('radio', { name: 'Aylık tekrarlı' }));
+    expect(await within(dialog).findByText('12 ay × ₺45.000,00 = ₺540.000,00')).toBeInTheDocument();
+
+    hold = true;
+    const months = within(dialog).getByRole('spinbutton', { name: /Ay sayısı/ });
+    await user.clear(months);
+    await user.type(months, '6');
+
+    // Yeni önizleme beklerken eski tablo ve özet görünür kalır; tutar eski önizlemenin sunucu değeridir.
+    await waitFor(() => {
+      expect(dialog.querySelector('.qt-prev-wrap')).toHaveAttribute('aria-busy', 'true');
+    });
+    expect(within(dialog).getByText('12 ay × ₺45.000,00 = ₺540.000,00')).toBeInTheDocument();
+    expect(dialog).not.toHaveTextContent('×  =');
+
+    pending.resolve(json(200, DIRECT_PREVIEW_RECURRING_12));
+  });
+
   it('elle şablonda iken ipucu dönemi "sözleşme ayı"na bağlar ve ilk satır sözleşme ayıyla açılır (Req 5)', async () => {
     const { dialog, user } = await openStepTwo();
 
