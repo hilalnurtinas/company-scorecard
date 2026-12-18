@@ -186,8 +186,8 @@ açılmış işi düzenleme ya da silme; açılıştan önceki tahsilatları top
 ## Scorecard (fill at ship — honest numbers make the process improvable)
 | Metric | Value |
 |---|---|
-| Spec revisions | |
-| Fix rounds | |
-| Review findings: real / noise / deferred | |
-| Regressions introduced | |
-| Bugs escaped to production | |
+| Spec revisions | 1 (taslak ve mockup 4e9561e; öz-eleştiri kararları ve mockup sürümü 6ed644a onaydan önce; onaydan sonra değişiklik yok) |
+| Fix rounds | 3 (review 1 → fix-1; VERIFY 1 → fix-2; review 3 → fix-3; review 2 ve 4 temiz) |
+| Review findings: real / noise / deferred | 8 / 4 / 0 (real: review 1 L-1, L-2, I-2, I-3, I-5; VERIFY 1 V-3, V-4; review 3 L-1 — hepsi Low/Info; noise: review 1 I-1, I-4; VERIFY 1 V-1, V-2) |
+| Regressions introduced | 0 (fix-2'nin yer tutucu değişikliği önizleme yenilenirken özet satırında boş tutar bıraktı; review round 3 L-1 olarak yakalandı, fix-3'te düzeldi) |
+| Bugs escaped to production | — (ship anında bilinmiyor) |
