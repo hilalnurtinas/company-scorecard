@@ -1220,7 +1220,14 @@ export function StepTwo({
         <>
           {recurring && (
             <div className="qt-info">
-              Aylık bedel <b>{monthly}</b> — {monthlySource}.{' '}
+              {/* Güncel önizleme yokken boş: tutar cümlesi yer tutucusuz (VERIFY 0036 V-4); kazanma hep dolu geçer. */}
+              {monthly === '' ? (
+                'Aylık bedel önizleme güncellenince gösterilir.'
+              ) : (
+                <>
+                  Aylık bedel <b>{monthly}</b> — {monthlySource}.
+                </>
+              )}{' '}
               {unbounded
                 ? 'Süresiz: her ay plana bir ay eklenir; sözleşme tutarı planlanan tutardır.'
                 : 'Sözleşme tutarı = aylık bedel × ay sayısı.'}

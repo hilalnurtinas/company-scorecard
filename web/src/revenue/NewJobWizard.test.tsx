@@ -328,7 +328,7 @@ describe('NewJobWizard', () => {
     });
   });
 
-  it('aylık tekrarlıda güncel önizleme yokken (400) bilgi kutusu kullanıcının yazdığı tutarı yansıtmaz, "—" gösterir (review 1 L-1; Known traps)', async () => {
+  it('aylık tekrarlıda güncel önizleme yokken (400) bilgi kutusu kullanıcının yazdığı tutarı yansıtmaz; tutar cümlesi yer tutucusuz okunur (review 1 L-1, VERIFY 1 V-4; Known traps)', async () => {
     const opened = await openWizard('finance', {
       preview: async (request) => {
         const body = (await request.clone().json()) as { template?: string };
@@ -352,8 +352,11 @@ describe('NewJobWizard', () => {
       await within(dialog).findByText('Ay sayısı 2 ile 24 arasında olmalı.'),
     ).toBeInTheDocument();
     const info = dialog.querySelector('.qt-info');
-    expect(info).toHaveTextContent('Aylık bedel — — girilen tutar.');
+    expect(info).toHaveTextContent(
+      'Aylık bedel önizleme güncellenince gösterilir. Sözleşme tutarı = aylık bedel × ay sayısı.',
+    );
     expect(info).not.toHaveTextContent('45000');
+    expect(info).not.toHaveTextContent('—');
   });
 
   it('elle şablonda iken ipucu dönemi "sözleşme ayı"na bağlar ve ilk satır sözleşme ayıyla açılır (Req 5)', async () => {
