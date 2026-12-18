@@ -86,15 +86,12 @@ export function NewJobWizard({ onCancel, onDone }: NewJobWizardProps) {
   const pendingFocus = useRef<string | null>(null);
   const saving = busy === 'saving';
   const request = useCallback((params: NewJobPreviewParams) => previewDirectJob(params), []);
-  const monthly = useCallback(
-    (current: AllocationPreview | undefined) => {
-      // Aylık tekrarlıda her satır aylık bedeldir: sunucunun okuduğu tutar gösterilir (Known traps);
-      // güncel önizleme yoksa yer tutucu — kullanıcının yazdığı metin geri yansıtılmaz (review 1 L-1).
-      const first = current?.lines[0];
-      return first !== undefined ? formatAmountFull(first.amount) : '—';
-    },
-    [],
-  );
+  const monthly = useCallback((current: AllocationPreview | undefined) => {
+    // Aylık tekrarlıda her satır aylık bedeldir: sunucunun okuduğu tutar gösterilir (Known traps);
+    // güncel önizleme yoksa yer tutucu — kullanıcının yazdığı metin geri yansıtılmaz (review 1 L-1).
+    const first = current?.lines[0];
+    return first !== undefined ? formatAmountFull(first.amount) : '—';
+  }, []);
   const plan = useAllocationStep({
     id,
     step,

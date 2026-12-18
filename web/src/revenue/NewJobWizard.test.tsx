@@ -348,7 +348,9 @@ describe('NewJobWizard', () => {
 
     await user.click(within(dialog).getByRole('radio', { name: 'Aylık tekrarlı' }));
 
-    expect(await within(dialog).findByText('Ay sayısı 2 ile 24 arasında olmalı.')).toBeInTheDocument();
+    expect(
+      await within(dialog).findByText('Ay sayısı 2 ile 24 arasında olmalı.'),
+    ).toBeInTheDocument();
     const info = dialog.querySelector('.qt-info');
     expect(info).toHaveTextContent('Aylık bedel — — girilen tutar.');
     expect(info).not.toHaveTextContent('45000');
