@@ -411,6 +411,32 @@ public sealed class JobBusinessRules(ITenantContext tenantContext) : BaseBusines
     private static ValidationException EndPeriodInvalid(string message) =>
         new([new ValidationExceptionModel { Property = EndPeriodField, Errors = [message] }]);
 
+    /// <summary>
+    /// Sözleşme tarihi handler'ın kendi "bugün"üne göre yeniden doğrulanır (spec 0036 Req 3; review round 1 I-5): doğrulayıcı
+    /// ile handler arasında kurumun gece yarısı geçerse domain koruyucusu 500 yerine alan hatası (400) döner.
+    /// </summary>
+    public void EnsureContractDate(DateOnly date, DateOnly today)
+    {
+        var error = ContractDate.Validate(date, today);
+        if (error is null)
+        {
+            return;
+        }
+
+        throw new ValidationException([
+            new ValidationExceptionModel
+            {
+                Property = nameof(IDirectJobFields.Date),
+                Errors =
+                [
+                    error == ContractDateError.Future
+                        ? DirectJobFieldsValidator.DateInFutureMessage
+                        : DirectJobFieldsValidator.DateTooOldMessage,
+                ],
+            },
+        ]);
+    }
+
     /// <summary>Tahsil bekleyen (BEKLİYOR ya da GECİKTİ) satır varken tamamlama 409 <c>job.has_open_lines</c> (Req 3).</summary>
     public void EnsureNoOpenLines(Job job)
     {

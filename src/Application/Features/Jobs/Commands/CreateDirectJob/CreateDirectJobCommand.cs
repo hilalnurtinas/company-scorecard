@@ -63,6 +63,7 @@ public sealed class CreateDirectJobCommandHandler(
 
         // Doğrulama sayaca dokunmadan önce: kurala uymayan girdide hiçbir şey yazılmaz (Req 7).
         var now = timeProvider.GetUtcNow();
+        rules.EnsureContractDate(request.Date, OrganizationClock.Today(now));
         var amount = DirectJobAmount.Parse(request);
         var (template, startPeriod) = WinFieldsParser.Parse(request);
         var allocation = rules.EnsureAllocation(

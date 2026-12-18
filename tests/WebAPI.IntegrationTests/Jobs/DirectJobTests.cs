@@ -3,6 +3,7 @@ using System.Reflection;
 using System.Text.Json;
 using CompanyScorecard.Application.Common.Persistence;
 using CompanyScorecard.Domain.Common;
+using CompanyScorecard.Domain.Customers;
 using CompanyScorecard.Domain.EventLog;
 using CompanyScorecard.Domain.Jobs;
 using CompanyScorecard.Domain.Users;
@@ -15,6 +16,8 @@ using CompanyScorecard.WebAPI.IntegrationTests.Scorecard;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Time.Testing;
 using Npgsql;
 
 namespace CompanyScorecard.WebAPI.IntegrationTests.Jobs;
@@ -318,6 +321,49 @@ public sealed class DirectJobTests(ApiFactory factory)
         job.Lines.Count.ShouldBe(24);
         job.Lines.ShouldAllBe(l => l.Amount == 999_999_999_999.99m);
         await factory.ShouldKeepContractSumAsync(setup.Tenant, job.Id);
+    }
+
+    [Fact]
+    public async Task CreateDirectJob_MidnightBetweenValidationAndHandler_BadRequest()
+    {
+        // Review round 1 I-5: doğrulayıcı 17.12'yi, handler (müşteri okunduktan sonra) 18.12'yi görür. Alt sınır
+        // tarihli (17.12.2024) istek 500 değil alan hatasıyla (400) reddedilir ve hiçbir şey yazılmaz.
+        var clock = new FakeTimeProvider(new DateTimeOffset(2026, 12, 17, 20, 0, 0, TimeSpan.Zero));
+        var gate = new MidnightGate(clock);
+        await using var app = factory.WithWebHostBuilder(builder =>
+            builder.ConfigureTestServices(services =>
+            {
+                services.RemoveAll<TimeProvider>();
+                services.AddSingleton<TimeProvider>(clock);
+                var original = services.Last(d => d.ServiceType == typeof(ICustomerRepository));
+                services.Remove(original);
+                services.AddScoped<ICustomerRepository>(provider => new MidnightCustomerRepository(
+                    (ICustomerRepository)
+                        ActivatorUtilities.CreateInstance(provider, original.ImplementationType!),
+                    gate
+                ));
+            })
+        );
+        using var client = app.CreateClient();
+        var setup = await SetupAsync(client, "Gece Yarısı");
+        var before = await factory.TenantStateAsync(setup.Tenant);
+
+        gate.Armed = true;
+        using var response = await client.CreateDirectJobAsync(
+            setup.Owner,
+            JobRequests.DirectJobBody(
+                setup.Customer,
+                "Gece",
+                new DateOnly(2024, 12, 17),
+                "1.000,00"
+            )
+        );
+
+        gate.Crossed.ShouldBeTrue();
+        (await response.ShouldBeProblemAsync(HttpStatusCode.BadRequest, Validation))
+            .FieldErrors()
+            .ShouldBe([("date", "Sözleşme tarihi en fazla 24 ay geriye gidebilir.")]);
+        (await factory.TenantStateAsync(setup.Tenant)).ShouldBe(before);
     }
 
     [Fact]
@@ -1345,6 +1391,72 @@ public sealed class DirectJobTests(ApiFactory factory)
     private static bool JobCodesIsManual(Dictionary<string, object?> body) =>
         body.TryGetValue("template", out var template)
         && template as string == QuoteWinRequests.Manual;
+
+    /// <summary>Kurulduktan sonraki ilk müşteri okumasında saati kurumun gece yarısının ötesine alır (I-5).</summary>
+    private sealed class MidnightGate(FakeTimeProvider clock)
+    {
+        public bool Armed { get; set; }
+
+        public bool Crossed { get; private set; }
+
+        public void Cross()
+        {
+            if (!Armed || Crossed)
+            {
+                return;
+            }
+
+            // 21:00:00.001 UTC = 18.12.2026 00:00:00.001 (Europe/Istanbul).
+            clock.SetUtcNow(new DateTimeOffset(2026, 12, 17, 21, 0, 0, 1, TimeSpan.Zero));
+            Crossed = true;
+        }
+    }
+
+    /// <summary>Müşteri okumasından hemen önce <see cref="MidnightGate"/>'i tetikleyen sarmalayıcı (yalnız aktarım).</summary>
+    private sealed class MidnightCustomerRepository(ICustomerRepository inner, MidnightGate gate)
+        : ICustomerRepository
+    {
+        public Task<Customer?> GetAsync(Guid id, CancellationToken cancellationToken)
+        {
+            gate.Cross();
+            return inner.GetAsync(id, cancellationToken);
+        }
+
+        public Task<Customer?> GetForUpdateAsync(Guid id, CancellationToken cancellationToken) =>
+            inner.GetForUpdateAsync(id, cancellationToken);
+
+        public Task<CustomerTitleMatch?> FindByTitleKeyAsync(
+            string titleKey,
+            CancellationToken cancellationToken
+        ) => inner.FindByTitleKeyAsync(titleKey, cancellationToken);
+
+        public Task<CustomerPageResult> ListAsync(
+            string? foldedSearch,
+            int page,
+            CancellationToken cancellationToken
+        ) => inner.ListAsync(foldedSearch, page, cancellationToken);
+
+        public Task AddAsync(Customer customer, CancellationToken cancellationToken) =>
+            inner.AddAsync(customer, cancellationToken);
+
+        public Task<IReadOnlySet<string>> ListTitleKeysAsync(CancellationToken cancellationToken) =>
+            inner.ListTitleKeysAsync(cancellationToken);
+
+        public Task<IReadOnlyDictionary<string, CustomerTitleMatch>> ListTitleIndexAsync(
+            CancellationToken cancellationToken
+        ) => inner.ListTitleIndexAsync(cancellationToken);
+
+        public Task AddRangeAsync(
+            IReadOnlyList<Customer> customers,
+            CancellationToken cancellationToken
+        ) => inner.AddRangeAsync(customers, cancellationToken);
+
+        public Task UpdateAsync(
+            Customer customer,
+            uint expectedVersion,
+            CancellationToken cancellationToken
+        ) => inner.UpdateAsync(customer, expectedVersion, cancellationToken);
+    }
 
     private sealed record Setup(
         TestTenant Tenant,
