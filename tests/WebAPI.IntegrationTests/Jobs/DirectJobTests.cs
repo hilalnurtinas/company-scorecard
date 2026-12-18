@@ -252,6 +252,47 @@ public sealed class DirectJobTests(ApiFactory factory)
     }
 
     [Fact]
+    public async Task CreateDirectJob_OpenEnded_TwoYearsBack_ThirtySixLines()
+    {
+        // Spec Req 5 (öz-eleştiri G4; review round 1 I-2): 24 ay geride başlayan süresiz iş, başlangıçtan bu ay + 11'e
+        // kadar 36 satır; geçmiş satırlar GECİKTİ hesaplanır, Σ = sözleşme.
+        await using var app = factory.AtInstant(December17);
+        using var client = app.CreateClient();
+        var setup = await SetupAsync(client, "İki Yıl");
+        var date = new DateOnly(2024, 12, 17);
+        var body = JobRequests.DirectJobBody(
+            setup.Customer,
+            "Süresiz iki yıl",
+            date,
+            "1.000,00",
+            OpenEnded,
+            null,
+            "2024-12"
+        );
+
+        var preview = await client.PreviewDirectJobOkAsync(
+            setup.Owner,
+            JobRequests.DirectPreviewBodyOf(body)
+        );
+        preview.GetProperty("lines").GetArrayLength().ShouldBe(36);
+        preview.Text("contractAmount").ShouldBe("36000.00");
+
+        var created = await client.CreateDirectJobOkAsync(setup.Owner, body);
+        var job = await factory.StoredJobWithLinesAsync(setup.Tenant, created.JobId());
+        var lines = job.Lines.OrderBy(l => l.Period).ToList();
+        lines.Count.ShouldBe(36);
+        lines[0].Period.ToString().ShouldBe("2024-12");
+        lines[^1].Period.ToString().ShouldBe("2027-11");
+        lines.ShouldAllBe(l => l.Amount == 1_000m);
+        job.Installments.ShouldBe(36);
+        job.ContractAmount.ShouldBe(36_000m);
+        await factory.ShouldKeepContractSumAsync(setup.Tenant, job.Id);
+
+        (await client.LineOkAsync(setup.Owner, lines[0].Id)).Text("status").ShouldBe("overdue");
+        (await client.LineOkAsync(setup.Owner, lines[24].Id)).Text("status").ShouldBe("pending");
+    }
+
+    [Fact]
     public async Task CreateDirectJob_MaxAmountTimes24_Stored()
     {
         using var client = factory.CreateClient();
