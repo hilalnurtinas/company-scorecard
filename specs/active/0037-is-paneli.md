@@ -190,8 +190,8 @@ ayrı bir iş listesi ekranı, işi düzenleme ya da silme, yeni bir geçiş tü
 ## Scorecard (fill at ship — honest numbers make the process improvable)
 | Metric | Value |
 |---|---|
-| Spec revisions | |
-| Fix rounds | |
-| Review findings: real / noise / deferred | |
-| Regressions introduced | |
-| Bugs escaped to production | |
+| Spec revisions | 1 (onaydan önce taslak d696458 ve öz-eleştiri de2366a; onaydan sonra R-08: Req 2 ve AC-3 yenileme maddesi "oturum sürerken", b945377) |
+| Fix rounds | 3 (review 1 → fix-1; review 2 → fix-2; VERIFY 1 → fix-3; review 3, 4 ve VERIFY 2 temiz) |
+| Review findings: real / noise / deferred | 6 / 7 / 0 (real: review 1 F-1, F-3; review 2 F-1; VERIFY 1 F-1 (R-08), F-2, F-5 — noise: review 1 F-2; VERIFY 1 F-3, F-4, I; VERIFY 2 I-1, I-2, I-3; oturum kalıcılığı R-08 ile B-43) |
+| Regressions introduced | 0 |
+| Bugs escaped to production | — (ship anında bilinmiyor) |
