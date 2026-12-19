@@ -2,6 +2,7 @@ using CompanyScorecard.Application.Common.Persistence;
 using CompanyScorecard.Domain.Common;
 using CompanyScorecard.Domain.EventLog;
 using CompanyScorecard.Domain.Jobs;
+using CompanyScorecard.Domain.Quotes;
 using CompanyScorecard.Domain.Targets;
 using CompanyScorecard.Persistence.Contexts;
 using Microsoft.EntityFrameworkCore;
@@ -193,6 +194,77 @@ internal sealed class ScorecardReadModel(
         }
         return periods;
     }
+
+    public Task<bool> HasAnyExpenseAsync(CancellationToken cancellationToken) =>
+        dbContext.Expenses.AsNoTracking().AnyAsync(cancellationToken);
+
+    public async Task<WeekMovementView> GetWeekMovementAsync(
+        DateOnly from,
+        DateOnly to,
+        DateTimeOffset openedFrom,
+        DateTimeOffset openedTo,
+        CancellationToken cancellationToken
+    )
+    {
+        // Spec 0038 Req 6: tahsilat tarihi o haftada olan tahsilatlar (iptal edilmiş işin tahsil edilmiş satırı da
+        // gerçekleşmededir, spec 0031); kapanış tarihi o haftada olan KAZANILDI teklifler, geçerli sürüm tutarıyla;
+        // o hafta açılan teklifsiz işler (spec 0036).
+        var collected = await dbContext
+            .RevenueLines.AsNoTracking()
+            .Where(l =>
+                l.Status == RevenueLineStatus.Collected
+                && l.CollectedDate >= from
+                && l.CollectedDate <= to
+            )
+            .GroupBy(l => 1)
+            .Select(g => new { Total = g.Sum(l => l.Amount), Count = g.Count() })
+            .SingleOrDefaultAsync(cancellationToken);
+        var won = await (
+            from q in dbContext.Quotes.AsNoTracking()
+            join r in dbContext.QuoteRevisions.AsNoTracking() on q.Id equals r.QuoteId
+            where
+                r.RevisionNo == q.CurrentRevisionNo
+                && q.Status == QuoteStatus.Won
+                && q.ClosedDate >= @from
+                && q.ClosedDate <= to
+            select r.Amount
+        )
+            .GroupBy(a => 1)
+            .Select(g => new { Total = g.Sum(), Count = g.Count() })
+            .SingleOrDefaultAsync(cancellationToken);
+        var directJobs = await dbContext
+            .Jobs.AsNoTracking()
+            .CountAsync(
+                j => j.QuoteId == null && j.CreatedAt >= openedFrom && j.CreatedAt < openedTo,
+                cancellationToken
+            );
+        return new WeekMovementView(
+            collected?.Total ?? 0m,
+            collected?.Count ?? 0,
+            won?.Count ?? 0,
+            won?.Total ?? 0m,
+            directJobs
+        );
+    }
+
+    public async Task<IReadOnlyList<OverdueLineView>> GetOldestOverdueAsync(
+        Period currentMonth,
+        int take,
+        CancellationToken cancellationToken
+    ) =>
+        await (
+            from l in dbContext.RevenueLines.AsNoTracking()
+            join j in dbContext.Jobs.AsNoTracking() on l.JobId equals j.Id
+            join c in dbContext.Customers.AsNoTracking() on j.CustomerId equals c.Id
+            where
+                l.Status == RevenueLineStatus.Pending
+                && j.Status != JobStatus.Cancelled
+                && l.Period < currentMonth
+            orderby l.Period, j.Sequence, l.Sequence
+            select new OverdueLineView(j.Number, c.Title, l.Period, l.Amount)
+        )
+            .Take(take)
+            .ToListAsync(cancellationToken);
 
     public async Task<bool> HasAnyDataAsync(CancellationToken cancellationToken) =>
         await dbContext.Quotes.AsNoTracking().AnyAsync(cancellationToken)

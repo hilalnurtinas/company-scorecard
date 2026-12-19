@@ -43,6 +43,8 @@ public static class PersistenceServiceRegistration
         services.AddScoped<IScorecardReadModel, ScorecardReadModel>();
         services.AddScoped<IChainTransaction, ChainTransaction>();
         services.AddScoped<IAssigneeLookup, AssigneeLookup>();
+        services.AddScoped<IOrganizationDirectory, OrganizationDirectory>();
+        services.AddScoped<IWeeklySummaryStore, WeeklySummaryStore>();
         services.AddScoped<DevelopmentDataSeeder>();
         return services;
     }

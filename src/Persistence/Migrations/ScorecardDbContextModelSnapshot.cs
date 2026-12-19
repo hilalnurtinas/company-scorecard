@@ -774,6 +774,92 @@ namespace CompanyScorecard.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("CompanyScorecard.Domain.Notifications.WeeklySummaryDispatch", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<int>("Attempts")
+                        .HasColumnType("integer")
+                        .HasColumnName("attempts");
+
+                    b.Property<DateTimeOffset>("LastAttemptAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("last_attempt_at");
+
+                    b.Property<Guid>("OrganizationId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("organization_id");
+
+                    b.Property<DateTimeOffset?>("SentAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("sent_at");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("status");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.Property<DateOnly>("WeekStart")
+                        .HasColumnType("date")
+                        .HasColumnName("week_start");
+
+                    b.HasKey("Id")
+                        .HasName("pk_weekly_summary_dispatches");
+
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("ix_weekly_summary_dispatches_user_id");
+
+                    b.HasIndex("OrganizationId", "WeekStart", "UserId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_weekly_summary_dispatches_organization_week_user");
+
+                    b.ToTable("weekly_summary_dispatches", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_weekly_summary_dispatches_attempts", "attempts BETWEEN 1 AND 3");
+                        });
+                });
+
+            modelBuilder.Entity("CompanyScorecard.Domain.Notifications.WeeklySummaryPreference", b =>
+                {
+                    b.Property<Guid>("OrganizationId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("organization_id");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.Property<bool>("Enabled")
+                        .HasColumnType("boolean")
+                        .HasColumnName("enabled");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("OrganizationId", "UserId")
+                        .HasName("pk_weekly_summary_preferences");
+
+                    b.HasIndex("UserId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_weekly_summary_preferences_user_id");
+
+                    b.ToTable("weekly_summary_preferences", (string)null);
+                });
+
             modelBuilder.Entity("CompanyScorecard.Domain.Organizations.Organization", b =>
                 {
                     b.Property<Guid>("Id")
@@ -795,6 +881,14 @@ namespace CompanyScorecard.Persistence.Migrations
                         .HasColumnType("integer")
                         .HasDefaultValue(0)
                         .HasColumnName("owners_version");
+
+                    b.Property<string>("TimeZoneId")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasDefaultValue("Europe/Istanbul")
+                        .HasColumnName("time_zone_id");
 
                     b.Property<uint>("Version")
                         .IsConcurrencyToken()
@@ -1572,6 +1666,40 @@ namespace CompanyScorecard.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_revenue_lines_organizations_organization_id");
+                });
+
+            modelBuilder.Entity("CompanyScorecard.Domain.Notifications.WeeklySummaryDispatch", b =>
+                {
+                    b.HasOne("CompanyScorecard.Domain.Organizations.Organization", null)
+                        .WithMany()
+                        .HasForeignKey("OrganizationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_weekly_summary_dispatches_organizations_organization_id");
+
+                    b.HasOne("CompanyScorecard.Domain.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_weekly_summary_dispatches_users_user_id");
+                });
+
+            modelBuilder.Entity("CompanyScorecard.Domain.Notifications.WeeklySummaryPreference", b =>
+                {
+                    b.HasOne("CompanyScorecard.Domain.Organizations.Organization", null)
+                        .WithMany()
+                        .HasForeignKey("OrganizationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_weekly_summary_preferences_organizations_organization_id");
+
+                    b.HasOne("CompanyScorecard.Domain.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_weekly_summary_preferences_users_user_id");
                 });
 
             modelBuilder.Entity("CompanyScorecard.Domain.Quotes.CustomerDecision", b =>
