@@ -1,4 +1,5 @@
 using System.Security.Cryptography;
+using CompanyScorecard.Application.Common.Notifications;
 using CompanyScorecard.Application.Common.Persistence;
 using CompanyScorecard.Application.Common.Security;
 using CompanyScorecard.Domain.Organizations;
@@ -40,6 +41,12 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 
     /// <summary>Müşteri bağlantısı yarış testleri (spec 0029 review 1 M-1).</summary>
     public ShareLinkHooks ShareLinkHooks { get; } = new();
+
+    /// <summary>Haftalık özetin (spec 0038) sahte göndericisi: gerçek SMTP yok.</summary>
+    public FakeEmailSender Mail { get; } = new();
+
+    /// <summary>E-postadaki bağlantıların kökü (spec 0038 Req 9).</summary>
+    public const string AppBaseUrl = "https://karne.test";
 
     public FakeTimeProvider Clock { get; } =
         new(new DateTimeOffset(2026, 12, 6, 9, 0, 0, TimeSpan.Zero));
@@ -178,6 +185,10 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         builder.UseSetting("ConnectionStrings:Default", _database.GetConnectionString());
         builder.UseSetting("Jwt:SigningKey", _signingKey);
         builder.UseSetting("Seed:Password", string.Empty);
+        builder.UseSetting("WeeklySummary:TokenKey", RandomSecret() + RandomSecret());
+        builder.UseSetting("WeeklySummary:AppBaseUrl", AppBaseUrl);
+        builder.UseSetting("WeeklySummary:From", "Şirket Karnesi <ozet@karne.test>");
+        builder.UseSetting("WeeklySummary:SchedulerEnabled", "false");
         builder.ConfigureLogging(logging =>
         {
             logging.AddProvider(_logs);
@@ -187,6 +198,8 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         {
             services.RemoveAll<TimeProvider>();
             services.AddSingleton<TimeProvider>(Clock);
+            services.RemoveAll<IEmailSender>();
+            services.AddSingleton<IEmailSender>(Mail);
 
             // Yarış testleri (review 0024 H-1): kullanıcı deposu sahip sayımından sonra kanca çağırır.
             var users = services.Single(d => d.ServiceType == typeof(IUserRepository));
