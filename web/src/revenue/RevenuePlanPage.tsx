@@ -94,14 +94,19 @@ export function RevenuePlanPage({ role, lineId }: RevenuePlanPageProps) {
   }, [openerLineId]);
 
   // Kapatmadan sonra liste tek sütuna döner (tablo yeniden kurulur): odak açan satıra verilir; açan satır
-  // listede değilse (süzgeçten düştü ya da adresle açıldı) liste tablosuna — odak <body>'ye düşmez (F-3).
+  // listede değilse (süzgeçten düştü ya da adresle açıldı) liste tablosuna, liste boşsa (tablo çizilmez) her durumda
+  // çizilen "Gelir planı" başlığına — odak <body>'ye düşmez (review round 1 F-3, round 2 F-1).
   useLayoutEffect(() => {
     const rowId = focusRowAfterClose.current;
     if (rowId === undefined || jobId !== undefined) return;
     focusRowAfterClose.current = undefined;
     const row =
       rowId === '' ? null : document.querySelector<HTMLElement>(`tr[data-line-id="${rowId}"]`);
-    (row ?? document.querySelector<HTMLElement>('table[data-revenue-lines]'))?.focus();
+    (
+      row ??
+      document.querySelector<HTMLElement>('table[data-revenue-lines]') ??
+      document.querySelector<HTMLElement>('h2[data-revenue-heading]')
+    )?.focus();
   });
   const handleCollected = useCallback(() => {
     // Tahsilattan sonra liste (süzgeç ve arama korunarak) ve özet kartlar yenilenir; kısmide
@@ -220,7 +225,9 @@ export function RevenuePlanPage({ role, lineId }: RevenuePlanPageProps) {
       <div className="cs-head">
         <div>
           <div className="sk-kpi-eyebrow">İş ve Gelir Planı</div>
-          <h2>Gelir planı</h2>
+          <h2 data-revenue-heading tabIndex={-1}>
+            Gelir planı
+          </h2>
           <div className="sk-cell-id">
             {ready && organizationTotal !== undefined
               ? `${organizationTotal} satır · Tüm tutarlar KDV hariç`

@@ -559,11 +559,15 @@ describe('RevenuePlanPage', () => {
     };
 
     /** Liste, özet, satır ve iş yanıtları; `cancelled` sonrası liste ve iş değişir. */
-    function jobPageApi(role: 'owner' | 'finance' | 'viewer' = 'finance') {
+    function jobPageApi(
+      role: 'owner' | 'finance' | 'viewer' = 'finance',
+      { emptyAfterCancel = false }: { emptyAfterCancel?: boolean } = {},
+    ) {
       let cancelled = false;
+      const afterCancel = emptyAfterCancel ? [] : [LINE_004];
       const fake = revenueApi({
         role,
-        list: () => json(200, linePage(cancelled ? [LINE_004] : [LINE_001, LINE_004])),
+        list: () => json(200, linePage(cancelled ? afterCancel : [LINE_001, LINE_004])),
         summary: () =>
           json(200, cancelled ? { ...SUMMARY, overdueWhole: '175000', overdueCount: 3 } : SUMMARY),
       });
@@ -786,6 +790,29 @@ describe('RevenuePlanPage', () => {
 
       expect(window.location.pathname).toBe(PATH);
       expect(screen.getByRole('table', { name: 'Gelir planı satırları' })).toHaveFocus();
+    });
+
+    it('iptalden sonra süzgeçli liste boşken "×" iken odak "Gelir planı" başlığına gider, <body>\'ye düşmez (AC-11; review round 2 F-1)', async () => {
+      mockFetch(jobPageApi('owner', { emptyAfterCancel: true }).handler);
+      renderAt(`${PATH}/${LINE_001.id}`);
+      const user = userEvent.setup();
+      await openJobFromLine(user);
+
+      await user.click(screen.getByRole('button', { name: 'İşi iptal et' }));
+      const dialog = await screen.findByRole('dialog', { name: 'İşi iptal et' });
+      await user.type(within(dialog).getByLabelText('Gerekçe (zorunlu)'), JOB_006_CANCEL_REASON);
+      await user.click(within(dialog).getByRole('button', { name: 'İşi iptal et' }));
+      await screen.findByRole('heading', { level: 3, name: 'İŞ-001 İPTAL' });
+      await waitFor(() => {
+        expect(
+          screen.queryByRole('table', { name: 'Gelir planı satırları' }),
+        ).not.toBeInTheDocument();
+      });
+
+      await user.click(screen.getByRole('button', { name: 'Paneli kapat' }));
+
+      expect(window.location.pathname).toBe(PATH);
+      expect(screen.getByRole('heading', { level: 2, name: 'Gelir planı' })).toHaveFocus();
     });
   });
 });
