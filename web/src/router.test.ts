@@ -129,7 +129,7 @@ describe('router', () => {
       expect(matchRoute(path)).toEqual({ name: 'unknown' });
     });
 
-    it('durumla gezinildiğinde iken açan satır history.state\'te durur, adreste görünmez; durumsuz gezinme onu taşımaz', () => {
+    it("durumla gezinildiğinde iken açan satır history.state'te durur, adreste görünmez; durumsuz gezinme onu taşımaz", () => {
       window.history.replaceState(null, '', revenueLinePath(LINE));
       navigate(revenueJobPath(JOB), { state: { fromLineId: LINE } });
 
