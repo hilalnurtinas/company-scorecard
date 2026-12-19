@@ -1,7 +1,7 @@
 // Spec 0012 — İş ve Gelir Planı ekranı (Req 1–4; AC-7, AC-8 arayüz kısmı; mockup 0012
 // #gelir-plani-*). Satır durumu, gün sayısı ve kart toplamları sahte sunucudan gelir; önyüz yalnız
 // biçimlendirir.
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { customerPage, withOrganization } from '../test/customers';
@@ -13,6 +13,10 @@ import {
   DETAIL_009_DIRECT,
   DIRECT_PREVIEW_ONE_TIME,
   DIRECT_SUBJECT,
+  JOB_001_CANCELLED_DETAIL,
+  JOB_001_DETAIL,
+  JOB_001_ID,
+  JOB_006_CANCEL_REASON,
   KARTAL,
   LINE_001,
   LINE_003,
@@ -22,6 +26,8 @@ import {
   SUMMARY,
   SUMMARY_EMPTY,
 } from '../test/revenue';
+import { App } from '../App';
+import { revenueJobPath, revenueLinePath } from '../router';
 
 const PATH = '/is-ve-gelir-plani';
 
@@ -534,5 +540,279 @@ describe('RevenuePlanPage', () => {
         }
       },
     );
+  });
+
+  // Spec 0037 — iş paneli sayfada (Req 1, 2, 4, 6; AC-1, AC-3, AC-5, AC-11; mockup 0037
+  // #satir-paneli-is-baglantisi, #is-paneli-*).
+  describe('İş paneli', () => {
+    /** İŞ-001'in listede olmayan Ekim satırı (TAHSİL EDİLDİ): dönem bağlantısıyla açılır. */
+    const OCTOBER = JOB_001_DETAIL.lines[0] as { id: string };
+    const DETAIL_001_OCTOBER = {
+      ...DETAIL_001,
+      id: OCTOBER.id,
+      period: '2026-10',
+      status: 'collected',
+      overdueDays: undefined,
+      collectedDate: '2026-11-03',
+      collectedBy: 'Derya Akın',
+      collectedAt: '2026-11-03T08:00:00Z',
+    };
+
+    /** Liste, özet, satır ve iş yanıtları; `cancelled` sonrası liste ve iş değişir. */
+    function jobPageApi(
+      role: 'owner' | 'finance' | 'viewer' = 'finance',
+      { emptyAfterCancel = false }: { emptyAfterCancel?: boolean } = {},
+    ) {
+      let cancelled = false;
+      const afterCancel = emptyAfterCancel ? [] : [LINE_004];
+      const fake = revenueApi({
+        role,
+        list: () => json(200, linePage(cancelled ? afterCancel : [LINE_001, LINE_004])),
+        summary: () =>
+          json(200, cancelled ? { ...SUMMARY, overdueWhole: '175000', overdueCount: 3 } : SUMMARY),
+      });
+      const handler: Handler = async (request) => {
+        const url = new URL(request.url);
+        if (url.pathname === `/api/jobs/${JOB_001_ID}/cancel` && request.method === 'POST') {
+          cancelled = true;
+          return json(200, JOB_001_CANCELLED_DETAIL);
+        }
+        if (url.pathname === `/api/jobs/${JOB_001_ID}`) {
+          // Kayıt için istek kayda geçer (fake.handler'ın kaydıyla aynı biçim).
+          fake.requests.push({ path: url.pathname, search: url.searchParams });
+          return json(200, cancelled ? JOB_001_CANCELLED_DETAIL : JOB_001_DETAIL);
+        }
+        if (url.pathname === `/api/revenue-lines/${OCTOBER.id}`) {
+          return json(200, DETAIL_001_OCTOBER);
+        }
+        return fake.handler(request);
+      };
+      return { handler, requests: fake.requests };
+    }
+
+    function selectedRows() {
+      const table = screen.getByRole('table', { name: 'Gelir planı satırları' });
+      return within(table)
+        .getAllByRole('row')
+        .filter((row) => row.getAttribute('aria-current') === 'true')
+        .map((row) => row.querySelector('td')?.textContent);
+    }
+
+    async function openJobFromLine(user: ReturnType<typeof userEvent.setup>) {
+      const linePanel = (
+        await screen.findByRole('heading', { level: 3, name: 'İŞ-001 · Kasım 2026' })
+      ).closest('aside') as HTMLElement;
+      await user.click(within(linePanel).getByRole('link', { name: 'İşi göster' }));
+      return screen.findByRole('heading', { level: 3, name: 'İŞ-001 AKTİF' });
+    }
+
+    it('"İşi göster" iken panel iş paneline dönüşür, odak başlıkta; liste, süzgeç ve arama değişmez, açan satır seçili kalır (AC-1, AC-11)', async () => {
+      const fake = jobPageApi();
+      mockFetch(fake.handler);
+      renderAt(PATH);
+      await screen.findByRole('table', { name: 'Gelir planı satırları' });
+      const user = userEvent.setup();
+      await user.click(screen.getByRole('button', { name: 'GECİKTİ' }));
+      fireEvent.change(screen.getByRole('searchbox', { name: 'Satır ara' }), {
+        target: { value: 'doruk' },
+      });
+      await waitFor(() => {
+        expect(listQueries(fake.requests).at(-1)).toEqual({
+          page: '1',
+          status: 'overdue',
+          search: 'doruk',
+        });
+      });
+      // Klavyeyle: satır → Enter → satır paneli; "İşi göster"e Tab → Enter.
+      const table = screen.getByRole('table', { name: 'Gelir planı satırları' });
+      (within(table).getAllByRole('row')[1] as HTMLElement).focus();
+      await user.keyboard('{Enter}');
+      await screen.findByRole('heading', { level: 3, name: 'İŞ-001 · Kasım 2026' });
+      const listsBefore = listQueries(fake.requests).length;
+      await user.tab();
+      await user.tab();
+      expect(screen.getByRole('link', { name: 'İşi göster' })).toHaveFocus();
+      await user.keyboard('{Enter}');
+
+      const heading = await screen.findByRole('heading', { level: 3, name: 'İŞ-001 AKTİF' });
+      expect(heading).toHaveFocus();
+      expect(window.location.pathname).toBe(revenueJobPath(JOB_001_ID));
+      expect(screen.queryByRole('complementary', { name: 'Satır ayrıntısı' })).toBeNull();
+      expect(selectedRows()).toEqual(['İŞ-001Dorukkaya İnşaat A.Ş.']);
+      expect(screen.getByRole('button', { name: 'GECİKTİ' })).toHaveAttribute(
+        'aria-pressed',
+        'true',
+      );
+      expect(screen.getByRole('searchbox', { name: 'Satır ara' })).toHaveValue('doruk');
+      expect(listQueries(fake.requests)).toHaveLength(listsBefore);
+      expect(
+        within(heading.closest('aside') as HTMLElement).getByRole('link', {
+          name: '← Satıra dön (Kasım 2026)',
+        }),
+      ).toBeVisible();
+    });
+
+    it('"← Satıra dön" iken açan satırın paneline döner, odak satır paneli başlığında (AC-3, AC-11)', async () => {
+      mockFetch(jobPageApi().handler);
+      renderAt(`${PATH}/${LINE_001.id}`);
+      const user = userEvent.setup();
+      await openJobFromLine(user);
+
+      await user.click(screen.getByRole('link', { name: '← Satıra dön (Kasım 2026)' }));
+
+      expect(window.location.pathname).toBe(revenueLinePath(LINE_001.id));
+      expect(
+        await screen.findByRole('heading', { level: 3, name: 'İŞ-001 · Kasım 2026' }),
+      ).toHaveFocus();
+      expect(selectedRows()).toEqual(['İŞ-001Dorukkaya İnşaat A.Ş.']);
+    });
+
+    it('tablodaki dönem iken o satırın satır panelini açar (listede olmasa da); sonra "İşi göster" → "← Satıra dön" iş panelini açan son satıra döner (AC-3)', async () => {
+      mockFetch(jobPageApi().handler);
+      renderAt(`${PATH}/${LINE_001.id}`);
+      const user = userEvent.setup();
+      await openJobFromLine(user);
+
+      await user.click(screen.getByRole('link', { name: 'Ekim 2026 satırını aç' }));
+
+      expect(window.location.pathname).toBe(revenueLinePath(OCTOBER.id));
+      const october = await screen.findByRole('heading', {
+        level: 3,
+        name: 'İŞ-001 · Ekim 2026',
+      });
+      expect(october).toHaveFocus();
+      // Ekim satırı süzgece (Açık) uymaz: listede seçili satır yok, panel yine açık.
+      expect(selectedRows()).toEqual([]);
+
+      await user.click(
+        within(october.closest('aside') as HTMLElement).getByRole('link', { name: 'İşi göster' }),
+      );
+      await user.click(await screen.findByRole('link', { name: '← Satıra dön (Ekim 2026)' }));
+
+      expect(window.location.pathname).toBe(revenueLinePath(OCTOBER.id));
+      expect(
+        await screen.findByRole('heading', { level: 3, name: 'İŞ-001 · Ekim 2026' }),
+      ).toHaveFocus();
+    });
+
+    it('adresle açıldığında iken "← Satıra dön" yoktur ve listede satır seçili değildir (AC-3)', async () => {
+      mockFetch(jobPageApi().handler);
+      renderAt(revenueJobPath(JOB_001_ID));
+
+      const heading = await screen.findByRole('heading', { level: 3, name: 'İŞ-001 AKTİF' });
+      expect(heading).toHaveFocus();
+      expect(screen.queryByRole('link', { name: /Satıra dön/ })).not.toBeInTheDocument();
+      await screen.findByRole('table', { name: 'Gelir planı satırları' });
+      expect(selectedRows()).toEqual([]);
+    });
+
+    it('sayfa yenilendiğinde iken history.state korunduğundan aynı iş paneli "← Satıra dön" ile açılır (AC-3; plan R3)', async () => {
+      mockFetch(jobPageApi().handler);
+      // Yenileme: adres ve history.state aynı kalır, uygulama baştan kurulur.
+      window.history.replaceState({ fromLineId: LINE_001.id }, '', revenueJobPath(JOB_001_ID));
+      render(<App />);
+
+      expect(await screen.findByRole('heading', { level: 3, name: 'İŞ-001 AKTİF' })).toHaveFocus();
+      expect(screen.getByRole('link', { name: '← Satıra dön (Kasım 2026)' })).toBeVisible();
+      await screen.findByRole('table', { name: 'Gelir planı satırları' });
+      expect(selectedRows()).toEqual(['İŞ-001Dorukkaya İnşaat A.Ş.']);
+    });
+
+    it('"×" iken iş paneli kapanır, liste açık kalır ve odak listede açan satıra döner (AC-11)', async () => {
+      mockFetch(jobPageApi().handler);
+      renderAt(`${PATH}/${LINE_001.id}`);
+      const user = userEvent.setup();
+      await openJobFromLine(user);
+
+      await user.click(screen.getByRole('button', { name: 'Paneli kapat' }));
+
+      expect(window.location.pathname).toBe(PATH);
+      expect(screen.queryByRole('complementary')).not.toBeInTheDocument();
+      const table = screen.getByRole('table', { name: 'Gelir planı satırları' });
+      expect(within(table).getAllByRole('row')[1]).toHaveFocus();
+    });
+
+    it('Sahip "Açık" süzgecindeyken işi iptal ettiğinde iken "İş iptal edildi." duyurulur, liste (süzgeç ve arama korunarak) ve kartlar yenilenir; açan satır süzgeçten düşse de iş paneli açık kalır (AC-5; öz-eleştiri G2)', async () => {
+      const fake = jobPageApi('owner');
+      mockFetch(fake.handler);
+      renderAt(`${PATH}/${LINE_001.id}`);
+      const user = userEvent.setup();
+      await openJobFromLine(user);
+      const summariesBefore = fake.requests.filter(
+        (r) => r.path === '/api/revenue-lines/summary',
+      ).length;
+      const listsBefore = listQueries(fake.requests).length;
+
+      await user.click(screen.getByRole('button', { name: 'İşi iptal et' }));
+      const dialog = await screen.findByRole('dialog', { name: 'İşi iptal et' });
+      await user.type(within(dialog).getByLabelText('Gerekçe (zorunlu)'), JOB_006_CANCEL_REASON);
+      await user.click(within(dialog).getByRole('button', { name: 'İşi iptal et' }));
+
+      const heading = await screen.findByRole('heading', { level: 3, name: 'İŞ-001 İPTAL' });
+      expect(heading).toHaveFocus();
+      const panel = heading.closest('aside') as HTMLElement;
+      expect(within(panel).getByText('İş iptal edildi.')).toHaveAttribute('role', 'status');
+      expect(window.location.pathname).toBe(revenueJobPath(JOB_001_ID));
+      await waitFor(() => {
+        expect(screen.getByText('Geciken tahsilat').parentElement).toHaveTextContent('₺175.000');
+      });
+      expect(
+        fake.requests.filter((r) => r.path === '/api/revenue-lines/summary').length,
+      ).toBeGreaterThan(summariesBefore);
+      expect(listQueries(fake.requests).length).toBeGreaterThan(listsBefore);
+      expect(listQueries(fake.requests).at(-1)).toEqual({ page: '1', status: 'open' });
+      expect(screen.getByRole('button', { name: 'Açık' })).toHaveAttribute('aria-pressed', 'true');
+      // Açan satır (İŞ-001 Kasım) artık listede yok; panel ve "← Satıra dön" yerinde.
+      const table = screen.getByRole('table', { name: 'Gelir planı satırları' });
+      await waitFor(() => {
+        expect(within(table).queryByText('İŞ-001')).not.toBeInTheDocument();
+      });
+      expect(within(panel).getByRole('link', { name: /Satıra dön/ })).toBeVisible();
+    });
+
+    it('açan satır süzgeçten düştükten sonra "×" iken odak liste tablosuna gider, <body>\'ye düşmez (AC-11; review round 1 F-3)', async () => {
+      mockFetch(jobPageApi('owner').handler);
+      renderAt(`${PATH}/${LINE_001.id}`);
+      const user = userEvent.setup();
+      await openJobFromLine(user);
+
+      await user.click(screen.getByRole('button', { name: 'İşi iptal et' }));
+      const dialog = await screen.findByRole('dialog', { name: 'İşi iptal et' });
+      await user.type(within(dialog).getByLabelText('Gerekçe (zorunlu)'), JOB_006_CANCEL_REASON);
+      await user.click(within(dialog).getByRole('button', { name: 'İşi iptal et' }));
+      await screen.findByRole('heading', { level: 3, name: 'İŞ-001 İPTAL' });
+      const listTable = screen.getByRole('table', { name: 'Gelir planı satırları' });
+      await waitFor(() => {
+        expect(within(listTable).queryByText('İŞ-001')).not.toBeInTheDocument();
+      });
+
+      await user.click(screen.getByRole('button', { name: 'Paneli kapat' }));
+
+      expect(window.location.pathname).toBe(PATH);
+      expect(screen.getByRole('table', { name: 'Gelir planı satırları' })).toHaveFocus();
+    });
+
+    it('iptalden sonra süzgeçli liste boşken "×" iken odak "Gelir planı" başlığına gider, <body>\'ye düşmez (AC-11; review round 2 F-1)', async () => {
+      mockFetch(jobPageApi('owner', { emptyAfterCancel: true }).handler);
+      renderAt(`${PATH}/${LINE_001.id}`);
+      const user = userEvent.setup();
+      await openJobFromLine(user);
+
+      await user.click(screen.getByRole('button', { name: 'İşi iptal et' }));
+      const dialog = await screen.findByRole('dialog', { name: 'İşi iptal et' });
+      await user.type(within(dialog).getByLabelText('Gerekçe (zorunlu)'), JOB_006_CANCEL_REASON);
+      await user.click(within(dialog).getByRole('button', { name: 'İşi iptal et' }));
+      await screen.findByRole('heading', { level: 3, name: 'İŞ-001 İPTAL' });
+      await waitFor(() => {
+        expect(
+          screen.queryByRole('table', { name: 'Gelir planı satırları' }),
+        ).not.toBeInTheDocument();
+      });
+
+      await user.click(screen.getByRole('button', { name: 'Paneli kapat' }));
+
+      expect(window.location.pathname).toBe(PATH);
+      expect(screen.getByRole('heading', { level: 2, name: 'Gelir planı' })).toHaveFocus();
+    });
   });
 });

@@ -3,6 +3,7 @@ using CompanyScorecard.Application.Features.Jobs.Commands.CompleteJob;
 using CompanyScorecard.Application.Features.Jobs.Commands.CreateDirectJob;
 using CompanyScorecard.Application.Features.Jobs.Commands.EndJob;
 using CompanyScorecard.Application.Features.Jobs.Queries.GetDirectJobPreview;
+using CompanyScorecard.Application.Features.Jobs.Queries.GetJob;
 using CompanyScorecard.Application.Features.Jobs.Queries.GetJobEndPreview;
 using CompanyScorecard.WebAPI.Contracts;
 using CompanyScorecard.WebAPI.Errors;
@@ -18,7 +19,8 @@ namespace CompanyScorecard.WebAPI.Controllers;
 /// ve Finans (komutların rol listesi). Kurum yalnız
 /// oturumdan belirlenir; başka kurumun işi "bulunamadı" yanıtıyla aynıdır. İş, kazanılmış teklifin İş bölümünden
 /// okunur (<c>GET /api/quotes/{id}/job</c>). Spec 0036: teklifsiz, doğrudan sözleşmeden iş açma ve önizlemesi (Sahip,
-/// Satış, Finans); başka kurumun müşterisi "bulunamadı".
+/// Satış, Finans); başka kurumun müşterisi "bulunamadı". Spec 0037: iş paneli — işin kendi okuma ucu (dört rol); yok ya
+/// da başka kurumun iş aynı "bulunamadı" yanıtıdır.
 /// </summary>
 [ApiController]
 [Authorize]
@@ -54,11 +56,25 @@ public sealed class JobsController(ISender sender) : ControllerBase
             cancellationToken
         );
 
-        // İşin kendi okuma ucu yok (iş paneli spec 0037): konum ilk satırın panelidir.
+        // Konum ilk satırın panelidir (spec 0036 sözleşmesi; iş paneli ucu spec 0037'de eklendi, konum değişmez).
         return Created(
             $"/api/revenue-lines/{result.FirstLineId}",
             CreatedDirectJobBody.From(result)
         );
+    }
+
+    [HttpGet("{id:guid}")]
+    [EndpointName("getJob")]
+    [EndpointSummary(
+        "İş paneli (dört rol; spec 0037): işin özeti, kaynağı (teklif ya da doğrudan sözleşme), gelir planı ve iş düzeyindeki olayları"
+    )]
+    [ProducesResponseType<JobDetailBody>(StatusCodes.Status200OK, "application/json")]
+    [ProducesResponseType<ApiProblem>(StatusCodes.Status401Unauthorized, ApiProblem.ContentType)]
+    [ProducesResponseType<ApiProblem>(StatusCodes.Status404NotFound, ApiProblem.ContentType)]
+    public async Task<ActionResult<JobDetailBody>> Get(Guid id, CancellationToken cancellationToken)
+    {
+        var result = await sender.Send(new GetJobQuery(id), cancellationToken);
+        return Ok(JobDetailBody.From(result));
     }
 
     [HttpPost("preview")]

@@ -12,9 +12,11 @@ namespace CompanyScorecard.Application.Features.Collections;
 /// tahsil edilmiş satırda geri almanın etkisi (<see cref="ReversalPreview"/>; önyüz hesaplamaz — yasak 7). Spec 0031:
 /// işin durumu (<see cref="JobStatus"/>); iptal edilmiş işin tahsil edilmemiş satırı İPTAL; işin geçiş olayları. Spec 0036
 /// (Req 10): teklifsiz işte teklif kimliği ve numarası yok, <see cref="Subject"/> var; tekliften açılan işte konu yok.
+/// Spec 0037: satırın işi (<see cref="JobId"/>; iş paneli bağlantısı).
 /// </summary>
 public sealed record RevenueLineDetailResponse(
     Guid Id,
+    Guid JobId,
     string JobNumber,
     string CustomerTitle,
     Guid? QuoteId,
@@ -44,6 +46,7 @@ public sealed record RevenueLineDetailResponse(
         var state = RevenueLineState.Of(view.Status, view.Period, today, view.JobStatus);
         return new RevenueLineDetailResponse(
             view.Id,
+            view.JobId,
             view.JobNumber,
             view.CustomerTitle,
             view.QuoteId,

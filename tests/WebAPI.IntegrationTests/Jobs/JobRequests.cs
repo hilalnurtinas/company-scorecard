@@ -14,7 +14,7 @@ namespace CompanyScorecard.WebAPI.IntegrationTests.Jobs;
 /// <summary>
 /// Spec 0031 uçları için istek yardımcıları: işi tamamla ve iptal et; işin, satırlarının ve olaylarının
 /// veritabanından (kiracı bağlamıyla) okunması; "hiçbir şey yazılmadı" anlık görüntüsü. Spec 0036: teklifsiz iş açma ve
-/// önizlemesi, teklifsiz işlerin veritabanından okunması.
+/// önizlemesi, teklifsiz işlerin veritabanından okunması. Spec 0037: iş paneli okuması (<c>GET /api/jobs/{id}</c>).
 /// </summary>
 internal static class JobRequests
 {
@@ -35,6 +35,56 @@ internal static class JobRequests
         Guid jobId,
         object body
     ) => client.SendAsync(HttpMethod.Post, $"{BasePath}/{jobId}/cancel", token, body);
+
+    /// <summary>Spec 0037: iş paneli (<c>GET /api/jobs/{id}</c>).</summary>
+    public static Task<HttpResponseMessage> GetJobDetailAsync(
+        this HttpClient client,
+        string? token,
+        Guid jobId
+    ) => client.SendAsync(HttpMethod.Get, $"{BasePath}/{jobId}", token);
+
+    /// <summary>İş panelini okur, 200 bekler ve yanıtı döndürür.</summary>
+    public static async Task<JsonElement> JobDetailOkAsync(
+        this HttpClient client,
+        string token,
+        Guid jobId
+    )
+    {
+        using var response = await client.GetJobDetailAsync(token, jobId);
+        response.StatusCode.ShouldBe(HttpStatusCode.OK, await response.Content.ReadAsStringAsync());
+        return await response.ReadElementAsync();
+    }
+
+    /// <summary>İş panelinin olay türleri, sırasıyla.</summary>
+    public static string[] EventTypes(this JsonElement detail) =>
+        [.. detail.GetProperty("events").EnumerateArray().Select(e => e.Text("type"))];
+
+    /// <summary>
+    /// Tek kaynak (plan 0037 R4): iş panelinin <c>Job</c> alanları, aynı işin <c>Job</c> yanıtıyla (teklifin işi ya da
+    /// geçiş yanıtı) bayt bayt aynıdır; panelde fazladan yalnız kaynak ve olay alanları vardır.
+    /// </summary>
+    public static void ShouldMatchJob(this JsonElement detail, JsonElement job)
+    {
+        foreach (var property in job.EnumerateObject())
+        {
+            detail.TryGetProperty(property.Name, out var value).ShouldBeTrue(property.Name);
+            value.GetRawText().ShouldBe(property.Value.GetRawText(), property.Name);
+        }
+
+        var extra = new HashSet<string>(StringComparer.Ordinal)
+        {
+            "customerTitle",
+            "quoteId",
+            "quoteNumber",
+            "subject",
+            "events",
+        };
+        detail
+            .EnumerateObject()
+            .Select(p => p.Name)
+            .Where(name => !job.TryGetProperty(name, out _))
+            .ShouldAllBe(name => extra.Contains(name));
+    }
 
     public static Dictionary<string, object?> CompleteBody(uint version) =>
         new(StringComparer.Ordinal) { ["version"] = version };

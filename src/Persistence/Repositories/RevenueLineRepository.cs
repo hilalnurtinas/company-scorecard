@@ -143,6 +143,7 @@ internal sealed class RevenueLineRepository(ScorecardDbContext dbContext) : IRev
             where row.Id == id
             select new RevenueLineDetailView(
                 row.Id,
+                row.JobId,
                 row.JobNumber,
                 row.CustomerTitle,
                 quote == null ? null : quote.Id,
@@ -338,6 +339,7 @@ internal sealed class RevenueLineRepository(ScorecardDbContext dbContext) : IRev
         {
             Id = line.Id,
             Sequence = line.Sequence,
+            JobId = job.Id,
             Period = line.Period,
             Amount = line.Amount,
             Status = line.Status,
@@ -367,6 +369,8 @@ internal sealed class RevenueLineRepository(ScorecardDbContext dbContext) : IRev
         public Guid Id { get; init; }
 
         public long Sequence { get; init; }
+
+        public Guid JobId { get; init; }
 
         public Period Period { get; init; }
 

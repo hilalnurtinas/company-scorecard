@@ -1266,6 +1266,16 @@ public sealed class JobEndTests(ApiFactory factory)
         public Task<JobView?> GetViewByIdAsync(Guid jobId, CancellationToken cancellationToken) =>
             inner.GetViewByIdAsync(jobId, cancellationToken);
 
+        public Task<JobDetailView?> GetDetailByIdAsync(
+            Guid jobId,
+            CancellationToken cancellationToken
+        ) => inner.GetDetailByIdAsync(jobId, cancellationToken);
+
+        public Task<IReadOnlyList<JobEventView>> ListEventsAsync(
+            Guid jobId,
+            CancellationToken cancellationToken
+        ) => inner.ListEventsAsync(jobId, cancellationToken);
+
         public Task<Job?> GetForUpdateAsync(Guid jobId, CancellationToken cancellationToken) =>
             inner.GetForUpdateAsync(jobId, cancellationToken);
 
@@ -1344,6 +1354,16 @@ public sealed class JobEndTests(ApiFactory factory)
         // Spec 0036 (plan R3): geçiş yanıtı iş kimliğiyle okunur; aynen geçer.
         public Task<JobView?> GetViewByIdAsync(Guid jobId, CancellationToken cancellationToken) =>
             inner.GetViewByIdAsync(jobId, cancellationToken);
+
+        public Task<JobDetailView?> GetDetailByIdAsync(
+            Guid jobId,
+            CancellationToken cancellationToken
+        ) => inner.GetDetailByIdAsync(jobId, cancellationToken);
+
+        public Task<IReadOnlyList<JobEventView>> ListEventsAsync(
+            Guid jobId,
+            CancellationToken cancellationToken
+        ) => inner.ListEventsAsync(jobId, cancellationToken);
 
         public Task<Job?> GetForUpdateAsync(Guid jobId, CancellationToken cancellationToken) =>
             inner.GetForUpdateAsync(jobId, cancellationToken);

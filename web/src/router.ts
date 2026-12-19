@@ -3,7 +3,8 @@
 // `/teklif-hatti/teklifler` (+ `/yeni`, `/<teklif kimliği>`, `/musteri/<müşteri kimliği>`;
 // süzülmüşken panel de süzgeçle: `/musteri/<müşteri kimliği>/yeni`, `/musteri/<…>/<teklif kimliği>`),
 // `/teklif-hatti/musteriler` (+ `/yeni`, `/<müşteri kimliği>`),
-// `/is-ve-gelir-plani` (+ `/<gelir planı satırı kimliği>`: satır paneli açık; spec 0012),
+// `/is-ve-gelir-plani` (+ `/<gelir planı satırı kimliği>`: satır paneli açık; spec 0012;
+// `/isler/<iş kimliği>`: iş paneli açık; spec 0037),
 // `/hedefler` (+ `/<yıl>`, `/<yıl>/ay/<1–12>`, `/<yıl>/ceyrek/<1–4>`: dönem paneli açık; spec 0015),
 // `/ayarlar/kullanicilar` (spec 0024), `/davet` (oturumsuz; bağlantı fragment'ta).
 import { useSyncExternalStore } from 'react';
@@ -48,6 +49,13 @@ export const REVENUE_PATH = '/is-ve-gelir-plani';
 /** Gelir planı satırının paneli açık ekran (spec 0012 Req 5). */
 export function revenueLinePath(id: string): string {
   return `${REVENUE_PATH}/${id}`;
+}
+
+const REVENUE_JOBS_PATH = `${REVENUE_PATH}/isler`;
+
+/** İş paneli açık ekran (spec 0037 Req 2): adres paylaşılır, yenilemede aynı panel açılır. */
+export function revenueJobPath(id: string): string {
+  return `${REVENUE_JOBS_PATH}/${id}`;
 }
 
 /** Hedefler ekranı (spec 0015 Req 1); yılsız adres sunucunun "bu yıl"ını açar. */
@@ -121,7 +129,7 @@ export type Route =
   | { name: 'redirect'; to: string }
   | { name: 'quotes'; panel: QuotePanelRoute; customerId: string | undefined }
   | { name: 'customers'; panel: CustomerPanelRoute }
-  | { name: 'revenue'; lineId: string | undefined }
+  | { name: 'revenue'; lineId: string | undefined; jobId: string | undefined }
   | { name: 'targets'; year: number | undefined; panel: TargetPanelRoute }
   | { name: 'expenses'; period: string | undefined; panel: ExpensePanelRoute }
   | { name: 'users' }
@@ -186,10 +194,14 @@ export function matchRoute(pathname: string): Route {
     const id = pathname.slice(CUSTOMERS_PATH.length + 1);
     if (UUID.test(id)) return { name: 'customers', panel: { kind: 'card', id } };
   }
-  if (pathname === REVENUE_PATH) return { name: 'revenue', lineId: undefined };
+  if (pathname === REVENUE_PATH) return { name: 'revenue', lineId: undefined, jobId: undefined };
+  if (pathname.startsWith(`${REVENUE_JOBS_PATH}/`)) {
+    const id = pathname.slice(REVENUE_JOBS_PATH.length + 1);
+    if (UUID.test(id)) return { name: 'revenue', lineId: undefined, jobId: id };
+  }
   if (pathname.startsWith(`${REVENUE_PATH}/`)) {
     const id = pathname.slice(REVENUE_PATH.length + 1);
-    if (UUID.test(id)) return { name: 'revenue', lineId: id };
+    if (UUID.test(id)) return { name: 'revenue', lineId: id, jobId: undefined };
   }
   if (pathname === EXPENSES_PATH)
     return { name: 'expenses', period: undefined, panel: { kind: 'none' } };
@@ -204,10 +216,22 @@ export function matchRoute(pathname: string): Route {
   return { name: 'unknown' };
 }
 
-export function navigate(to: string, options: { replace?: boolean } = {}): void {
+/**
+ * Adreste taşınmayan gezinme durumu (`history.state`; plan 0037 R3): tarayıcı yenilemede korur,
+ * paylaşılan adres taşımaz. `fromLineId`: iş panelini açan gelir planı satırı ("← Satıra dön").
+ */
+export interface NavigationState {
+  fromLineId?: string;
+}
+
+export function navigate(
+  to: string,
+  options: { replace?: boolean; state?: NavigationState } = {},
+): void {
   if (window.location.pathname === to) return;
-  if (options.replace === true) window.history.replaceState(null, '', to);
-  else window.history.pushState(null, '', to);
+  const state = options.state ?? null;
+  if (options.replace === true) window.history.replaceState(state, '', to);
+  else window.history.pushState(state, '', to);
   window.dispatchEvent(new Event(NAVIGATE_EVENT));
 }
 
@@ -222,6 +246,17 @@ function subscribe(onChange: () => void): () => void {
 
 export function usePathname(): string {
   return useSyncExternalStore(subscribe, () => window.location.pathname);
+}
+
+function readFromLineId(): string | undefined {
+  const state: unknown = window.history.state;
+  if (typeof state !== 'object' || state === null || !('fromLineId' in state)) return undefined;
+  return typeof state.fromLineId === 'string' ? state.fromLineId : undefined;
+}
+
+/** Geçerli kaydın `history.state.fromLineId`'si (yoksa undefined). */
+export function useFromLineId(): string | undefined {
+  return useSyncExternalStore(subscribe, readFromLineId);
 }
 
 const PERIOD = /^\d{4}-(0[1-9]|1[0-2])$/;

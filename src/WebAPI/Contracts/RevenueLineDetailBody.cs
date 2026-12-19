@@ -13,6 +13,9 @@ public sealed class RevenueLineDetailBody
 {
     public required Guid Id { get; init; }
 
+    /// <summary>Satırın işi (spec 0037: iş paneli bağlantısı).</summary>
+    public required Guid JobId { get; init; }
+
     public required string JobNumber { get; init; }
 
     public required string CustomerTitle { get; init; }
@@ -67,6 +70,7 @@ public sealed class RevenueLineDetailBody
         new()
         {
             Id = line.Id,
+            JobId = line.JobId,
             JobNumber = line.JobNumber,
             CustomerTitle = line.CustomerTitle,
             QuoteId = line.QuoteId,

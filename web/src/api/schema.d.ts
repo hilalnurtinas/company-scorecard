@@ -1090,6 +1090,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/jobs/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** İş paneli (dört rol; spec 0037): işin özeti, kaynağı (teklif ya da doğrudan sözleşme), gelir planı ve iş düzeyindeki olayları */
+        get: operations["getJob"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1423,6 +1440,78 @@ export interface components {
             /** @description Yalnız sonlandırılmış süresiz işte: sonlandıran kullanıcının adı */
             endedBy?: string;
         };
+        /** @description İş paneli (spec 0037): Job'un bütün alanları + müşteri, kaynak ve iş olayları. Tutarlar ve özet sunucudan; önyüz hesaplamaz. */
+        JobDetail: {
+            /** Format: uuid */
+            id: string;
+            /** @description İŞ-001 */
+            number: string;
+            /**
+             * @description AKTİF → TAMAMLANDI | İPTAL (BR-5; spec 0031); kapalı durumlar son durumdur
+             * @enum {string}
+             */
+            status: "active" | "completed" | "cancelled";
+            /** @description Tam tutar, değişmez kültür; süresiz aylık tekrarlıda o ana kadar planlanan satırların toplamı, plan uzadıkça artar (spec 0033) */
+            contractAmount: string;
+            /** Format: date */
+            wonDate: string;
+            /** @enum {string} */
+            template: "one_time" | "equal_installments" | "recurring" | "manual" | "recurring_open_ended";
+            /** @description Satır sayısı: tek seferlikte 1, eşit taksitte taksit, aylık tekrarlıda ay sayısı, elle şablonda satır sayısı (iş açılışında); süresizde ilk plandaki satır sayısı */
+            installments: number;
+            /** @description YYYY-AA */
+            startPeriod: string;
+            lines: components["schemas"]["RevenueLine"][];
+            /** @description İyimser sürüm; geçiş isteğinde geri gönderilir */
+            version: number;
+            /**
+             * Format: date
+             * @description Yalnız kapalı işte: kapanış günü (kurum takvimi)
+             */
+            closedOn?: string;
+            /** @description Yalnız kapalı işte: kapatan kullanıcının adı */
+            closedBy?: string;
+            /** @description Yalnız İPTAL: gerekçe (olay kaydında saklanmaz — spec 0031 Req 11) */
+            cancelReason?: string;
+            lineSummary: components["schemas"]["JobLineSummary"];
+            /** @description Yalnız aylık tekrarlı: aylık bedel, değişmez kültür (bitişlide sözleşme ÷ ay sayısı; süresizde saklanan bedel — spec 0033) */
+            monthlyAmount?: string;
+            /** @description Yalnız sonlandırılmış süresiz işte: son ay, YYYY-AA (spec 0034) */
+            endedPeriod?: string;
+            /**
+             * Format: date
+             * @description Yalnız sonlandırılmış süresiz işte: sonlandırma günü (kurum takvimi)
+             */
+            endedOn?: string;
+            /** @description Yalnız sonlandırılmış süresiz işte: sonlandıran kullanıcının adı */
+            endedBy?: string;
+            customerTitle: string;
+            /**
+             * Format: uuid
+             * @description Yalnız tekliften açılan işte
+             */
+            quoteId?: string;
+            /** @description TKF-2026-021; yalnız tekliften açılan işte */
+            quoteNumber?: string;
+            /** @description Yalnız teklifsiz işte: konu (spec 0036) */
+            subject?: string;
+            events: components["schemas"]["JobEvent"][];
+        };
+        /** @description İş düzeyindeki olay (spec 0037 Req 7); tahsilat, bölme ve geri alma olayları burada yok; iptal gerekçesi olayda yok */
+        JobEvent: {
+            /**
+             * @description won: işin teklifi kazanıldı (varlık teklif); job_opened: teklifsiz açılış (spec 0036); job_ended: süresiz işin sonlandırılması (spec 0034); job_completed / job_cancelled: geçiş (spec 0031)
+             * @enum {string}
+             */
+            type: "won" | "job_opened" | "job_ended" | "job_completed" | "job_cancelled";
+            /** Format: date-time */
+            occurredAt: string;
+            userName: string;
+            /** @description Yalnız won: kazanılan teklifin numarası */
+            quoteNumber?: string;
+            /** @description Yalnız job_ended: son ay, YYYY-AA */
+            endPeriod?: string;
+        };
         RevenueLineItem: {
             /** Format: uuid */
             id: string;
@@ -1497,6 +1586,11 @@ export interface components {
         RevenueLineDetail: {
             /** Format: uuid */
             id: string;
+            /**
+             * Format: uuid
+             * @description Satırın işi (spec 0037: iş paneli bağlantısı)
+             */
+            jobId: string;
             jobNumber: string;
             customerTitle: string;
             /**
@@ -6410,6 +6504,46 @@ export interface operations {
             };
             /** @description Rol iş açamaz (Görüntüleyici) */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    getJob: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description İş, satırları (dönem sırasıyla) ve iş olayları (eskiden yeniye) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobDetail"];
+                };
+            };
+            /** @description Oturum yok ya da süresi dolmuş */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description İş yok ya da başka kurumun (aynı yanıt; varlık sızdırılmaz) */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

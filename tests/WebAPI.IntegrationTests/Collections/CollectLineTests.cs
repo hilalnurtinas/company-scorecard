@@ -148,6 +148,7 @@ public sealed class CollectLineTests(ApiFactory factory)
         remainder.GetProperty("overdueDays").GetInt32().ShouldBe(6);
         remainder.Text("amount").ShouldBe("166666.83");
         remainder.Text("jobNumber").ShouldBe(job.Text("number"));
+        remainder.GetProperty("jobId").GetGuid().ShouldBe(job.JobId());
         remainder
             .GetProperty("events")
             .EnumerateArray()

@@ -1,3 +1,4 @@
+using CompanyScorecard.Domain.EventLog;
 using CompanyScorecard.Domain.Jobs;
 
 namespace CompanyScorecard.Application.Common.Persistence;
@@ -31,6 +32,23 @@ public interface IJobRepository
     /// okunur (spec 0036 plan R3). İş yoksa ya da başka kurumunsa <c>null</c>.
     /// </summary>
     Task<JobView?> GetViewByIdAsync(Guid jobId, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Spec 0037 (iş paneli): işin görünümü (<see cref="GetViewByIdAsync"/> ile aynı içerik), müşteri unvanı, teklif kimliği
+    /// ve numarası (yalnız tekliften açılan işte; teklife sol birleşim — teklifsiz iş de okunur) ve konu (yalnız teklifsiz
+    /// işte). Kiracı süzgeçli, izlenmez; iş yoksa ya da başka kurumunsa <c>null</c>.
+    /// </summary>
+    Task<JobDetailView?> GetDetailByIdAsync(Guid jobId, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Spec 0037 Req 7 (plan R2): işin kendi olayları eskiden yeniye (<c>OccurredAt</c>, <c>Sequence</c>), yapanın adıyla
+    /// (e-posta yok): varlık iş olan açılış, sonlandırma, tamamlama ve iptal olayları ile varlık işin teklifi olan kazanma
+    /// olayı. Tahsilat, bölme ve geri alma olayları yoktur. Kiracı süzgeçli, izlenmez; başka kurumun işinde boş liste.
+    /// </summary>
+    Task<IReadOnlyList<JobEventView>> ListEventsAsync(
+        Guid jobId,
+        CancellationToken cancellationToken
+    );
 
     /// <summary>
     /// Geçiş için iş (izlenir) ve tüm satırları (spec 0031); yoksa ya da başka kurumunsa <c>null</c>. Açık bir zincir
@@ -104,6 +122,30 @@ public sealed record JobView(
     Domain.Common.Period? EndedPeriod = null,
     DateOnly? EndedOn = null,
     string? EndedByName = null
+);
+
+/// <summary>
+/// İş panelinin okuma görünümü (spec 0037): iş, müşteri unvanı ve kaynak — tekliften açılan işte teklif kimliği ve numarası,
+/// teklifsiz işte konu (spec 0036).
+/// </summary>
+public sealed record JobDetailView(
+    JobView Job,
+    string CustomerTitle,
+    Guid? QuoteId,
+    string? QuoteNumber,
+    string? Subject
+);
+
+/// <summary>
+/// İş düzeyindeki olay (spec 0037 Req 7): tür, zaman, yapanın adı; kazanmada teklif numarası, sonlandırmada son ay.
+/// Gerekçe yoktur (spec 0031 Req 11).
+/// </summary>
+public sealed record JobEventView(
+    EventLogType Type,
+    DateTimeOffset OccurredAt,
+    string UserName,
+    string? QuoteNumber,
+    Domain.Common.Period? EndPeriod
 );
 
 /// <summary>

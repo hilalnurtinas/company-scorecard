@@ -507,6 +507,16 @@ public sealed class QuoteWinAtomicityTests(ApiFactory factory)
         public Task<JobView?> GetViewByIdAsync(Guid jobId, CancellationToken cancellationToken) =>
             inner.GetViewByIdAsync(jobId, cancellationToken);
 
+        public Task<JobDetailView?> GetDetailByIdAsync(
+            Guid jobId,
+            CancellationToken cancellationToken
+        ) => inner.GetDetailByIdAsync(jobId, cancellationToken);
+
+        public Task<IReadOnlyList<JobEventView>> ListEventsAsync(
+            Guid jobId,
+            CancellationToken cancellationToken
+        ) => inner.ListEventsAsync(jobId, cancellationToken);
+
         // Spec 0031: iş geçişi metotları aynen geçer (bu test yalnız kazanmayı sınar).
         public Task<Job?> GetForUpdateAsync(Guid jobId, CancellationToken cancellationToken) =>
             inner.GetForUpdateAsync(jobId, cancellationToken);
