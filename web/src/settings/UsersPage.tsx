@@ -1,9 +1,10 @@
 // Ayarlar → Kullanıcılar — spec 0024 Req 1–9, mockup 0024. Yalnız Sahip; kurallar (kendini değiştirme, son sahip,
 // e-posta kullanılamıyor, iyimser kilit) ve iletiler sunucuda. Davet bağlantısı yalnız oluşturma/yenileme yanıtında
-// görünür; kopyalanır, saklanmaz.
+// görünür; kopyalanır, saklanmaz. Spec 0038 Req 10: başlığın altında Ayarlar sekmeleri.
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { InvitationLink, Role, UserListItem } from '../api/client';
 import { ROLE_LABELS } from '../shell/AppShell';
+import { SettingsTabs } from './SettingsTabs';
 import {
   changeRole,
   deactivateUser,
@@ -48,7 +49,7 @@ function messageOf<T>(result: Outcome<T>): string | undefined {
   return SAVE_ERROR_MESSAGE;
 }
 
-export function UsersPage() {
+export function UsersPage({ role }: { role: Role | undefined }) {
   const [state, setState] = useState<ListState>({ status: 'loading' });
   const [panel, setPanel] = useState<Panel>({ kind: 'none' });
   const [notice, setNotice] = useState<string | undefined>(undefined);
@@ -190,6 +191,7 @@ export function UsersPage() {
               </div>
             )}
           </div>
+          <SettingsTabs active="users" role={role} />
           {body}
         </div>
         {panel.kind === 'invite' && (
