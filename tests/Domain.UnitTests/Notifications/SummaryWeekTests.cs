@@ -102,15 +102,4 @@ public sealed class SummaryWeekTests
             .InWindow(SummaryWeek.LocalTime(instant.AddHours(3), "Europe/London"))
             .ShouldNotBeNull();
     }
-
-    [Fact]
-    public void SummaryWeek_StartOfDay_LocalMidnight()
-    {
-        SummaryWeek
-            .StartOfDay(new DateOnly(2026, 12, 21), "Europe/Istanbul")
-            .ShouldBe(new DateTimeOffset(2026, 12, 20, 21, 0, 0, TimeSpan.Zero));
-        SummaryWeek
-            .StartOfDay(new DateOnly(2026, 12, 21), "Europe/London")
-            .ShouldBe(new DateTimeOffset(2026, 12, 21, 0, 0, 0, TimeSpan.Zero));
-    }
 }

@@ -19,11 +19,7 @@ internal sealed class WeeklySummaryStore(
     public Task<WeeklySummaryUserView?> GetUserAsync(
         Guid userId,
         CancellationToken cancellationToken
-    ) =>
-        Users(dbContext)
-            .Where(u => u.UserId == userId)
-            .Select(u => new WeeklySummaryUserView(u.UserId, u.Email, u.Role, u.Preference))
-            .SingleOrDefaultAsync(cancellationToken);
+    ) => Users(dbContext, userId, activeOnly: false).SingleOrDefaultAsync(cancellationToken);
 
     public async Task SetPreferenceAsync(
         Guid userId,
@@ -34,11 +30,7 @@ internal sealed class WeeklySummaryStore(
 
     public async Task<IReadOnlyList<WeeklySummaryUserView>> ListActiveUsersAsync(
         CancellationToken cancellationToken
-    ) =>
-        await Users(dbContext)
-            .Where(u => u.Active)
-            .Select(u => new WeeklySummaryUserView(u.UserId, u.Email, u.Role, u.Preference))
-            .ToListAsync(cancellationToken);
+    ) => await Users(dbContext, null, activeOnly: true).ToListAsync(cancellationToken);
 
     public async Task<IReadOnlyList<WeeklySummaryDispatch>> ListDispatchesAsync(
         DateOnly weekStart,
@@ -163,21 +155,24 @@ internal sealed class WeeklySummaryStore(
         }
     }
 
-    private static IQueryable<UserRow> Users(ScorecardDbContext db) =>
+    /// <summary>Kullanıcılar ve açıkça seçtikleri tercih (sol birleşim; satır yoksa <c>null</c>).</summary>
+    private static IQueryable<WeeklySummaryUserView> Users(
+        ScorecardDbContext db,
+        Guid? userId,
+        bool activeOnly
+    ) =>
         from u in db.Users.AsNoTracking()
+        where (userId == null || u.Id == userId) && (!activeOnly || u.IsActive)
         from p in db
             .WeeklySummaryPreferences.AsNoTracking()
             .Where(p => p.UserId == u.Id)
             .DefaultIfEmpty()
-        select new UserRow(u.Id, u.Email, u.Role, u.IsActive, p == null ? null : p.Enabled);
-
-    private sealed record UserRow(
-        Guid UserId,
-        string Email,
-        Domain.Users.UserRole Role,
-        bool Active,
-        bool? Preference
-    );
+        select new WeeklySummaryUserView(
+            u.Id,
+            u.Email,
+            u.Role,
+            p == null ? (bool?)null : p.Enabled
+        );
 
     /// <summary>Yalnız bağlantının kurumunun kiracı bağlamı (oturum yok, kullanıcı yok).</summary>
     private sealed record LinkTenant(Guid? OrganizationId) : ITenantContext

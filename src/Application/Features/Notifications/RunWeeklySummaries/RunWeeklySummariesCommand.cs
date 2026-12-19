@@ -28,12 +28,14 @@ public sealed class RunWeeklySummariesCommandHandler(
         CancellationToken cancellationToken
     )
     {
+        // Zaman damgaları UTC yazılır (timestamptz; docs/conventions.md, Known traps).
+        var now = request.Now.ToUniversalTime();
         var sent = 0;
         foreach (var organization in await directory.ListAsync(cancellationToken))
         {
             try
             {
-                var local = SummaryWeek.LocalTime(request.Now, organization.TimeZoneId);
+                var local = SummaryWeek.LocalTime(now, organization.TimeZoneId);
                 if (SummaryWeek.InWindow(local) is not { } week)
                 {
                     continue;
@@ -44,7 +46,7 @@ public sealed class RunWeeklySummariesCommandHandler(
                     (services, token) =>
                         services
                             .GetRequiredService<WeeklySummaryOrganizationRun>()
-                            .RunAsync(week, organization.TimeZoneId, local, request.Now, token),
+                            .RunAsync(week, local, now, token),
                     cancellationToken
                 );
             }

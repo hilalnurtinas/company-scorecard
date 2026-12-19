@@ -19,7 +19,6 @@ public sealed class WeeklySummaryComposer(IScorecardReadModel readModel)
 
     public async Task<WeeklySummaryContent> ComposeAsync(
         string organizationName,
-        string timeZoneId,
         SummaryWeek week,
         DateTimeOffset preparedAt,
         CancellationToken cancellationToken
@@ -37,8 +36,6 @@ public sealed class WeeklySummaryComposer(IScorecardReadModel readModel)
         var movement = await readModel.GetWeekMovementAsync(
             week.PreviousWeekStart,
             week.PreviousWeekEnd,
-            SummaryWeek.StartOfDay(week.PreviousWeekStart, timeZoneId),
-            SummaryWeek.StartOfDay(week.Monday, timeZoneId),
             cancellationToken
         );
         var oldest = await readModel.GetOldestOverdueAsync(

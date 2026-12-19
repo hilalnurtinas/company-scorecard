@@ -72,12 +72,4 @@ public readonly record struct SummaryWeek
     /// <summary>Anın verilen saat dilimindeki yerel karşılığı (kurum saati).</summary>
     public static DateTimeOffset LocalTime(DateTimeOffset instant, string timeZoneId) =>
         TimeZoneInfo.ConvertTime(instant, TimeZoneInfo.FindSystemTimeZoneById(timeZoneId));
-
-    /// <summary>Kurum takvimindeki günün başlangıç anı (yerel 00:00), verilen saat diliminde.</summary>
-    public static DateTimeOffset StartOfDay(DateOnly day, string timeZoneId)
-    {
-        var zone = TimeZoneInfo.FindSystemTimeZoneById(timeZoneId);
-        var local = day.ToDateTime(TimeOnly.MinValue, DateTimeKind.Unspecified);
-        return new DateTimeOffset(local, zone.GetUtcOffset(local));
-    }
 }

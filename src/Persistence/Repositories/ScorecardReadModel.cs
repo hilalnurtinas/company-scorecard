@@ -201,14 +201,12 @@ internal sealed class ScorecardReadModel(
     public async Task<WeekMovementView> GetWeekMovementAsync(
         DateOnly from,
         DateOnly to,
-        DateTimeOffset openedFrom,
-        DateTimeOffset openedTo,
         CancellationToken cancellationToken
     )
     {
         // Spec 0038 Req 6: tahsilat tarihi o haftada olan tahsilatlar (iptal edilmiş işin tahsil edilmiş satırı da
         // gerçekleşmededir, spec 0031); kapanış tarihi o haftada olan KAZANILDI teklifler, geçerli sürüm tutarıyla;
-        // o hafta açılan teklifsiz işler (spec 0036).
+        // sözleşme tarihi o haftada olan teklifsiz işler (sözleşme tarihi kazanma tarihinin rolündedir; spec 0036).
         var collected = await dbContext
             .RevenueLines.AsNoTracking()
             .Where(l =>
@@ -235,7 +233,7 @@ internal sealed class ScorecardReadModel(
         var directJobs = await dbContext
             .Jobs.AsNoTracking()
             .CountAsync(
-                j => j.QuoteId == null && j.CreatedAt >= openedFrom && j.CreatedAt < openedTo,
+                j => j.QuoteId == null && j.WonDate >= from && j.WonDate <= to,
                 cancellationToken
             );
         return new WeekMovementView(

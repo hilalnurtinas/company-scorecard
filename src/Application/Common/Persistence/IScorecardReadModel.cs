@@ -70,15 +70,13 @@ public interface IScorecardReadModel
 
     /// <summary>
     /// Haftalık özetin "geçen hafta"sı (spec 0038 Req 6): tahsilat tarihi <paramref name="from"/>–<paramref name="to"/>
-    /// (dahil) olan tahsilatların kuruşlu toplamı ve sayısı (nakit esası, BR-9); kapanış tarihi aynı aralıkta olan
-    /// KAZANILDI tekliflerin sayısı ve geçerli sürüm tutarlarının toplamı; oluşturulma anı
-    /// <paramref name="openedFrom"/> ≤ t &lt; <paramref name="openedTo"/> olan teklifsiz işlerin sayısı.
+    /// (dahil) olan tahsilatların kuruşlu toplamı ve sayısı (nakit esası, BR-9); kapanış (kazanma) tarihi aynı aralıkta
+    /// olan KAZANILDI tekliflerin sayısı ve geçerli sürüm tutarlarının toplamı; sözleşme tarihi aynı aralıkta olan
+    /// teklifsiz işlerin sayısı (sözleşme tarihi kazanma tarihinin rolünü üstlenir, BR-4, spec 0036).
     /// </summary>
     Task<WeekMovementView> GetWeekMovementAsync(
         DateOnly from,
         DateOnly to,
-        DateTimeOffset openedFrom,
-        DateTimeOffset openedTo,
         CancellationToken cancellationToken
     );
 

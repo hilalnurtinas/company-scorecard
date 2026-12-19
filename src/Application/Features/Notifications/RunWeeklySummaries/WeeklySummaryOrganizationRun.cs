@@ -32,7 +32,6 @@ public sealed class WeeklySummaryOrganizationRun(
 {
     public async Task<int> RunAsync(
         SummaryWeek week,
-        string timeZoneId,
         DateTimeOffset preparedAt,
         DateTimeOffset now,
         CancellationToken cancellationToken
@@ -79,7 +78,6 @@ public sealed class WeeklySummaryOrganizationRun(
 
         var content = await composer.ComposeAsync(
             organization.Name,
-            timeZoneId,
             week,
             preparedAt,
             cancellationToken
