@@ -572,7 +572,8 @@ public sealed partial class ForbiddenDependencyTests
     /// <summary>
     /// Yasak 4 ve 5 (spec 0033 plan R2, ADR-0011): süresiz planın uzatması karneyi yazar yapmaz. Scorecard özellikleri
     /// uzatma komutuna, Jobs'un komutlarına ve davranışına, iş deposuna ve zincir transaction'ına bağımlı değildir. Uzatma
-    /// komutunu yalnız Jobs'un pipeline davranışı gönderir (kaynak taraması: HTTP ucu ya da başka gönderici yok); komut
+    /// komutunu yalnız Jobs'un pipeline davranışı ve haftalık özetin kurum kapsamındaki sistem eylemi (spec 0038,
+    /// ADR-0012) gönderir (kaynak taraması: HTTP ucu ya da başka gönderici yok); komut
     /// alan taşımaz (kurum kimliği istekten gelmez, yasak 6) ve rollü istek değildir (sistem eylemi); davranış
     /// yetkilendirmeden sonra kaydedilir.
     /// </summary>
@@ -607,10 +608,13 @@ public sealed partial class ForbiddenDependencyTests
         control.GetTypes().Count().ShouldBe(1);
         control.Should().HaveDependencyOnAny(writes).GetResult().IsSuccessful.ShouldBeTrue();
 
-        // Komutu yalnız davranış gönderir (async gövde: kaynak taraması, CreateJobFromQuote deseni).
+        // Komutu yalnız davranış ve haftalık özetin kurum kapsamındaki sistem eylemi gönderir (ADR-0012: özet rakamları
+        // karneyle birebir olsun diye önce kurum için uzatır; async gövde: kaynak taraması, CreateJobFromQuote deseni).
         const string ownFolder = "src/Application/Features/Jobs/Commands/ExtendOpenEndedPlans/";
         const string behavior =
             "src/Application/Features/Jobs/Behaviors/OpenEndedHorizonBehavior.cs";
+        const string weeklySummary =
+            "src/Application/Features/Notifications/RunWeeklySummaries/WeeklySummaryOrganizationRun.cs";
         var mentions = TenantFilterBypassTests
             .SourceFiles()
             .Where(f => !f.RelativePath.StartsWith(ownFolder, StringComparison.Ordinal))
@@ -620,8 +624,10 @@ public sealed partial class ForbiddenDependencyTests
             )
             .Select(f => f.RelativePath)
             .ToList();
-        mentions.ShouldBe([behavior]);
+        mentions.Order(StringComparer.Ordinal).ShouldBe([behavior, weeklySummary]);
         File.ReadAllText(Path.Combine(TenantFilterBypassTests.RepositoryRoot(), behavior))
+            .ShouldContain("new ExtendOpenEndedPlansCommand()");
+        File.ReadAllText(Path.Combine(TenantFilterBypassTests.RepositoryRoot(), weeklySummary))
             .ShouldContain("new ExtendOpenEndedPlansCommand()");
 
         // Alansız, rolsüz sistem komutu.
