@@ -69,6 +69,7 @@ Sürümler `global.json`, `Directory.Packages.props` (merkezi paket yönetimi), 
 - **Kiracı:** kiracıya ait her varlıkta `OrganizationId`; global query filter ile süzülür.
 
 ## Known traps
+- E-posta gönderiminde alıcı adresi, ad ve içerik loglanmaz; SMTP hatası yalnız kurum ve kullanıcı kimliğiyle loglanır (KVKK, spec 0038) — from spec 0038
 - Npgsql `timestamptz`'e `Kind=Unspecified` `DateTime` yazılamaz — her yerde `DateTimeOffset`/UTC; `EnableLegacyTimestampBehavior` açılmaz — from bootstrap
 - `IgnoreQueryFilters()` ve ham SQL (`FromSql`, Dapper) kiracı filtresini atlar — yalnız ADR ile ve review'da işaretlenerek — from bootstrap
 - `tr-TR` kültüründe `"i".ToUpper()` = `"İ"` — kod/enum/anahtar karşılaştırmasında `StringComparison.Ordinal` / `ToUpperInvariant`; Türkçe dönüşüm yalnız gösterim metninde — from bootstrap

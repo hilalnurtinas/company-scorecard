@@ -35,7 +35,7 @@ ve doğrulayıcılarla durur.
 | Targets | Aylık hedef, roll-up, hedef tarihçesi; hedef ekranı için gerçekleşmeyi Collections verisinden **okur** (spec 0015) | `Target` (ay ve elle çeyrek hedefi), `TargetChange` (hedef tarihçesi) |
 | Scorecard | **Salt okunur** karne ve projeksiyon sorguları; yalnız `IScorecardReadModel` üzerinden okur, kart tanımları sahibi modülün okumasına devredilir (spec 0016) | Hiçbir şey (görünüm) |
 | Import | Excel'den müşteri, açık teklif, gider aktarımı. Durumsuz: önizleme ve aktarım aynı dosyayla iki istek, sunucu dosyayı saklamaz ve aktarımda yeniden doğrular; `.xlsx` okuma `ISpreadsheetReader` ile Infrastructure'da (spec 0021). Yazma sahibi modülün komutuyla (müşteriler: `CreateCustomersCommand`; açık teklifler: `CreateSentQuotesCommand`, spec 0022; giderler: `CreateExpensesCommand`, spec 0023). Başlık eşleme, dosya okuma iskeleti, hücre okuma (`ImportCells`), çok parçalı okuma ve önyüz paneli aktarımlarda ortaktır | Hiçbir şey (aktarım olayı EventLog'da) |
-| Notifications | Haftalık karne e-posta özeti | Gönderim kaydı |
+| Notifications | Haftalık karne e-posta özeti (spec 0038): zamanlayıcı (`WeeklySummaryScheduler`, ADR-0012), içerik karne okuma modelinden (`IScorecardReadModel`; ayrı hesap yok), gönderim `IEmailSender` ile Infrastructure'da (MailKit, ADR-0013), oturumsuz kapatma bağlantısı (HMAC token, saklanmaz) | `WeeklySummaryPreference` (kullanıcı tercihi), `WeeklySummaryDispatch` (gönderim kaydı: kurum, hafta, kullanıcı kimliği, deneme, sonuç — adres ve içerik yok) |
 | (çapraz) EventLog | Salt ekleme olay kaydı | EventLog |
 
 ## Communication rules
@@ -51,13 +51,16 @@ ve doğrulayıcılarla durur.
   oturumlu her istekte yetkilendirmeden sonra ve handler'dan önce Jobs'un `ExtendOpenEndedPlans` komutunu
   oturumun kurumu için gönderir; komut kendi transaction'ında uzatır ve commit eder. Okuma handler'ları
   (Scorecard dahil) yazmaz — yasak 4 ve 5 korunur; davranışın kendisi de yalnız komutu gönderir.
+- Zamanlanmış sistem eylemi (spec 0038, ADR-0012): oturumsuz iş kurum listesini yalnız `IOrganizationDirectory`'den
+  (dar filtre istisnası) alır ve her kurum için `ISystemTenantScope` ile o kuruma bağlı yeni bir DI kapsamında çalışır;
+  kapsam içinde bütün okuma ve yazmalar normal kiracı filtresi altındadır.
 - Önyüz–API sözleşmesi OpenAPI'den üretilir; TypeScript tipleri ve istemci elle yazılmaz.
 
 ## Forbidden dependencies (make them testable)
 Mimari testler (NetArchTest, `tests/*.ArchitectureTests`) bunları `scripts/check` içinde doğrular.
 1. **Domain** hiçbir projeye ve altyapı paketine bağımlı değildir (EF Core, Mediator, ASP.NET yok).
 2. **Application** yalnız Domain'e ve kendi arayüzlerine bağımlıdır; EF Core somut tipleri,
-   Npgsql, mail, Excel ve PDF (`PdfSharp`, `MigraDoc`; ADR-0009) kütüphaneleri Application'da yasaktır.
+   Npgsql, mail (`MailKit`, `MimeKit`; ADR-0013), Excel ve PDF (`PdfSharp`, `MigraDoc`; ADR-0009) kütüphaneleri Application'da yasaktır.
    `NArchitecture.Core.Application` EF Core'u (+ InMemory, Relational, Otp.NET) geçişli olarak
    getirdiği için paket grafiği bunu engellemez; tek bekçi mimari testtir (ADR-0005).
 3. **Controller'lar** repository / DbContext kullanmaz; yalnız Mediator (gönderici arayüzü).

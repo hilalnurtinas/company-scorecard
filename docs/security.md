@@ -18,7 +18,11 @@
 - `ProblemDetails` yanıtlarında stack trace, SQL, iç tip adı yok (`docs/conventions.md`).
 - **KVKK:** kullanıcı e-postaları ve müşteri iletişim bilgileri kişisel veridir; Serilog'da
   maskelenir, loglara yazılmaz. Bir kurum silindiğinde tüm verisi silinebilir olmalı. Haftalık
-  özet e-postası yalnız yetkili rollere gider.
+  özet e-postası (spec 0038) yalnız kurumun etkin ve özeti açık kullanıcısına gider (varsayılan: yalnız Sahip);
+  e-postada tek alıcı vardır. Gönderim kaydı ve loglar e-posta adresi, ad ve içerik tutmaz.
+- **Haftalık özet kapatma bağlantısı** (spec 0038): saklanmayan HMAC-SHA256 token (kullanıcı, kurum, verilme zamanı;
+  anahtar `WeeklySummary__TokenKey` ortamdan, yoksa uygulama başlamaz), 30 gün, sabit zamanlı karşılaştırma; adreste
+  fragment'tadır (`/ozet-kapat#…`). Açmak tercihi değiştirmez, yalnız POST kapatır; yalnız özet tercihini kapatabilir.
 - **Teklif PDF'i** (spec 0027, ADR-0009): belge sistem dışına çıkar; müşterinin iletişim bilgileri ve sorumlu
   kullanıcının adı/e-postası belgeye yazılmaz. Belge üretimi loglamaz; unvan, konu, not ve tutar log ve hata
   iletisine girmez. Belge saklanmaz, her indirmede kiracı filtresi altında yeniden üretilir.
