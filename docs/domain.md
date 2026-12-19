@@ -35,7 +35,7 @@ Kodda İngilizce karşılık, arayüzde ve belgelerde Türkçe terim kullanılı
 
 | Term (TR) | Code (EN) | Meaning | Notes / not to be confused with |
 |---|---|---|---|
-| Kurum | `Organization` | Kiracı; tüm verinin sahibi | Müşteri değildir |
+| Kurum | `Organization` | Kiracı; tüm verinin sahibi. Saat dilimi (`TimeZoneId`, varsayılan Europe/Istanbul, arayüzü yok; spec 0038) haftalık özetin haftasını ve gönderim penceresini belirler | Müşteri değildir; karne ay sınırı v1'de İstanbul saatiyle kalır |
 | Kullanıcı / Rol | `User` / `Role` | sahip · satış · finans · görüntüleyici | Roller sabit dört değer; müşteri teklif bağlantısı (spec 0029) kullanıcı değildir |
 | Müşteri | `Customer` | Hafif kart: unvan, iletişim, etiketler | CRM derinliği bilinçli olarak yok |
 | Teklif | `Quote` | `TKF-YYYY-NNN`; sürümlü teklif | Revizyon ayrı teklif değildir |

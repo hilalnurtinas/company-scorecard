@@ -52,7 +52,7 @@ ve doğrulayıcılarla durur.
   oturumun kurumu için gönderir; komut kendi transaction'ında uzatır ve commit eder. Okuma handler'ları
   (Scorecard dahil) yazmaz — yasak 4 ve 5 korunur; davranışın kendisi de yalnız komutu gönderir.
 - Zamanlanmış sistem eylemi (spec 0038, ADR-0012): oturumsuz iş kurum listesini yalnız `IOrganizationDirectory`'den
-  (dar filtre istisnası) alır ve her kurum için `ISystemTenantScope` ile o kuruma bağlı yeni bir DI kapsamında çalışır;
+  (dar filtre istisnası; yalnız kurum kimliği ve saat dilimi) alır ve her kurum için `ISystemTenantScope` ile o kuruma bağlı yeni bir DI kapsamında çalışır;
   kapsam içinde bütün okuma ve yazmalar normal kiracı filtresi altındadır.
 - Önyüz–API sözleşmesi OpenAPI'den üretilir; TypeScript tipleri ve istemci elle yazılmaz.
 

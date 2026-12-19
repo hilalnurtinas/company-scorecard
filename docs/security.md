@@ -63,7 +63,8 @@
   token'ı denetler.
 - **Kiracı izolasyonu** (hassas alan 1): kurum kimliği yalnız JWT claim'inden; istekteki kurum
   kimliği yok sayılır; `IgnoreQueryFilters()` ve ham SQL yalnız ADR ile (girişte ADR-0006, davet kabulünde
-  ADR-0008, müşteri teklif bağlantısında ADR-0010; mimari test üç dosyayı sabitler). Her uç nokta için
+  ADR-0008, müşteri teklif bağlantısında ADR-0010, zamanlanmış sistem eyleminin kurum dizininde ADR-0012; mimari test
+  dört dosyayı sabitler). Her uç nokta için
   kurumlar arası erişim testi zorunlu (`docs/testing.md`).
 
 ## Dependencies
