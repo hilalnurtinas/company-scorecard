@@ -235,6 +235,95 @@ public sealed class DirectJobTransitionTests(ApiFactory factory)
         await factory.ShouldKeepContractSumAsync(tenant, created.JobId());
     }
 
+    /// <summary>
+    /// AC-10 (VERIFY round 1 F-5): teklifsiz işte eski sürümle gelen tamamla, iptal ve sonlandır isteği çakışma
+    /// iletisini alır (0031 Req 13, 0034); iş, satırlar ve olay kaydı değişmez.
+    /// </summary>
+    [Fact]
+    public async Task DirectJob_StaleVersion_Conflict_NothingWritten()
+    {
+        using var client = factory.CreateClient();
+        var (tenant, owner, finance, customer) = await client.CollectionTenantAsync(
+            factory,
+            "Teklifsiz Çakışma"
+        );
+        var equal = await client.CreateDirectJobOkAsync(
+            owner,
+            JobRequests.DirectJobBody(customer, "Eşit", factory.Today(), "2.000,00", Equal, 2)
+        );
+        var openEnded = await client.CreateDirectJobOkAsync(
+            owner,
+            JobRequests.DirectJobBody(
+                customer,
+                "Süresiz",
+                factory.Today(),
+                "1.000,00",
+                OpenEnded,
+                null
+            )
+        );
+        foreach (var line in (await client.JobDetailOkAsync(owner, equal.JobId())).JobLines())
+        {
+            await client.CollectOkAsync(finance, line.Id(), "1.000,00", factory.Today());
+        }
+
+        var equalDetail = await client.JobDetailOkAsync(finance, equal.JobId());
+        var openDetail = await client.JobDetailOkAsync(finance, openEnded.JobId());
+        var linesBefore = await factory.CollectionStateAsync(tenant);
+        var eventsBefore = await factory.EventCountAsync(tenant);
+        var endPeriod = Period.FromDate(factory.Today()).AddMonths(2).ToString();
+
+        var stale = new[]
+        {
+            (
+                await client.CompleteJobAsync(
+                    finance,
+                    equal.JobId(),
+                    JobRequests.CompleteBody(equalDetail.Version() + 1)
+                ),
+                "Bu iş siz işlem yaparken değişti. İş tamamlanmadı."
+            ),
+            (
+                await client.CancelJobAsync(
+                    owner,
+                    equal.JobId(),
+                    JobRequests.CancelBody("Eski sürüm", equalDetail.Version() + 1)
+                ),
+                "Bu iş siz işlem yaparken değişti. İş iptal edilmedi."
+            ),
+            (
+                await client.EndJobAsync(
+                    finance,
+                    openEnded.JobId(),
+                    endPeriod,
+                    openDetail.Version() + 1
+                ),
+                "Bu iş siz işlem yaparken değişti. İş sonlandırılmadı."
+            ),
+        };
+        foreach (var (response, title) in stale)
+        {
+            using (response)
+            {
+                (
+                    await response.ShouldBeProblemAsync(
+                        HttpStatusCode.Conflict,
+                        "job.concurrency_conflict"
+                    )
+                )
+                    .Text("title")
+                    .ShouldBe(title);
+            }
+        }
+
+        (await client.JobDetailOkAsync(owner, equal.JobId())).Text("status").ShouldBe("active");
+        var openAfter = await client.JobDetailOkAsync(owner, openEnded.JobId());
+        openAfter.Text("status").ShouldBe("active");
+        openAfter.Has("endedPeriod").ShouldBeFalse();
+        (await factory.CollectionStateAsync(tenant)).ShouldBe(linesBefore);
+        (await factory.EventCountAsync(tenant)).ShouldBe(eventsBefore);
+    }
+
     [Theory]
     [InlineData("", "İptal gerekçesini yazın.")]
     [InlineData("   ", "İptal gerekçesini yazın.")]
