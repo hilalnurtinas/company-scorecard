@@ -18,6 +18,7 @@ import {
   DETAIL_004,
   DETAIL_006_CANCELLED,
   DETAIL_009_DIRECT,
+  JOB_006_ID,
   LINE_001,
   LINE_001_REMAINDER,
   LINE_003,
@@ -34,6 +35,7 @@ import {
   JOB_COMPLETED_NOTE,
   REVERSED_MESSAGE,
 } from './RevenueLinePanel';
+import { revenueJobPath } from '../router';
 
 type Role = 'owner' | 'sales' | 'finance' | 'viewer';
 
@@ -97,6 +99,7 @@ describe('RevenueLinePanel', () => {
     expect(heading).toHaveFocus();
     expect(panel).toHaveAccessibleName('Satır ayrıntısı');
     expect(terms(panel)).toEqual({
+      İş: 'İŞ-004 · İşi göster',
       Müşteri: 'Kuzeyrüzgarı Enerji A.Ş.',
       Teklif: 'TKF-2026-044',
       Dönem: 'Aralık 2026',
@@ -131,6 +134,7 @@ describe('RevenueLinePanel', () => {
     const panel = await openPanel(LINE_003.id, 'owner');
 
     expect(terms(panel)).toEqual({
+      İş: 'İŞ-003 · İşi göster',
       Müşteri: 'Mavitaş Gıda A.Ş.',
       Teklif: 'TKF-2026-033',
       Dönem: 'Ekim 2026',
@@ -290,6 +294,7 @@ describe('RevenueLinePanel', () => {
       `Tahsilat geri alındı · ₺95.000,00 (02.12.2026)Gerekçe: ${REVERSAL_REASON}Derya Akın · 06.12.2026 11:05`,
     ]);
     expect(terms(panel)).toEqual({
+      İş: 'İŞ-003 · İşi göster',
       Müşteri: 'Mavitaş Gıda A.Ş.',
       Teklif: 'TKF-2026-033',
       Dönem: 'Ekim 2026',
@@ -431,6 +436,7 @@ describe('RevenueLinePanel', () => {
         );
 
         expect(terms(panel)).toEqual({
+          İş: 'İŞ-006 · İşi göster',
           Müşteri: 'Şimşek Elektrik Taahhüt',
           Teklif: 'TKF-2026-013',
           'İş durumu': 'İPTAL',
@@ -462,7 +468,8 @@ describe('RevenueLinePanel', () => {
           'İş durumu': 'TAMAMLANDI',
           Durum: 'TAHSİL EDİLDİ',
         });
-        expect(Object.keys(terms(panel)).slice(0, 4)).toEqual([
+        expect(Object.keys(terms(panel)).slice(0, 5)).toEqual([
+          'İş',
           'Müşteri',
           'Teklif',
           'İş durumu',
@@ -504,6 +511,7 @@ describe('RevenueLinePanel', () => {
         'İŞ-009 · Ocak 2027',
       );
       expect(terms(panel)).toEqual({
+        İş: 'İŞ-009 · İşi göster',
         Müşteri: 'Kartal Makine Ltd.',
         Teklif: DIRECT_CONTRACT_LABEL,
         Konu: 'Kompresör bakım sözleşmesi 2027',
@@ -533,6 +541,37 @@ describe('RevenueLinePanel', () => {
       expect(terms(panel)).toHaveProperty('Teklif', 'TKF-2026-044');
       expect(terms(panel)).not.toHaveProperty('Konu');
       expect(terms(panel)).not.toHaveProperty('Sözleşme tarihi');
+    });
+  });
+
+  // Spec 0037 Req 1 — "İş · İşi göster" (AC-1; mockup 0037 #satir-paneli-is-baglantisi).
+  describe('İşi göster', () => {
+    it.each(['owner', 'sales', 'finance', 'viewer'] as const)(
+      '%s rolünde iken "İş" alanı "Müşteri"nin üstünde iş no ve "İşi göster" bağlantısını gösterir',
+      async (role) => {
+        const panel = await openPanel(LINE_006_CANCELLED.id, role, () =>
+          json(200, DETAIL_006_CANCELLED),
+        );
+
+        expect(Object.keys(terms(panel)).slice(0, 2)).toEqual(['İş', 'Müşteri']);
+        expect(terms(panel)).toHaveProperty('İş', 'İŞ-006 · İşi göster');
+        expect(within(panel).getByRole('link', { name: 'İşi göster' })).toHaveAttribute(
+          'href',
+          revenueJobPath(JOB_006_ID),
+        );
+      },
+    );
+
+    it("tıklandığında iken iş paneli adresine gidilir; açan satır adreste değil history.state'tedir", async () => {
+      const panel = await openPanel(LINE_006_CANCELLED.id, 'viewer', () =>
+        json(200, DETAIL_006_CANCELLED),
+      );
+
+      await userEvent.setup().click(within(panel).getByRole('link', { name: 'İşi göster' }));
+
+      expect(window.location.pathname).toBe(revenueJobPath(JOB_006_ID));
+      expect(window.location.search).toBe('');
+      expect(window.history.state).toEqual({ fromLineId: LINE_006_CANCELLED.id });
     });
   });
 });
