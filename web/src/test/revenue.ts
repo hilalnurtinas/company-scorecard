@@ -89,9 +89,16 @@ export const SUMMARY_EMPTY = {
 
 const QUOTE_041_ID = 'c0000041-0000-4000-8000-000000000041';
 
+/** İş kimlikleri (spec 0037: satır detayında `jobId`, iş paneli adresi). */
+export const JOB_001_ID = 'e0000001-0000-4000-8000-000000000001';
+export const JOB_003_ID = 'e0000003-0000-4000-8000-000000000003';
+export const JOB_004_ID = 'e0000004-0000-4000-8000-000000000004';
+export const JOB_006_ID = 'e0000006-0000-4000-8000-000000000006';
+
 /** LINE_001'in paneli: GECİKTİ, henüz olay yok. */
 export const DETAIL_001 = {
   id: LINE_001.id,
+  jobId: JOB_001_ID,
   jobNumber: LINE_001.jobNumber,
   customerTitle: LINE_001.customerTitle,
   quoteId: QUOTE_041_ID,
@@ -109,6 +116,7 @@ export const DETAIL_001 = {
 /** LINE_004'ün paneli: BEKLİYOR. */
 export const DETAIL_004 = {
   id: LINE_004.id,
+  jobId: JOB_004_ID,
   jobNumber: LINE_004.jobNumber,
   customerTitle: LINE_004.customerTitle,
   quoteId: 'c0000044-0000-4000-8000-000000000044',
@@ -125,6 +133,7 @@ export const DETAIL_004 = {
 /** LINE_003'ün paneli: TAHSİL EDİLDİ (tam). */
 export const DETAIL_003 = {
   id: LINE_003.id,
+  jobId: JOB_003_ID,
   jobNumber: LINE_003.jobNumber,
   customerTitle: LINE_003.customerTitle,
   quoteId: 'c0000033-0000-4000-8000-000000000033',
@@ -244,6 +253,7 @@ export const REVERSAL_REASON = "Yanlış satıra işlendi; ödeme İŞ-005'e ait
 /** DETAIL_003'ün geri alınmış hali (sunucunun POST yanıtı): GECİKTİ · 36 g, Geçmiş'te iki olay. */
 export const DETAIL_003_REVERSED = {
   id: LINE_003.id,
+  jobId: JOB_003_ID,
   jobNumber: LINE_003.jobNumber,
   customerTitle: LINE_003.customerTitle,
   quoteId: DETAIL_003.quoteId,
@@ -344,6 +354,7 @@ export const LINE_006_CANCELLED = {
 /** LINE_006_CANCELLED'ın paneli: iş İPTAL, satır İPTAL; Geçmiş'te iş olayı (spec 0031 Req 9, 11). */
 export const DETAIL_006_CANCELLED = {
   id: LINE_006_CANCELLED.id,
+  jobId: JOB_006_ID,
   jobNumber: LINE_006_CANCELLED.jobNumber,
   customerTitle: LINE_006_CANCELLED.customerTitle,
   quoteId: 'c0000013-0000-4000-8000-000000000013',
@@ -385,6 +396,8 @@ export const DETAIL_003_JOB_COMPLETED = {
 export const KARTAL = { id: 'b0000009-0000-4000-8000-000000000009', title: 'Kartal Makine Ltd.' };
 export const DIRECT_SUBJECT = 'Kompresör bakım sözleşmesi 2027';
 
+const CREATED_DIRECT_JOB_ID = 'e0000009-0000-4000-8000-000000000009';
+
 /** İŞ-009 · Ocak 2027 — teklifsiz işin ilk satırı, BEKLİYOR. */
 export const LINE_009_DIRECT = {
   id: 'd0000009-0000-4000-8000-000000000009',
@@ -399,6 +412,7 @@ export const LINE_009_DIRECT = {
 /** LINE_009_DIRECT'in paneli: teklif yok; konu ve sözleşme tarihi (`wonDate`) var (Req 10). */
 export const DETAIL_009_DIRECT = {
   id: LINE_009_DIRECT.id,
+  jobId: CREATED_DIRECT_JOB_ID,
   jobNumber: LINE_009_DIRECT.jobNumber,
   customerTitle: LINE_009_DIRECT.customerTitle,
   subject: DIRECT_SUBJECT,
@@ -413,7 +427,7 @@ export const DETAIL_009_DIRECT = {
 
 /** `POST /api/jobs` 201 yanıtı. */
 export const CREATED_DIRECT_JOB = {
-  id: 'e0000009-0000-4000-8000-000000000009',
+  id: CREATED_DIRECT_JOB_ID,
   number: 'İŞ-009',
   firstLineId: LINE_009_DIRECT.id,
 };
@@ -448,4 +462,256 @@ export const DIRECT_PREVIEW_RECURRING_12 = {
   })),
   total: '540000.00',
   difference: '0.00',
+};
+
+// Spec 0037 — iş paneli (`GET /api/jobs/{id}`; mockup 0037 #is-paneli-*). Satır özeti
+// (`lineSummary`), satır durumları ve olaylar sunucunun hesabıdır; burada sabit yanıttır.
+
+const SIMSEK = 'Şimşek Elektrik Taahhüt';
+const JOB_006_PERIODS = ['2026-10', '2026-11', '2026-12', '2027-01', '2027-02', '2027-03'];
+
+/** İŞ-006'nın satır kimlikleri: Ekim 2026 … Mart 2027. */
+export const JOB_006_LINE_IDS = JOB_006_PERIODS.map(
+  (_, index) => `d00000${String(60 + index)}-0000-4000-8000-0000000000${String(60 + index)}`,
+);
+
+/**
+ * İŞ-006 (AC-1): Şimşek Elektrik Taahhüt, TKF-2026-021, 6 × ₺105.000,00 Ekim 2026–Mart 2027; Ekim
+ * TAHSİL EDİLDİ, Kasım GECİKTİ · 19 g, gerisi BEKLİYOR. Teklifli, AKTİF.
+ */
+export const JOB_006_DETAIL = {
+  id: JOB_006_ID,
+  number: 'İŞ-006',
+  status: 'active',
+  contractAmount: '630000.00',
+  wonDate: '2026-10-10',
+  template: 'equal_installments',
+  installments: 6,
+  startPeriod: '2026-10',
+  lines: JOB_006_PERIODS.map((period, index) => ({
+    id: JOB_006_LINE_IDS[index] as string,
+    period,
+    amount: '105000.00',
+    ...(index === 0
+      ? { status: 'collected' }
+      : index === 1
+        ? { status: 'overdue', overdueDays: 19 }
+        : { status: 'pending' }),
+  })),
+  version: 5,
+  lineSummary: {
+    collectedCount: 1,
+    collectedAmount: '105000.00',
+    openCount: 5,
+    openAmount: '525000.00',
+  },
+  customerTitle: SIMSEK,
+  quoteId: 'c0000021-0000-4000-8000-000000000021',
+  quoteNumber: 'TKF-2026-021',
+  events: [
+    {
+      type: 'won',
+      occurredAt: '2026-10-10T13:20:00Z',
+      userName: 'Selin Uçar',
+      quoteNumber: 'TKF-2026-021',
+    },
+  ],
+};
+
+export const JOB_006_CANCEL_REASON = 'Müşteri projeyi durdurdu; kalan taksitler faturalanmayacak.';
+
+/** JOB_006_DETAIL iptal edilmiş (sunucunun GET yanıtı): tahsil edilmemiş satırlar İPTAL. */
+export const JOB_006_CANCELLED_DETAIL = {
+  ...JOB_006_DETAIL,
+  status: 'cancelled',
+  version: 6,
+  closedOn: '2026-12-06',
+  closedBy: 'Derya Akın',
+  cancelReason: JOB_006_CANCEL_REASON,
+  lines: JOB_006_DETAIL.lines.map((line, index) =>
+    index === 0
+      ? line
+      : { id: line.id, period: line.period, amount: line.amount, status: 'cancelled' },
+  ),
+  events: [
+    ...JOB_006_DETAIL.events,
+    { type: 'job_cancelled', occurredAt: '2026-12-06T07:15:00Z', userName: 'Derya Akın' },
+  ],
+};
+
+/**
+ * İŞ-001 (LINE_001'in işi): 3 taksit; Ekim TAHSİL EDİLDİ (listede yok), Kasım (LINE_001) GECİKTİ,
+ * Aralık BEKLİYOR.
+ */
+export const JOB_001_DETAIL = {
+  id: JOB_001_ID,
+  number: 'İŞ-001',
+  status: 'active',
+  contractAmount: '1250000.50',
+  wonDate: '2026-11-05',
+  template: 'equal_installments',
+  installments: 3,
+  startPeriod: '2026-10',
+  lines: [
+    {
+      id: 'd0000011-0000-4000-8000-000000000011',
+      period: '2026-10',
+      amount: '416666.83',
+      status: 'collected',
+    },
+    { id: LINE_001.id, period: '2026-11', amount: '416666.83', status: 'overdue', overdueDays: 6 },
+    {
+      id: 'd0000012-0000-4000-8000-000000000012',
+      period: '2026-12',
+      amount: '416666.84',
+      status: 'pending',
+    },
+  ],
+  version: 7,
+  lineSummary: {
+    collectedCount: 1,
+    collectedAmount: '416666.83',
+    openCount: 2,
+    openAmount: '833333.67',
+  },
+  customerTitle: DORUKKAYA_TITLE,
+  quoteId: QUOTE_041_ID,
+  quoteNumber: 'TKF-2026-041',
+  events: [
+    {
+      type: 'won',
+      occurredAt: '2026-11-05T07:00:00Z',
+      userName: 'Gizem Toprak',
+      quoteNumber: 'TKF-2026-041',
+    },
+  ],
+};
+
+/** İŞ-001 iptal edilmiş (geçişten sonraki GET): tahsil edilmemiş satırlar İPTAL. */
+export const JOB_001_CANCELLED_DETAIL = {
+  ...JOB_001_DETAIL,
+  status: 'cancelled',
+  version: 8,
+  closedOn: '2026-12-06',
+  closedBy: 'Selim Boreas',
+  cancelReason: JOB_006_CANCEL_REASON,
+  lines: JOB_001_DETAIL.lines.map((line, index) =>
+    index === 0
+      ? line
+      : { id: line.id, period: line.period, amount: line.amount, status: 'cancelled' },
+  ),
+  events: [
+    ...JOB_001_DETAIL.events,
+    { type: 'job_cancelled', occurredAt: '2026-12-06T06:30:00Z', userName: 'Selim Boreas' },
+  ],
+};
+
+export const JOB_005_ID = 'e0000005-0000-4000-8000-000000000005';
+
+/**
+ * İŞ-005 (AC-2, AC-4): teklifsiz (doğrudan sözleşme) Yıldız Gıda, 2 × ₺42.000,00, tüm satırlar
+ * TAHSİL EDİLDİ — "İşi tamamla" etkin; Açık "₺0,00 · 0 satır".
+ */
+export const JOB_005_DIRECT_DETAIL = {
+  id: JOB_005_ID,
+  number: 'İŞ-005',
+  status: 'active',
+  contractAmount: '84000.00',
+  wonDate: '2026-10-02',
+  template: 'equal_installments',
+  installments: 2,
+  startPeriod: '2026-10',
+  lines: [
+    {
+      id: 'd0000051-0000-4000-8000-000000000051',
+      period: '2026-10',
+      amount: '42000.00',
+      status: 'collected',
+    },
+    {
+      id: 'd0000052-0000-4000-8000-000000000052',
+      period: '2026-11',
+      amount: '42000.00',
+      status: 'collected',
+    },
+  ],
+  version: 4,
+  lineSummary: { collectedCount: 2, collectedAmount: '84000.00', openCount: 0, openAmount: '0.00' },
+  customerTitle: 'Yıldız Gıda San. ve Tic.',
+  subject: 'Soğuk oda elektrik revizyonu',
+  events: [{ type: 'job_opened', occurredAt: '2026-12-01T08:05:00Z', userName: 'Derya Akın' }],
+};
+
+/** İŞ-005 tamamlanmış (geçişten sonraki GET; spec 0031 Req 10). */
+export const JOB_005_COMPLETED_DETAIL = {
+  ...JOB_005_DIRECT_DETAIL,
+  status: 'completed',
+  version: 5,
+  closedOn: '2026-12-06',
+  closedBy: 'Derya Akın',
+  events: [
+    ...JOB_005_DIRECT_DETAIL.events,
+    { type: 'job_completed', occurredAt: '2026-12-06T06:40:00Z', userName: 'Derya Akın' },
+  ],
+};
+
+export const JOB_007_ID = 'e0000007-0000-4000-8000-000000000007';
+const JOB_007_PERIODS = ['2026-11', '2026-12', '2027-01', '2027-02', '2027-03', '2027-04'];
+
+/**
+ * İŞ-007 (AC-2, AC-7): teklifsiz süresiz aylık tekrarlı, ₺45.000,00 × 6 planlanan (sözleşme
+ * planlanan ₺270.000,00), tahsilat yok: "Tahsil edilen ₺0,00 · 0 satır"; "Sonlandır" var.
+ */
+export const JOB_007_OPEN_ENDED_DETAIL = {
+  id: JOB_007_ID,
+  number: 'İŞ-007',
+  status: 'active',
+  contractAmount: '270000.00',
+  wonDate: '2026-11-01',
+  template: 'recurring_open_ended',
+  installments: 6,
+  monthlyAmount: '45000.00',
+  startPeriod: '2026-11',
+  lines: JOB_007_PERIODS.map((period, index) => ({
+    id: `d00000${String(70 + index)}-0000-4000-8000-0000000000${String(70 + index)}`,
+    period,
+    amount: '45000.00',
+    status: 'pending',
+  })),
+  version: 3,
+  lineSummary: {
+    collectedCount: 0,
+    collectedAmount: '0.00',
+    openCount: 6,
+    openAmount: '270000.00',
+  },
+  customerTitle: KARTAL.title,
+  subject: 'Kompresör bakım sözleşmesi',
+  events: [{ type: 'job_opened', occurredAt: '2026-11-01T07:00:00Z', userName: 'Derya Akın' }],
+};
+
+/** İŞ-007 son ay Mart 2027 ile sonlandırılmış: Nisan silinmiş, "Sonlandırma" ve olay görünür. */
+export const JOB_007_ENDED_DETAIL = {
+  ...JOB_007_OPEN_ENDED_DETAIL,
+  contractAmount: '225000.00',
+  version: 4,
+  lines: JOB_007_OPEN_ENDED_DETAIL.lines.slice(0, 5),
+  endedPeriod: '2027-03',
+  endedOn: '2026-12-06',
+  endedBy: 'Derya Akın',
+  lineSummary: {
+    collectedCount: 0,
+    collectedAmount: '0.00',
+    openCount: 5,
+    openAmount: '225000.00',
+  },
+  events: [
+    ...JOB_007_OPEN_ENDED_DETAIL.events,
+    {
+      type: 'job_ended',
+      occurredAt: '2026-12-06T06:50:00Z',
+      userName: 'Derya Akın',
+      endPeriod: '2027-03',
+    },
+  ],
 };

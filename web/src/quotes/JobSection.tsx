@@ -157,24 +157,6 @@ export function JobSection({
 
 function JobDetails({ job, actions }: { job: Job; actions: ReactNode }) {
   const status = JOB_STATUS[job.status];
-  const openEnded = job.template === 'recurring_open_ended';
-  // Sonlandırılmış süresiz iş bitişli bir iş gibi sürer: tutar artık "planlanan" değildir (spec 0034
-  // Req 8).
-  const growing = openEnded && job.endedPeriod === undefined;
-  // Sonlandırma: "14.12.2026 · Derya Akın" (spec 0034 Req 8; gün kurum takviminde, sunucudan).
-  const ending =
-    job.endedOn === undefined
-      ? undefined
-      : job.endedBy === undefined
-        ? formatDate(job.endedOn)
-        : `${formatDate(job.endedOn)} · ${job.endedBy}`;
-  // Kapanış: "14.12.2026 · Derya Akın" (spec 0031 Req 10; tarih kurum takviminde, sunucudan).
-  const closure =
-    job.closedOn === undefined
-      ? undefined
-      : job.closedBy === undefined
-        ? formatDate(job.closedOn)
-        : `${formatDate(job.closedOn)} · ${job.closedBy}`;
   return (
     <>
       <div className="qt-job-head">
@@ -182,86 +164,178 @@ function JobDetails({ job, actions }: { job: Job; actions: ReactNode }) {
         <span className={status.className}>{status.label}</span>
       </div>
       <dl className="cs-dl">
-        {/* Süresiz işte sözleşme tutarı o ana kadar planlanan tutardır, plan uzadıkça artar
-            (spec 0033 Req 8); tutar sunucudan. */}
-        <dt>{growing ? 'Sözleşme tutarı (planlanan)' : 'Sözleşme tutarı'}</dt>
-        <dd>
-          <span className="sk-amount">{formatAmountFull(job.contractAmount)}</span>
-          {growing && <div className="qt-sub">Süresiz; plan her ay bir ay uzar.</div>}
-        </dd>
-        <dt>Kazanma tarihi</dt>
-        <dd>{formatDate(job.wonDate)}</dd>
-        <dt>Dağıtım</dt>
-        <dd>{templateLabel(job)}</dd>
-        {openEnded && ending !== undefined && (
-          <>
-            <dt>Sonlandırma</dt>
-            <dd>{ending}</dd>
-          </>
-        )}
-        {job.status === 'completed' && closure !== undefined && (
-          <>
-            <dt>Tamamlanma</dt>
-            <dd>{closure}</dd>
-          </>
-        )}
-        {job.status === 'cancelled' && closure !== undefined && (
-          <>
-            <dt>İptal</dt>
-            <dd>{closure}</dd>
-          </>
-        )}
-        {job.status === 'cancelled' && job.cancelReason !== undefined && (
-          <>
-            <dt>Gerekçe</dt>
-            <dd>{job.cancelReason}</dd>
-          </>
-        )}
+        <JobFacts job={job} wonDate />
       </dl>
-      {/* İPTAL süresiz işin planı uzamaz (spec 0033 Req 6; mockup #teklif-kazanildi-suresiz-iptal). */}
-      {openEnded && job.status === 'cancelled' && (
-        <p className="cs-note">İş iptal edildi; plan artık uzamaz.</p>
-      )}
+      <OpenEndedCancelledNote job={job} />
       {actions}
-      <div className="qt-prev-wrap">
-        <table className="qt-prev">
-          <caption>Gelir planı</caption>
-          <thead>
-            <tr>
-              <th scope="col">Dönem</th>
-              <th scope="col" className="num">
-                Tutar
-              </th>
-              <th scope="col">Durum</th>
-            </tr>
-          </thead>
-          <tbody>
-            {job.lines.map((line) => {
-              const badge = lineBadge(line);
-              return (
-                <tr key={line.id}>
-                  {/* Spec 0035 CB-1: ay adı + dönem kodu, sihirbaz önizlemesiyle aynı biçem. */}
-                  <td>
-                    {formatPeriod(line.period)} <span className="qt-sub">{line.period}</span>
-                  </td>
-                  <td className="num">{formatAmountFull(line.amount)}</td>
-                  <td>
-                    <span className={badge.className}>{badge.label}</span>
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-          {/* Toplam sunucunun sözleşme tutarıdır; önyüz satırları toplamaz (yasak 7, mockup 0012). */}
-          <tfoot>
-            <tr>
-              <td>Toplam</td>
-              <td className="num">{formatAmountFull(job.contractAmount)}</td>
-              <td />
-            </tr>
-          </tfoot>
-        </table>
-      </div>
+      <JobLinesTable job={job} />
     </>
+  );
+}
+
+/** "14.12.2026 · Derya Akın" (gün kurum takviminde, sunucudan); kullanıcı yoksa yalnız gün. */
+function dayAndUser(day: string | undefined, user: string | undefined): string | undefined {
+  if (day === undefined) return undefined;
+  return user === undefined ? formatDate(day) : `${formatDate(day)} · ${user}`;
+}
+
+/**
+ * İşin olgu satırları (`<dl>` içine): sözleşme tutarı, (istenirse) kazanma tarihi, dağıtım,
+ * sonlandırma, tamamlanma / iptal ve gerekçe — spec 0031 Req 10, 0033 Req 8, 0034 Req 8. Teklif
+ * panelinin İş bölümü ve iş paneli (spec 0037 Req 3) aynı etiket, biçim ve koşulları buradan alır.
+ */
+export function JobFacts({
+  job,
+  wonDate = false,
+}: {
+  job: Pick<
+    Job,
+    | 'status'
+    | 'template'
+    | 'installments'
+    | 'monthlyAmount'
+    | 'contractAmount'
+    | 'wonDate'
+    | 'endedPeriod'
+    | 'endedOn'
+    | 'endedBy'
+    | 'closedOn'
+    | 'closedBy'
+    | 'cancelReason'
+  >;
+  /** "Kazanma tarihi" sözleşme tutarının altında (teklif panelinin İş bölümü). */
+  wonDate?: boolean;
+}) {
+  const openEnded = job.template === 'recurring_open_ended';
+  // Sonlandırılmış süresiz iş bitişli bir iş gibi sürer: tutar artık "planlanan" değildir (spec 0034
+  // Req 8).
+  const growing = openEnded && job.endedPeriod === undefined;
+  // Sonlandırma: "14.12.2026 · Derya Akın" (spec 0034 Req 8; gün kurum takviminde, sunucudan).
+  const ending = dayAndUser(job.endedOn, job.endedBy);
+  // Kapanış: "14.12.2026 · Derya Akın" (spec 0031 Req 10; tarih kurum takviminde, sunucudan).
+  const closure = dayAndUser(job.closedOn, job.closedBy);
+  return (
+    <>
+      {/* Süresiz işte sözleşme tutarı o ana kadar planlanan tutardır, plan uzadıkça artar
+          (spec 0033 Req 8); tutar sunucudan. */}
+      <dt>{growing ? 'Sözleşme tutarı (planlanan)' : 'Sözleşme tutarı'}</dt>
+      <dd>
+        <span className="sk-amount">{formatAmountFull(job.contractAmount)}</span>
+        {growing && <div className="qt-sub">Süresiz; plan her ay bir ay uzar.</div>}
+      </dd>
+      {wonDate && (
+        <>
+          <dt>Kazanma tarihi</dt>
+          <dd>{formatDate(job.wonDate)}</dd>
+        </>
+      )}
+      <dt>Dağıtım</dt>
+      <dd>{templateLabel(job)}</dd>
+      {openEnded && ending !== undefined && (
+        <>
+          <dt>Sonlandırma</dt>
+          <dd>{ending}</dd>
+        </>
+      )}
+      {job.status === 'completed' && closure !== undefined && (
+        <>
+          <dt>Tamamlanma</dt>
+          <dd>{closure}</dd>
+        </>
+      )}
+      {job.status === 'cancelled' && closure !== undefined && (
+        <>
+          <dt>İptal</dt>
+          <dd>{closure}</dd>
+        </>
+      )}
+      {job.status === 'cancelled' && job.cancelReason !== undefined && (
+        <>
+          <dt>Gerekçe</dt>
+          <dd>{job.cancelReason}</dd>
+        </>
+      )}
+    </>
+  );
+}
+
+/** İPTAL süresiz işin planı uzamaz (spec 0033 Req 6; mockup #teklif-kazanildi-suresiz-iptal). */
+export function OpenEndedCancelledNote({ job }: { job: Pick<Job, 'template' | 'status'> }) {
+  if (job.template !== 'recurring_open_ended' || job.status !== 'cancelled') return null;
+  return <p className="cs-note">İş iptal edildi; plan artık uzamaz.</p>;
+}
+
+/** Satırın dönem bağlantısı (iş paneli, spec 0037 Req 4): satır paneline gider. */
+export interface JobLineLink {
+  href: (lineId: string) => string;
+  onOpen: (lineId: string) => void;
+}
+
+/**
+ * İşin gelir planı tablosu: dönem ("Kasım 2026 2026-11", spec 0035), kuruşlu tutar, satır rozeti ve
+ * sunucunun sözleşme tutarıyla "Toplam". `lineLink` verilirse her dönem o satırın paneline bağlantıdır.
+ */
+export function JobLinesTable({
+  job,
+  lineLink,
+}: {
+  job: Pick<Job, 'lines' | 'contractAmount'>;
+  lineLink?: JobLineLink;
+}) {
+  return (
+    <div className="qt-prev-wrap">
+      <table className="qt-prev">
+        <caption>Gelir planı</caption>
+        <thead>
+          <tr>
+            <th scope="col">Dönem</th>
+            <th scope="col" className="num">
+              Tutar
+            </th>
+            <th scope="col">Durum</th>
+          </tr>
+        </thead>
+        <tbody>
+          {job.lines.map((line) => {
+            const badge = lineBadge(line);
+            const period = formatPeriod(line.period);
+            return (
+              <tr key={line.id}>
+                {/* Spec 0035 CB-1: ay adı + dönem kodu, sihirbaz önizlemesiyle aynı biçem. */}
+                <td>
+                  {lineLink === undefined ? (
+                    period
+                  ) : (
+                    <a
+                      href={lineLink.href(line.id)}
+                      aria-label={`${period} satırını aç`}
+                      onClick={(event) => {
+                        event.preventDefault();
+                        lineLink.onOpen(line.id);
+                      }}
+                    >
+                      {period}
+                    </a>
+                  )}{' '}
+                  <span className="qt-sub">{line.period}</span>
+                </td>
+                <td className="num">{formatAmountFull(line.amount)}</td>
+                <td>
+                  <span className={badge.className}>{badge.label}</span>
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+        {/* Toplam sunucunun sözleşme tutarıdır; önyüz satırları toplamaz (yasak 7, mockup 0012). */}
+        <tfoot>
+          <tr>
+            <td>Toplam</td>
+            <td className="num">{formatAmountFull(job.contractAmount)}</td>
+            <td />
+          </tr>
+        </tfoot>
+      </table>
+    </div>
   );
 }

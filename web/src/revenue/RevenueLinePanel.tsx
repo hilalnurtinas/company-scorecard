@@ -5,14 +5,15 @@
 // #satir-*, #geri-alma-basari) yalnız Sahip ve Finans için TAHSİL EDİLDİ satırda. Kapalı işin
 // (TAMAMLANDI, İPTAL) satırında iki düğme de yoktur; "İş durumu" ve açıklama görünür (spec 0031
 // Req 9, mockup 0031 #gelir-plani-*). Teklifsiz işin satırında "Teklif: Doğrudan sözleşme", konu ve
-// sözleşme tarihi görünür (spec 0036 Req 10, mockup 0036 #gelir-plani-dogrudan-is). Yetkinin son sözü
-// sunucuda.
+// sözleşme tarihi görünür (spec 0036 Req 10, mockup 0036 #gelir-plani-dogrudan-is). "İş" alanı
+// "İşi göster" ile iş paneline geçer, bütün rollerde (spec 0037 Req 1, mockup 0037
+// #satir-paneli-is-baglantisi). Yetkinin son sözü sunucuda.
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { RevenueLineDetail, RevenueLineEvent, Role } from '../api/client';
 import { formatAmountFull, formatDate, formatPeriod } from '../quotes/formatAmount';
 import { jobBadge, lineBadge } from '../quotes/JobSection';
 import { formatTimestamp } from '../quotes/QuoteHistory';
-import { navigate, REVENUE_PATH } from '../router';
+import { navigate, REVENUE_PATH, revenueJobPath } from '../router';
 import { CollectAction } from './CollectDialog';
 import { canCollect, canReverse } from './permissions';
 import { ReverseAction } from './ReverseCollectionDialog';
@@ -50,7 +51,7 @@ export function revenueEventLabel(event: RevenueLineEvent): string {
 }
 
 /** Esc paneli kapatır (`enabled` false iken — diyalog açık — kapatmaz). */
-function useEscapeToClose(enabled: boolean, onClose: () => void) {
+export function useEscapeToClose(enabled: boolean, onClose: () => void) {
   useEffect(() => {
     if (!enabled) return;
     const onKeyDown = (event: KeyboardEvent) => {
@@ -212,6 +213,10 @@ function LineDetails({
         <CloseButton onClose={onClose} />
       </div>
       <dl className="cs-dl">
+        <dt>İş</dt>
+        <dd>
+          {line.jobNumber} · <JobLink jobId={line.jobId} lineId={line.id} />
+        </dd>
         <dt>Müşteri</dt>
         <dd>{line.customerTitle}</dd>
         <dt>Teklif</dt>
@@ -310,5 +315,25 @@ function LineDetails({
         </ul>
       )}
     </>
+  );
+}
+
+/**
+ * "İşi göster" (spec 0037 Req 1): panel o işin iş paneline dönüşür; açan satır adreste değil
+ * `history.state`'te taşınır ("← Satıra dön"; plan 0037 R3).
+ */
+function JobLink({ jobId, lineId }: { jobId: string; lineId: string }) {
+  const href = revenueJobPath(jobId);
+  return (
+    <a
+      className="qt-link"
+      href={href}
+      onClick={(event) => {
+        event.preventDefault();
+        navigate(href, { state: { fromLineId: lineId } });
+      }}
+    >
+      İşi göster
+    </a>
   );
 }
