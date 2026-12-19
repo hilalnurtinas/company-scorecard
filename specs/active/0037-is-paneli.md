@@ -3,7 +3,7 @@
 - Status: Draft
 - Mode: lite
 - Plan: `specs/plans/0037-plan.md`
-- Self-critique: pending
+- Self-critique: done
 
 ## Intent
 Finans sorumlusu ve şirket sahibi bir işi bütün olarak görmek ve kapatmak (tamamla, iptal et, sonlandır) için bugün
@@ -19,10 +19,13 @@ ayrı bir iş listesi ekranı, işi düzenleme ya da silme, yeni bir geçiş tü
 1. **Giriş noktası.** Gelir planı satır panelinde, "Müşteri"nin üstünde **"İş"** alanı işin numarasını ve
    **"İşi göster"** bağlantısını gösterir (ör. "İŞ-006 · İşi göster"). Bağlantı tüm rollere görünür. Tıklanınca
    sağdaki panel o işin **iş paneline** dönüşür; liste, süzgeç, arama ve sayfa değişmez, listede satırın seçimi
-   korunur. Teklif panelindeki İş bölümü (0011, 0031, 0034) değişmez ve orada da çalışmaya devam eder.
+   korunur. Listedeki satıra tıklamak bugünkü gibi satır panelini açar; iş paneline yalnız "İşi göster" ile
+   geçilir (öz-eleştiri G1). Teklif panelindeki İş bölümü (0011, 0031, 0034) değişmez ve orada da çalışmaya devam
+   eder.
 2. **Adres ve gezinme.** İş panelinin kendi adresi vardır: adres paylaşılır ya da sayfa yenilenirse aynı iş paneli
-   açılır. Satır panelinden açıldıysa panelin başında **"← Satıra dön"** bağlantısı o satırın paneline geri
-   götürür; adresle doğrudan açıldıysa bu bağlantı yoktur. "×" ve Esc (diyalog açık değilken) paneli kapatır,
+   açılır. Satır panelinden açıldıysa panelin başında **"← Satıra dön"** bağlantısı her zaman iş panelini açan
+   satırın paneline geri götürür; geri yığını tutulmaz — tablodan başka bir satıra geçilmişse iş paneline yine "İşi
+   göster" ile dönülür (öz-eleştiri G3); adresle doğrudan açıldıysa bu bağlantı yoktur. "×" ve Esc (diyalog açık değilken) paneli kapatır,
    liste açık kalır.
 3. **Özet.** Panel başlığı iş numarasıdır; yanında iş durumu rozeti (AKTİF · TAMAMLANDI · İPTAL, Badge README).
    Altında, sırayla:
@@ -35,7 +38,8 @@ ayrı bir iş listesi ekranı, işi düzenleme ya da silme, yeni bir geçiş tü
      aynı etiket, biçim ve koşullarla (spec 0031 Req 10, 0033 Req 8, 0034 Req 8; süresiz işte "Sözleşme tutarı
      (planlanan)" ve "Süresiz; plan her ay bir ay uzar.").
    - **Tahsil edilen:** "₺105.000,00 · 1 satır". **Açık:** tahsil edilmemiş satırların toplamı ve sayısı
-     ("₺525.000,00 · 5 satır"); İPTAL işte bu alanın adı **"İptal edilen"**, TAMAMLANDI işte gösterilmez.
+     ("₺525.000,00 · 5 satır"); İPTAL işte bu alanın adı **"İptal edilen"**, TAMAMLANDI işte gösterilmez. Değer
+     sıfır olsa da alan gösterilir ("₺0,00 · 0 satır"; öz-eleştiri G5).
      Toplamlar ve sayılar sunucudan gelir; önyüz hesaplamaz (değişmez 4).
 4. **Gelir planı tablosu.** İşin bütün satırları dönem sırasıyla (aynı dönemde bölünmüş satırlar oluşma sırasıyla),
    sayfalamasız: dönem ("Kasım 2026 2026-11", spec 0035), tutar (kuruşlu), durum rozeti (BEKLİYOR · GECİKTİ · N g ·
@@ -54,7 +58,8 @@ ayrı bir iş listesi ekranı, işi düzenleme ya da silme, yeni bir geçiş tü
 6. **Geçişin sonucu.** Başarılı geçişte diyalog kapanır; panelin başında "İş tamamlandı." / "İş iptal edildi." /
    "İş sonlandırıldı." durum mesajı görünür ve duyurulur; panel sunucunun döndürdüğü işle yenilenir (rozet, kapanış
    ya da sonlandırma bilgisi, satır rozetleri, Tahsil edilen / Açık); Geçmiş'e olay eklenir; liste ve özet kartlar
-   (Geciken tahsilat, Bekleyen) yenilenir, süzgeç ve arama korunur. Olay kaydı, satırlara etkisi, hesaplanan
+   (Geciken tahsilat, Bekleyen) yenilenir, süzgeç ve arama korunur; açan satır artık süzgece uymasa da iş paneli
+   açık kalır (öz-eleştiri G2). Olay kaydı, satırlara etkisi, hesaplanan
    değerler ve "geçmiş ay değişti" işareti spec 0031 Req 6–7, 11 ve 0034 Req 5–7'deki gibidir; bu spec yeni bir
    olay türü ya da kural eklemez.
 7. **Geçmiş.** Panelin sonunda **"Geçmiş"**, işin kendi olaylarını eskiden yeniye, yapan kullanıcı ve zamanla
@@ -109,6 +114,8 @@ ayrı bir iş listesi ekranı, işi düzenleme ya da silme, yeni bir geçiş tü
 - Yeni iş kuralı yoktur: BR-5, BR-6, BR-7, BR-14 ve 0031/0033/0034'ün kuralları aynen uygulanır; teklif panelindeki
   İş bölümü ile iş paneli aynı kuralı iki yerde ayrı hesaplamaz (tek kaynak).
 - Yeni olay türü yoktur; panelin açılması olay kaydına yazılmaz.
+- Performans: iş paneli v1 hacminde (kurum başına ≤ 2.000 teklif/yıl; süresiz ve bölünmüş satırlarla ~40 satırlık
+  iş) 2 sn içinde açılır (öz-eleştiri G4; karne hedefiyle aynı çıta).
 - Bu spec `docs/domain.md`'yi günceller: v1 kapsamı satırına iş paneli (İş ve Gelir Planı ekranında; spec 0037);
   BR-5'e "geçişler teklif panelindeki İş bölümünden ve İş ve Gelir Planı'ndaki iş panelinden yapılır; teklifsiz iş
   de tamamlanır, iptal edilir, sonlandırılır". Spec 0036'nın "Geçici boşluk" maddesi bu spec'le kapanır.
@@ -120,6 +127,15 @@ ayrı bir iş listesi ekranı, işi düzenleme ya da silme, yeni bir geçiş tü
   düzenleme, silme, yeniden açma; toplu geçiş; iş panelinin teklif panelinin yerini alması; karnede işe bağlantı;
   mobil giriş düzeni; panelin kendiliğinden yenilenmesi.
 
+## Öz-eleştiri kararları (hilalnurtinas, 2026-12-19)
+- **G1 — Tek giriş yolu:** liste satırı satır panelini açar; iş paneline satır panelindeki "İşi göster" ile geçilir
+  (Req 1); mevcut liste davranışı değişmez.
+- **G2 — Geçişten sonra panel açık:** açan satır süzgeçten düşse de iş paneli açık kalır, liste yenilenir (Req 6;
+  0036 G3 ile tutarlı).
+- **G3 — "← Satıra dön" yığınsız:** her zaman iş panelini açan satıra döner (Req 2).
+- **G4 — Performans:** iş paneli 2 sn içinde açılır (Constraints).
+- **G5 — Sıfır değerler:** "Tahsil edilen" ve "Açık" sıfırken de gösterilir; TAMAMLANDI işte "Açık" yoktur (Req 3).
+
 ## Acceptance criteria
 - [ ] AC-1 — Finans, İŞ-006'nın (Şimşek Elektrik Taahhüt, TKF-2026-021, 6 × ₺105.000,00, Ekim 2026–Mart 2027,
   Ekim TAHSİL EDİLDİ, bugün 19.12.2026) Kasım 2026 satır panelinde "İŞ-006 · İşi göster"e tıklar → iş paneli açılır:
@@ -129,17 +145,19 @@ ayrı bir iş listesi ekranı, işi düzenleme ya da silme, yeni bir geçiş tü
 - [ ] AC-2 — Teklifsiz işte (İŞ-005) "Teklif: Doğrudan sözleşme", "Konu" ve "Sözleşme tarihi" görünür; teklifli
   işte "TKF-2026-021" bağlantısı Teklif Hattı'nda o teklifin panelini açar; süresiz işte "Sözleşme tutarı
   (planlanan)" ve süresiz dağıtım etiketi, sonlandırılmışta "Sonlandırma" görünür; İPTAL işte "Açık" yerine
-  "İptal edilen", TAMAMLANDI işte alan yoktur.
+  "İptal edilen", TAMAMLANDI işte alan yoktur; tahsilatı olmayan işte "Tahsil edilen ₺0,00 · 0 satır" görünür.
 - [ ] AC-3 — Tablodaki bir dönem → o satırın satır paneli açılır ve listede o satır seçilir (süzgece uymasa da);
   satır panelinden açılan iş panelinde "← Satıra dön" açan satıra döner, adresle açılan panelde bağlantı yoktur;
-  sayfa yenilenince aynı iş paneli açılır; iş panelinde "Tahsil edildi" ve "Tahsilatı geri al" yoktur.
+  tablodan başka satıra geçildikten sonra da "İşi göster" → "← Satıra dön" iş panelini açan son satıra döner;
+  sayfa yenilenince aynı iş paneli açılır; iş panelinde "Tahsil edildi" ve "Tahsilatı geri al" yoktur; 40 satırlık
+  iş paneli 2 sn içinde açılır.
 - [ ] AC-4 — Finans, tüm satırları tahsil edilmiş teklifsiz İŞ-005'i iş panelinden tamamlar → iş TAMAMLANDI,
   "Tamamlanma: 19.12.2026 · Derya Akın", "İş tamamlandı." duyurulur, Geçmiş'e "İş tamamlandı" eklenir, olay kaydı
   0031 Req 11'deki gibi yazılır; aynı işlem teklifli işte de aynı sonucu verir.
 - [ ] AC-5 — Sahip, teklifsiz bir işi gerekçeyle iptal eder → İPTAL, gerekçe görünür, tahsil edilmemiş satırlar
   İPTAL rozetli; listede ve özet kartlarda (Geciken tahsilat, Bekleyen) bu satırlar düşer, süzgeç ve arama korunur;
   karnede geciken tahsilat ve projeksiyon 0031 Req 7'deki gibi değişir; gerekçesiz ve 501 karakterli gerekçe
-  reddedilir.
+  reddedilir; "Açık" süzgeci etkinken iptalden sonra iş paneli açık kalır.
 - [ ] AC-6 — Finans, teklifsiz süresiz bir işi iş panelinden sonlandırır → 0034'teki satır silme, yeni sözleşme
   tutarı ve "Sonlandırıldı · son ay …" olayı aynen oluşur; satır toplamı her an sözleşme tutarına eşittir (BR-6).
 - [ ] AC-7 — Düğme koşulları: bekleyen satırlı işte "İşi tamamla" pasif ve açıklamalı; süresiz ve sonlandırılmamış
