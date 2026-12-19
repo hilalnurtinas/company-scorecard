@@ -14,6 +14,7 @@ import {
   expensePath,
   expensesMonthPath,
   newExpensePath,
+  settingsPathFor,
 } from './router';
 
 const CUSTOMER = '44444444-4444-4444-8444-444444444444';
@@ -235,5 +236,21 @@ describe('router', () => {
 
   it('müşteri teklif adresi eşlendiğinde iken oturumsuz sayfa rotası döner (spec 0029)', () => {
     expect(matchRoute('/musteri-teklif')).toEqual({ name: 'sharedQuote' });
+  });
+
+  it('Ayarlar adresleri eşlendiğinde iken /ayarlar rol yönlendirme rotası, sekmeler kendi rotası olur (spec 0038 Req 10)', () => {
+    expect(matchRoute('/ayarlar')).toEqual({ name: 'settings' });
+    expect(matchRoute('/ayarlar/kullanicilar')).toEqual({ name: 'users' });
+    expect(matchRoute('/ayarlar/eposta-ozeti')).toEqual({ name: 'weeklySummary' });
+    expect(matchRoute('/ayarlar/eposta-ozeti/fazla')).toEqual({ name: 'unknown' });
+    expect(settingsPathFor('owner')).toBe('/ayarlar/kullanicilar');
+    for (const role of ['sales', 'finance', 'viewer'] as const) {
+      expect(settingsPathFor(role)).toBe('/ayarlar/eposta-ozeti');
+    }
+  });
+
+  it('özet kapatma adresi eşlendiğinde iken oturumsuz sayfa rotası döner; bağlantı yolda değil fragmentta (spec 0038 Req 11)', () => {
+    expect(matchRoute('/ozet-kapat')).toEqual({ name: 'unsubscribe' });
+    expect(matchRoute('/ozet-kapat/abc')).toEqual({ name: 'unknown' });
   });
 });

@@ -7,8 +7,8 @@ import {
   QUOTES_PATH,
   REVENUE_PATH,
   SETTINGS_PATH,
+  settingsPathFor,
   TARGETS_PATH,
-  USERS_PATH,
   usePathname,
 } from '../router';
 import { session } from '../session/session';
@@ -58,8 +58,8 @@ export const ROLE_LABELS: Record<Role, string> = {
 };
 
 // Karne, Teklif Hattı (teklifler spec 0006, müşteriler spec 0005), İş ve Gelir Planı (spec 0012) ve
-// Hedefler (spec 0015) ve Giderler (spec 0019) çalışır; Ayarlar yalnız Sahip'te etkin (spec 0024 Req 1), diğer
-// rollerde görünür ama pasif.
+// Hedefler (spec 0015) ve Giderler (spec 0019) çalışır; Ayarlar dört rolde etkin (spec 0038 Req 10, spec 0024 Req 1'in
+// yerine geçer): Sahip Kullanıcılar'a, diğer roller E-posta özeti'ne gider.
 
 /** Ad soyaddan baş harfler (gösterim metni — Türkçe büyük harf). */
 export function initials(name: string): string {
@@ -132,6 +132,8 @@ export function AppShell({ organization, loading, children }: AppShellProps) {
   const targetsActive = pathname === TARGETS_PATH || pathname.startsWith(`${TARGETS_PATH}/`);
   const expensesActive = pathname === EXPENSES_PATH || pathname.startsWith(`${EXPENSES_PATH}/`);
   const settingsActive = pathname === SETTINGS_PATH || pathname.startsWith(`${SETTINGS_PATH}/`);
+  const settingsHref =
+    organization !== undefined ? settingsPathFor(organization.role) : SETTINGS_PATH;
   return (
     <div className="sk-shell">
       <nav className="sk-nav" aria-label="Ana menü">
@@ -199,24 +201,18 @@ export function AppShell({ organization, loading, children }: AppShellProps) {
           <NavIcon name="targets" />
           Hedefler
         </a>
-        {organization?.role === 'owner' ? (
-          <a
-            href={USERS_PATH}
-            aria-current={settingsActive ? 'page' : undefined}
-            onClick={(event) => {
-              event.preventDefault();
-              navigate(USERS_PATH);
-            }}
-          >
-            <NavIcon name="settings" />
-            Ayarlar
-          </a>
-        ) : (
-          <a aria-disabled="true">
-            <NavIcon name="settings" />
-            Ayarlar
-          </a>
-        )}
+        {/* Spec 0038 Req 10: "Ayarlar" dört role açıktır; rol bilinmeden `/ayarlar` role göre yönlendirir. */}
+        <a
+          href={settingsHref}
+          aria-current={settingsActive ? 'page' : undefined}
+          onClick={(event) => {
+            event.preventDefault();
+            navigate(settingsHref);
+          }}
+        >
+          <NavIcon name="settings" />
+          Ayarlar
+        </a>
       </nav>
       <div className="app-main">
         <header className="sk-topbar" aria-busy={loading}>

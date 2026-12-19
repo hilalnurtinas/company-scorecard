@@ -6,8 +6,10 @@
 // `/is-ve-gelir-plani` (+ `/<gelir planı satırı kimliği>`: satır paneli açık; spec 0012;
 // `/isler/<iş kimliği>`: iş paneli açık; spec 0037),
 // `/hedefler` (+ `/<yıl>`, `/<yıl>/ay/<1–12>`, `/<yıl>/ceyrek/<1–4>`: dönem paneli açık; spec 0015),
-// `/ayarlar/kullanicilar` (spec 0024), `/davet` (oturumsuz; bağlantı fragment'ta).
+// `/ayarlar` (rol yönlendirmesi; spec 0038), `/ayarlar/kullanicilar` (spec 0024), `/ayarlar/eposta-ozeti` (spec 0038),
+// `/davet` ve `/ozet-kapat` (oturumsuz; bağlantı fragment'ta).
 import { useSyncExternalStore } from 'react';
+import type { Role } from './api/client';
 
 const NAVIGATE_EVENT = 'app:navigate';
 
@@ -76,9 +78,26 @@ export function targetQuarterPath(year: number, quarter: number): string {
   return `${targetsYearPath(year)}/ceyrek/${String(quarter)}`;
 }
 
-/** Ayarlar → Kullanıcılar (spec 0024 Req 1); `/ayarlar` buraya yönlenir. */
+/**
+ * Ayarlar (spec 0038 Req 10; spec 0024 Req 1'in yerine geçer): `/ayarlar` role göre yönlenir — Sahip
+ * Kullanıcılar'a, diğer roller E-posta özeti'ne.
+ */
 export const SETTINGS_PATH = '/ayarlar';
+/** Ayarlar → Kullanıcılar (spec 0024; yalnız Sahip). */
 export const USERS_PATH = `${SETTINGS_PATH}/kullanicilar`;
+/** Ayarlar → E-posta özeti (spec 0038 Req 10; dört rol). */
+export const WEEKLY_SUMMARY_PATH = `${SETTINGS_PATH}/eposta-ozeti`;
+
+/** Rolün Ayarlar'da açılan sekmesi (spec 0038 Req 10). */
+export function settingsPathFor(role: Role): string {
+  return role === 'owner' ? USERS_PATH : WEEKLY_SUMMARY_PATH;
+}
+
+/**
+ * Haftalık özeti kapatma sayfası (spec 0038 Req 11; oturumsuz): bağlantı fragment'ta (`/ozet-kapat#<token>`),
+ * sunucuya adresle gitmez, istek gövdesiyle gider.
+ */
+export const UNSUBSCRIBE_PATH = '/ozet-kapat';
 
 /** Davet sayfası (spec 0024 Req 4): bağlantı fragment'ta (`/davet#<token>`), sunucuya gitmez. */
 export const INVITATION_PATH = '/davet';
@@ -132,7 +151,10 @@ export type Route =
   | { name: 'revenue'; lineId: string | undefined; jobId: string | undefined }
   | { name: 'targets'; year: number | undefined; panel: TargetPanelRoute }
   | { name: 'expenses'; period: string | undefined; panel: ExpensePanelRoute }
+  | { name: 'settings' }
   | { name: 'users' }
+  | { name: 'weeklySummary' }
+  | { name: 'unsubscribe' }
   | { name: 'invitation' }
   | { name: 'sharedQuote' }
   | { name: 'unknown' };
@@ -162,8 +184,10 @@ export function matchRoute(pathname: string): Route {
   if (pathname === '/login') return { name: 'login' };
   if (pathname === INVITATION_PATH) return { name: 'invitation' };
   if (pathname === SHARED_QUOTE_PATH) return { name: 'sharedQuote' };
-  if (pathname === SETTINGS_PATH) return { name: 'redirect', to: USERS_PATH };
+  if (pathname === UNSUBSCRIBE_PATH) return { name: 'unsubscribe' };
+  if (pathname === SETTINGS_PATH) return { name: 'settings' };
   if (pathname === USERS_PATH) return { name: 'users' };
+  if (pathname === WEEKLY_SUMMARY_PATH) return { name: 'weeklySummary' };
   if (pathname === '/') return { name: 'scorecard' };
   if (pathname === PIPELINE_PATH) return { name: 'redirect', to: QUOTES_PATH };
   if (pathname === QUOTES_PATH) {
