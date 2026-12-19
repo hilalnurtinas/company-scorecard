@@ -3,7 +3,7 @@
 - Status: Draft
 - Mode: lite
 - Plan: `specs/plans/0038-plan.md`
-- Self-critique: pending
+- Self-critique: done
 
 ## Intent
 Şirket sahibi "hedefin neresindeyiz" sorusunun cevabını uygulamayı açmadan, her pazartesi sabahı e-posta kutusunda
@@ -17,7 +17,8 @@ bildirim sistemi, davet e-postası (ayrı spec), zamanı ya da içeriği ayarlan
 
 ## Requirements
 1. **Zamanlama.** Özet her **pazartesi 08:00**'de, kurumun saat dilimine göre hazırlanır ve gönderilir. v1'de saat,
-   gün ve sıklık değiştirilemez. "Geçen hafta" bir önceki pazartesi 00:00 – pazar 23:59'dur (kurum takvimi).
+   gün ve sıklık değiştirilemez. Sunucu 08:00'de çalışmıyorsa gönderim aynı gün 12:00'ye kadar telafi edilir; 12:00'den
+   sonra o hafta atlanır (öz-eleştiri G3). "Geçen hafta" bir önceki pazartesi 00:00 – pazar 23:59'dur (kurum takvimi).
 2. **Alıcılar.** Kurumun **etkin** (erişimi açık, daveti kabul edilmiş) ve özeti **açık** olan kullanıcıları. Varsayılan:
    Sahip rolündeki kullanıcıda açık; Satış, Finans ve Görüntüleyicide kapalı. Varsayılan, kullanıcı tercihini hiç
    değiştirmediyse geçerlidir; rol değişikliği kullanıcının açıkça seçtiği tercihi değiştirmez. Erişimi kapatılmış ya da
@@ -25,7 +26,8 @@ bildirim sistemi, davet e-postası (ayrı spec), zamanı ya da içeriği ayarlan
    (başka alıcının adresi görünmez).
 3. **Boş kurum.** Kurumda hiç teklif, iş, hedef ve gider yoksa o hafta özet gönderilmez.
 4. **İçerik — üst bilgi.** Konu: "Haftalık karne · <kurum adı> · 21 Aralık 2026". Gövdenin başında kurum adı, "Haftalık
-   karne özeti", tarih ve "Tüm tutarlar KDV hariç".
+   karne özeti", tarih ve "Tüm tutarlar KDV hariç"; 08:00 dışında hazırlanan e-postada (yeniden deneme, telafi)
+   "21 Aralık 2026 09:00 itibarıyla" — rakamlar hazırlama anında yeniden hesaplanır, içerik saklanmaz (G4).
 5. **İçerik — dört kahraman sayı** (BR-17; karneyle aynı hesap, gönderim anındaki değerler):
    - **Bu ay hedef → gerçekleşme:** "₺4.500.000 → ₺3.280.000 · %72" (oran aşağı yuvarlanır); bu ay hedef yoksa
      "Bu ay için hedef yok" ve yalnız gerçekleşme.
@@ -60,7 +62,8 @@ bildirim sistemi, davet e-postası (ayrı spec), zamanı ya da içeriği ayarlan
     "kapatıldı" sonucunu gösterir (iki kez kapatma hata değildir).
 12. **Gönderim kaydı ve yeniden deneme.** Her (kurum, hafta, alıcı) için en çok bir başarılı gönderim olur: aynı hafta
     için ikinci kez hazırlama (yeniden başlatma, iki sunucu) aynı kişiye ikinci e-posta göndermez. Başarısız gönderim
-    aynı gün 12:00'ye kadar saat başı en çok 3 kez yeniden denenir; sonra o alıcı için o hafta "başarısız" kalır.
+    aynı gün 12:00'ye kadar saat başı en çok 3 kez yeniden denenir (her denemede içerik o anki değerlerle
+    yeniden hesaplanır, Req 4); sonra o alıcı için o hafta "başarısız" kalır.
     Kayıt kurum, hafta, kullanıcı kimliği, deneme sayısı, sonuç ve zamanı tutar; **e-posta adresi, ad ve içerik
     tutulmaz** ve loglara yazılmaz (KVKK). Gönderim olay kaydına (EventLog) yazılmaz; tercih değişikliği de yazılmaz.
 13. **Kiracı ve yetki.** Özetin her rakamı yalnız alıcının kurumundan hesaplanır; hesap kullanıcı oturumu olmadan,
@@ -93,17 +96,30 @@ bildirim sistemi, davet e-postası (ayrı spec), zamanı ya da içeriği ayarlan
 - Hesap tek kaynaktan: dört sayı karne sorgusunun kendisinden gelir; özet için ikinci bir hesap ya da özet tablosu
   yazılmaz (değişmez 4).
 - Gönderim altyapısı bu spec'le gelir (SMTP; sırlar ortam değişkeninde, `docs/security.md`); geliştirme ve testte
-  gerçek posta gönderilmez.
+  gerçek posta gönderilmez (yerel test posta kutusu). Gönderen adı ve adresi ile "Karneyi aç" adresi kurum ayarı
+  değil, ortam yapılandırmasıdır (G5).
 - Supersedes: spec 0024 Req 1'in "Ayarlar'ı yalnız Sahip görür; diğer roller pasif görür" kuralı — Ayarlar dört role
   açılır, "Kullanıcılar" sekmesi ve uçları yalnız Sahip'e kalır.
 - Bu spec `docs/domain.md`'yi günceller: sözlüğe "Haftalık özet" ve "Özet tercihi"; hassas alan 6'ya alıcı kuralı.
   `docs/architecture.md` Notifications satırı gönderim kaydıyla doldurulur.
 - Mockup Artifacts'a yayımlanmaz; onaylı sürüm repodaki kaynağın commit'idir, ship galerisi yerel dosyadır
   (`docs/process.md` adım 2'den sapma; 0007'den beri insan kararı).
-- Size: iki kullanıcı yeteneği (özeti almak; tercihi yönetmek), 13 gereksinim, 12 kabul kriteri.
+- Size: iki kullanıcı yeteneği (özeti almak; tercihi yönetmek), 13 gereksinim, 12 kabul kriteri. Split: proposed 0038
+  gönderim + 0039 tercih; kept as one — hilalnurtinas, 2026-12-19, alıcı kuralı (varsayılan + tercih) ve her
+  e-postadaki kapatma bağlantısı gönderimden ayrılamaz (G2).
 - Kapsam dışı: davet e-postası; diğer bildirimler; gönderim saatini, gününü ya da içeriğini ayarlamak; Sahip'in
   başkasının tercihini yönetmesi; gönderim geçmişi ekranı; PDF ya da ek; çok dilli e-posta; okundu takibi (izleme
   pikseli yok); B-43 (yenilemede oturum).
+
+## Öz-eleştiri kararları (hilalnurtinas, 2026-12-19)
+- **G1 — Ayarlar dört role açılır:** Sahip olmayan roller yalnız "E-posta özeti" sekmesini görür; "Kullanıcılar" ve
+  uçları Sahip'e kalır (Req 10; 0024 Req 1'in yerine geçer).
+- **G2 — Tek spec:** bölme önerildi, tek spec olarak tutuldu (Constraints, Size).
+- **G3 — Kaçırılan gönderim:** aynı gün 12:00'ye kadar telafi, sonra o hafta atlanır (Req 1).
+- **G4 — Yeniden hesap:** yeniden deneme ve telafide rakamlar o anki değerlerdir, e-posta hazırlama saatini yazar
+  (Req 4, 12); içerik saklanmaz.
+- **G5 — Ortam yapılandırması:** gönderen ve "Karneyi aç" adresi ortamdan; geliştirmede yerel test posta kutusu
+  (Constraints).
 
 ## Acceptance criteria
 - [ ] AC-1 — Pazartesi 21.12.2026 08:00'de (Europe/Istanbul) Boreas'ın Sahibi tek bir e-posta alır: konu "Haftalık
@@ -111,7 +127,8 @@ bildirim sistemi, davet e-postası (ayrı spec), zamanı ya da içeriği ayarlan
   hafta 14–20 Aralık tahsilatları ve kazanılan teklifleri; HTML ve düz metin aynı bilgiler.
 - [ ] AC-2 — Saat ve hafta sınırları: kurum saatine göre pazartesi 07:59'da hazırlanmaz, 08:00'de hazırlanır; pazar
   23:59'da tarihli tahsilat geçen haftaya, pazartesi 00:00'daki bu haftaya girer; saat dilimi farklı iki kurum kendi
-  08:00'inde alır.
+  08:00'inde alır; 08:00'de kapalı olan sunucu 11:30'da açılınca o gün gönderir ("11:30 itibarıyla"), 12:01'de
+  açılırsa o hafta göndermez.
 - [ ] AC-3 — Alıcılar: varsayılanla yalnız Sahip alır; özeti açan Finans alır, kapatan Sahip almaz; erişimi kapatılmış
   kullanıcı ve bekleyen davet almaz; Sahip → Satış rol değişikliği açıkça seçilmiş tercihi değiştirmez; her e-postada
   tek alıcı.
