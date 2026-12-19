@@ -1,6 +1,7 @@
 using CompanyScorecard.Application.Common.Errors;
 using CompanyScorecard.Application.Common.Persistence;
 using CompanyScorecard.Domain.Common;
+using CompanyScorecard.Domain.EventLog;
 using CompanyScorecard.Domain.Jobs;
 using CompanyScorecard.Persistence.Configurations;
 using CompanyScorecard.Persistence.Contexts;
@@ -59,6 +60,90 @@ internal sealed class JobRepository(ScorecardDbContext dbContext) : IJobReposito
 
     public Task<JobView?> GetViewByIdAsync(Guid jobId, CancellationToken cancellationToken) =>
         GetViewAsync(dbContext.Jobs.Where(j => j.Id == jobId), cancellationToken);
+
+    public async Task<JobDetailView?> GetDetailByIdAsync(
+        Guid jobId,
+        CancellationToken cancellationToken
+    )
+    {
+        var view = await GetViewByIdAsync(jobId, cancellationToken);
+        if (view is null)
+        {
+            return null;
+        }
+
+        // Müşteri iç, teklif sol birleşim (spec 0036 plan R5): teklifsiz işin de kaynağı okunur; hepsi kiracı süzgeçli.
+        var source = await (
+            from job in dbContext.Jobs.AsNoTracking()
+            join customer in dbContext.Customers.AsNoTracking() on job.CustomerId equals customer.Id
+            from quote in dbContext
+                .Quotes.AsNoTracking()
+                .Where(q => q.Id == job.QuoteId)
+                .DefaultIfEmpty()
+            where job.Id == jobId
+            select new
+            {
+                customer.Title,
+                QuoteId = quote == null ? (Guid?)null : quote.Id,
+                QuoteNumber = quote == null ? null : quote.Number,
+                job.Subject,
+            }
+        ).SingleOrDefaultAsync(cancellationToken);
+        return source is null
+            ? null
+            : new JobDetailView(
+                view,
+                source.Title,
+                source.QuoteId,
+                source.QuoteNumber,
+                source.Subject
+            );
+    }
+
+    public async Task<IReadOnlyList<JobEventView>> ListEventsAsync(
+        Guid jobId,
+        CancellationToken cancellationToken
+    ) =>
+        // Plan 0037 R2: varlık iş olan iş olayları ∪ varlık işin teklifi olan kazanma olayı, tek sorguda; satır Geçmiş'iyle
+        // aynı sıra (OccurredAt, Sequence). İş, teklif, kullanıcı ve olay kaydı kiracı süzgeçlidir; başka kurumun işi
+        // bulunmaz, liste boş döner.
+        await (
+            from job in dbContext.Jobs.AsNoTracking()
+            from quote in dbContext
+                .Quotes.AsNoTracking()
+                .Where(q => q.Id == job.QuoteId)
+                .DefaultIfEmpty()
+            from entry in dbContext.EventLog.AsNoTracking()
+            join user in dbContext.Users.AsNoTracking() on entry.UserId equals user.Id
+            where
+                job.Id == jobId
+                && (
+                    (
+                        entry.EntityType == EventLogEntry.JobEntityType
+                        && entry.EntityId == job.Id
+                        && (
+                            entry.Type == EventLogType.JobOpened
+                            || entry.Type == EventLogType.JobEnded
+                            || entry.Type == EventLogType.JobCompleted
+                            || entry.Type == EventLogType.JobCancelled
+                        )
+                    )
+                    || (
+                        quote != null
+                        && entry.EntityType == EventLogEntry.QuoteEntityType
+                        && entry.EntityId == quote.Id
+                        && entry.Type == EventLogType.Won
+                    )
+                )
+            orderby entry.OccurredAt, entry.Sequence
+            select new JobEventView(
+                entry.Type,
+                entry.OccurredAt,
+                user.FullName,
+                entry.Type == EventLogType.Won ? quote!.Number : null,
+                entry.Type == EventLogType.JobEnded ? entry.EndPeriod : null
+            )
+        ).ToListAsync(cancellationToken);
 
     private async Task<JobView?> GetViewAsync(
         IQueryable<Job> source,
