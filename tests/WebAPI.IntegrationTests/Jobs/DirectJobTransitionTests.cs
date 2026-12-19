@@ -9,6 +9,7 @@ using CompanyScorecard.WebAPI.IntegrationTests.Collections;
 using CompanyScorecard.WebAPI.IntegrationTests.Customers;
 using CompanyScorecard.WebAPI.IntegrationTests.Infrastructure;
 using CompanyScorecard.WebAPI.IntegrationTests.Quotes;
+using CompanyScorecard.WebAPI.IntegrationTests.Scorecard;
 using Microsoft.EntityFrameworkCore;
 
 namespace CompanyScorecard.WebAPI.IntegrationTests.Jobs;
@@ -180,6 +181,58 @@ public sealed class DirectJobTransitionTests(ApiFactory factory)
         entry.ItemCount.ShouldBe(2);
         entry.Amount.ShouldBe(2_000m);
         entry.UserId.ShouldBe(tenant.UserId);
+    }
+
+    /// <summary>
+    /// AC-5 (review round 1 F-1): teklifsiz işin iptali karnede de 0031 Req 7'deki gibi yansır — tahsil edilmemiş
+    /// satırları geciken tahsilattan ve projeksiyonun planlı gelirinden düşer; gerçekleşme (hedef kartı) ve "geçmiş ay
+    /// değişti" işaretleri değişmez.
+    /// </summary>
+    [Fact]
+    public async Task DirectJob_Cancel_ScorecardOverdueAndProjectionDrop()
+    {
+        using var client = factory.CreateClient();
+        var (tenant, owner, finance, customer) = await client.CollectionTenantAsync(
+            factory,
+            "Teklifsiz İptal Karne"
+        );
+
+        // Kasım 2026'dan dört taksit: Kasım GECİKTİ, Aralık BEKLİYOR, Ocak ve Şubat 2027 projeksiyonda.
+        var created = await client.CreateDirectJobOkAsync(
+            finance,
+            JobRequests.DirectJobBody(
+                customer,
+                "Karne iptali",
+                new DateOnly(2026, 11, 2),
+                "4.000,00",
+                Equal,
+                4,
+                "2026-11"
+            )
+        );
+        var before = await client.ScorecardOkAsync(owner);
+        var overdueBefore = before.OverdueCard();
+        (
+            overdueBefore.Text("overdueWhole"),
+            overdueBefore.GetProperty("overdueCount").GetInt32()
+        ).ShouldBe(("1000", 1));
+        before.ProjectionMonth("2027-01").Text("plannedWhole").ShouldBe("1000");
+        before.ProjectionMonth("2027-02").Text("plannedWhole").ShouldBe("1000");
+
+        var detail = await client.JobDetailOkAsync(owner, created.JobId());
+        await client.CancelJobOkAsync(owner, detail, "Sözleşme feshedildi.");
+
+        var after = await client.ScorecardOkAsync(owner);
+        var overdueAfter = after.OverdueCard();
+        (
+            overdueAfter.Text("overdueWhole"),
+            overdueAfter.GetProperty("overdueCount").GetInt32()
+        ).ShouldBe(("0", 0));
+        after.ProjectionMonth("2027-01").Text("plannedWhole").ShouldBe("0");
+        after.ProjectionMonth("2027-02").Text("plannedWhole").ShouldBe("0");
+        after.TargetCard().GetRawText().ShouldBe(before.TargetCard().GetRawText());
+        after.FlaggedPeriods().ShouldBe(before.FlaggedPeriods());
+        await factory.ShouldKeepContractSumAsync(tenant, created.JobId());
     }
 
     [Theory]
