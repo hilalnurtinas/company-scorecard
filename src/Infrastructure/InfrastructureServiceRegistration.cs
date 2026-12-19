@@ -41,7 +41,9 @@ public static class InfrastructureServiceRegistration
         services
             .AddOptions<SmtpOptions>()
             .Bind(configuration.GetSection(SmtpOptions.SectionName))
-            .ValidateDataAnnotations();
+            .ValidateDataAnnotations()
+            .ValidateOnStart();
+        services.AddSingleton<IValidateOptions<SmtpOptions>, SmtpOptionsValidator>();
         services.AddSingleton(sp => new WeeklySummaryLinks(
             sp.GetRequiredService<IOptions<WeeklySummaryOptions>>().Value.AppBaseUrl
         ));

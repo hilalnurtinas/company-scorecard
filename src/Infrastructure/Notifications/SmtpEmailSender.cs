@@ -1,6 +1,5 @@
 using CompanyScorecard.Application.Common.Notifications;
 using MailKit.Net.Smtp;
-using MailKit.Security;
 using Microsoft.Extensions.Options;
 using MimeKit;
 
@@ -34,11 +33,19 @@ internal sealed class SmtpEmailSender(
         await client.ConnectAsync(
             smtp.Host,
             smtp.Port,
-            SecureSocketOptions.StartTlsWhenAvailable,
+            SmtpOptions.ToSocketOptions(smtp.Security),
             cancellationToken
         );
         if (!string.IsNullOrEmpty(smtp.UserName))
         {
+            // Review 0038 M-1: kimlik hiçbir zaman şifresiz bağlantıdan gönderilmez.
+            if (!client.IsSecure)
+            {
+                throw new InvalidOperationException(
+                    "SMTP bağlantısı şifreli değil; kimlik doğrulama yapılmadı."
+                );
+            }
+
             await client.AuthenticateAsync(
                 smtp.UserName,
                 smtp.Password ?? string.Empty,
