@@ -1998,3 +1998,24 @@ body {
 .rv-empty-actions {
   justify-content: center;
 }
+/* İş paneli — mockup 0037 #is-paneli-*: "← Satıra dön", başlıktaki durum rozeti, dönem bağlantıları;
+   gelir planı tablosu kendi içinde kaydırılmaz (40 satırlık iş de bütün görünür, panel kaydırır). */
+.jp-back {
+  display: inline-block;
+  margin: 0 0 var(--space-2);
+}
+.jp-head-badge {
+  margin-left: var(--space-2);
+  vertical-align: middle;
+}
+.cs-panel[aria-label='İş ayrıntısı'] .qt-prev td a {
+  color: var(--brand);
+}
+.cs-panel[aria-label='İş ayrıntısı'] .qt-prev-wrap {
+  max-height: none;
+  overflow: visible;
+}
+.cs-panel[aria-label='İş ayrıntısı'] .cs-hint {
+  display: block;
+  margin-top: var(--space-1);
+}

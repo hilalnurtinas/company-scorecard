@@ -2,13 +2,24 @@
 // Süzgeç, arama, sıra, sayfalama, satır durumu (GECİKTİ ve gün sayısı) ve kart toplamları sunucuda;
 // tutar yuvarlaması sunucuda (`amountWhole`); önyüz yalnız gösterir ve biçimlendirir
 // (docs/architecture.md, yasak 7). "Yeni iş" teklifsiz doğrudan sözleşmeyle iş açar (spec 0036 Req 1, 8;
-// mockup 0036 #gelir-plani-*).
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+// mockup 0036 #gelir-plani-*). İş paneli (`/is-ve-gelir-plani/isler/<kimlik>`; spec 0037 Req 1, 2, 6):
+// satır panelinin "İşi göster"iyle açılır; liste, süzgeç, arama ve sayfa değişmez, açan satır seçili
+// kalır.
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import type { RevenueLineItem, RevenueStatusFilter as Filter, Role } from '../api/client';
 import { formatAmountWhole, formatDate, formatPeriod } from '../quotes/formatAmount';
 import { lineBadge } from '../quotes/JobSection';
 import { canOpenDirectJob } from '../quotes/permissions';
-import { navigate, QUOTES_PATH, REVENUE_PATH, revenueLinePath } from '../router';
+import {
+  matchRoute,
+  navigate,
+  QUOTES_PATH,
+  REVENUE_PATH,
+  revenueLinePath,
+  useFromLineId,
+  usePathname,
+} from '../router';
+import { JobPanel } from './JobPanel';
 import { NewJobWizard } from './NewJobWizard';
 import { RevenueLinePanel } from './RevenueLinePanel';
 import { RevenueStatusFilter } from './RevenueStatusFilter';
@@ -35,6 +46,15 @@ interface RevenuePlanPageProps {
 }
 
 export function RevenuePlanPage({ role, lineId }: RevenuePlanPageProps) {
+  // İş paneli rotası (spec 0037 Req 2) adresten okunur; açan satır `history.state`'tedir (plan R3).
+  const route = matchRoute(usePathname());
+  const jobId = route.name === 'revenue' ? route.jobId : undefined;
+  const fromLineId = useFromLineId();
+  const openerLineId = jobId === undefined ? undefined : fromLineId;
+  /** Listede seçili satır: satır panelinin satırı ya da iş panelini açan satır (Req 1). */
+  const selectedId = lineId ?? openerLineId;
+  /** İş paneli "×"/Esc ile kapanınca odaklanacak liste satırı (UX "Accessibility"). */
+  const focusRowAfterClose = useRef<string | undefined>(undefined);
   const [query, setQuery] = useState('');
   const [search, setSearch] = useState('');
   // Süzgeç sayfanın kendi durumudur (adreste değil): panel açılıp kapanınca korunur. Varsayılan
@@ -67,6 +87,19 @@ export function RevenuePlanPage({ role, lineId }: RevenuePlanPageProps) {
   const closePanel = useCallback(() => {
     navigate(REVENUE_PATH);
   }, []);
+  const closeJobPanel = useCallback(() => {
+    focusRowAfterClose.current = openerLineId;
+    navigate(REVENUE_PATH);
+  }, [openerLineId]);
+
+  // Kapatmadan sonra liste tek sütuna döner (tablo yeniden kurulur): odak açan satıra verilir.
+  useLayoutEffect(() => {
+    const rowId = focusRowAfterClose.current;
+    if (rowId === undefined || jobId !== undefined) return;
+    focusRowAfterClose.current = undefined;
+    const row = document.querySelector<HTMLElement>(`tr[data-line-id="${rowId}"]`);
+    row?.focus();
+  });
   const handleCollected = useCallback(() => {
     // Tahsilattan sonra liste (süzgeç ve arama korunarak) ve özet kartlar yenilenir; kısmide
     // kalan satır listede görünür (UX "Sonuç", AC-7).
@@ -164,7 +197,7 @@ export function RevenuePlanPage({ role, lineId }: RevenuePlanPageProps) {
               </div>
             ) : (
               <>
-                <LineTable items={data.items} selectedId={lineId} />
+                <LineTable items={data.items} selectedId={selectedId} />
                 <Pager
                   page={data.page}
                   pageSize={data.pageSize}
@@ -224,6 +257,26 @@ export function RevenuePlanPage({ role, lineId }: RevenuePlanPageProps) {
     </>
   );
 
+  if (jobId !== undefined) {
+    return (
+      <main className="ct">
+        {shared}
+        <div className="cs-split">
+          <div className="cs-left">{list}</div>
+          <JobPanel
+            key={jobId}
+            id={jobId}
+            role={role}
+            fromLineId={openerLineId}
+            onClose={closeJobPanel}
+            // Geçişten sonra liste (süzgeç ve arama korunarak) ve kartlar yenilenir; panel açık kalır
+            // (Req 6, öz-eleştiri G2).
+            onTransitioned={handleCollected}
+          />
+        </div>
+      </main>
+    );
+  }
   if (lineId === undefined) {
     return (
       <main className="ct">
@@ -338,6 +391,7 @@ function LineRow({ line, selected }: { line: RevenueLineItem; selected: boolean 
   return (
     <tr
       tabIndex={0}
+      data-line-id={line.id}
       className={selected ? 'is-selected' : undefined}
       aria-current={selected ? 'true' : undefined}
       onClick={open}
