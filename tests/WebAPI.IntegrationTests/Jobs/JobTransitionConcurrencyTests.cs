@@ -800,6 +800,16 @@ public sealed class JobTransitionConcurrencyTests(ApiFactory factory)
         public Task<JobView?> GetViewByIdAsync(Guid jobId, CancellationToken cancellationToken) =>
             inner.GetViewByIdAsync(jobId, cancellationToken);
 
+        public Task<JobDetailView?> GetDetailByIdAsync(
+            Guid jobId,
+            CancellationToken cancellationToken
+        ) => inner.GetDetailByIdAsync(jobId, cancellationToken);
+
+        public Task<IReadOnlyList<JobEventView>> ListEventsAsync(
+            Guid jobId,
+            CancellationToken cancellationToken
+        ) => inner.ListEventsAsync(jobId, cancellationToken);
+
         public async Task<Job?> GetForUpdateAsync(Guid jobId, CancellationToken cancellationToken)
         {
             var job = await inner.GetForUpdateAsync(jobId, cancellationToken);

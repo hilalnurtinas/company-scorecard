@@ -127,10 +127,12 @@ public sealed record CollectionSummaryView(
 
 /// <summary>
 /// Satır ayrıntısı (izlenmez). Spec 0036: teklifsiz işte teklif kimliği ve numarası yok, konu var; tekliften açılan işte
-/// konu yok (konusu teklifindedir). <see cref="WonDate"/> teklifsiz işte sözleşme tarihidir.
+/// konu yok (konusu teklifindedir). <see cref="WonDate"/> teklifsiz işte sözleşme tarihidir. Spec 0037: satırın işi
+/// (<see cref="JobId"/>; iş paneli bağlantısı).
 /// </summary>
 public sealed record RevenueLineDetailView(
     Guid Id,
+    Guid JobId,
     string JobNumber,
     string CustomerTitle,
     Guid? QuoteId,
