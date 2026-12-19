@@ -1,6 +1,6 @@
 # Spec 0037 — İş paneli
 
-- Status: Approved
+- Status: In progress
 - Mode: lite
 - Plan: `specs/plans/0037-plan.md`
 - Self-critique: done
