@@ -1,9 +1,11 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import {
   matchRoute,
+  navigate,
   newQuotePath,
   quotePath,
   quotesPath,
+  revenueJobPath,
   revenueLinePath,
   targetMonthPath,
   targetQuarterPath,
@@ -88,6 +90,60 @@ describe('router', () => {
       expect(matchRoute(path)).toEqual({ name: 'unknown' });
     },
   );
+
+  // Spec 0037 Req 2 — iş panelinin kendi adresi; açan satır adreste değil `history.state`'te (R3).
+  describe('iş paneli', () => {
+    const JOB = 'e0000006-0000-4000-8000-000000000006';
+    const LINE = 'd0000001-0000-4000-8000-000000000001';
+
+    afterEach(() => {
+      window.history.replaceState(null, '', '/');
+    });
+
+    it('iş adresi eşlendiğinde iken iş paneli rotası satır kimliksiz döner; satır adresi iş kimliksizdir', () => {
+      expect(revenueJobPath(JOB)).toBe(`/is-ve-gelir-plani/isler/${JOB}`);
+      expect(matchRoute(revenueJobPath(JOB))).toStrictEqual({
+        name: 'revenue',
+        lineId: undefined,
+        jobId: JOB,
+      });
+      expect(matchRoute(revenueLinePath(LINE))).toStrictEqual({
+        name: 'revenue',
+        lineId: LINE,
+        jobId: undefined,
+      });
+      expect(matchRoute('/is-ve-gelir-plani')).toStrictEqual({
+        name: 'revenue',
+        lineId: undefined,
+        jobId: undefined,
+      });
+    });
+
+    it.each([
+      '/is-ve-gelir-plani/isler',
+      '/is-ve-gelir-plani/isler/',
+      '/is-ve-gelir-plani/isler/abc',
+      '/is-ve-gelir-plani/isler/İŞ-006',
+      `/is-ve-gelir-plani/isler/${JOB}/fazla`,
+    ])('geçersiz iş adresi %s eşlendiğinde iken bilinmeyen adrestir', (path) => {
+      expect(matchRoute(path)).toEqual({ name: 'unknown' });
+    });
+
+    it('durumla gezinildiğinde iken açan satır history.state\'te durur, adreste görünmez; durumsuz gezinme onu taşımaz', () => {
+      window.history.replaceState(null, '', revenueLinePath(LINE));
+      navigate(revenueJobPath(JOB), { state: { fromLineId: LINE } });
+
+      expect(window.location.pathname).toBe(revenueJobPath(JOB));
+      expect(window.location.search).toBe('');
+      expect(window.history.state).toEqual({ fromLineId: LINE });
+
+      navigate(revenueLinePath(LINE));
+      expect(window.history.state).toBeNull();
+
+      navigate(revenueJobPath(JOB), { replace: true, state: { fromLineId: LINE } });
+      expect(window.history.state).toEqual({ fromLineId: LINE });
+    });
+  });
 
   it('hedef adresleri eşlendiğinde iken yılsız, yıllı, ay ve çeyrek paneli açık eşlenir (spec 0015)', () => {
     expect(matchRoute('/hedefler')).toEqual({
