@@ -20,6 +20,7 @@ public sealed partial class ForbiddenDependencyTests
         "Microsoft.IdentityModel",
         "System.IdentityModel",
         "MailKit",
+        "MimeKit",
         "ClosedXML",
         "DocumentFormat.OpenXml",
         "PdfSharp",
@@ -83,6 +84,34 @@ public sealed partial class ForbiddenDependencyTests
                     || n.StartsWith("Npgsql", StringComparison.Ordinal)
                 )
             );
+    }
+
+    /// <summary>
+    /// Yasak 2 (ADR-0013, spec 0038): mail kütüphanesi (MailKit, MimeKit) yalnız Infrastructure'dadır — Domain ve
+    /// Application yukarıdaki kurallarla, Persistence ve WebAPI burada. Denetimin kendisi: Infrastructure'daki SMTP
+    /// göndericisi MailKit'e bağımlıdır ve yakalanır.
+    /// </summary>
+    [Fact]
+    public void MailKit_OnlyInInfrastructure()
+    {
+        string[] mail = ["MailKit", "MimeKit"];
+        foreach (var assembly in new[] { Layers.Persistence, Layers.WebApi })
+        {
+            var result = Types
+                .InAssembly(assembly)
+                .ShouldNot()
+                .HaveDependencyOnAny(mail)
+                .GetResult();
+            result.IsSuccessful.ShouldBeTrue(Describe(result));
+            assembly
+                .GetReferencedAssemblies()
+                .Select(a => a.Name)
+                .ShouldNotContain(n => n == "MailKit" || n == "MimeKit");
+        }
+
+        var sender = Types.InAssembly(Layers.Infrastructure).That().HaveName("SmtpEmailSender");
+        sender.GetTypes().Count().ShouldBe(1);
+        sender.Should().HaveDependencyOnAny(mail).GetResult().IsSuccessful.ShouldBeTrue();
     }
 
     [Fact]
