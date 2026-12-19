@@ -1081,6 +1081,10 @@ body {
   font-size: 12px;
   color: var(--ink-muted);
 }
+/* Dönem kodu ("2027-02") tirede kırılmaz (spec 0037 VERIFY F-2; İş bölümü ve iş paneli tablosu). */
+.qt-prev .qt-sub {
+  white-space: nowrap;
+}
 .qt-back {
   font: inherit;
   border: 0;
