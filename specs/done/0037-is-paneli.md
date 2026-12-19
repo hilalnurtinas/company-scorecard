@@ -1,6 +1,6 @@
 # Spec 0037 — İş paneli
 
-- Status: In progress
+- Status: Shipped
 - Mode: lite
 - Plan: `specs/plans/0037-plan.md`
 - Self-critique: done
@@ -140,52 +140,52 @@ ayrı bir iş listesi ekranı, işi düzenleme ya da silme, yeni bir geçiş tü
 - **G5 — Sıfır değerler:** "Tahsil edilen" ve "Açık" sıfırken de gösterilir; TAMAMLANDI işte "Açık" yoktur (Req 3).
 
 ## Acceptance criteria
-- [ ] AC-1 — Finans, İŞ-006'nın (Şimşek Elektrik Taahhüt, TKF-2026-021, 6 × ₺105.000,00, Ekim 2026–Mart 2027,
+- [x] AC-1 — Finans, İŞ-006'nın (Şimşek Elektrik Taahhüt, TKF-2026-021, 6 × ₺105.000,00, Ekim 2026–Mart 2027,
   Ekim TAHSİL EDİLDİ, bugün 19.12.2026) Kasım 2026 satır panelinde "İŞ-006 · İşi göster"e tıklar → iş paneli açılır:
   AKTİF, Müşteri, "Teklif: TKF-2026-021", Kazanma tarihi, Sözleşme tutarı ₺630.000,00, "6 eşit aylık taksit",
   Tahsil edilen "₺105.000,00 · 1 satır", Açık "₺525.000,00 · 5 satır", 6 satırlı tablo (Kasım "GECİKTİ · 19 g") ve
   Toplam ₺630.000,00; liste, süzgeç ve arama değişmez; bağlantı dört rolde de görünür.
-- [ ] AC-2 — Teklifsiz işte (İŞ-005) "Teklif: Doğrudan sözleşme", "Konu" ve "Sözleşme tarihi" görünür; teklifli
+- [x] AC-2 — Teklifsiz işte (İŞ-005) "Teklif: Doğrudan sözleşme", "Konu" ve "Sözleşme tarihi" görünür; teklifli
   işte "TKF-2026-021" bağlantısı Teklif Hattı'nda o teklifin panelini açar; süresiz işte "Sözleşme tutarı
   (planlanan)" ve süresiz dağıtım etiketi, sonlandırılmışta "Sonlandırma" görünür; İPTAL işte "Açık" yerine
   "İptal edilen", TAMAMLANDI işte alan yoktur; tahsilatı olmayan işte "Tahsil edilen ₺0,00 · 0 satır" görünür.
-- [ ] AC-3 — Tablodaki bir dönem → o satırın satır paneli açılır ve listede o satır seçilir (süzgece uymasa da);
+- [x] AC-3 — Tablodaki bir dönem → o satırın satır paneli açılır ve listede o satır seçilir (süzgece uymasa da);
   satır panelinden açılan iş panelinde "← Satıra dön" açan satıra döner, adresle açılan panelde bağlantı yoktur;
   tablodan başka satıra geçildikten sonra da "İşi göster" → "← Satıra dön" iş panelini açan son satıra döner;
   oturum sürerken sayfa yenilenince aynı iş paneli açılır (R-08: yenilemede oturum B-43); iş panelinde "Tahsil edildi" ve "Tahsilatı geri al" yoktur; 40 satırlık
   iş paneli 2 sn içinde açılır.
-- [ ] AC-4 — Finans, tüm satırları tahsil edilmiş teklifsiz İŞ-005'i iş panelinden tamamlar → iş TAMAMLANDI,
+- [x] AC-4 — Finans, tüm satırları tahsil edilmiş teklifsiz İŞ-005'i iş panelinden tamamlar → iş TAMAMLANDI,
   "Tamamlanma: 19.12.2026 · Derya Akın", "İş tamamlandı." duyurulur, Geçmiş'e "İş tamamlandı" eklenir, olay kaydı
   0031 Req 11'deki gibi yazılır; aynı işlem teklifli işte de aynı sonucu verir.
-- [ ] AC-5 — Sahip, teklifsiz bir işi gerekçeyle iptal eder → İPTAL, gerekçe görünür, tahsil edilmemiş satırlar
+- [x] AC-5 — Sahip, teklifsiz bir işi gerekçeyle iptal eder → İPTAL, gerekçe görünür, tahsil edilmemiş satırlar
   İPTAL rozetli; listede ve özet kartlarda (Geciken tahsilat, Bekleyen) bu satırlar düşer, süzgeç ve arama korunur;
   karnede geciken tahsilat ve projeksiyon 0031 Req 7'deki gibi değişir; gerekçesiz ve 501 karakterli gerekçe
   reddedilir; "Açık" süzgeci etkinken iptalden sonra iş paneli açık kalır.
-- [ ] AC-6 — Finans, teklifsiz süresiz bir işi iş panelinden sonlandırır → 0034'teki satır silme, yeni sözleşme
+- [x] AC-6 — Finans, teklifsiz süresiz bir işi iş panelinden sonlandırır → 0034'teki satır silme, yeni sözleşme
   tutarı ve "Sonlandırıldı · son ay …" olayı aynen oluşur; satır toplamı her an sözleşme tutarına eşittir (BR-6).
-- [ ] AC-7 — Düğme koşulları: bekleyen satırlı işte "İşi tamamla" pasif ve açıklamalı; süresiz ve sonlandırılmamış
+- [x] AC-7 — Düğme koşulları: bekleyen satırlı işte "İşi tamamla" pasif ve açıklamalı; süresiz ve sonlandırılmamış
   işte "İşi tamamla" yok, "Sonlandır" var; sonlandırılmış süresiz işte "Sonlandır" yok; TAMAMLANDI ve İPTAL işte
   hiç düğme yok.
-- [ ] AC-8 — Roller: Satış ve Görüntüleyici paneli okur, geçiş düğmesi görmez; bu rollerin teklifsiz işteki
+- [x] AC-8 — Roller: Satış ve Görüntüleyici paneli okur, geçiş düğmesi görmez; bu rollerin teklifsiz işteki
   tamamla, iptal ve sonlandır istekleri sunucuda reddedilir ve hiçbir şey yazılmaz.
-- [ ] AC-9 — İzolasyon: B kurumunun iş kimliğiyle açılan adres ve var olmayan kimlik aynı biçimde "bulunamadı"
+- [x] AC-9 — İzolasyon: B kurumunun iş kimliğiyle açılan adres ve var olmayan kimlik aynı biçimde "bulunamadı"
   sayılır (yanıt ayırt edilemez), panel kapanır, liste açık kalır; oturumsuz okuma reddedilir; A kurumunun işi B
   kurumunun hiçbir iş paneli yanıtında görünmez.
-- [ ] AC-10 — Geçmiş: teklifli işte "Teklif kazanıldı · TKF-2026-021", teklifsiz işte "İş açıldı · doğrudan
+- [x] AC-10 — Geçmiş: teklifli işte "Teklif kazanıldı · TKF-2026-021", teklifsiz işte "İş açıldı · doğrudan
   sözleşme", ardından sonlandırma, tamamlama ve iptal olayları eskiden yeniye, kullanıcı ve zamanla; tahsilat, bölme
   ve geri alma olayları yoktur. Panel açıkken iş başka oturumda değişirse geçiş çakışma iletisini alır, hiçbir şey
   yazılmaz, "İşi yeniden aç" son hâli yükler.
-- [ ] AC-11 — Ekran durumları mockup 0037'deki sekmelerle aynı anlamdadır (yükleniyor, hata ve "Yeniden dene",
+- [x] AC-11 — Ekran durumları mockup 0037'deki sekmelerle aynı anlamdadır (yükleniyor, hata ve "Yeniden dene",
   başarı mesajları); odak açılışta panel başlığına, "← Satıra dön"de satır paneli başlığına, kapatmada listedeki
   satıra gider; akış baştan sona klavyeyle tamamlanır; teklif panelindeki İş bölümü davranışı değişmez (0031, 0034
   testleri yeşil).
 
 ## Definition of Done
-- [ ] Every acceptance criterion mapped to proof (test or reproducible observation)
-- [ ] `scripts/check` green
-- [ ] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
-- [ ] Docs / ADRs updated if behavior or architecture changed
-- [ ] Spec moved to `specs/done/` (it becomes immutable there)
+- [x] Every acceptance criterion mapped to proof (test or reproducible observation)
+- [x] `scripts/check` green
+- [x] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
+- [x] Docs / ADRs updated if behavior or architecture changed
+- [x] Spec moved to `specs/done/` (it becomes immutable there)
 
 ## Scorecard (fill at ship — honest numbers make the process improvable)
 | Metric | Value |
