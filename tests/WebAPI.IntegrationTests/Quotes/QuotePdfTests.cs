@@ -281,11 +281,19 @@ public sealed class QuotePdfTests(ApiFactory factory)
         using var missing = await GetPdfAsync(client, session, quote.Id(), 7);
         _ = await missing.NotFoundBodyAsync();
 
+        // Kurum adı rastgele bir hex kimlik taşır (ör. "5A532C225F") ve PDF'te görünür; telefon parçası "532" ararken
+        // yalnız bu kimlik metinden çıkarılır — yanlış kırmızı vermez, iddia zayıflamaz (PR #47 CI).
+        var organizationToken = owner.OrganizationName.Split(' ')[^1];
+        var text = pdf.Text.Replace(
+            organizationToken,
+            string.Empty,
+            StringComparison.OrdinalIgnoreCase
+        );
         foreach (
             var hidden in new[] { "gulsen@", "+90", "532", "Gülşen", owner.UserName, owner.Email }
         )
         {
-            pdf.Text.ShouldNotContain(hidden);
+            text.ShouldNotContain(hidden);
         }
         (await factory.EventCountAsync(owner)).ShouldBe(events);
         var logs = factory.CapturedLogs.Skip(logsBefore).ToList();
