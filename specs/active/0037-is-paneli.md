@@ -22,8 +22,8 @@ ayrı bir iş listesi ekranı, işi düzenleme ya da silme, yeni bir geçiş tü
    korunur. Listedeki satıra tıklamak bugünkü gibi satır panelini açar; iş paneline yalnız "İşi göster" ile
    geçilir (öz-eleştiri G1). Teklif panelindeki İş bölümü (0011, 0031, 0034) değişmez ve orada da çalışmaya devam
    eder.
-2. **Adres ve gezinme.** İş panelinin kendi adresi vardır: adres paylaşılır ya da sayfa yenilenirse aynı iş paneli
-   açılır. Satır panelinden açıldıysa panelin başında **"← Satıra dön"** bağlantısı her zaman iş panelini açan
+2. **Adres ve gezinme.** İş panelinin kendi adresi vardır: oturum sürerken adres açılır ya da sayfa yenilenirse aynı
+   iş paneli açılır (oturum bugün yalnız bellekte; yenilemede oturumun korunması B-43 — R-08, 2026-12-19). Satır panelinden açıldıysa panelin başında **"← Satıra dön"** bağlantısı her zaman iş panelini açan
    satırın paneline geri götürür; geri yığını tutulmaz — tablodan başka bir satıra geçilmişse iş paneline yine "İşi
    göster" ile dönülür (öz-eleştiri G3); adresle doğrudan açıldıysa bu bağlantı yoktur. "×" ve Esc (diyalog açık değilken) paneli kapatır,
    liste açık kalır.
@@ -121,6 +121,9 @@ ayrı bir iş listesi ekranı, işi düzenleme ya da silme, yeni bir geçiş tü
   de tamamlanır, iptal edilir, sonlandırılır". Spec 0036'nın "Geçici boşluk" maddesi bu spec'le kapanır.
 - Mockup Artifacts'a yayımlanmaz; onaylı sürüm repodaki kaynağın commit'idir, ship galerisi yerel dosyadır
   (`docs/process.md` adım 2'den sapma; 0007'den beri insan kararı).
+- R-08 (hilalnurtinas, 2026-12-19; VERIFY round 1 F-1): Req 2 ve AC-3'teki yenileme maddesi "oturum sürerken" ile
+  daraltıldı — oturum bugün yalnız bellekte tutulduğundan yenileme girişe düşer (0037 öncesi; `docs/security.md`
+  yenileme token'ı ile çelişik). Yenilemede oturumun korunması ve girişten sonra istenen adrese dönüş B-43'tür.
 - Size: tek kullanıcı yeteneği (işi İş ve Gelir Planı'ndan görmek ve kapatmak; geçişler mevcut), 11 gereksinim,
   11 kabul kriteri.
 - Kapsam dışı: ayrı iş listesi ekranı ve iş araması; iş panelinden tahsilat ya da tahsilatı geri alma; işi
@@ -149,7 +152,7 @@ ayrı bir iş listesi ekranı, işi düzenleme ya da silme, yeni bir geçiş tü
 - [ ] AC-3 — Tablodaki bir dönem → o satırın satır paneli açılır ve listede o satır seçilir (süzgece uymasa da);
   satır panelinden açılan iş panelinde "← Satıra dön" açan satıra döner, adresle açılan panelde bağlantı yoktur;
   tablodan başka satıra geçildikten sonra da "İşi göster" → "← Satıra dön" iş panelini açan son satıra döner;
-  sayfa yenilenince aynı iş paneli açılır; iş panelinde "Tahsil edildi" ve "Tahsilatı geri al" yoktur; 40 satırlık
+  oturum sürerken sayfa yenilenince aynı iş paneli açılır (R-08: yenilemede oturum B-43); iş panelinde "Tahsil edildi" ve "Tahsilatı geri al" yoktur; 40 satırlık
   iş paneli 2 sn içinde açılır.
 - [ ] AC-4 — Finans, tüm satırları tahsil edilmiş teklifsiz İŞ-005'i iş panelinden tamamlar → iş TAMAMLANDI,
   "Tamamlanma: 19.12.2026 · Derya Akın", "İş tamamlandı." duyurulur, Geçmiş'e "İş tamamlandı" eklenir, olay kaydı
