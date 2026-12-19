@@ -24,4 +24,18 @@ public static class PersistenceErrors
                 SqlState: PostgresErrorCodes.UniqueViolation,
                 ConstraintName: QuoteShareLinkConfiguration.OpenPerQuoteIndexName,
             };
+
+    /// <summary>Haftalık özette (kurum, hafta, kullanıcı) tekil gönderim kaydı ihlali (<c>23505</c>; spec 0038 Req 12).</summary>
+    public static bool IsDuplicateDispatch(DbUpdateException exception) =>
+        exception.InnerException
+            is PostgresException
+            {
+                SqlState: PostgresErrorCodes.UniqueViolation,
+                ConstraintName: WeeklySummaryDispatchConfiguration.WeekUserIndexName,
+            };
+
+    /// <summary>Herhangi bir tekil indeks ihlali (<c>23505</c>).</summary>
+    public static bool IsUniqueViolation(DbUpdateException exception) =>
+        exception.InnerException
+            is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation };
 }

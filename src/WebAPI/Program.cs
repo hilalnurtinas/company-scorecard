@@ -1,13 +1,16 @@
+using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using CompanyScorecard.Application;
 using CompanyScorecard.Application.Common.Errors;
 using CompanyScorecard.Application.Common.Security;
 using CompanyScorecard.Infrastructure;
+using CompanyScorecard.Infrastructure.Notifications;
 using CompanyScorecard.Persistence;
 using CompanyScorecard.Persistence.Contexts;
 using CompanyScorecard.Persistence.Seed;
 using CompanyScorecard.WebAPI.Errors;
+using CompanyScorecard.WebAPI.Notifications;
 using CompanyScorecard.WebAPI.OpenApi;
 using CompanyScorecard.WebAPI.Security;
 using Microsoft.AspNetCore.Mvc;
@@ -16,10 +19,48 @@ using Microsoft.EntityFrameworkCore;
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddHttpContextAccessor();
-builder.Services.AddScoped<ITenantContext, HttpTenantContext>();
+
+// Kiracı bağlamı (ADR-0012): bağlı sistem kapsamı (zamanlanmış haftalık özet) varsa o kurum, yoksa JWT.
+builder.Services.AddScoped<HttpTenantContext>();
+builder.Services.AddScoped<ITenantContext, TenantContext>();
 builder.Services.AddApplicationServices();
 builder.Services.AddPersistenceServices(builder.Configuration);
 builder.Services.AddInfrastructureServices(builder.Configuration);
+
+// Haftalık özet (spec 0038, ADR-0012): zamanlayıcı dakikada bir; testlerde kapalı (testler komutu doğrudan çağırır).
+// Test dışında token anahtarı ve bağlantı kökü yoksa uygulama başlamaz (WeeklySummaryOptions, ValidateOnStart);
+// testte verilmemişse çalıştırmaya özgü rastgele anahtar kullanılır.
+var testing = builder.Environment.IsEnvironment("Testing");
+if (
+    builder
+        .Configuration.GetSection(WeeklySummaryOptions.SectionName)
+        .GetValue(nameof(WeeklySummaryOptions.SchedulerEnabled), defaultValue: !testing)
+)
+{
+    builder.Services.AddHostedService<WeeklySummaryScheduler>();
+}
+
+if (testing)
+{
+    builder.Services.PostConfigure<WeeklySummaryOptions>(o =>
+    {
+        if (string.IsNullOrEmpty(o.TokenKey))
+        {
+            o.TokenKey = Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
+        }
+
+        if (string.IsNullOrEmpty(o.AppBaseUrl))
+        {
+            o.AppBaseUrl = "http://localhost";
+        }
+
+        if (string.IsNullOrEmpty(o.From))
+        {
+            o.From = "Şirket Karnesi <ozet@test.invalid>";
+        }
+    });
+}
+
 builder.Services.AddJwtAuthentication();
 builder.Services.AddAuthorization();
 builder.Services.AddExceptionHandler<ApiExceptionHandler>();

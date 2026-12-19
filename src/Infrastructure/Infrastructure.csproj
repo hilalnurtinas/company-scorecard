@@ -9,6 +9,7 @@
         <PackageReference Include="Microsoft.IdentityModel.JsonWebTokens" />
         <PackageReference Include="DocumentFormat.OpenXml" />
         <PackageReference Include="PDFsharp-MigraDoc" />
+        <PackageReference Include="MailKit" />
     </ItemGroup>
     <ItemGroup>
         <!-- Inter 4.1, SIL OFL 1.1 (ADR-0009): sistem yazı tipine güvenilmez. -->
