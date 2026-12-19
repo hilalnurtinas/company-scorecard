@@ -765,5 +765,27 @@ describe('RevenuePlanPage', () => {
       });
       expect(within(panel).getByRole('link', { name: /Satıra dön/ })).toBeVisible();
     });
+
+    it('açan satır süzgeçten düştükten sonra "×" iken odak liste tablosuna gider, <body>\'ye düşmez (AC-11; review round 1 F-3)', async () => {
+      mockFetch(jobPageApi('owner').handler);
+      renderAt(`${PATH}/${LINE_001.id}`);
+      const user = userEvent.setup();
+      await openJobFromLine(user);
+
+      await user.click(screen.getByRole('button', { name: 'İşi iptal et' }));
+      const dialog = await screen.findByRole('dialog', { name: 'İşi iptal et' });
+      await user.type(within(dialog).getByLabelText('Gerekçe (zorunlu)'), JOB_006_CANCEL_REASON);
+      await user.click(within(dialog).getByRole('button', { name: 'İşi iptal et' }));
+      await screen.findByRole('heading', { level: 3, name: 'İŞ-001 İPTAL' });
+      const listTable = screen.getByRole('table', { name: 'Gelir planı satırları' });
+      await waitFor(() => {
+        expect(within(listTable).queryByText('İŞ-001')).not.toBeInTheDocument();
+      });
+
+      await user.click(screen.getByRole('button', { name: 'Paneli kapat' }));
+
+      expect(window.location.pathname).toBe(PATH);
+      expect(screen.getByRole('table', { name: 'Gelir planı satırları' })).toHaveFocus();
+    });
   });
 });

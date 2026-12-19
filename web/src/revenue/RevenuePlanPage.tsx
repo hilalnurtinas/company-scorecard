@@ -88,17 +88,20 @@ export function RevenuePlanPage({ role, lineId }: RevenuePlanPageProps) {
     navigate(REVENUE_PATH);
   }, []);
   const closeJobPanel = useCallback(() => {
-    focusRowAfterClose.current = openerLineId;
+    // Açan satır yoksa (adresle açılış) boş dize: odak liste tablosuna (review round 1 F-3).
+    focusRowAfterClose.current = openerLineId ?? '';
     navigate(REVENUE_PATH);
   }, [openerLineId]);
 
-  // Kapatmadan sonra liste tek sütuna döner (tablo yeniden kurulur): odak açan satıra verilir.
+  // Kapatmadan sonra liste tek sütuna döner (tablo yeniden kurulur): odak açan satıra verilir; açan satır
+  // listede değilse (süzgeçten düştü ya da adresle açıldı) liste tablosuna — odak <body>'ye düşmez (F-3).
   useLayoutEffect(() => {
     const rowId = focusRowAfterClose.current;
     if (rowId === undefined || jobId !== undefined) return;
     focusRowAfterClose.current = undefined;
-    const row = document.querySelector<HTMLElement>(`tr[data-line-id="${rowId}"]`);
-    row?.focus();
+    const row =
+      rowId === '' ? null : document.querySelector<HTMLElement>(`tr[data-line-id="${rowId}"]`);
+    (row ?? document.querySelector<HTMLElement>('table[data-revenue-lines]'))?.focus();
   });
   const handleCollected = useCallback(() => {
     // Tahsilattan sonra liste (süzgeç ve arama korunarak) ve özet kartlar yenilenir; kısmide
@@ -358,7 +361,7 @@ function LineTable({
 }) {
   return (
     <div className="sk-table-wrap">
-      <table className="sk-table">
+      <table className="sk-table" data-revenue-lines tabIndex={-1}>
         <caption className="cs-sr">Gelir planı satırları</caption>
         <thead>
           <tr>
