@@ -3,7 +3,7 @@
   "info": {
     "title": "Şirket Karnesi API",
     "version": "0.1.0",
-    "description": "Spec 0004 walking skeleton + spec 0005 müşteri kartı + spec 0006 teklif + spec 0007 durum geçişleri + spec 0008 revizyon zinciri + spec 0011 teklif kazanma + spec 0012 tahsilat sözleşmesi. Önyüz istemcisi bu dosyadan üretilir; backend'in ürettiği OpenAPI bu sözleşmeyi kapsamalıdır (sözleşme testi). + spec 0013 tahsilatı geri alma + spec 0015 aylık hedefler + spec 0019 giderler + spec 0027 teklif PDF'i + spec 0029 müşteri teklif bağlantısı + spec 0030 müşteri onayı/reddi + spec 0031 iş durum geçişleri + spec 0036 teklifsiz doğrudan sözleşme ile iş açma"
+    "description": "Spec 0004 walking skeleton + spec 0005 müşteri kartı + spec 0006 teklif + spec 0007 durum geçişleri + spec 0008 revizyon zinciri + spec 0011 teklif kazanma + spec 0012 tahsilat sözleşmesi. Önyüz istemcisi bu dosyadan üretilir; backend'in ürettiği OpenAPI bu sözleşmeyi kapsamalıdır (sözleşme testi). + spec 0013 tahsilatı geri alma + spec 0015 aylık hedefler + spec 0019 giderler + spec 0027 teklif PDF'i + spec 0029 müşteri teklif bağlantısı + spec 0030 müşteri onayı/reddi + spec 0031 iş durum geçişleri + spec 0036 teklifsiz doğrudan sözleşme ile iş açma + spec 0037 iş paneli"
   },
   "paths": {
     "/api/auth/login": {
@@ -5395,6 +5395,60 @@
           }
         }
       }
+    },
+    "/api/jobs/{id}": {
+      "get": {
+        "operationId": "getJob",
+        "summary": "İş paneli (dört rol; spec 0037): işin özeti, kaynağı (teklif ya da doğrudan sözleşme), gelir planı ve iş düzeyindeki olayları",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "İş, satırları (dönem sırasıyla) ve iş olayları (eskiden yeniye)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobDetail"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Oturum yok ya da süresi dolmuş",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "İş yok ya da başka kurumun (aynı yanıt; varlık sızdırılmaz)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -6328,6 +6382,172 @@
           }
         }
       },
+      "JobDetail": {
+        "type": "object",
+        "required": [
+          "id",
+          "number",
+          "status",
+          "contractAmount",
+          "wonDate",
+          "template",
+          "installments",
+          "startPeriod",
+          "lines",
+          "version",
+          "lineSummary",
+          "customerTitle",
+          "events"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "number": {
+            "type": "string",
+            "description": "İŞ-001"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "completed",
+              "cancelled"
+            ],
+            "description": "AKTİF → TAMAMLANDI | İPTAL (BR-5; spec 0031); kapalı durumlar son durumdur"
+          },
+          "contractAmount": {
+            "type": "string",
+            "description": "Tam tutar, değişmez kültür; süresiz aylık tekrarlıda o ana kadar planlanan satırların toplamı, plan uzadıkça artar (spec 0033)"
+          },
+          "wonDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "template": {
+            "type": "string",
+            "enum": [
+              "one_time",
+              "equal_installments",
+              "recurring",
+              "manual",
+              "recurring_open_ended"
+            ]
+          },
+          "installments": {
+            "type": "integer",
+            "description": "Satır sayısı: tek seferlikte 1, eşit taksitte taksit, aylık tekrarlıda ay sayısı, elle şablonda satır sayısı (iş açılışında); süresizde ilk plandaki satır sayısı"
+          },
+          "startPeriod": {
+            "type": "string",
+            "description": "YYYY-AA"
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RevenueLine"
+            }
+          },
+          "version": {
+            "type": "integer",
+            "description": "İyimser sürüm; geçiş isteğinde geri gönderilir"
+          },
+          "closedOn": {
+            "type": "string",
+            "format": "date",
+            "description": "Yalnız kapalı işte: kapanış günü (kurum takvimi)"
+          },
+          "closedBy": {
+            "type": "string",
+            "description": "Yalnız kapalı işte: kapatan kullanıcının adı"
+          },
+          "cancelReason": {
+            "type": "string",
+            "description": "Yalnız İPTAL: gerekçe (olay kaydında saklanmaz — spec 0031 Req 11)"
+          },
+          "lineSummary": {
+            "$ref": "#/components/schemas/JobLineSummary"
+          },
+          "monthlyAmount": {
+            "type": "string",
+            "description": "Yalnız aylık tekrarlı: aylık bedel, değişmez kültür (bitişlide sözleşme ÷ ay sayısı; süresizde saklanan bedel — spec 0033)"
+          },
+          "endedPeriod": {
+            "type": "string",
+            "description": "Yalnız sonlandırılmış süresiz işte: son ay, YYYY-AA (spec 0034)"
+          },
+          "endedOn": {
+            "type": "string",
+            "format": "date",
+            "description": "Yalnız sonlandırılmış süresiz işte: sonlandırma günü (kurum takvimi)"
+          },
+          "endedBy": {
+            "type": "string",
+            "description": "Yalnız sonlandırılmış süresiz işte: sonlandıran kullanıcının adı"
+          },
+          "customerTitle": {
+            "type": "string"
+          },
+          "quoteId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Yalnız tekliften açılan işte"
+          },
+          "quoteNumber": {
+            "type": "string",
+            "description": "TKF-2026-021; yalnız tekliften açılan işte"
+          },
+          "subject": {
+            "type": "string",
+            "description": "Yalnız teklifsiz işte: konu (spec 0036)"
+          },
+          "events": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/JobEvent"
+            }
+          }
+        },
+        "description": "İş paneli (spec 0037): Job'un bütün alanları + müşteri, kaynak ve iş olayları. Tutarlar ve özet sunucudan; önyüz hesaplamaz."
+      },
+      "JobEvent": {
+        "type": "object",
+        "required": [
+          "type",
+          "occurredAt",
+          "userName"
+        ],
+        "description": "İş düzeyindeki olay (spec 0037 Req 7); tahsilat, bölme ve geri alma olayları burada yok; iptal gerekçesi olayda yok",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "won",
+              "job_opened",
+              "job_ended",
+              "job_completed",
+              "job_cancelled"
+            ],
+            "description": "won: işin teklifi kazanıldı (varlık teklif); job_opened: teklifsiz açılış (spec 0036); job_ended: süresiz işin sonlandırılması (spec 0034); job_completed / job_cancelled: geçiş (spec 0031)"
+          },
+          "occurredAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "userName": {
+            "type": "string"
+          },
+          "quoteNumber": {
+            "type": "string",
+            "description": "Yalnız won: kazanılan teklifin numarası"
+          },
+          "endPeriod": {
+            "type": "string",
+            "description": "Yalnız job_ended: son ay, YYYY-AA"
+          }
+        }
+      },
       "RevenueLineItem": {
         "type": "object",
         "required": [
@@ -6517,6 +6737,7 @@
         "type": "object",
         "required": [
           "id",
+          "jobId",
           "jobNumber",
           "customerTitle",
           "wonDate",
@@ -6531,6 +6752,11 @@
           "id": {
             "type": "string",
             "format": "uuid"
+          },
+          "jobId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Satırın işi (spec 0037: iş paneli bağlantısı)"
           },
           "jobNumber": {
             "type": "string"

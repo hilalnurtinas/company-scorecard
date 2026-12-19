@@ -18,7 +18,8 @@ yaptıran her tasarım kararı ürünü Excel kopyasına çevirir ve **reddedili
 tamamı; Excel içe aktarım (müşteri, açık teklif, gider — **zorunlu**); 4 rol; haftalık karne
 e-posta özeti; karne ekranı telefonda okunur (responsive), giriş ekranları masaüstü; teklif PDF'i
 (spec 0027; 2026-12-13'te kapsam dışından alındı); müşteri teklif bağlantısı (spec 0029; hesapsız, süreli
-bağlantıyla salt okunur teklif sayfası — müşteri kullanıcı ya da rol değildir).
+bağlantıyla salt okunur teklif sayfası — müşteri kullanıcı ya da rol değildir); iş paneli (spec 0037; İş ve Gelir
+Planı'nda satırdan açılan, işin özeti, gelir planı ve iş olaylarıyla — ayrı bir ekran değildir).
 **v1 kapsam dışı:** muhasebe entegrasyonu, çoklu para birimi, aktivite/görev
 takibi, API, SSO, bildirimler, senaryo/projeksiyon simülasyonu.
 
@@ -77,7 +78,9 @@ Kodda İngilizce karşılık, arayüzde ve belgelerde Türkçe terim kullanılı
   tarihinin rolünü** her kuralda üstlenir (başlangıç dönemi ve elle dönemler sözleşme ayına göre, tahsilat alt sınırı).
   İş, satırlar ve olay tek işlemde yazılır; teklifsiz iş kazanma oranına ve Teklif Hattı'na girmez.
 - **BR-5** İş durumları: AKTİF → TAMAMLANDI | İPTAL; ikisi de son durumdur, geri alınmaz (spec 0031). Geçişi
-  Sahip ve Finans yapar. TAMAMLANDI'ya yalnız tüm satırları TAHSİL EDİLDİ olan iş elle geçer; iş kendiliğinden
+  Sahip ve Finans yapar; teklif panelindeki İş bölümünden ya da İş ve Gelir Planı'ndaki iş panelinden — teklifsiz iş
+  de aynı kurallarla tamamlanır, iptal edilir ve sonlandırılır (spec 0037).
+  TAMAMLANDI'ya yalnız tüm satırları TAHSİL EDİLDİ olan iş elle geçer; iş kendiliğinden
   tamamlanmaz. İPTAL gerekçe ister (en çok 500 karakter; işin kaydında bir kez saklanır, olay kaydına girmez).
   Kapanış tarihi işlem günüdür. Kapalı işin satırlarında tahsilat ve tahsilatı geri alma yapılmaz; teklif
   KAZANILDI kalır.
