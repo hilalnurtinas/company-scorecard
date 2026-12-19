@@ -131,7 +131,11 @@ internal sealed class RevenueLineRepository(ScorecardDbContext dbContext) : IRev
     ) =>
         (
             from row in Rows()
-            join quote in dbContext.Quotes.AsNoTracking() on row.QuoteId equals quote.Id
+            // Sol birleşim (spec 0036 plan R5): teklifsiz işin satırı da okunur.
+            from quote in dbContext
+                .Quotes.AsNoTracking()
+                .Where(q => q.Id == row.QuoteId)
+                .DefaultIfEmpty()
             from user in dbContext
                 .Users.AsNoTracking()
                 .Where(u => u.Id == row.CollectedBy)
@@ -141,8 +145,9 @@ internal sealed class RevenueLineRepository(ScorecardDbContext dbContext) : IRev
                 row.Id,
                 row.JobNumber,
                 row.CustomerTitle,
-                quote.Id,
-                quote.Number,
+                quote == null ? null : quote.Id,
+                quote == null ? null : quote.Number,
+                row.Subject,
                 row.WonDate,
                 row.Period,
                 row.Amount,
@@ -203,6 +208,7 @@ internal sealed class RevenueLineRepository(ScorecardDbContext dbContext) : IRev
 
         // Spec 0031 Req 11 (plan R6): satırın işinin geçiş olayları (varlık iş); gerekçe olayda yoktur. Spec 0034: işin
         // sonlandırma olayı satır Geçmiş'inde yoktur (sözleşmede satır olayı türü değil; teklif Geçmiş'inde görünür).
+        // Spec 0036 Req 10: teklifsiz işin açılış olayı satır Geçmiş'indedir.
         var jobEvents = await (
             from line in dbContext.RevenueLines.AsNoTracking()
             join entry in dbContext.EventLog.AsNoTracking() on line.JobId equals entry.EntityId
@@ -213,6 +219,7 @@ internal sealed class RevenueLineRepository(ScorecardDbContext dbContext) : IRev
                 && (
                     entry.Type == EventLogType.JobCompleted
                     || entry.Type == EventLogType.JobCancelled
+                    || entry.Type == EventLogType.JobOpened
                 )
             select new
             {
@@ -267,9 +274,13 @@ internal sealed class RevenueLineRepository(ScorecardDbContext dbContext) : IRev
                 j.Number,
                 j.WonDate,
                 j.Status,
+                j.QuoteId,
             })
             .SingleAsync(cancellationToken);
-        return new CollectableLine(line, job.Number, job.WonDate, job.Status);
+        return new CollectableLine(line, job.Number, job.WonDate, job.Status)
+        {
+            IsDirect = job.QuoteId == null,
+        };
     }
 
     public void Add(RevenueLine remainder) => dbContext.RevenueLines.Add(remainder);
@@ -315,7 +326,10 @@ internal sealed class RevenueLineRepository(ScorecardDbContext dbContext) : IRev
         exception.InnerException
             is PostgresException { SqlState: JobConfiguration.LineOfClosedJobSqlState };
 
-    /// <summary>Satır + işi (numara, sıra, kazanma tarihi, arama anahtarı) + müşteri; hepsi kiracı süzgeçli.</summary>
+    /// <summary>
+    /// Satır + işi (numara, sıra, kazanma tarihi, arama anahtarı, teklif, konu) + müşteri; hepsi kiracı süzgeçli. Teklife
+    /// birleşmez: teklifsiz işin satırı listede, aramada ve özette görünür (spec 0036).
+    /// </summary>
     private IQueryable<LineRow> Rows() =>
         from line in dbContext.RevenueLines.AsNoTracking()
         join job in dbContext.Jobs.AsNoTracking() on line.JobId equals job.Id
@@ -337,6 +351,7 @@ internal sealed class RevenueLineRepository(ScorecardDbContext dbContext) : IRev
             JobSearchKey = job.SearchKey,
             WonDate = job.WonDate,
             QuoteId = job.QuoteId,
+            Subject = job.Subject,
             JobStatus = job.Status,
             CustomerTitle = customer.Title,
             CustomerSearchKey = customer.SearchKey,
@@ -377,7 +392,9 @@ internal sealed class RevenueLineRepository(ScorecardDbContext dbContext) : IRev
 
         public DateOnly WonDate { get; init; }
 
-        public Guid QuoteId { get; init; }
+        public Guid? QuoteId { get; init; }
+
+        public string? Subject { get; init; }
 
         public JobStatus JobStatus { get; init; }
 

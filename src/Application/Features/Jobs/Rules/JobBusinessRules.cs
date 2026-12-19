@@ -15,7 +15,8 @@ namespace CompanyScorecard.Application.Features.Jobs.Rules;
 /// yok (<see cref="EnsureNoOpenLines"/>); iptal gerekçesi mesajları. Spec 0032: aylık tekrarlı ve elle dağıtım
 /// mesajları, elle satır tutarı ayrıştırma. Spec 0033: süresiz aylık tekrarlıda ilk plan kurumun bu ayına göre (ay sayısı
 /// dikkate alınmaz). Spec 0034: sonlandırma uygunluğu (<see cref="EnsureCanEnd"/>), sürüm ve son ay sınırları
-/// (<see cref="EnsureEndPeriod"/>).
+/// (<see cref="EnsureEndPeriod"/>). Spec 0036: dağıtım mesajlarının çapası (<see cref="AllocationAnchor"/>) — teklifsiz işte
+/// "kazanma ayı" yerine "sözleşme ayı"; kazanma metinleri aynen kalır.
 /// </summary>
 public sealed class JobBusinessRules(ITenantContext tenantContext) : BaseBusinessRules
 {
@@ -33,6 +34,10 @@ public sealed class JobBusinessRules(ITenantContext tenantContext) : BaseBusines
 
     public const string StartTooFarAheadMessage = "Başlangıç dönemi en fazla 12 ay ileri olabilir.";
 
+    /// <summary>Teklifsiz işte (spec 0036 Req 5): çapa sözleşme ayıdır.</summary>
+    public const string StartBeforeContractMonthMessage =
+        "Başlangıç dönemi sözleşme ayından önce olamaz.";
+
     /// <summary>Elle satırların alanı (sayı ve toplam hataları; spec 0032 plan R8).</summary>
     public const string LinesField = "lines";
 
@@ -46,6 +51,13 @@ public sealed class JobBusinessRules(ITenantContext tenantContext) : BaseBusines
 
     public const string LinePeriodTooFarAheadMessage =
         "Dönem kazanma ayından en fazla 23 ay ileri olabilir.";
+
+    /// <summary>Teklifsiz işte elle satır dönemi (spec 0036 Req 5).</summary>
+    public const string LinePeriodBeforeContractMonthMessage =
+        "Dönem sözleşme ayından önce olamaz.";
+
+    public const string LinePeriodTooFarAheadOfContractMessage =
+        "Dönem sözleşme ayından en fazla 23 ay ileri olabilir.";
 
     public const string DuplicatePeriodMessage = "Her dönem bir kez kullanılabilir.";
 
@@ -113,7 +125,8 @@ public sealed class JobBusinessRules(ITenantContext tenantContext) : BaseBusines
         Period? startPeriod,
         IReadOnlyList<ManualLineRequest>? lines,
         DateOnly wonDate,
-        Period currentMonth
+        Period currentMonth,
+        AllocationAnchor anchor = AllocationAnchor.WinMonth
     )
     {
         var evaluation = EvaluateAllocation(
@@ -123,7 +136,8 @@ public sealed class JobBusinessRules(ITenantContext tenantContext) : BaseBusines
             startPeriod,
             lines,
             wonDate,
-            currentMonth
+            currentMonth,
+            anchor
         );
         if (evaluation.Errors.Count == 0)
         {
@@ -147,6 +161,8 @@ public sealed class JobBusinessRules(ITenantContext tenantContext) : BaseBusines
     /// Elle satırda dönem <c>YYYY-AA</c> değilse ya da boşsa "Dönem seçin."; tutar tr-TR biçiminde
     /// (<see cref="QuoteAmount.TryParse"/>) okunur, okunamayan tutar toplamda 0 sayılır. Hatalar alan
     /// anahtarına göre, bulunma sırasıyla. <paramref name="currentMonth"/> kurumun bu ayıdır (süresiz ilk plan).
+    /// <paramref name="anchor"/> mesajlarda <paramref name="wonDate"/>'in ayının adıdır (kazanma ya da sözleşme ayı; spec
+    /// 0036); hesap aynıdır.
     /// </summary>
     public AllocationEvaluation EvaluateAllocation(
         decimal quoteAmount,
@@ -155,7 +171,8 @@ public sealed class JobBusinessRules(ITenantContext tenantContext) : BaseBusines
         Period? startPeriod,
         IReadOnlyList<ManualLineRequest>? lines,
         DateOnly wonDate,
-        Period currentMonth
+        Period currentMonth,
+        AllocationAnchor anchor = AllocationAnchor.WinMonth
     )
     {
         var amountMessages = new Dictionary<int, string>();
@@ -202,7 +219,7 @@ public sealed class JobBusinessRules(ITenantContext tenantContext) : BaseBusines
         var errors = new Dictionary<string, List<string>>(StringComparer.Ordinal);
         foreach (var issue in plan.Issues)
         {
-            var (field, message) = Describe(issue, plan, template);
+            var (field, message) = Describe(issue, plan, template, anchor);
             if (
                 issue is { LineIndex: { } index }
                 && IsAmountError(issue.Error)
@@ -263,10 +280,12 @@ public sealed class JobBusinessRules(ITenantContext tenantContext) : BaseBusines
     private static (string Field, string Message) Describe(
         AllocationIssue issue,
         AllocationPlan plan,
-        AllocationTemplate template
+        AllocationTemplate template,
+        AllocationAnchor anchor
     )
     {
         var index = issue.LineIndex ?? 0;
+        var contract = anchor == AllocationAnchor.ContractMonth;
         return issue.Error switch
         {
             AllocationError.InstallmentsOutOfRange => (InstallmentsField, InstallmentsRangeMessage),
@@ -275,17 +294,20 @@ public sealed class JobBusinessRules(ITenantContext tenantContext) : BaseBusines
                 InstallmentMinimumMessage
             ),
             AllocationError.MonthsOutOfRange => (InstallmentsField, MonthsRangeMessage),
-            AllocationError.StartBeforeWinMonth => (StartPeriodField, StartBeforeWinMonthMessage),
+            AllocationError.StartBeforeWinMonth => (
+                StartPeriodField,
+                contract ? StartBeforeContractMonthMessage : StartBeforeWinMonthMessage
+            ),
             AllocationError.StartTooFarAhead => (StartPeriodField, StartTooFarAheadMessage),
             AllocationError.LineCountOutOfRange => (LinesField, LineCountMessage),
             AllocationError.LinePeriodMissing => (LinePeriodField(index), LinePeriodMissingMessage),
             AllocationError.LinePeriodBeforeWinMonth => (
                 LinePeriodField(index),
-                LinePeriodBeforeWinMonthMessage
+                contract ? LinePeriodBeforeContractMonthMessage : LinePeriodBeforeWinMonthMessage
             ),
             AllocationError.LinePeriodTooFarAhead => (
                 LinePeriodField(index),
-                LinePeriodTooFarAheadMessage
+                contract ? LinePeriodTooFarAheadOfContractMessage : LinePeriodTooFarAheadMessage
             ),
             AllocationError.DuplicatePeriod => (LinePeriodField(index), DuplicatePeriodMessage),
             AllocationError.LineAmountBelowMinimum => (
@@ -389,6 +411,32 @@ public sealed class JobBusinessRules(ITenantContext tenantContext) : BaseBusines
     private static ValidationException EndPeriodInvalid(string message) =>
         new([new ValidationExceptionModel { Property = EndPeriodField, Errors = [message] }]);
 
+    /// <summary>
+    /// Sözleşme tarihi handler'ın kendi "bugün"üne göre yeniden doğrulanır (spec 0036 Req 3; review round 1 I-5): doğrulayıcı
+    /// ile handler arasında kurumun gece yarısı geçerse domain koruyucusu 500 yerine alan hatası (400) döner.
+    /// </summary>
+    public void EnsureContractDate(DateOnly date, DateOnly today)
+    {
+        var error = ContractDate.Validate(date, today);
+        if (error is null)
+        {
+            return;
+        }
+
+        throw new ValidationException([
+            new ValidationExceptionModel
+            {
+                Property = nameof(IDirectJobFields.Date),
+                Errors =
+                [
+                    error == ContractDateError.Future
+                        ? DirectJobFieldsValidator.DateInFutureMessage
+                        : DirectJobFieldsValidator.DateTooOldMessage,
+                ],
+            },
+        ]);
+    }
+
     /// <summary>Tahsil bekleyen (BEKLİYOR ya da GECİKTİ) satır varken tamamlama 409 <c>job.has_open_lines</c> (Req 3).</summary>
     public void EnsureNoOpenLines(Job job)
     {
@@ -397,6 +445,16 @@ public sealed class JobBusinessRules(ITenantContext tenantContext) : BaseBusines
             throw new JobHasOpenLinesException();
         }
     }
+}
+
+/// <summary>
+/// Dağıtım mesajlarının çapası (spec 0036 Req 5): kazanmada "kazanma ayı" (bugünkü metinler aynen), teklifsiz işte
+/// "sözleşme ayı". Hesap ve alan anahtarları aynıdır.
+/// </summary>
+public enum AllocationAnchor
+{
+    WinMonth = 1,
+    ContractMonth,
 }
 
 /// <summary>

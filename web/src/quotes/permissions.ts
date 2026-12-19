@@ -23,3 +23,11 @@ export function canWinQuotes(role: Role | undefined): boolean {
 export function canTransitionJob(role: Role | undefined): boolean {
   return role === 'owner' || role === 'finance';
 }
+
+/**
+ * "Yeni iş" (teklifsiz doğrudan sözleşme) düğmesini göster mi? Sahip, Satış ve Finans (spec 0036
+ * Req 1, 12); Görüntüleyici görmez. Yalnız arayüz kararıdır; sunucu Görüntüleyicinin isteğini reddeder.
+ */
+export function canOpenDirectJob(role: Role | undefined): boolean {
+  return role === 'owner' || role === 'sales' || role === 'finance';
+}

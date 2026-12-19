@@ -109,7 +109,8 @@ public sealed class CollectionBusinessRules(ITenantContext tenantContext) : Base
     /// <summary>
     /// Tahsilat alanları (spec 0012 Req 6; User experience mesajları): kurala uymayan her alan için alan
     /// hatası. Tutarda ikiden fazla ondalık basamak yazılmışsa (<c>1.230</c> dahil) reddedilir. Satır tutarı
-    /// ve kazanma tarihi mesajda Türkçe biçimdedir (<c>₺416.666,83</c>, <c>05.11.2026</c>).
+    /// ve kazanma tarihi mesajda Türkçe biçimdedir (<c>₺416.666,83</c>, <c>05.11.2026</c>). Spec 0036: teklifsiz işte
+    /// (<paramref name="directJob"/>) <paramref name="wonDate"/> sözleşme tarihidir ve alt sınır mesajı onu anar.
     /// </summary>
     public void EnsureCollection(
         RevenueLine line,
@@ -117,7 +118,8 @@ public sealed class CollectionBusinessRules(ITenantContext tenantContext) : Base
         DateOnly date,
         string? note,
         DateOnly today,
-        DateOnly wonDate
+        DateOnly wonDate,
+        bool directJob = false
     )
     {
         var errors = new List<CollectionError>(
@@ -157,7 +159,11 @@ public sealed class CollectionBusinessRules(ITenantContext tenantContext) : Base
                         CollectionError.DateInFuture => (DateField, DateInFutureMessage),
                         CollectionError.DateBeforeWon => (
                             DateField,
-                            "Tahsilat tarihi işin kazanma tarihinden ("
+                            (
+                                directJob
+                                    ? "Tahsilat tarihi işin sözleşme tarihinden ("
+                                    : "Tahsilat tarihi işin kazanma tarihinden ("
+                            )
                                 + CollectionCodes.Date(wonDate)
                                 + ") önce olamaz."
                         ),

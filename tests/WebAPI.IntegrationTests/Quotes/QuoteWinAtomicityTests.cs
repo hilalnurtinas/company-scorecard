@@ -503,6 +503,10 @@ public sealed class QuoteWinAtomicityTests(ApiFactory factory)
             CancellationToken cancellationToken
         ) => inner.GetByQuoteIdAsync(quoteId, cancellationToken);
 
+        // Spec 0036 (plan R3): geçiş yanıtı iş kimliğiyle okunur; aynen geçer.
+        public Task<JobView?> GetViewByIdAsync(Guid jobId, CancellationToken cancellationToken) =>
+            inner.GetViewByIdAsync(jobId, cancellationToken);
+
         // Spec 0031: iş geçişi metotları aynen geçer (bu test yalnız kazanmayı sınar).
         public Task<Job?> GetForUpdateAsync(Guid jobId, CancellationToken cancellationToken) =>
             inner.GetForUpdateAsync(jobId, cancellationToken);

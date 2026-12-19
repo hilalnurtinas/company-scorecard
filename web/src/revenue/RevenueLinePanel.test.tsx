@@ -17,6 +17,7 @@ import {
   DETAIL_003_REVERSED,
   DETAIL_004,
   DETAIL_006_CANCELLED,
+  DETAIL_009_DIRECT,
   LINE_001,
   LINE_001_REMAINDER,
   LINE_003,
@@ -27,7 +28,12 @@ import {
   SUMMARY,
 } from '../test/revenue';
 import { REVERSE_CONFLICT_MESSAGE } from './ReverseCollectionDialog';
-import { JOB_CANCELLED_NOTE, JOB_COMPLETED_NOTE, REVERSED_MESSAGE } from './RevenueLinePanel';
+import {
+  DIRECT_CONTRACT_LABEL,
+  JOB_CANCELLED_NOTE,
+  JOB_COMPLETED_NOTE,
+  REVERSED_MESSAGE,
+} from './RevenueLinePanel';
 
 type Role = 'owner' | 'sales' | 'finance' | 'viewer';
 
@@ -37,6 +43,7 @@ const DETAILS: Record<string, unknown> = {
   [LINE_004.id]: DETAIL_004,
   [LINE_003.id]: DETAIL_003,
   [LINE_001_REMAINDER.id]: DETAIL_001_REMAINDER,
+  [DETAIL_009_DIRECT.id]: DETAIL_009_DIRECT,
 };
 
 function panelApi(role: Role, detail?: Handler) {
@@ -485,6 +492,47 @@ describe('RevenueLinePanel', () => {
       expect(terms(panel)).not.toHaveProperty('İş durumu');
       expect(panel).not.toHaveTextContent(JOB_CANCELLED_NOTE);
       expect(panel).not.toHaveTextContent(JOB_COMPLETED_NOTE);
+    });
+  });
+
+  // Spec 0036 Req 10 — teklifsiz işin satırı (AC-7; mockup 0036 #gelir-plani-dogrudan-is).
+  describe('doğrudan sözleşme', () => {
+    it('teklifsiz işin satırında iken "Teklif: Doğrudan sözleşme", "Konu" ve "Sözleşme tarihi" gösterilir; Geçmiş\'te "İş açıldı · doğrudan sözleşme" kullanıcı ve zamanla', async () => {
+      const panel = await openPanel(DETAIL_009_DIRECT.id, 'finance');
+
+      expect(within(panel).getByRole('heading', { level: 3 })).toHaveTextContent(
+        'İŞ-009 · Ocak 2027',
+      );
+      expect(terms(panel)).toEqual({
+        Müşteri: 'Kartal Makine Ltd.',
+        Teklif: DIRECT_CONTRACT_LABEL,
+        Konu: 'Kompresör bakım sözleşmesi 2027',
+        'Sözleşme tarihi': '01.12.2026',
+        Dönem: 'Ocak 2027',
+        Tutar: '₺90.000,00',
+        Durum: 'BEKLİYOR',
+      });
+      expect(history(panel)).toEqual([
+        'İş açıldı · doğrudan sözleşmeDerya Akın · 06.12.2026 10:42',
+      ]);
+      expect(within(panel).getByRole('button', { name: 'Tahsil edildi' })).toBeVisible();
+    });
+
+    it('teklifsiz işin satırında Satış rolünde iken "Tahsil edildi" yoktur (BR-8; öz-eleştiri G5)', async () => {
+      const panel = await openPanel(DETAIL_009_DIRECT.id, 'sales');
+
+      expect(terms(panel)).toHaveProperty('Teklif', DIRECT_CONTRACT_LABEL);
+      expect(
+        within(panel).queryByRole('button', { name: 'Tahsil edildi' }),
+      ).not.toBeInTheDocument();
+    });
+
+    it('tekliften açılan işin satırında iken panel değişmez: teklif no gösterilir, "Konu" ve "Sözleşme tarihi" yoktur', async () => {
+      const panel = await openPanel(LINE_004.id, 'finance');
+
+      expect(terms(panel)).toHaveProperty('Teklif', 'TKF-2026-044');
+      expect(terms(panel)).not.toHaveProperty('Konu');
+      expect(terms(panel)).not.toHaveProperty('Sözleşme tarihi');
     });
   });
 });

@@ -14,12 +14,18 @@ namespace CompanyScorecard.Domain.Jobs;
 /// süresiz aylık tekrarlı işte sözleşme tutarı o ana kadar planlanan satırların toplamıdır ve AKTİF işin planı
 /// <see cref="ExtendOpenEnded"/> ile uzadıkça aynı adımda artar (BR-6, BR-14). Spec 0034: süresiz iş bir son ay seçilerek
 /// <see cref="EndOpenEnded"/> ile sonlandırılır — son aydan sonraki satırlar silinir, sözleşme aynı adımda düşer, iş AKTİF
-/// kalır, plan artık uzamaz ve kalan satırlar tahsil edilince 0031 kuralıyla tamamlanabilir.
+/// kalır, plan artık uzamaz ve kalan satırlar tahsil edilince 0031 kuralıyla tamamlanabilir. Spec 0036: iş teklifsiz,
+/// doğrudan bir sözleşmeden de açılır (<see cref="OpenDirect"/>): kaynak teklif yoktur, konu ve sözleşme tarihi vardır;
+/// sözleşme tarihi <see cref="WonDate"/>'te saklanır ve kazanma tarihinin rolünü üstlenir (plan R2). Plan tekliften açılan
+/// işle aynı özel yoldan üretilir (plan R1).
 /// </summary>
 public sealed class Job : ITenantOwned
 {
     /// <summary>İptal gerekçesinin (kırpılmış) üst sınırı (spec 0031 Req 5).</summary>
     public const int CancelReasonMaxLength = 500;
+
+    /// <summary>Teklifsiz işin konusunun üst sınırı (teklif konusuyla aynı; spec 0036 Req 3).</summary>
+    public const int SubjectMaxLength = 200;
 
     private readonly List<RevenueLine> _lines = [];
 
@@ -41,8 +47,17 @@ public sealed class Job : ITenantOwned
     /// </summary>
     public string SearchKey { get; private set; } = string.Empty;
 
-    /// <summary>Kaynak teklif.</summary>
-    public Guid QuoteId { get; private set; }
+    /// <summary>Kaynak teklif; teklifsiz (doğrudan sözleşme) işte yok (spec 0036).</summary>
+    public Guid? QuoteId { get; private set; }
+
+    /// <summary>
+    /// Yalnız teklifsiz işte: konu (<see cref="CustomerText.Normalize"/>, 1–200 karakter; spec 0036 Req 3). Tekliften
+    /// açılan işin konusu teklifindedir.
+    /// </summary>
+    public string? Subject { get; private set; }
+
+    /// <summary>Teklifsiz (doğrudan sözleşme) iş mi (spec 0036).</summary>
+    public bool IsDirect => QuoteId is null;
 
     public Guid CustomerId { get; private set; }
 
@@ -58,6 +73,10 @@ public sealed class Job : ITenantOwned
     /// </summary>
     public decimal? MonthlyAmount { get; private set; }
 
+    /// <summary>
+    /// Kazanma tarihi; teklifsiz işte sözleşme tarihi (spec 0036 Req 4, plan R2): başlangıç dönemi, elle dönemler ve
+    /// tahsilat alt sınırı buna göredir.
+    /// </summary>
     public DateOnly WonDate { get; private set; }
 
     public JobStatus Status { get; private set; }
@@ -154,15 +173,90 @@ public sealed class Job : ITenantOwned
         DateTimeOffset now
     )
     {
+        if (quoteId == Guid.Empty)
+        {
+            throw new ArgumentException("Kaynak teklif zorunludur.", nameof(quoteId));
+        }
+
+        return Open(
+            organizationId,
+            number,
+            quoteId,
+            null,
+            customerId,
+            quoteAmount,
+            wonDate,
+            allocation,
+            now
+        );
+    }
+
+    /// <summary>
+    /// Teklifsiz, doğrudan sözleşmeden işi ve planını açar (spec 0036 Req 6). <paramref name="amount"/> girilen tutardır
+    /// ve teklifin geçerli tutarının yerini tutar (aylık tekrarlıda aylık bedel); sözleşme tutarı plandan gelir. Plan
+    /// <see cref="OpenFromQuote(Guid, JobNumber, Guid, Guid, decimal, DateOnly, AllocationInput, DateTimeOffset)"/> ile
+    /// aynı yoldan üretilir (plan R1); sözleşme ayı kazanma ayının rolündedir. Konu normalleştirilir (1–200); sözleşme
+    /// tarihi kurumun bugününe göre <see cref="ContractDate"/> kuralına uymalı. Son savunmadır: asıl kullanıcı doğrulaması
+    /// Application'dadır; kurala uymayan girdi istisnadır.
+    /// </summary>
+    public static Job OpenDirect(
+        Guid organizationId,
+        JobNumber number,
+        Guid customerId,
+        string? subject,
+        decimal amount,
+        DateOnly contractDate,
+        AllocationInput allocation,
+        DateTimeOffset now
+    )
+    {
+        var normalized = CustomerText.Normalize(subject);
+        if (normalized.Length is 0 or > SubjectMaxLength)
+        {
+            throw new ArgumentException("Konu 1–200 karakter olmalı.", nameof(subject));
+        }
+
+        if (ContractDate.Validate(contractDate, OrganizationClock.Today(now)) is not null)
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(contractDate),
+                "Sözleşme tarihi kurala uymuyor."
+            );
+        }
+
+        return Open(
+            organizationId,
+            number,
+            null,
+            normalized,
+            customerId,
+            amount,
+            contractDate,
+            allocation,
+            now
+        );
+    }
+
+    /// <summary>
+    /// İki açılışın ortak yolu (spec 0036 plan R1): dağıtım tek yerde (<see cref="Allocation.Plan(decimal, AllocationInput, DateOnly)"/>)
+    /// hesaplanır; Σ satır = sözleşme tutarı koruyucusu her açılışta çalışır.
+    /// </summary>
+    private static Job Open(
+        Guid organizationId,
+        JobNumber number,
+        Guid? quoteId,
+        string? subject,
+        Guid customerId,
+        decimal quoteAmount,
+        DateOnly wonDate,
+        AllocationInput allocation,
+        DateTimeOffset now
+    )
+    {
         ArgumentNullException.ThrowIfNull(allocation);
         if (organizationId == Guid.Empty)
         {
             throw new ArgumentException("Kurum kimliği boş olamaz.", nameof(organizationId));
-        }
-
-        if (quoteId == Guid.Empty)
-        {
-            throw new ArgumentException("Kaynak teklif zorunludur.", nameof(quoteId));
         }
 
         if (customerId == Guid.Empty)
@@ -190,6 +284,7 @@ public sealed class Job : ITenantOwned
             Number = number.ToString(),
             SearchKey = CustomerText.Fold(number.ToString()),
             QuoteId = quoteId,
+            Subject = subject,
             CustomerId = customerId,
             ContractAmount = plan.ContractAmount,
             MonthlyAmount =

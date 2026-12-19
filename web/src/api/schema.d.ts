@@ -1056,6 +1056,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/jobs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Teklifsiz doğrudan sözleşme ile iş aç (Sahip, Satış, Finans; spec 0036): iş, gelir planı ve olay tek işlemde */
+        post: operations["createDirectJob"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/jobs/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Teklifsiz iş gelir planı önizlemesi (Sahip, Satış, Finans; spec 0036 Req 5): hiçbir şey yazılmaz */
+        post: operations["previewDirectJob"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1435,10 +1469,10 @@ export interface components {
         };
         RevenueLineEvent: {
             /**
-             * @description split: bu satır bölündü; split_created: bu satır bölünerek oluştu (aynı olay); collection_reversed: tahsilat gerekçeyle geri alındı (spec 0013); job_completed / job_cancelled: satırın işi kapandı (spec 0031)
+             * @description split: bu satır bölündü; split_created: bu satır bölünerek oluştu (aynı olay); collection_reversed: tahsilat gerekçeyle geri alındı (spec 0013); job_completed / job_cancelled: satırın işi kapandı (spec 0031); job_opened: satırın işi teklifsiz doğrudan sözleşmeyle açıldı (spec 0036)
              * @enum {string}
              */
-            type: "collected" | "split" | "split_created" | "collection_reversed" | "job_completed" | "job_cancelled";
+            type: "collected" | "split" | "split_created" | "collection_reversed" | "job_completed" | "job_cancelled" | "job_opened";
             /** Format: date-time */
             occurredAt: string;
             userName: string;
@@ -1465,11 +1499,19 @@ export interface components {
             id: string;
             jobNumber: string;
             customerTitle: string;
-            /** Format: uuid */
-            quoteId: string;
-            /** @description TKF-2026-041 */
-            quoteNumber: string;
-            /** Format: date */
+            /**
+             * Format: uuid
+             * @description Yalnız tekliften açılan işte (spec 0036: teklifsiz işte yok)
+             */
+            quoteId?: string;
+            /** @description TKF-2026-041; yalnız tekliften açılan işte */
+            quoteNumber?: string;
+            /** @description Yalnız teklifsiz işte: konu (spec 0036) */
+            subject?: string;
+            /**
+             * Format: date
+             * @description Kazanma tarihi; teklifsiz işte sözleşme tarihi (spec 0036)
+             */
             wonDate: string;
             /** @description YYYY-AA */
             period: string;
@@ -2191,6 +2233,58 @@ export interface components {
             collectedCount: number;
             /** @description Tam tutar, değişmez kültür */
             collectedAmount: string;
+        };
+        DirectJobPreviewRequest: {
+            /**
+             * Format: date
+             * @description Sözleşme tarihi: bugünden ileri ve bugünden 24 ay öncesinden eski olamaz (kurumun saat dilimi)
+             */
+            date: string;
+            /** @description tr-TR biçimi: 45.000,00; en az 0,01, en çok 2 ondalık, en çok 999.999.999.999,99 (teklif tutarı kuralı). Aylık tekrarlıda aylık bedel */
+            amount: string;
+            /** @description one_time · equal_installments · recurring · manual · recurring_open_ended; tanımsız değer 400 */
+            template: string;
+            /** @description equal_installments: taksit sayısı 2–12; recurring: ay sayısı 2–24 (girilen tutar aylık bedeldir, sözleşme = tutar × ay); diğerlerinde dikkate alınmaz */
+            installments?: number;
+            /** @description YYYY-AA; sözleşme ayından önce olamaz, en fazla 12 ay ileri; manual'da dikkate alınmaz */
+            startPeriod?: string;
+            /** @description Yalnız manual: 1–24 satır; dönem sözleşme ayı ile +23 ay arası ve tekil, tutar en az 0.01 ve en çok 2 ondalık, toplam sözleşme tutarına tam eşit */
+            lines?: components["schemas"]["ManualAllocationLine"][];
+        };
+        CreateDirectJobRequest: {
+            /**
+             * Format: uuid
+             * @description Kurumun mevcut müşterisi
+             */
+            customerId: string;
+            /** @description Konu: kırpılır, ardışık boşluk teke iner; 1–200 karakter */
+            subject: string;
+            /**
+             * Format: date
+             * @description Sözleşme tarihi: bugünden ileri ve bugünden 24 ay öncesinden eski olamaz (kurumun saat dilimi)
+             */
+            date: string;
+            /** @description tr-TR biçimi: 45.000,00; en az 0,01, en çok 2 ondalık, en çok 999.999.999.999,99 (teklif tutarı kuralı). Aylık tekrarlıda aylık bedel */
+            amount: string;
+            /** @description one_time · equal_installments · recurring · manual · recurring_open_ended; tanımsız değer 400 */
+            template: string;
+            /** @description equal_installments: taksit sayısı 2–12; recurring: ay sayısı 2–24 (girilen tutar aylık bedeldir, sözleşme = tutar × ay); diğerlerinde dikkate alınmaz */
+            installments?: number;
+            /** @description YYYY-AA; sözleşme ayından önce olamaz, en fazla 12 ay ileri; manual'da dikkate alınmaz */
+            startPeriod?: string;
+            /** @description Yalnız manual: 1–24 satır; dönem sözleşme ayı ile +23 ay arası ve tekil, tutar en az 0.01 ve en çok 2 ondalık, toplam sözleşme tutarına tam eşit */
+            lines?: components["schemas"]["ManualAllocationLine"][];
+        };
+        CreatedDirectJob: {
+            /** Format: uuid */
+            id: string;
+            /** @description İŞ-NNN */
+            number: string;
+            /**
+             * Format: uuid
+             * @description Dönem sırasıyla ilk gelir planı satırı
+             */
+            firstLineId: string;
         };
     };
     responses: never;
@@ -6205,6 +6299,117 @@ export interface operations {
             };
             /** @description Bu iş sonlandırılamaz (job.cannot_end) */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    createDirectJob: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateDirectJobRequest"];
+            };
+        };
+        responses: {
+            /** @description Açılan iş: numara ve dönem sırasıyla ilk satırın kimliği */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CreatedDirectJob"];
+                };
+            };
+            /** @description Alan kurala uymuyor (errors: alan → mesajlar) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Oturum yok ya da süresi dolmuş */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rol iş açamaz (Görüntüleyici) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Müşteri yok ya da başka kurumun (aynı yanıt) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    previewDirectJob: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DirectJobPreviewRequest"];
+            };
+        };
+        responses: {
+            /** @description Oluşacak satırlar ve toplam */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AllocationPreview"];
+                };
+            };
+            /** @description Alan kurala uymuyor (errors: alan → mesajlar) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Oturum yok ya da süresi dolmuş */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rol iş açamaz (Görüntüleyici) */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };

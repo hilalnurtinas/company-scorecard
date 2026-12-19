@@ -5,6 +5,8 @@ import { useEffect, useId, useState, type KeyboardEvent, type Ref } from 'react'
 import { api } from '../api/client';
 
 export const PICKER_DEBOUNCE_MS = 300;
+/** Aramada sonuç yokken (teklif formu). */
+export const PICKER_EMPTY_MESSAGE = 'Eşleşen müşteri yok.';
 /** Sunucu sınırı: ListCustomersQueryValidator.SearchMaxLength. */
 const SEARCH_MAX_LENGTH = 200;
 
@@ -27,6 +29,8 @@ interface CustomerPickerProps {
   invalid: boolean;
   describedBy: string | undefined;
   inputRef?: Ref<HTMLInputElement>;
+  /** Aramada sonuç yokken gösterilen metin (yeni iş sihirbazı: spec 0036 Req 3, G2). */
+  emptyMessage?: string;
 }
 
 export function CustomerPicker({
@@ -37,6 +41,7 @@ export function CustomerPicker({
   invalid,
   describedBy,
   inputRef,
+  emptyMessage = PICKER_EMPTY_MESSAGE,
 }: CustomerPickerProps) {
   const listId = useId();
   const [text, setText] = useState(value?.title ?? '');
@@ -155,7 +160,7 @@ export function CustomerPicker({
   if (open && results.status === 'loading' && options.length === 0) status = 'Aranıyor…';
   else if (open && results.status === 'error') status = 'Müşteriler yüklenemedi.';
   else if (open && results.status === 'ready' && options.length === 0) {
-    status = 'Eşleşen müşteri yok.';
+    status = emptyMessage;
   }
 
   return (
