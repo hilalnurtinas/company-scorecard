@@ -271,7 +271,7 @@ describe('UsersPage', () => {
   });
 
   it.each(['sales', 'finance', 'viewer'] as const)(
-    '%s rolünde iken Ayarlar pasiftir ve adres açılırsa yetki notu görünür',
+    '%s rolünde iken Ayarlar E-posta özeti bağlantısıdır ve Kullanıcılar adresi açılırsa yetki notu görünür',
     async (role) => {
       mockFetch(withOrganization(role, () => problem(403, 'Yetki yok')));
       renderAt('/ayarlar/kullanicilar');
@@ -279,10 +279,13 @@ describe('UsersPage', () => {
         await screen.findByText('Kullanıcıları yalnız şirket sahibi yönetebilir.'),
       ).toBeVisible();
       expect(screen.queryByRole('button', { name: 'Kullanıcı davet et' })).not.toBeInTheDocument();
-      expect(screen.queryByRole('link', { name: 'Ayarlar' })).not.toBeInTheDocument();
-      expect(
-        within(screen.getByRole('navigation', { name: 'Ana menü' })).getByText('Ayarlar'),
-      ).toHaveAttribute('aria-disabled', 'true');
+      // Spec 0038 Req 10 "Supersedes" 0024 Req 1 (plan 0038 A-1): Ayarlar dört role açıktır.
+      const settings = within(screen.getByRole('navigation', { name: 'Ana menü' })).getByRole(
+        'link',
+        { name: 'Ayarlar' },
+      );
+      expect(settings).toHaveAttribute('href', '/ayarlar/eposta-ozeti');
+      expect(settings).not.toHaveAttribute('aria-disabled');
       expect(screen.queryByRole('button', { name: 'Kullanıcı davet et' })).not.toBeInTheDocument();
     },
   );
