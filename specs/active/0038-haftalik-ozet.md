@@ -1,6 +1,6 @@
 # Spec 0038 — Haftalık karne e-posta özeti
 
-- Status: Draft
+- Status: Approved
 - Mode: lite
 - Plan: `specs/plans/0038-plan.md`
 - Self-critique: done
