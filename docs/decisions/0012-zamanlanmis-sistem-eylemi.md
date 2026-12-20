@@ -30,6 +30,11 @@ kurumlar arası bir okumadır. ADR-0006, 0008 ve 0010 her kurumlar arası araman
 - Dakikalık tetik her kurum için ucuz bir "bu saatte yapılacak iş var mı" kontrolüdür (hedef: ≤ birkaç yüz kurum).
 - Gelecekteki zamanlanmış işler aynı kapsamı ve zamanlayıcı desenini kullanır; ADR-0011 bu ADR'le birlikte
   okunur (uzatma okumada kalır, özet önce kurum için uzatmayı tetikler).
+- Kurum saat dilimi (`organizations.time_zone_id`) bugün yalnız özetin haftasını ve gönderim penceresini belirler;
+  karne ve süresiz plan uzatması (ADR-0011) `OrganizationClock` ile İstanbul saatini kullanır. Yerel pazartesi
+  08:00'in İstanbul'da başka bir tarihe düştüğü bir dilimde özetteki "bu ay" ve gecikme günleri karneden ayrışabilir.
+  v1'de erişilemez (saat dilimini değiştiren arayüz yok, bütün kurumlar İstanbul); saat dilimi yapılandırılabilir
+  olduğunda karne ve uzatma da `organizations.time_zone_id`'ye taşınır (review 0038 L-2).
 
 ## Alternatives considered
 - **Tek kapsamda `IgnoreQueryFilters` ile toplu okuma:** her sorgu istisna olur; kiracı sızıntısı riski sorgu
