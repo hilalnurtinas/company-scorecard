@@ -46,6 +46,62 @@ public sealed class WeeklySummaryDispatchTests(WeeklySummaryFixture fixture)
         );
     }
 
+    /// <summary>
+    /// Review 0038 L-1: iki çalıştırma da kayıtları (boş) okuduktan sonra buluşur ve birlikte alır; benzersiz anahtar
+    /// yalnız birine izin verir.
+    /// </summary>
+    [Fact]
+    public async Task WeeklySummary_ConcurrentClaimAfterListing_OneMail()
+    {
+        using var client = Factory.CreateClient();
+        var (owner, finance) = await TenantWithFinanceAsync(client, "Bariyerli Alma");
+        var monday = LocalIstanbul(2026, 12, 28);
+        Factory.WeeklySummaryHooks.RendezvousAfterListDispatches(owner.OrganizationId, parties: 2);
+
+        await Task.WhenAll(Factory.RunAsync(monday), Factory.RunAsync(monday));
+
+        Factory.WeeklySummaryHooks.AllArrived(owner.OrganizationId).ShouldBeTrue();
+        Factory.Mail.To(owner.Email).Count.ShouldBe(1);
+        Factory.Mail.To(finance.Email).Count.ShouldBe(1);
+        var rows = await Factory.DispatchesAsync(owner);
+        rows.Count.ShouldBe(2);
+        rows.ShouldAllBe(d => d.Status == WeeklySummaryDispatchStatus.Sent && d.Attempts == 1);
+    }
+
+    /// <summary>
+    /// Review 0038 L-1: "gönderiliyor"da kalmış (süreci ölmüş, 15 dakikadan eski) kaydı iki süreç aynı anda yeniden
+    /// almaya çalışır; ikisi de kaydı yeniden alınabilir görür, iyimser kilit yalnız birine izin verir.
+    /// </summary>
+    [Fact]
+    public async Task WeeklySummary_ConcurrentStaleSendingReclaim_OneMail()
+    {
+        using var client = Factory.CreateClient();
+        var (owner, _) = await TenantWithFinanceAsync(client, "Bayat Yeniden Alma", finance: false);
+        var monday = LocalIstanbul(2026, 12, 28);
+        await Factory.WithTenantDbAsync(owner, async db =>
+        {
+            db.WeeklySummaryDispatches.Add(
+                WeeklySummaryDispatch.Start(
+                    owner.OrganizationId,
+                    new SummaryWeek(new DateOnly(2026, 12, 28)),
+                    owner.UserId,
+                    monday.ToUniversalTime()
+                )
+            );
+            await db.SaveChangesAsync();
+        });
+        Factory.WeeklySummaryHooks.RendezvousAfterListDispatches(owner.OrganizationId, parties: 2);
+        var reclaim = monday.AddMinutes(16);
+
+        await Task.WhenAll(Factory.RunAsync(reclaim), Factory.RunAsync(reclaim));
+
+        Factory.WeeklySummaryHooks.AllArrived(owner.OrganizationId).ShouldBeTrue();
+        Factory.Mail.To(owner.Email).Count.ShouldBe(1);
+        var row = (await Factory.DispatchesAsync(owner)).Single();
+        row.Status.ShouldBe(WeeklySummaryDispatchStatus.Sent);
+        row.Attempts.ShouldBe(2);
+    }
+
     [Fact]
     public async Task WeeklySummary_Retry_HourlyMax3()
     {

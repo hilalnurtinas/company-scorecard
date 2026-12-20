@@ -42,6 +42,9 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
     /// <summary>Müşteri bağlantısı yarış testleri (spec 0029 review 1 M-1).</summary>
     public ShareLinkHooks ShareLinkHooks { get; } = new();
 
+    /// <summary>Haftalık özet yarış testleri (review 0038 L-1).</summary>
+    public WeeklySummaryHooks WeeklySummaryHooks { get; } = new();
+
     /// <summary>Haftalık özetin (spec 0038) sahte göndericisi: gerçek SMTP yok.</summary>
     public FakeEmailSender Mail { get; } = new();
 
@@ -218,6 +221,16 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
                     ActivatorUtilities.CreateInstance(sp, links.ImplementationType!),
                 sp.GetRequiredService<ITenantContext>(),
                 ShareLinkHooks
+            ));
+
+            // Yarış testleri (review 0038 L-1): özet deposu haftanın gönderim kayıtlarını okuduktan sonra buluşur.
+            var summaries = services.Single(d => d.ServiceType == typeof(IWeeklySummaryStore));
+            services.Remove(summaries);
+            services.AddScoped<IWeeklySummaryStore>(sp => new HookedWeeklySummaryStore(
+                (IWeeklySummaryStore)
+                    ActivatorUtilities.CreateInstance(sp, summaries.ImplementationType!),
+                sp.GetRequiredService<ITenantContext>(),
+                WeeklySummaryHooks
             ));
         });
     }
