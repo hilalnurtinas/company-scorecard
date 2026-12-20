@@ -128,7 +128,26 @@ public sealed class WeeklySummaryOrganizationRun(
                 );
             }
 
-            await store.TrySaveDispatchAsync(dispatch, cancellationToken);
+            try
+            {
+                await store.TrySaveDispatchAsync(dispatch, cancellationToken);
+            }
+            catch (Exception exception)
+                when (exception is not OperationCanceledException
+                    || !cancellationToken.IsCancellationRequested
+                )
+            {
+                // Review 0038 L-3: e-posta gitmiş olabilir; sonucun kaydı düşse de kalan alıcılar sürer. Kayıt
+                // "gönderiliyor"da kalırsa 15 dakika sonra yeniden alınabilir (en az bir kez, ADR-0012). KVKK: hata
+                // iletisi adres taşıyabilir; yalnız kimlikler ve hata türü.
+                logger.LogError(
+                    "Haftalık özet gönderim kaydı yazılamadı. Kurum {OrganizationId}, kullanıcı {UserId}, deneme {Attempt}, hata türü {ErrorType}.",
+                    organizationId,
+                    recipient.UserId,
+                    dispatch.Attempts,
+                    exception.GetType().Name
+                );
+            }
         }
 
         return sent;

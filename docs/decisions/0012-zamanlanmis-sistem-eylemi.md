@@ -35,6 +35,11 @@ kurumlar arası bir okumadır. ADR-0006, 0008 ve 0010 her kurumlar arası araman
   08:00'in İstanbul'da başka bir tarihe düştüğü bir dilimde özetteki "bu ay" ve gecikme günleri karneden ayrışabilir.
   v1'de erişilemez (saat dilimini değiştiren arayüz yok, bütün kurumlar İstanbul); saat dilimi yapılandırılabilir
   olduğunda karne ve uzatma da `organizations.time_zone_id`'ye taşınır (review 0038 L-2).
+- Gönderim en az bir kez (at-least-once) garantisidir, tam bir kez değil: SMTP ile veritabanı aynı transaction'ı
+  paylaşmaz. E-posta gittikten sonra sonucun kaydı yazılamazsa hata yalnız kurum, kullanıcı kimliği, deneme ve hata
+  türüyle loglanır ve kalan alıcılara devam edilir; süreç gönderim ile kayıt arasında ölürse ya da kayıt yazılamazsa
+  kayıt "gönderiliyor"da kalır ve 15 dakika sonra (`StaleSendingAfter`) yeniden alınınca aynı kişiye ikinci bir
+  e-posta gidebilir (review 0038 L-3).
 
 ## Alternatives considered
 - **Tek kapsamda `IgnoreQueryFilters` ile toplu okuma:** her sorgu istisna olur; kiracı sızıntısı riski sorgu

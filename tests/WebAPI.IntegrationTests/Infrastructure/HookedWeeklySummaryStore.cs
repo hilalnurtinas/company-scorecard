@@ -2,17 +2,41 @@ using System.Collections.Concurrent;
 using CompanyScorecard.Application.Common.Persistence;
 using CompanyScorecard.Application.Common.Security;
 using CompanyScorecard.Domain.Notifications;
+using Microsoft.EntityFrameworkCore;
 
 namespace CompanyScorecard.WebAPI.IntegrationTests.Infrastructure;
 
 /// <summary>
 /// Haftalık özet yarış testleri için (review 0038 L-1): bir kurumda haftanın gönderim kayıtları okunduktan SONRA, alma
 /// (claim) öncesi buluşma noktası. Kayıtlı kurumda ilk <c>parties</c> çalıştırma birbirini bekler (hepsi aynı kayıtları
-/// görmüş olur), sonra birlikte alır; kaydı olmayan kurumlarda depo aynen davranır.
+/// görmüş olur), sonra birlikte alır; kaydı olmayan kurumlarda depo aynen davranır. Ayrıca gönderim sonrası kayıt
+/// yazımının düşmesi benzetilebilir (L-3).
 /// </summary>
 public sealed class WeeklySummaryHooks
 {
     private readonly ConcurrentDictionary<Guid, Rendezvous> _afterListDispatches = new();
+    private readonly ConcurrentDictionary<Guid, bool> _failFirstSentSave = new();
+
+    /// <summary>
+    /// Review 0038 L-3: kurumda gönderildi olarak işaretlenmiş ilk kaydın yazımı bir kez veritabanı hatasıyla düşer
+    /// (e-posta gitmiş, sonuç yazılamamış).
+    /// </summary>
+    public void FailFirstSentSave(Guid organizationId) => _failFirstSentSave[organizationId] = true;
+
+    /// <summary>Hata iletisine konan işaret: loglanmamalı (KVKK testi).</summary>
+    public const string SaveFailureMarker = "gizli-kayit-ayrintisi@x-test.example";
+
+    internal void ThrowIfSentSaveFails(Guid? organizationId, WeeklySummaryDispatch dispatch)
+    {
+        if (
+            dispatch.Status == WeeklySummaryDispatchStatus.Sent
+            && organizationId is { } id
+            && _failFirstSentSave.TryRemove(id, out _)
+        )
+        {
+            throw new DbUpdateException($"Benzetilmiş kayıt hatası: {SaveFailureMarker}");
+        }
+    }
 
     public void RendezvousAfterListDispatches(Guid organizationId, int parties) =>
         _afterListDispatches[organizationId] = new Rendezvous(parties);
@@ -89,7 +113,11 @@ internal sealed class HookedWeeklySummaryStore(
     public Task<bool> TrySaveDispatchAsync(
         WeeklySummaryDispatch dispatch,
         CancellationToken cancellationToken
-    ) => inner.TrySaveDispatchAsync(dispatch, cancellationToken);
+    )
+    {
+        hooks.ThrowIfSentSaveFails(tenant.OrganizationId, dispatch);
+        return inner.TrySaveDispatchAsync(dispatch, cancellationToken);
+    }
 
     public Task<WeeklySummaryLinkTarget?> FindForLinkAsync(
         Guid organizationId,

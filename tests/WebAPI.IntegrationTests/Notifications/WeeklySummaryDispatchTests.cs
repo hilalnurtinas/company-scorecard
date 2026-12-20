@@ -154,6 +154,41 @@ public sealed class WeeklySummaryDispatchTests(WeeklySummaryFixture fixture)
             .Status.ShouldBe(WeeklySummaryDispatchStatus.Sent);
     }
 
+    /// <summary>
+    /// Review 0038 L-3: e-posta gittikten sonra sonucun kaydı veritabanı hatasıyla düşerse çalıştırma durmaz, kalan
+    /// alıcılara gönderilir; hata yalnız kimliklerle loglanır (adres ve hata iletisi yok).
+    /// </summary>
+    [Fact]
+    public async Task WeeklySummary_SaveAfterSendFails_OthersStillSent()
+    {
+        using var client = Factory.CreateClient();
+        var (owner, finance) = await TenantWithFinanceAsync(client, "Kayıt Hatası");
+        Factory.WeeklySummaryHooks.FailFirstSentSave(owner.OrganizationId);
+        var before = Factory.CapturedLogs.Count;
+
+        await Factory.RunAsync(WeeklySummaryFixture.Now);
+
+        Factory.Mail.SingleTo(owner.Email);
+        Factory.Mail.SingleTo(finance.Email);
+        var logs = Factory.CapturedLogs.Skip(before).ToList();
+        logs.ShouldContain(l =>
+            l.Contains("Haftalık özet gönderim kaydı yazılamadı", StringComparison.Ordinal)
+            && l.Contains("DbUpdateException", StringComparison.Ordinal)
+            && (
+                l.Contains(owner.UserId.ToString(), StringComparison.Ordinal)
+                || l.Contains(finance.UserId.ToString(), StringComparison.Ordinal)
+            )
+        );
+        foreach (var line in logs)
+        {
+            line.ShouldNotContain(WeeklySummaryHooks.SaveFailureMarker, Case.Insensitive);
+            line.ShouldNotContain(owner.Email, Case.Insensitive);
+            line.ShouldNotContain(finance.Email, Case.Insensitive);
+        }
+
+        (await Factory.DispatchesAsync(owner)).Count.ShouldBe(2);
+    }
+
     [Fact]
     public async Task WeeklySummary_DispatchRow_NoPersonalData()
     {
