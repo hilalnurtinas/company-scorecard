@@ -77,6 +77,10 @@ public sealed record WeeklySummaryUserView(
 {
     /// <summary>Etkin tercih: açıkça seçilmişse o, değilse rol varsayılanı.</summary>
     public bool Enabled => WeeklySummaryPreference.IsEnabled(Preference, Role);
+
+    /// <summary>Kayıt yazdırılırsa (log, hata iletisi) adres görünmez (KVKK; <c>EmailMessage</c> gibi).</summary>
+    public override string ToString() =>
+        $"{nameof(WeeklySummaryUserView)} {{ UserId = {UserId}, Role = {Role}, Preference = {Preference} }}";
 }
 
 /// <summary>Kapatma sayfasının okuması.</summary>
