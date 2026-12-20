@@ -1,4 +1,5 @@
 using System.Net;
+using System.Text.Json.Nodes;
 using CompanyScorecard.Application.Common.Notifications;
 using CompanyScorecard.WebAPI.IntegrationTests.Customers;
 using CompanyScorecard.WebAPI.IntegrationTests.Infrastructure;
@@ -99,13 +100,21 @@ public sealed class WeeklySummaryUnsubscribeTests(WeeklySummaryFixture fixture)
             "bozuk",
         ];
 
+        // Review 0038 I-2: "aynı 404" gövdede de — hangi sebeple geçersiz olduğu (değiştirilmiş, başka kullanıcı, süresi
+        // dolmuş) yanıttan anlaşılmaz. İsteğe özgü izleme kimliği (traceId) dışında gövde birebir aynıdır.
+        var bodies = new HashSet<string>(StringComparer.Ordinal);
         foreach (var value in invalid)
         {
             using var preview = await client.PreviewUnsubscribeAsync(value);
             using var confirm = await client.UnsubscribeAsync(value);
             preview.StatusCode.ShouldBe(HttpStatusCode.NotFound, value);
             confirm.StatusCode.ShouldBe(HttpStatusCode.NotFound, value);
+            bodies.Add(await WithoutTraceIdAsync(preview));
+            bodies.Add(await WithoutTraceIdAsync(confirm));
         }
+
+        bodies.Count.ShouldBe(1, string.Join(" | ", bodies));
+        bodies.Single().ShouldNotBeNullOrWhiteSpace();
 
         (await Factory.PreferencesAsync(owner)).ShouldBeEmpty();
         (await Factory.PreferencesAsync(other)).ShouldBeEmpty();
@@ -116,6 +125,13 @@ public sealed class WeeklySummaryUnsubscribeTests(WeeklySummaryFixture fixture)
             tokens.Create(owner.OrganizationId, owner.UserId, now.AddDays(-29))
         );
         fresh.StatusCode.ShouldBe(HttpStatusCode.OK);
+    }
+
+    private static async Task<string> WithoutTraceIdAsync(HttpResponseMessage response)
+    {
+        var body = JsonNode.Parse(await response.Content.ReadAsStringAsync())!.AsObject();
+        body.Remove("traceId");
+        return body.ToJsonString();
     }
 
     /// <summary>Özet almış Sahip (21.12.2026 08:00) ve oturumu.</summary>
