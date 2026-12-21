@@ -165,8 +165,8 @@ bildirim sistemi, davet e-postası (ayrı spec), zamanı ya da içeriği ayarlan
 ## Scorecard (fill at ship — honest numbers make the process improvable)
 | Metric | Value |
 |---|---|
-| Spec revisions | |
-| Fix rounds | |
-| Review findings: real / noise / deferred | |
-| Regressions introduced | |
-| Bugs escaped to production | |
+| Spec revisions | 0 onaydan sonra (taslak ve mockup 3e13ba9, öz-eleştiri a8c9c1e onaydan önce) |
+| Fix rounds | 3 (review 1 → fix-1 kod; VERIFY 1 → fix-2 test; review 3 → fix-3 yalnız belge; review 2, VERIFY 2 temiz) |
+| Review findings: real / noise / deferred | 10 / 0 / 0 (review 1: M-1, L-1, L-2, L-3, I-1, I-2; VERIFY 1: F-1, F-2, F-3; review 3: I-1) |
+| Regressions introduced | 0 |
+| Bugs escaped to production | — (ship anında bilinmiyor) |
