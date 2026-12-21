@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { json, mockFetch, ORGANIZATION } from '../test/fetch';
@@ -6,6 +6,9 @@ import { freezeClock, renderAt, signIn } from '../test/render';
 import { SUMMARY_EMPTY } from '../test/revenue';
 import { SCORECARD_FILLED, scorecardApi } from '../test/scorecard';
 import { YEAR_2026 } from '../test/targets';
+import { LOGGED_OUT_MESSAGE } from '../auth/LoginPage';
+import { navigate } from '../router';
+import { session, SESSION_CHANNEL_NAME } from '../session/session';
 import { initials } from './AppShell';
 
 describe('AppShell', () => {
@@ -209,5 +212,88 @@ describe('AppShell', () => {
     ['iclal çakır', 'İÇ'],
   ])('ad "%s" iken baş harfler %s olur', (name, expected) => {
     expect(initials(name)).toBe(expected);
+  });
+
+  // Spec 0039 Req 7, AC-7: çıkış sunucuda zinciri iptal eder; ulaşılamasa da istemci çıkar.
+  describe('çıkış', () => {
+    function withLogout(logout: () => Response | Promise<Response>) {
+      const scorecard = scorecardApi();
+      return mockFetch((request) =>
+        new URL(request.url).pathname === '/api/auth/logout' ? logout() : scorecard(request),
+      );
+    }
+
+    it('Çıkış tıklandığında iken sunucuya çıkış gider, oturum düşer ve giriş "Çıkış yapıldı." gösterir', async () => {
+      const fetchSpy = withLogout(() => new Response(null, { status: 204 }));
+      renderAt('/');
+      const banner = screen.getByRole('banner');
+      expect(await within(banner).findByText(ORGANIZATION.organizationName)).toBeInTheDocument();
+
+      await userEvent.setup().click(within(banner).getByRole('button', { name: 'Çıkış' }));
+
+      expect(await screen.findByRole('heading', { name: 'Giriş yap' })).toBeInTheDocument();
+      expect(window.location.pathname).toBe('/login');
+      expect(session.get()).toBeNull();
+      const logout = fetchSpy.mock.calls
+        .map(([request]) => request)
+        .find((request) => new URL(request.url).pathname === '/api/auth/logout');
+      expect(logout?.method).toBe('POST');
+      expect(screen.getByRole('status')).toHaveTextContent(LOGGED_OUT_MESSAGE);
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    });
+
+    it('sunucuya ulaşılamadığında iken de oturum düşer ve giriş "Çıkış yapıldı." gösterir', async () => {
+      withLogout(() => Promise.reject(new TypeError('Failed to fetch')));
+      renderAt('/');
+      const banner = screen.getByRole('banner');
+      expect(await within(banner).findByText(ORGANIZATION.organizationName)).toBeInTheDocument();
+
+      await userEvent.setup().click(within(banner).getByRole('button', { name: 'Çıkış' }));
+
+      expect(await screen.findByRole('heading', { name: 'Giriş yap' })).toBeInTheDocument();
+      expect(session.get()).toBeNull();
+      expect(screen.getByRole('status')).toHaveTextContent(LOGGED_OUT_MESSAGE);
+    });
+
+    it('çıkıştan sonra geri tuşuna basıldığında iken korunan ekran açılmaz, yenileme denenmez', async () => {
+      const fetchSpy = withLogout(() => new Response(null, { status: 204 }));
+      renderAt('/');
+      expect(await screen.findByText(ORGANIZATION.organizationName)).toBeInTheDocument();
+      act(() => {
+        navigate('/?donem=2026-12');
+      });
+      await userEvent
+        .setup()
+        .click(within(screen.getByRole('banner')).getByRole('button', { name: 'Çıkış' }));
+      expect(await screen.findByRole('heading', { name: 'Giriş yap' })).toBeInTheDocument();
+      const callsAfterLogout = fetchSpy.mock.calls.length;
+
+      act(() => {
+        window.history.back();
+      });
+      await waitFor(() => {
+        expect(window.location.search).toBe('');
+      });
+
+      expect(screen.getByRole('heading', { name: 'Giriş yap' })).toBeInTheDocument();
+      expect(window.location.pathname).toBe('/login');
+      expect(screen.queryByRole('banner')).not.toBeInTheDocument();
+      expect(screen.queryByText(ORGANIZATION.organizationName)).not.toBeInTheDocument();
+      expect(fetchSpy).toHaveBeenCalledTimes(callsAfterLogout);
+    });
+
+    it('başka sekmede çıkış yapıldığında iken bu sekme de giriş ekranına düşer (G5)', async () => {
+      withLogout(() => new Response(null, { status: 204 }));
+      renderAt('/');
+      expect(await screen.findByText(ORGANIZATION.organizationName)).toBeInTheDocument();
+
+      const other = new BroadcastChannel(SESSION_CHANNEL_NAME);
+      other.postMessage({ type: 'logout' });
+      other.close();
+
+      expect(await screen.findByRole('heading', { name: 'Giriş yap' })).toBeInTheDocument();
+      expect(session.get()).toBeNull();
+      expect(screen.getByRole('status')).toHaveTextContent(LOGGED_OUT_MESSAGE);
+    });
   });
 });

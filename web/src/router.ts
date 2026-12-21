@@ -181,7 +181,7 @@ function matchTargets(rest: string): Route {
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export function matchRoute(pathname: string): Route {
-  if (pathname === '/login') return { name: 'login' };
+  if (pathname === LOGIN_PATH) return { name: 'login' };
   if (pathname === INVITATION_PATH) return { name: 'invitation' };
   if (pathname === SHARED_QUOTE_PATH) return { name: 'sharedQuote' };
   if (pathname === UNSUBSCRIBE_PATH) return { name: 'unsubscribe' };
@@ -252,11 +252,58 @@ export function navigate(
   to: string,
   options: { replace?: boolean; state?: NavigationState } = {},
 ): void {
-  if (window.location.pathname === to) return;
+  if (window.location.pathname === to || currentLocation() === to) return;
   const state = options.state ?? null;
   if (options.replace === true) window.history.replaceState(state, '', to);
   else window.history.pushState(state, '', to);
   window.dispatchEvent(new Event(NAVIGATE_EVENT));
+}
+
+export const LOGIN_PATH = '/login';
+
+const RETURN_BASE = 'https://uygulama.invalid';
+
+/**
+ * Girişten sonra dönülecek adres (spec 0039 Req 8): yalnız uygulama içi, tek `/` ile başlayan yol (sorgu ve
+ * fragment korunur). `//…`, ters bölü, denetim karakteri, şema ya da başka alan, `/login`'in kendisi ve
+ * boş değer reddedilir → karne (`/`).
+ */
+export function safeReturnPath(raw: string | null | undefined): string {
+  if (raw === null || raw === undefined || !raw.startsWith('/') || raw.startsWith('//')) return '/';
+  // eslint-disable-next-line no-control-regex -- denetim karakterleri bilerek reddedilir
+  if (/[\\\u0000-\u001f\u007f]/.test(raw)) return '/';
+  let url: URL;
+  try {
+    url = new URL(raw, RETURN_BASE);
+  } catch {
+    return '/';
+  }
+  if (url.origin !== RETURN_BASE || url.pathname === LOGIN_PATH) return '/';
+  return raw;
+}
+
+let returnPath: string | null = null;
+
+/** Oturumsuz kişinin açmak istediği korunan adresi (yol + sorgu + fragment) bellekte tutar. */
+export function rememberReturnPath(raw: string): void {
+  returnPath = safeReturnPath(raw);
+}
+
+/** Dönüş adresini okur ve unutur; yoksa karne. */
+export function takeReturnPath(): string {
+  const value = returnPath ?? '/';
+  returnPath = null;
+  return value;
+}
+
+/** Dönüş adresini unutur (çıkış: sonraki giriş karneden başlar). */
+export function forgetReturnPath(): void {
+  returnPath = null;
+}
+
+/** Geçerli adres: yol + sorgu + fragment. */
+export function currentLocation(): string {
+  return `${window.location.pathname}${window.location.search}${window.location.hash}`;
 }
 
 function subscribe(onChange: () => void): () => void {

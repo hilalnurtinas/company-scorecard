@@ -1,11 +1,17 @@
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { session } from '../session/session';
 import { deferred, json, mockFetch, ORGANIZATION, problem } from '../test/fetch';
 import { freezeClock, NOW, renderAt } from '../test/render';
 import { SCORECARD_FILLED } from '../test/scorecard';
-import { INVALID_CREDENTIALS_MESSAGE, UNAVAILABLE_MESSAGE } from './LoginPage';
+import { rememberReturnPath } from '../router';
+import {
+  INVALID_CREDENTIALS_MESSAGE,
+  LOGGED_OUT_MESSAGE,
+  SESSION_EXPIRED_MESSAGE,
+  UNAVAILABLE_MESSAGE,
+} from './LoginPage';
 
 const LOGIN_OK = { accessToken: 'jwt-abc', expiresAt: '2026-12-06T06:15:00Z' };
 
@@ -123,5 +129,85 @@ describe('LoginPage', () => {
     });
     expect(fetchSpy.mock.calls[1]?.[0].headers.get('Authorization')).toBe('Bearer jwt-abc');
     expect(fetchSpy.mock.calls[2]?.[0].headers.get('Authorization')).toBe('Bearer jwt-abc');
+  });
+
+  // Spec 0039 — dönüş adresi (Req 8, AC-8), çıkış iletisi (Req 7, AC-7), odak (AC-11).
+  describe('oturum yenileme (spec 0039)', () => {
+    const JOB = 'e0000006-0000-4000-8000-000000000006';
+
+    function loginThen(otherwise: (request: Request) => Response | Promise<Response>) {
+      return mockFetch((request) => {
+        const path = new URL(request.url).pathname;
+        if (path === '/api/auth/login') return json(200, LOGIN_OK);
+        if (path === '/api/auth/refresh') {
+          return json(401, { title: 'Geçersiz', status: 401, code: 'auth.refresh_invalid' });
+        }
+        return otherwise(request);
+      });
+    }
+
+    function location(): string {
+      return `${window.location.pathname}${window.location.search}${window.location.hash}`;
+    }
+
+    it('giriş ekranı açıldığında iken odak e-posta alanındadır', () => {
+      mockFetch(() => problem(500, 'beklenmeyen istek'));
+      renderAt('/login');
+
+      expect(screen.getByLabelText('E-posta')).toHaveFocus();
+    });
+
+    it('oturumsuz kişi derin adres açtığında iken girişten sonra aynı adrese (sorgu ve fragment dahil) döner', async () => {
+      const deepLink = `/is-ve-gelir-plani/isler/${JOB}?sekme=tahsilat#not`;
+      loginThen(() => problem(404, 'yok'));
+      renderAt(deepLink);
+
+      expect(await screen.findByRole('heading', { name: 'Giriş yap' })).toBeInTheDocument();
+      expect(window.location.pathname).toBe('/login');
+      // İlk ziyaret: "sona erdi" iletisi yok.
+      expect(screen.queryByRole('status')).not.toBeInTheDocument();
+
+      const push = vi.spyOn(window.history, 'pushState');
+      await submit();
+
+      // Giriş, adresi olduğu gibi açar (iş paneli sonra kendi verisine göre davranır).
+      await waitFor(() => {
+        expect(push).toHaveBeenCalled();
+      });
+      expect(push.mock.calls[0]?.[2]).toBe(deepLink);
+      expect(session.get()?.accessToken).toBe('jwt-abc');
+    });
+
+    it.each(['//kotu.example', 'https://kotu.example', '/login', 'javascript:alert(1)'])(
+      'dönüş hedefi %s iken reddedilir ve girişten sonra karneye gidilir',
+      async (target) => {
+        loginThen((request) =>
+          new URL(request.url).pathname === '/api/scorecard'
+            ? json(200, SCORECARD_FILLED)
+            : json(200, ORGANIZATION),
+        );
+        rememberReturnPath(target);
+        renderAt('/login');
+
+        await submit();
+
+        expect(await screen.findByText(ORGANIZATION.organizationName)).toBeInTheDocument();
+        expect(location()).toBe('/');
+      },
+    );
+
+    it('çıkıştan sonra iken bilgi iletisi "Çıkış yapıldı." görünür, hata görünmez', async () => {
+      mockFetch(() => new Response(null, { status: 204 }));
+      session.set({ accessToken: 'test-token', expiresAt: NOW.getTime() + 60_000 });
+      await session.logout();
+      renderAt('/login');
+
+      const status = screen.getByRole('status');
+      expect(status).toHaveTextContent(LOGGED_OUT_MESSAGE);
+      expect(status).toHaveClass('alert', 'alert-info');
+      expect(status).not.toHaveTextContent(SESSION_EXPIRED_MESSAGE);
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+      expect(screen.getByLabelText('E-posta')).toHaveFocus();
+    });
   });
 });

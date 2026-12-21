@@ -15,6 +15,9 @@ import {
   expensesMonthPath,
   newExpensePath,
   settingsPathFor,
+  rememberReturnPath,
+  safeReturnPath,
+  takeReturnPath,
 } from './router';
 
 const CUSTOMER = '44444444-4444-4444-8444-444444444444';
@@ -252,5 +255,52 @@ describe('router', () => {
   it('özet kapatma adresi eşlendiğinde iken oturumsuz sayfa rotası döner; bağlantı yolda değil fragmentta (spec 0038 Req 11)', () => {
     expect(matchRoute('/ozet-kapat')).toEqual({ name: 'unsubscribe' });
     expect(matchRoute('/ozet-kapat/abc')).toEqual({ name: 'unknown' });
+  });
+
+  // Spec 0039 Req 8, AC-8: girişten sonra dönüş adresi yalnız uygulama içi yol.
+  describe('dönüş adresi', () => {
+    const JOB = 'e0000006-0000-4000-8000-000000000006';
+
+    it.each([
+      `/is-ve-gelir-plani/isler/${JOB}`,
+      `/is-ve-gelir-plani/isler/${JOB}?sekme=tahsilat#not`,
+      '/',
+      '/hedefler/2026/ay/12',
+      '/teklif-hatti/teklifler?durum=acik',
+      '/giderler#kategori',
+    ])('uygulama içi %s verildiğinde iken olduğu gibi kabul edilir', (path) => {
+      expect(safeReturnPath(path)).toBe(path);
+    });
+
+    it.each([
+      '//kotu.example',
+      '//kotu.example/is-ve-gelir-plani',
+      'https://kotu.example',
+      'https://kotu.example/is-ve-gelir-plani',
+      'http:/kotu.example',
+      'javascript:alert(1)',
+      'JavaScript:alert(1)',
+      '/login',
+      '/login?donus=/hedefler',
+      '/login#x',
+      '/./login',
+      '/\\kotu.example',
+      '/\tkotu',
+      'is-ve-gelir-plani',
+      '',
+      null,
+      undefined,
+    ])('%s verildiğinde iken reddedilir ve karneye (/) gidilir', (path) => {
+      expect(safeReturnPath(path)).toBe('/');
+    });
+
+    it('adres hatırlandığında iken bir kez okunur; reddedilen adres karne olur', () => {
+      rememberReturnPath(`/is-ve-gelir-plani/isler/${JOB}?a=1#b`);
+      expect(takeReturnPath()).toBe(`/is-ve-gelir-plani/isler/${JOB}?a=1#b`);
+      expect(takeReturnPath()).toBe('/');
+
+      rememberReturnPath('//kotu.example');
+      expect(takeReturnPath()).toBe('/');
+    });
   });
 });

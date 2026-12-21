@@ -1,6 +1,6 @@
 import { useEffect, useState, type SubmitEvent } from 'react';
 import { api } from '../api/client';
-import { navigate } from '../router';
+import { navigate, takeReturnPath } from '../router';
 import { isActive, session } from '../session/session';
 import { BrandMark } from '../shell/AppShell';
 
@@ -10,6 +10,8 @@ type Status = 'idle' | 'submitting' | 'invalid' | 'unavailable';
 export const INVALID_CREDENTIALS_MESSAGE = 'E-posta ya da parola hatalı. Tekrar deneyin.';
 /** Spec 0024 Req 8, mockup 0024 #oturum-bitti. */
 export const SESSION_EXPIRED_MESSAGE = 'Oturumunuz sona erdi. Yeniden giriş yapın.';
+/** Spec 0039 Req 7, mockup 0039 #giris-cikis-yapildi — bilgi iletisi, hata değil. */
+export const LOGGED_OUT_MESSAGE = 'Çıkış yapıldı.';
 export const UNAVAILABLE_MESSAGE =
   'Şu an giriş yapılamıyor. Bağlantınızı kontrol edip tekrar deneyin.';
 
@@ -36,11 +38,13 @@ export function LoginPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [status, setStatus] = useState<Status>('idle');
-  const [expired] = useState(() => session.takeExpired());
+  // Oturumun neden bittiği bir kez gösterilir; okuma saf, sıfırlama efektte (StrictMode çift çağrısı).
+  const [ended] = useState(() => session.endReason());
   const submitting = status === 'submitting';
 
   useEffect(() => {
-    if (isActive(session.get())) navigate('/', { replace: true });
+    session.clearEndReason();
+    if (isActive(session.get())) navigate(takeReturnPath(), { replace: true });
   }, []);
 
   async function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
@@ -49,7 +53,8 @@ export function LoginPage() {
     setStatus('submitting');
     const outcome = await login(email, password);
     if (outcome === 'success') {
-      navigate('/');
+      // Spec 0039 Req 8: oturumsuz açılan korunan adrese döner (yalnız uygulama içi yol; yoksa karne).
+      navigate(takeReturnPath());
       return;
     }
     if (outcome === 'invalid') setPassword('');
@@ -81,9 +86,14 @@ export function LoginPage() {
           <h1 id="login-title">Giriş yap</h1>
           <p>Kurumunuzun karnesine e-posta adresinizle girin.</p>
         </div>
-        {message === null && expired && (
+        {message === null && ended === 'expired' && (
           <div className="alert" role="status">
             {SESSION_EXPIRED_MESSAGE}
+          </div>
+        )}
+        {message === null && ended === 'loggedOut' && (
+          <div className="alert alert-info" role="status">
+            {LOGGED_OUT_MESSAGE}
           </div>
         )}
         {message !== null && (
@@ -96,6 +106,8 @@ export function LoginPage() {
           <input
             id="login-email"
             type="email"
+            // AC-11: odak giriş ekranında e-posta alanında (commit içinde; Known traps, React 19 odak).
+            autoFocus
             autoComplete="username"
             required
             disabled={submitting}
