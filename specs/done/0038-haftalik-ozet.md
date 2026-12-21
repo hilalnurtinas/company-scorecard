@@ -1,6 +1,6 @@
 # Spec 0038 — Haftalık karne e-posta özeti
 
-- Status: In progress
+- Status: Shipped
 - Mode: lite
 - Plan: `specs/plans/0038-plan.md`
 - Self-critique: done
@@ -122,45 +122,45 @@ bildirim sistemi, davet e-postası (ayrı spec), zamanı ya da içeriği ayarlan
   (Constraints).
 
 ## Acceptance criteria
-- [ ] AC-1 — Pazartesi 21.12.2026 08:00'de (Europe/Istanbul) Boreas'ın Sahibi tek bir e-posta alır: konu "Haftalık
+- [x] AC-1 — Pazartesi 21.12.2026 08:00'de (Europe/Istanbul) Boreas'ın Sahibi tek bir e-posta alır: konu "Haftalık
   karne · Boreas Mühendislik A.Ş. · 21 Aralık 2026"; dört sayı aynı anda okunan karne yanıtıyla birebir aynı; geçen
   hafta 14–20 Aralık tahsilatları ve kazanılan teklifleri; HTML ve düz metin aynı bilgiler.
-- [ ] AC-2 — Saat ve hafta sınırları: kurum saatine göre pazartesi 07:59'da hazırlanmaz, 08:00'de hazırlanır; pazar
+- [x] AC-2 — Saat ve hafta sınırları: kurum saatine göre pazartesi 07:59'da hazırlanmaz, 08:00'de hazırlanır; pazar
   23:59'da tarihli tahsilat geçen haftaya, pazartesi 00:00'daki bu haftaya girer; saat dilimi farklı iki kurum kendi
   08:00'inde alır; 08:00'de kapalı olan sunucu 11:30'da açılınca o gün gönderir ("11:30 itibarıyla"), 12:01'de
   açılırsa o hafta göndermez.
-- [ ] AC-3 — Alıcılar: varsayılanla yalnız Sahip alır; özeti açan Finans alır, kapatan Sahip almaz; erişimi kapatılmış
+- [x] AC-3 — Alıcılar: varsayılanla yalnız Sahip alır; özeti açan Finans alır, kapatan Sahip almaz; erişimi kapatılmış
   kullanıcı ve bekleyen davet almaz; Sahip → Satış rol değişikliği açıkça seçilmiş tercihi değiştirmez; her e-postada
   tek alıcı.
-- [ ] AC-4 — Boş kurum özet almaz; tek bir gideri olan kurum alır.
-- [ ] AC-5 — Geciken satırlar: en eski 5 satır gecikme gününe göre, 7 geciken satırda "ve 2 satır daha"; iptal
+- [x] AC-4 — Boş kurum özet almaz; tek bir gideri olan kurum alır.
+- [x] AC-5 — Geciken satırlar: en eski 5 satır gecikme gününe göre, 7 geciken satırda "ve 2 satır daha"; iptal
   edilmiş işin satırı yok; geciken yoksa bölüm yok ve kart "Geciken tahsilat yok"; bu ay hedef yoksa "Bu ay için
   hedef yok".
-- [ ] AC-6 — Ayın ilk haftası: 07.12.2026 pazartesisi (ayın 7'si) özetinde "Geçen ayın kapanışı (Kasım 2026)" var;
+- [x] AC-6 — Ayın ilk haftası: 07.12.2026 pazartesisi (ayın 7'si) özetinde "Geçen ayın kapanışı (Kasım 2026)" var;
   14.12.2026'da yok; Ocak'ın ilk pazartesisinde Aralık kapanışı.
-- [ ] AC-7 — Tek gönderim ve yeniden deneme: aynı hafta için iki kez tetiklenen hazırlama (eşzamanlı dahil) aynı
+- [x] AC-7 — Tek gönderim ve yeniden deneme: aynı hafta için iki kez tetiklenen hazırlama (eşzamanlı dahil) aynı
   kişiye tek e-posta gönderir; posta sunucusu ilk denemede hata verirse 09:00'da yeniden denenir ve başarılı olur;
   3 başarısız denemeden sonra o hafta için başka deneme yok; başarısız alıcı diğer alıcıları durdurmaz.
-- [ ] AC-8 — KVKK: gönderim kaydında e-posta adresi, ad ve içerik yok; uygulama logları gönderim sırasında e-posta
+- [x] AC-8 — KVKK: gönderim kaydında e-posta adresi, ad ve içerik yok; uygulama logları gönderim sırasında e-posta
   adresi ve tutar içermez; e-posta gövdesinde başka kullanıcının adı ya da adresi yok.
-- [ ] AC-9 — Kiracı: iki kurum aynı anda özet aldığında her e-postadaki her rakam, müşteri unvanı ve iş no yalnız
+- [x] AC-9 — Kiracı: iki kurum aynı anda özet aldığında her e-postadaki her rakam, müşteri unvanı ve iş no yalnız
   kendi kurumundandır (B kurumunun geciken satırı A'nın özetine girmez).
-- [ ] AC-10 — Ayarlar: dört rol "Ayarlar"ı açar; Sahip "Kullanıcılar" ve "E-posta özeti"ni, diğer roller yalnız "E-posta
+- [x] AC-10 — Ayarlar: dört rol "Ayarlar"ı açar; Sahip "Kullanıcılar" ve "E-posta özeti"ni, diğer roller yalnız "E-posta
   özeti"ni görür ve Kullanıcılar adresi/uçları onlara yine kapalıdır (0024 testleri yeşil); anahtar açılıp kapatılınca
   tercih kalıcıdır ("Kaydedildi."); hata durumunda anahtar geri döner ve hata metni görünür; tercih ucu başka
   kullanıcının tercihini değiştiremez, oturumsuz istek reddedilir.
-- [ ] AC-11 — E-postadan kapatma: bağlantıyı açmak tercihi değiştirmez; "Özeti kapat" kapatır ve sonraki pazartesi o
+- [x] AC-11 — E-postadan kapatma: bağlantıyı açmak tercihi değiştirmez; "Özeti kapat" kapatır ve sonraki pazartesi o
   kişiye özet gitmez; iki kez kapatma hata vermez; değiştirilmiş, başka kullanıcıya ait ya da 30 günden eski bağlantı
   "geçersiz" sayfasını gösterir ve hiçbir şey değiştirmez; sayfada adres maskelidir.
-- [ ] AC-12 — Ekran durumları mockup 0038'deki sekmelerle aynı anlamdadır (e-posta istemcisi görünümü dahil); Ayarlar
+- [x] AC-12 — Ekran durumları mockup 0038'deki sekmelerle aynı anlamdadır (e-posta istemcisi görünümü dahil); Ayarlar
   anahtarı ve kapatma sayfası klavyeyle tamamlanır.
 
 ## Definition of Done
-- [ ] Every acceptance criterion mapped to proof (test or reproducible observation)
-- [ ] `scripts/check` green
-- [ ] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
-- [ ] Docs / ADRs updated if behavior or architecture changed
-- [ ] Spec moved to `specs/done/` (it becomes immutable there)
+- [x] Every acceptance criterion mapped to proof (test or reproducible observation)
+- [x] `scripts/check` green
+- [x] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
+- [x] Docs / ADRs updated if behavior or architecture changed
+- [x] Spec moved to `specs/done/` (it becomes immutable there)
 
 ## Scorecard (fill at ship — honest numbers make the process improvable)
 | Metric | Value |
