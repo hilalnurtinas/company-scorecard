@@ -26,7 +26,11 @@ describe('SessionGuard', () => {
 
     expect(await screen.findByRole('heading', { name: 'Giriş yap' })).toBeInTheDocument();
     expect(window.location.pathname).toBe('/login');
-    expect(fetchSpy).not.toHaveBeenCalled();
+    // Plan 0039 A-1: açılışta yalnız bir sessiz yenileme; karne ve kurum isteği atılmaz.
+    const paths = fetchSpy.mock.calls.map(([request]) => new URL(request.url).pathname);
+    expect(paths).toEqual(['/api/auth/refresh']);
+    expect(paths).not.toContain('/api/scorecard');
+    expect(paths).not.toContain('/api/organizations/current');
   });
 
   it('sunucu 401 döndürdüğünde iken oturumu düşürür ve giriş ekranına yönlendirir', async () => {
