@@ -51,7 +51,10 @@ internal sealed class UserRepository(ScorecardDbContext dbContext) : IUserReposi
     ) =>
         dbContext
             .RefreshSessions.Where(s => s.UserId == userId && s.RevokedAt == null)
-            .ExecuteUpdateAsync(s => s.SetProperty(r => r.RevokedAt, now), cancellationToken);
+            .ExecuteUpdateAsync(
+                s => s.SetProperty(r => r.RevokedAt, now.ToUniversalTime()),
+                cancellationToken
+            );
 
     public async Task SaveAsync(
         CancellationToken cancellationToken,

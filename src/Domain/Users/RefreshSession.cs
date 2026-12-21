@@ -78,6 +78,8 @@ public sealed class RefreshSession : ITenantOwned
         DateTimeOffset now
     )
     {
+        // timestamptz yalnız UTC ofseti yazar (Known traps); saat kaynağı ne verirse versin UTC'ye çevrilir.
+        now = now.ToUniversalTime();
         if (organizationId == Guid.Empty)
         {
             throw new ArgumentException("Kurum kimliği boş olamaz.", nameof(organizationId));
@@ -119,6 +121,7 @@ public sealed class RefreshSession : ITenantOwned
     {
         ArgumentNullException.ThrowIfNull(presentedHash);
         EnsureHash(newTokenHash);
+        now = now.ToUniversalTime();
         if (IsRevoked || now >= AbsoluteExpiresAt)
         {
             return RefreshOutcome.Invalid;
@@ -159,6 +162,7 @@ public sealed class RefreshSession : ITenantOwned
     /// <summary>Çıkış, rol değişikliği, erişim kapatma: zincir kapanır. Zaten kapalıysa <c>false</c>.</summary>
     public bool Revoke(DateTimeOffset now)
     {
+        now = now.ToUniversalTime();
         if (IsRevoked)
         {
             return false;

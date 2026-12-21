@@ -17,6 +17,29 @@ public sealed class RefreshSessionTests
     private static RefreshSession Started() =>
         RefreshSession.Start(Org, UserId, 3, Hash('a'), Login);
 
+    /// <summary>
+    /// timestamptz yalnız UTC ofseti yazabilir (Known traps; spec 0038 ve 0039 birleşiminde 500): ofsetli saatle gelen
+    /// her zaman kayda UTC olarak girer, anı değişmez.
+    /// </summary>
+    [Fact]
+    public void Times_AreStoredAsUtc_WhateverTheClockOffset()
+    {
+        var istanbul = new DateTimeOffset(2026, 12, 21, 12, 0, 0, TimeSpan.FromHours(3));
+        var session = RefreshSession.Start(Org, UserId, 1, Hash('a'), istanbul);
+
+        session.CreatedAt.Offset.ShouldBe(TimeSpan.Zero);
+        session.CreatedAt.ShouldBe(istanbul);
+        session.LastUsedAt.Offset.ShouldBe(TimeSpan.Zero);
+        session.AbsoluteExpiresAt.Offset.ShouldBe(TimeSpan.Zero);
+
+        session.Use(Hash('a'), Hash('b'), istanbul.AddMinutes(5));
+        session.LastUsedAt.Offset.ShouldBe(TimeSpan.Zero);
+        session.RotatedAt!.Value.Offset.ShouldBe(TimeSpan.Zero);
+
+        session.Revoke(istanbul.AddMinutes(10)).ShouldBeTrue();
+        session.RevokedAt!.Value.Offset.ShouldBe(TimeSpan.Zero);
+    }
+
     [Fact]
     public void Start_CarriesAbsoluteExpiryAndOnlyHash()
     {
