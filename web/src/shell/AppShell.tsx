@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import type { CurrentOrganization, Role } from '../api/client';
 import {
   EXPENSES_PATH,
@@ -134,6 +134,7 @@ export function AppShell({ organization, loading, children }: AppShellProps) {
   const settingsActive = pathname === SETTINGS_PATH || pathname.startsWith(`${SETTINGS_PATH}/`);
   const settingsHref =
     organization !== undefined ? settingsPathFor(organization.role) : SETTINGS_PATH;
+  const [leaving, setLeaving] = useState(false);
   return (
     <div className="sk-shell">
       <nav className="sk-nav" aria-label="Ana menü">
@@ -228,8 +229,11 @@ export function AppShell({ organization, loading, children }: AppShellProps) {
                 <button
                   type="button"
                   className="logout-button"
+                  disabled={leaving}
                   onClick={() => {
-                    session.clear();
+                    // Spec 0039 Req 7: sunucuda zinciri iptal eder; ulaşılamasa da bellek temizlenir.
+                    setLeaving(true);
+                    void session.logout();
                   }}
                 >
                   Çıkış

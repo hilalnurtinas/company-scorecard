@@ -94,6 +94,45 @@ body {
   color: var(--danger);
   font-size: 13px;
 }
+/* Bilgi iletisi (çıkış yapıldı): hata değil — spec 0039, mockup #giris-cikis-yapildi */
+.alert.alert-info {
+  background: var(--info-soft);
+  color: var(--info);
+}
+
+/* Açılışta sessiz yenileme göstergesi — spec 0039, mockup #acilis-oturum-aciliyor */
+.ob-wrap {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  background: var(--surface);
+}
+.ob {
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  color: var(--ink-muted);
+}
+.ob p {
+  margin: 0;
+}
+.ob-spin {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 3px solid var(--line);
+  border-top-color: var(--brand);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ob-spin {
+    animation: ob-spin 0.9s linear infinite;
+  }
+  @keyframes ob-spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+}
 
 /* Karne kabuğu */
 .sk-shell {
