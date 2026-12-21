@@ -28,6 +28,12 @@ public sealed class WeeklySummaryRecipientTests(WeeklySummaryFixture fixture)
         var (owner, ownerToken, customer) = await SeededAsync(client, "Alıcılar");
         var silentOwner = await Factory.AddUserAsync(owner, "İkinci Sahip", UserRole.Owner);
         var finance = await Factory.AddUserAsync(owner, "Finans Açık", UserRole.Finance);
+        // VERIFY 0038 F-2: tercih seçmemiş Finans varsayılanla almaz.
+        var financeDefault = await Factory.AddUserAsync(
+            owner,
+            "Finans Varsayılan",
+            UserRole.Finance
+        );
         var sales = await Factory.AddUserAsync(owner, "Satış Varsayılan", UserRole.Sales);
         var viewer = await Factory.AddUserAsync(owner, "İzleyici Varsayılan", UserRole.Viewer);
         _ = await client.SetPreferenceOkAsync(
@@ -41,6 +47,7 @@ public sealed class WeeklySummaryRecipientTests(WeeklySummaryFixture fixture)
         Factory.Mail.SingleTo(owner.Email);
         Factory.Mail.SingleTo(finance.Email);
         Factory.Mail.To(silentOwner.Email).ShouldBeEmpty();
+        Factory.Mail.To(financeDefault.Email).ShouldBeEmpty();
         Factory.Mail.To(sales.Email).ShouldBeEmpty();
         Factory.Mail.To(viewer.Email).ShouldBeEmpty();
         (await Factory.DispatchesAsync(owner))
