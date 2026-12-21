@@ -51,6 +51,9 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
     /// <summary>E-postadaki bağlantıların kökü (spec 0038 Req 9).</summary>
     public const string AppBaseUrl = "https://karne.test";
 
+    /// <summary>Uygulamanın kendi kökü (spec 0039 Req 10): yenileme ve çıkış yalnız bu <c>Origin</c>'den.</summary>
+    public const string AllowedOrigin = AppBaseUrl;
+
     public FakeTimeProvider Clock { get; } =
         new(new DateTimeOffset(2026, 12, 6, 9, 0, 0, TimeSpan.Zero));
 
@@ -192,6 +195,12 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         builder.UseSetting("WeeklySummary:AppBaseUrl", AppBaseUrl);
         builder.UseSetting("WeeklySummary:From", "Şirket Karnesi <ozet@karne.test>");
         builder.UseSetting("WeeklySummary:SchedulerEnabled", "false");
+        // Spec 0039: yenileme ve çıkış yalnız bu kökten; paylaşılan uygulamada hız sınırı testleri yavaşlatmasın diye
+        // yüksek (sınırın kendisi Auth_RateLimit_429'da düşük sınırlı ayrı uygulamayla sınanır).
+        builder.UseSetting("Auth:AllowedOrigin", AllowedOrigin);
+        builder.UseSetting("Auth:RateLimit:LoginPermitLimit", "100000");
+        builder.UseSetting("Auth:RateLimit:RefreshPermitLimit", "100000");
+        builder.UseSetting("Auth:RateLimit:LogoutPermitLimit", "100000");
         builder.ConfigureLogging(logging =>
         {
             logging.AddProvider(_logs);

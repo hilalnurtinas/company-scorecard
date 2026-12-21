@@ -15,6 +15,7 @@ using CompanyScorecard.WebAPI.OpenApi;
 using CompanyScorecard.WebAPI.Security;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -60,6 +61,15 @@ if (testing)
         }
     });
 }
+
+// Oturum uçları (spec 0039, ADR-0014): izinli kök Development dışında zorunlu (başlangıçta doğrulanır), giriş/yenileme/
+// çıkış IP başına hız sınırlı.
+builder
+    .Services.AddOptions<AuthOptions>()
+    .Bind(builder.Configuration.GetSection(AuthOptions.SectionName))
+    .ValidateOnStart();
+builder.Services.AddSingleton<IValidateOptions<AuthOptions>, AuthOptionsValidator>();
+builder.Services.AddAuthRateLimits();
 
 builder.Services.AddJwtAuthentication();
 builder.Services.AddAuthorization();
@@ -124,6 +134,7 @@ if (!app.Environment.IsDevelopment() && !app.Environment.IsEnvironment("Testing"
     app.UseHttpsRedirection();
 }
 
+app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();
