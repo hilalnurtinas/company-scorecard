@@ -40,6 +40,19 @@ internal sealed class UserRepository(ScorecardDbContext dbContext) : IUserReposi
 
     public void Add(UserInvitation invitation) => dbContext.UserInvitations.Add(invitation);
 
+    /// <summary>
+    /// Spec 0039 Req 6: tek komutla, kiracı filtresi altında; açık transaction'a katılır. Eşzamanlı bir döndürme bu
+    /// satır kilidini bekler ve iyimser kilide takılır (zincir iptal edilmiş olarak yeniden okunur).
+    /// </summary>
+    public Task RevokeRefreshSessionsAsync(
+        Guid userId,
+        DateTimeOffset now,
+        CancellationToken cancellationToken
+    ) =>
+        dbContext
+            .RefreshSessions.Where(s => s.UserId == userId && s.RevokedAt == null)
+            .ExecuteUpdateAsync(s => s.SetProperty(r => r.RevokedAt, now), cancellationToken);
+
     public async Task SaveAsync(
         CancellationToken cancellationToken,
         params (object Entity, uint Version)[] expectedVersions
