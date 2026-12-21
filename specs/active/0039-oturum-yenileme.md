@@ -3,7 +3,7 @@
 - Status: Draft
 - Mode: lite
 - Plan: `specs/plans/0039-plan.md`
-- Self-critique: pending
+- Self-critique: done
 
 ## Intent
 Kullanıcı — özellikle karneyi gün içinde açıp kapatan GM ve gün boyu çalışan Finans — bugün sayfayı yenilediğinde, bir
@@ -26,8 +26,9 @@ listesi, "tüm cihazlardan çık", iki adımlı doğrulama, SSO.
 3. **Giriş.** E-posta + parola girişi (spec 0004) erişim token'ını gövdede, yenileme token'ını cookie'de döndürür ve yeni
    bir oturum zinciri başlatır. Hatalı girişin davranışı ve iletileri değişmez.
 4. **Sessiz yenileme.** İstemci şu anlarda yeniler: (a) uygulama açılışında — bellekte oturum yoksa; (b) erişim
-   token'ının süresi dolmadan önce (dolumdan en geç 1 dk önce); (c) bir istek 401 aldığında bir kez yenileyip isteği bir
-   kez tekrarlar. Yenileme başarılıysa kullanıcı hiçbir şey fark etmez. Başarısızsa oturum düşer, giriş ekranı açılır ve
+   token'ının süresi dolmadan önce (dolumdan en geç 1 dk önce); (c) kimliği doğrulanmış bir uçtan gelen istek 401 aldığında
+   bir kez yenileyip isteği bir kez tekrarlar — giriş, yenileme, çıkış ve oturumsuz uçlar (davet, müşteri bağlantısı ve
+   benzerleri) bunun dışındadır (öz-eleştiri G4). Yenileme başarılıysa kullanıcı hiçbir şey fark etmez. Başarısızsa oturum düşer, giriş ekranı açılır ve
    "Oturumunuz sona erdi. Yeniden giriş yapın." görünür (spec 0024 iletisi). Açılışta yenileme sürerken uygulama
    "Oturum açılıyor…" gösterir; giriş ekranı ya da korunan ekran yanıp sönmez.
 5. **Döndürme ve çalınma tespiti.** Her başarılı yenileme eski token'ı kullanılmış sayar ve yeni bir token verir (aynı
@@ -41,7 +42,8 @@ listesi, "tüm cihazlardan çık", iki adımlı doğrulama, SSO.
    anında o kullanıcının bütün açık zincirleri iptal edilir. Yeni erişim token'ı her zaman güncel rol ve `sv` ile
    üretilir.
 7. **Çıkış.** "Çıkış" sunucuda o zinciri iptal eder ve cookie'yi siler; ardından giriş ekranı "Çıkış yapıldı." gösterir.
-   Sunucuya ulaşılamasa da istemci belleği ve oturumu temizler. Çıkıştan sonra geri tuşu ya da yenileme korunan ekranı
+   Sunucuya ulaşılamasa da istemci belleği ve oturumu temizler. Bir sekmede çıkış aynı tarayıcıdaki diğer sekmeleri de
+   giriş ekranına düşürür (G5). Çıkıştan sonra geri tuşu ya da yenileme korunan ekranı
    açmaz.
 8. **Derin bağlantı.** Oturumsuz kişi korunan bir adrese giderse girişten sonra o adrese döner (yol, sorgu ve fragment
    korunur). Yalnız uygulama içi ve `/` ile başlayan yollar kabul edilir; `//`, şema, başka alan ya da `/login`
@@ -50,7 +52,8 @@ listesi, "tüm cihazlardan çık", iki adımlı doğrulama, SSO.
    alanı yoktur. Kurum kimliği yeni erişim token'ına kayıttan yazılır. Kurum silindiğinde zincirler de silinir (ADR-0007).
 10. **Hız sınırı ve CSRF.** Yenileme ve çıkış uçları giriş ucuyla aynı hız sınırına tabidir (`docs/security.md`). Bu uçlar
     yalnız POST kabul eder ve uygulamanın kendi kökünden gelmeyen (`Origin` uyuşmayan) isteği reddeder; cookie
-    `SameSite=Strict`'tir.
+    `SameSite=Strict`'tir. İzinli kök ortam yapılandırmasıdır (`Auth__AllowedOrigin`; geliştirmede
+    `http://localhost:5173`); Development dışında tanımlı değilse uygulama başlamaz (G3).
 11. **KVKK ve kayıt.** Zincir kaydı kullanıcı, kurum, zincir kimliği, token özeti, oluşturma, son kullanım, mutlak bitiş,
     döndürülme ve iptal zamanlarını tutar; IP, tarayıcı bilgisi ve e-posta tutulmaz. Token, özeti ve cookie değeri
     loglara, hata yanıtlarına ve olay kaydına yazılmaz. Giriş, yenileme ve çıkış olay kaydına (EventLog) yazılmaz;
@@ -79,10 +82,20 @@ listesi, "tüm cihazlardan çık", iki adımlı doğrulama, SSO.
   günceller.
 - Mockup Artifacts'a yayımlanmaz; onaylı sürüm repodaki kaynağın commit'idir, ship galerisi yerel dosyadır
   (`docs/process.md` adım 2'den sapma; 0007'den beri insan kararı).
+- Bağımlılık (G1): spec 0038 (PR #50) `App.tsx`, `router.ts`, `docs/security.md` ve ADR numaralarında bu spec'le kesişir;
+  BUILD, PR #50 merge edilip `main` bu dala alındıktan sonra başlar.
+- Karar kaydı (G2): döndürme, 30 sn tolerans, zincir iptali ve cookie kapsamı ADR-0014'e yazılır.
 - Size: tek kullanıcı yeteneği (oturumun sürmesi), 11 gereksinim, 11 kabul kriteri.
 - Kapsam dışı: "beni hatırla"; oturum/cihaz listesi ve "tüm cihazlardan çık"; Google/Microsoft girişi (v1'de yalnız
   e-posta + parola uygulanmış; geldiğinde aynı zinciri kullanır); iki adımlı doğrulama; davet kabulünden sonra otomatik
   giriş; mobil uygulama.
+
+## Öz-eleştiri kararları (hilalnurtinas, 2026-12-21)
+- **G1 — 0038'e bağımlılık:** BUILD, PR #50 merge edilip `main` alındıktan sonra başlar (Constraints).
+- **G2 — ADR-0014:** yenileme token'ı tasarımı karar kaydına yazılır (Constraints).
+- **G3 — İzinli kök:** `Auth__AllowedOrigin`, Development dışında zorunlu (Req 10).
+- **G4 — 401 tekrarı:** yalnız kimliği doğrulanmış uçlarda (Req 4).
+- **G5 — Çoklu sekmede çıkış:** bütün sekmeler girişe düşer (Req 7).
 
 ## Acceptance criteria
 - [ ] AC-1 — Giriş erişim token'ını gövdede, yenileme token'ını yalnız `HttpOnly; Secure; SameSite=Strict` ve oturum
@@ -91,7 +104,7 @@ listesi, "tüm cihazlardan çık", iki adımlı doğrulama, SSO.
 - [ ] AC-2 — Girişli kullanıcı sayfayı yenilediğinde ve bir derin adresi doğrudan açtığında (oturum varken) aynı ekran
   açılır; açılışta "Oturum açılıyor…" görünür, giriş ekranı görünmez.
 - [ ] AC-3 — Erişim token'ı 15 dk'da dolar; istemci dolmadan yeniler ve 16. dakikadaki istek başarılıdır; 401 alan
-  istek bir kez yenilenip bir kez tekrarlanır (sonsuz döngü yok).
+  istek bir kez yenilenip bir kez tekrarlanır (sonsuz döngü yok); giriş ve oturumsuz uçların 401'i yenileme tetiklemez.
 - [ ] AC-4 — Ömür sınırları: 11 sa 59 dk kullanılmamış token yenilenir, 12 sa 1 dk kullanılmamış reddedilir; sürekli
   kullanılan zincir girişten 7 gün sonra reddedilir.
 - [ ] AC-5 — Döndürme: başarılı yenileme yeni token verir; eski token 30 sn içinde yeniden gelirse zincir iptal edilmez
@@ -101,13 +114,14 @@ listesi, "tüm cihazlardan çık", iki adımlı doğrulama, SSO.
   kullanıcının yenilemesi reddedilir ve giriş ekranı "Oturumunuz sona erdi." gösterir; yeni erişim token'ı her zaman
   güncel rol ve `sv` taşır.
 - [ ] AC-7 — Çıkış: zincir sunucuda iptal edilir ve cookie silinir; aynı token'la yenileme reddedilir; giriş ekranı
-  "Çıkış yapıldı." gösterir; geri tuşu korunan ekranı açmaz; sunucuya ulaşılamasa da istemci oturumu temizler.
+  "Çıkış yapıldı." gösterir; geri tuşu korunan ekranı açmaz; sunucuya ulaşılamasa da istemci oturumu temizler; ikinci
+  sekme de giriş ekranına düşer.
 - [ ] AC-8 — Derin bağlantı: oturumsuz `/is-ve-gelir-plani/isler/<id>` → giriş → aynı adres (sorgu ve fragment dahil);
   `//kotu.example`, `https://kotu.example`, `/login` ve `javascript:` dönüş hedefi olarak reddedilir ve kişi karneye
   gider.
 - [ ] AC-9 — Kiracı ve CSRF: yenileme yanıtındaki kurum ve kullanıcı yalnız kayıttan gelir (istek gövdesindeki kurum
   alanı yok sayılır); A kurumunun token'ı yalnız A için erişim token'ı üretir; GET ve yabancı `Origin` ile yenileme ve
-  çıkış reddedilir; hız sınırı aşılınca 429.
+  çıkış reddedilir; hız sınırı aşılınca 429; `Auth__AllowedOrigin` tanımsızken uygulama Development dışında başlamaz.
 - [ ] AC-10 — KVKK: zincir kaydında IP, tarayıcı bilgisi ve e-posta sütunu yok; token, özeti ve cookie değeri hiçbir log
   satırında, hata yanıtında ve olay kaydında yok; kurum silinince zincirler silinir.
 - [ ] AC-11 — Ekran durumları mockup 0039'daki sekmelerle aynı anlamdadır; olağan giriş ekranı 0026'daki gibi kalır;
