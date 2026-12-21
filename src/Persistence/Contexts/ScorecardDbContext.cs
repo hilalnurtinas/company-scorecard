@@ -3,6 +3,7 @@ using CompanyScorecard.Domain.Customers;
 using CompanyScorecard.Domain.EventLog;
 using CompanyScorecard.Domain.Expenses;
 using CompanyScorecard.Domain.Jobs;
+using CompanyScorecard.Domain.Notifications;
 using CompanyScorecard.Domain.Organizations;
 using CompanyScorecard.Domain.Quotes;
 using CompanyScorecard.Domain.Targets;
@@ -70,6 +71,13 @@ public sealed class ScorecardDbContext(
 
     /// <summary>Atlanan öneri ayları (spec 0019).</summary>
     public DbSet<ExpenseRecurrenceSkip> ExpenseRecurrenceSkips => Set<ExpenseRecurrenceSkip>();
+
+    /// <summary>Haftalık özet tercihleri (spec 0038): satır yoksa rol varsayılanı.</summary>
+    public DbSet<WeeklySummaryPreference> WeeklySummaryPreferences =>
+        Set<WeeklySummaryPreference>();
+
+    /// <summary>Haftalık özet gönderim kayıtları (spec 0038): adres, ad ve içerik yok.</summary>
+    public DbSet<WeeklySummaryDispatch> WeeklySummaryDispatches => Set<WeeklySummaryDispatch>();
 
     /// <summary>Global filtreler bu özelliği her sorguda parametre olarak okur.</summary>
     internal Guid? CurrentOrganizationId => tenantContext.OrganizationId;
@@ -175,6 +183,16 @@ public sealed class ScorecardDbContext(
             .Entity<ExpenseRecurrenceSkip>()
             .HasQueryFilter(s =>
                 CurrentOrganizationId != null && s.OrganizationId == CurrentOrganizationId
+            );
+        modelBuilder
+            .Entity<WeeklySummaryPreference>()
+            .HasQueryFilter(p =>
+                CurrentOrganizationId != null && p.OrganizationId == CurrentOrganizationId
+            );
+        modelBuilder
+            .Entity<WeeklySummaryDispatch>()
+            .HasQueryFilter(d =>
+                CurrentOrganizationId != null && d.OrganizationId == CurrentOrganizationId
             );
     }
 }

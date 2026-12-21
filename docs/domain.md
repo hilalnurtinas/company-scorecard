@@ -35,7 +35,7 @@ Kodda İngilizce karşılık, arayüzde ve belgelerde Türkçe terim kullanılı
 
 | Term (TR) | Code (EN) | Meaning | Notes / not to be confused with |
 |---|---|---|---|
-| Kurum | `Organization` | Kiracı; tüm verinin sahibi | Müşteri değildir |
+| Kurum | `Organization` | Kiracı; tüm verinin sahibi. Saat dilimi (`TimeZoneId`, varsayılan Europe/Istanbul, arayüzü yok; spec 0038) haftalık özetin haftasını ve gönderim penceresini belirler | Müşteri değildir; karne ay sınırı v1'de İstanbul saatiyle kalır |
 | Kullanıcı / Rol | `User` / `Role` | sahip · satış · finans · görüntüleyici | Roller sabit dört değer; müşteri teklif bağlantısı (spec 0029) kullanıcı değildir |
 | Müşteri | `Customer` | Hafif kart: unvan, iletişim, etiketler | CRM derinliği bilinçli olarak yok |
 | Teklif | `Quote` | `TKF-YYYY-NNN`; sürümlü teklif | Revizyon ayrı teklif değildir |
@@ -54,6 +54,8 @@ Kodda İngilizce karşılık, arayüzde ve belgelerde Türkçe terim kullanılı
 | Hedef | `Target` | Dönem (ay) × metrik; v1 metriği: tahsil edilen gelir | |
 | Gerçekleşme | `Actual` | Dönemde tahsil edilen tutar (nakit esası) | Elle girilmez |
 | Karne | `Scorecard` | Hesaplanan görünüm: hedef vs gerçekleşme, açık hat, gelir−gider, geciken tahsilat, projeksiyon | **Varlık değildir, tablo yoktur** |
+| Haftalık özet | `WeeklySummary` | Her pazartesi 08:00'de (kurum saati) özeti açık kullanıcılara giden karne e-postası: dört kahraman sayı, geçen hafta, en eski 5 geciken (spec 0038) | Karneyle aynı hesap; içerik saklanmaz |
+| Özet tercihi | `WeeklySummaryPreference` | Kullanıcının özeti alıp almadığı; varsayılan Sahip açık, diğer roller kapalı; Ayarlar'dan ya da e-postadaki bağlantıdan (yalnız kapatma) | Olay kaydına yazılmaz |
 | Kazanma oranı | `WinRate` | Kazanılan / sonuçlanan teklifler | |
 | Olay kaydı | `EventLog` | Teklif oluşturma, durum geçişi, revizyon açma ve gönderme, kazanma (iş numarası, şablon, satır sayısıyla — aylık tekrarlıda ay sayısı; spec 0032), tahsilat ve satır bölme (spec 0012), tahsilatı geri alma (spec 0013; gerekçe olayda değil geri alma kaydında), hedef değişikliği, gider ekleme/değiştirme/silme ve tekrar kuralı ekleme/değiştirme/bitirme (spec 0019; açıklama olayda yok), Excel'den müşteri ve açık teklif aktarımı (spec 0021, 0022; yalnız sayı, dosya adı ve hücre içeriği yok — aktarılan her teklifin kendi oluşturma ve gönderim olayları ayrıca yazılır), Excel'den gider aktarımı (spec 0023; yalnız sayı — aktarılan her giderin kendi "gider eklendi" olayı, geçmiş ay işaretiyle, ayrıca yazılır), kullanıcı yönetimi (spec 0024: davet, bağlantı yenileme ve geri alma, kabul, rol değişikliği eski → yeni, erişimi kapatma/açma; e-posta, ad ve bağlantı yok), müşteri teklif bağlantısı oluşturma, yenileme ve geri alma (spec 0029; teklif ve sürüm, bağlantı yok; müşteri açılışı yazılmaz), müşteri kararı (spec 0030; teklif, sürüm, onay/red — ad soyad ve gerekçe yok, kullanıcısız), iş tamamlama ve iptal (spec 0031; iş no, eski → yeni durum, iptalde düşen satır sayısı ve tutarı — gerekçe yok), geçmiş ay düzeltmesi; süresiz planın aylık uzatması olay yazmaz (spec 0033); süresiz işin sonlandırılması (spec 0034; iş no, son ay, silinen satır sayısı ve tutarı); teklifsiz iş açılışı (spec 0036; iş no, şablon, satır sayısı — konu, tutar ve müşteri yok; "geçmiş ay değişti" işareti üretmez) | Salt ekleme |
 
@@ -188,7 +190,8 @@ Kodda İngilizce karşılık, arayüzde ve belgelerde Türkçe terim kullanılı
 5. **Excel içe aktarım** — güvenilmeyen girdi; boyut/satır sınırı, doğrulama, formül enjeksiyonu
    önlemi; doğrulamadan geçmeyen veri yazılmaz, aktarım hep-ya-hiç.
 6. **Kişisel veri (KVKK)** — kullanıcı e-postaları, müşteri iletişim bilgileri; loglara yazılmaz,
-   haftalık özet yalnız yetkili rollere. Bkz. `docs/security.md`.
+   haftalık özet yalnız kurumun etkin ve özeti açık kullanıcısına, tek alıcılı (spec 0038); gönderim kaydı adres ve
+   içerik tutmaz. Bkz. `docs/security.md`.
 7. **Hesaplanan değerler** — karne toplamları, GECİKTİ, roll-up (invariant 4).
 
 ## Deferred decisions

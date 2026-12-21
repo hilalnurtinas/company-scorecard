@@ -4,13 +4,16 @@ import { SessionGuard } from './auth/SessionGuard';
 import { CustomersPage } from './customers/CustomersPage';
 import { ExpensesPage } from './expenses/ExpensesPage';
 import { InvitationPage } from './invitations/InvitationPage';
+import { UnsubscribePage } from './notifications/UnsubscribePage';
 import { SharedQuotePage } from './shared-quote/SharedQuotePage';
 import { QuotesPage } from './quotes/QuotesPage';
 import { RevenuePlanPage } from './revenue/RevenuePlanPage';
 import {
   matchRoute,
   navigate,
+  settingsPathFor,
   usePathname,
+  WEEKLY_SUMMARY_PATH,
   type CustomerPanelRoute,
   type ExpensePanelRoute,
   type QuotePanelRoute,
@@ -18,6 +21,7 @@ import {
 } from './router';
 import { ScorecardPage } from './scorecard/ScorecardPage';
 import { UsersPage } from './settings/UsersPage';
+import { WeeklySummarySettings } from './settings/WeeklySummarySettings';
 import { useCurrentOrganization } from './scorecard/useCurrentOrganization';
 import { useScorecard, type ScorecardState } from './scorecard/useScorecard';
 import { AppShell } from './shell/AppShell';
@@ -153,7 +157,43 @@ function UsersRoute() {
       organization={current.status === 'ready' ? current.organization : undefined}
       loading={current.status === 'loading'}
     >
-      <UsersPage />
+      <UsersPage role={current.status === 'ready' ? current.organization.role : undefined} />
+    </AppShell>
+  );
+}
+
+function WeeklySummaryRoute() {
+  const current = useCurrentOrganization();
+  return (
+    <AppShell
+      organization={current.status === 'ready' ? current.organization : undefined}
+      loading={current.status === 'loading'}
+    >
+      <WeeklySummarySettings
+        role={current.status === 'ready' ? current.organization.role : undefined}
+      />
+    </AppShell>
+  );
+}
+
+/**
+ * `/ayarlar` (spec 0038 Req 10): Sahip Kullanıcılar'a, diğer roller E-posta özeti'ne (geçmişe yazılmaz). Kurum
+ * okunamazsa dört role açık olan E-posta özeti açılır; Kullanıcılar'ın yetkisi yine sunucudadır.
+ */
+function SettingsRedirectRoute() {
+  const current = useCurrentOrganization();
+  const target =
+    current.status === 'ready'
+      ? settingsPathFor(current.organization.role)
+      : current.status === 'error'
+        ? WEEKLY_SUMMARY_PATH
+        : undefined;
+  useEffect(() => {
+    if (target !== undefined) navigate(target, { replace: true });
+  }, [target]);
+  return (
+    <AppShell organization={undefined} loading={current.status === 'loading'}>
+      {null}
     </AppShell>
   );
 }
@@ -171,6 +211,7 @@ export function App() {
   if (route.name === 'login') return <LoginPage />;
   if (route.name === 'invitation') return <InvitationPage />;
   if (route.name === 'sharedQuote') return <SharedQuotePage />;
+  if (route.name === 'unsubscribe') return <UnsubscribePage />;
   if (route.name === 'unknown' || route.name === 'redirect') return null;
   return (
     <SessionGuard>
@@ -180,7 +221,9 @@ export function App() {
       {route.name === 'revenue' && <RevenueRoute lineId={route.lineId} />}
       {route.name === 'targets' && <TargetsRoute year={route.year} panel={route.panel} />}
       {route.name === 'expenses' && <ExpensesRoute period={route.period} panel={route.panel} />}
+      {route.name === 'settings' && <SettingsRedirectRoute />}
       {route.name === 'users' && <UsersRoute />}
+      {route.name === 'weeklySummary' && <WeeklySummaryRoute />}
     </SessionGuard>
   );
 }

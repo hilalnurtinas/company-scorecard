@@ -2,6 +2,7 @@ using CompanyScorecard.Application.Common.Security;
 using CompanyScorecard.Domain.Common;
 using CompanyScorecard.Domain.Expenses;
 using CompanyScorecard.Domain.Jobs;
+using CompanyScorecard.Domain.Notifications;
 using CompanyScorecard.Domain.Organizations;
 using CompanyScorecard.Domain.Targets;
 using CompanyScorecard.Persistence.Contexts;
@@ -43,6 +44,10 @@ public sealed class TenantQueryFilterModelTests
         guarded.Select(e => e.ClrType).ShouldContain(typeof(Expense));
         guarded.Select(e => e.ClrType).ShouldContain(typeof(ExpenseRecurrence));
         guarded.Select(e => e.ClrType).ShouldContain(typeof(ExpenseRecurrenceSkip));
+
+        // Spec 0038: haftalık özet tercihi ve gönderim kaydı kiracıya aittir.
+        guarded.Select(e => e.ClrType).ShouldContain(typeof(WeeklySummaryPreference));
+        guarded.Select(e => e.ClrType).ShouldContain(typeof(WeeklySummaryDispatch));
         guarded.Count.ShouldBeGreaterThan(1, "en az bir ITenantOwned varlık beklenir");
         foreach (var entityType in guarded)
         {

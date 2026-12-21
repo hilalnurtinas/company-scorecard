@@ -7,6 +7,9 @@ using CompanyScorecard.Application.Features.Imports.Expenses;
 using CompanyScorecard.Application.Features.Imports.Quotes;
 using CompanyScorecard.Application.Features.Jobs.Behaviors;
 using CompanyScorecard.Application.Features.Jobs.Rules;
+using CompanyScorecard.Application.Features.Notifications.Content;
+using CompanyScorecard.Application.Features.Notifications.Rules;
+using CompanyScorecard.Application.Features.Notifications.RunWeeklySummaries;
 using CompanyScorecard.Application.Features.Organizations.Rules;
 using CompanyScorecard.Application.Features.Quotes.Rules;
 using CompanyScorecard.Application.Features.Quotes.ShareLinks;
@@ -53,6 +56,9 @@ public static class ApplicationServiceRegistration
         services.AddScoped<QuoteImportValidation>();
         services.AddScoped<ExpenseImportValidation>();
         services.AddScoped<SharedQuoteResolver>();
+        services.AddScoped<NotificationBusinessRules>();
+        services.AddScoped<WeeklySummaryComposer>();
+        services.AddScoped<WeeklySummaryOrganizationRun>();
         return services;
     }
 }
