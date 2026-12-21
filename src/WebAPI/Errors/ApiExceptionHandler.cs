@@ -1,5 +1,6 @@
 using CompanyScorecard.Application.Common.Errors;
 using CompanyScorecard.Persistence;
+using CompanyScorecard.WebAPI.Security;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.EntityFrameworkCore;
 using NArchitecture.Core.CrossCuttingConcerns.Exception.Types;
@@ -26,6 +27,16 @@ public sealed class ApiExceptionHandler(ILogger<ApiExceptionHandler> logger) : I
                     StatusCodes.Status401Unauthorized,
                     ErrorCodes.InvalidCredentials,
                     InvalidCredentialsException.UserMessage
+                );
+                break;
+            // Spec 0039: yenileme reddedildi — bütün durumlar aynı yanıt; geçersiz cookie de silinir.
+            case RefreshSessionInvalidException:
+                RefreshCookie.Delete(httpContext.Response);
+                await ApiProblemWriter.WriteAsync(
+                    httpContext,
+                    StatusCodes.Status401Unauthorized,
+                    ErrorCodes.RefreshInvalid,
+                    RefreshSessionInvalidException.UserMessage
                 );
                 break;
             case UnauthenticatedException:

@@ -9,6 +9,15 @@ public static class ErrorCodes
     /// <summary>Oturum sürümü değişti ya da erişim kapandı (spec 0024 Req 8).</summary>
     public const string SessionExpired = "auth.session_expired";
     public const string Forbidden = "auth.forbidden";
+
+    /// <summary>Yenileme token'ı geçersiz (spec 0039): bütün red durumlarında aynı.</summary>
+    public const string RefreshInvalid = "auth.refresh_invalid";
+
+    /// <summary>Yenileme/çıkış isteği uygulamanın kökünden gelmiyor (spec 0039 Req 10).</summary>
+    public const string OriginRejected = "auth.origin_rejected";
+
+    /// <summary>Giriş, yenileme ya da çıkışta hız sınırı aşıldı (spec 0039 Req 10).</summary>
+    public const string RateLimited = "request.rate_limited";
     public const string ValidationFailed = "request.validation_failed";
     public const string NotFound = "resource.not_found";
     public const string BusinessRule = "business.rule_violation";

@@ -28,6 +28,9 @@ public sealed class ScorecardDbContext(
     /// <summary>Kullanıcı davetleri (spec 0024).</summary>
     public DbSet<UserInvitation> UserInvitations => Set<UserInvitation>();
 
+    /// <summary>Oturum zincirleri (spec 0039, ADR-0014): yalnız token özetleri.</summary>
+    public DbSet<RefreshSession> RefreshSessions => Set<RefreshSession>();
+
     public DbSet<Customer> Customers => Set<Customer>();
 
     public DbSet<Quote> Quotes => Set<Quote>();
@@ -98,6 +101,11 @@ public sealed class ScorecardDbContext(
             .Entity<UserInvitation>()
             .HasQueryFilter(i =>
                 CurrentOrganizationId != null && i.OrganizationId == CurrentOrganizationId
+            );
+        modelBuilder
+            .Entity<RefreshSession>()
+            .HasQueryFilter(s =>
+                CurrentOrganizationId != null && s.OrganizationId == CurrentOrganizationId
             );
         modelBuilder
             .Entity<Customer>()

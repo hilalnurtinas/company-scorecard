@@ -71,6 +71,12 @@ internal sealed class HookedUserRepository(
 
     public void Add(UserInvitation invitation) => inner.Add(invitation);
 
+    public Task RevokeRefreshSessionsAsync(
+        Guid userId,
+        DateTimeOffset now,
+        CancellationToken cancellationToken
+    ) => inner.RevokeRefreshSessionsAsync(userId, now, cancellationToken);
+
     public Task SaveAsync(
         CancellationToken cancellationToken,
         params (object Entity, uint Version)[] expectedVersions

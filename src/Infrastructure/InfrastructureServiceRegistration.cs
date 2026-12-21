@@ -28,6 +28,7 @@ public static class InfrastructureServiceRegistration
         services.TryAddSingleton(TimeProvider.System);
         services.AddSingleton<IPasswordHashService, PasswordHashService>();
         services.AddSingleton<IAccessTokenService, JwtAccessTokenService>();
+        services.AddSingleton<IRefreshTokenFactory, RefreshTokenFactory>();
         services.AddSingleton<ISpreadsheetReader, OpenXmlSpreadsheetReader>();
         services.AddSingleton<ISpreadsheetWriter, OpenXmlSpreadsheetWriter>();
         services.AddSingleton<IQuoteDocumentRenderer, MigraDocQuoteDocumentRenderer>();

@@ -115,6 +115,23 @@ public sealed class OrganizationPurgeTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Purge_DeletesRefreshSessions_OtherOrganizationUnchanged()
+    {
+        // Spec 0039 Req 9 (AC-10, ADR-0007): oturum zincirleri kurum silme yoluna girer (FK CASCADE).
+        var purged = await SeedRefreshSessionsAsync("Oturumlu Silinen A.Ş.");
+        var kept = await SeedRefreshSessionsAsync("Oturumlu Kalan A.Ş.");
+        await using var connection = await OpenAsync();
+        (await CountRowsAsync(connection, purged))["refresh_sessions"].ShouldBe(2);
+        var keptBefore = await CountRowsAsync(connection, kept);
+        keptBefore["refresh_sessions"].ShouldBe(2);
+
+        await PurgeAsync(connection, purged, "KVKK-2026-039");
+
+        (await CountRowsAsync(connection, purged)).ShouldAllBe(pair => pair.Value == 0);
+        (await CountRowsAsync(connection, kept)).ShouldBe(keptBefore);
+    }
+
+    [Fact]
     public async Task Delete_OutsidePurge_RejectedOnEveryAppendOnlyTable()
     {
         var organizationId = await SeedChainAsync("Silme Denemesi A.Ş.");
@@ -799,6 +816,24 @@ public sealed class OrganizationPurgeTests : IAsyncLifetime
         await db.SaveChangesAsync();
         return organizationId;
     }
+
+    /// <summary><see cref="SeedChainAsync"/> zinciri + kullanıcının biri iptal edilmiş iki oturum zinciri (spec 0039).</summary>
+    private async Task<Guid> SeedRefreshSessionsAsync(string name)
+    {
+        var organizationId = await SeedChainAsync(name);
+        await using var db = CreateContext(organizationId);
+        var userId = await db.Users.Select(u => u.Id).FirstAsync();
+        var open = RefreshSession.Start(organizationId, userId, 1, new string('a', 64), Now);
+        open.Use(new string('a', 64), RandomHash(), Now.AddMinutes(14));
+        var revoked = RefreshSession.Start(organizationId, userId, 1, RandomHash(), Now);
+        revoked.Revoke(Now.AddMinutes(1));
+        db.RefreshSessions.AddRange(open, revoked);
+        await db.SaveChangesAsync();
+        return organizationId;
+    }
+
+    private static string RandomHash() =>
+        Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(32));
 
     /// <summary>
     /// <see cref="SeedChainAsync"/> zinciri + kapalı işler (spec 0031): geri alınmış satırlı ilk iş İPTAL, tahsil

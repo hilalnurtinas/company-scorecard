@@ -31,6 +31,16 @@ public interface IUserRepository
     void Add(UserInvitation invitation);
 
     /// <summary>
+    /// Spec 0039 Req 6: kullanıcının bütün açık oturum zincirlerini iptal eder. Açık transaction'a katılır (rol
+    /// değişikliği ve erişim kapatma ile aynı işlem: <see cref="IChainTransaction"/>).
+    /// </summary>
+    Task RevokeRefreshSessionsAsync(
+        Guid userId,
+        DateTimeOffset now,
+        CancellationToken cancellationToken
+    );
+
+    /// <summary>
     /// Kaydeder. <paramref name="expectedVersions"/>: isteğin taşıdığı sürüm (iyimser kilit); eşzamanlı değişiklik
     /// <c>UserConflictException.Concurrency</c>.
     /// </summary>
