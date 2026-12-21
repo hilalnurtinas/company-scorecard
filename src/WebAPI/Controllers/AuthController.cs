@@ -19,7 +19,7 @@ namespace CompanyScorecard.WebAPI.Controllers;
 /// </summary>
 [ApiController]
 [Route("api/auth")]
-public sealed class AuthController(ISender sender, TimeProvider timeProvider) : ControllerBase
+public sealed class AuthController(ISender sender) : ControllerBase
 {
     /// <summary>E-posta ve parolayla giriş.</summary>
     [HttpPost("login")]
@@ -85,7 +85,7 @@ public sealed class AuthController(ISender sender, TimeProvider timeProvider) : 
     {
         if (result.RefreshToken is { } refresh)
         {
-            RefreshCookie.Append(Response, refresh, timeProvider.GetUtcNow());
+            RefreshCookie.Append(Response, refresh);
         }
 
         return Ok(

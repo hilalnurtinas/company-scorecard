@@ -51,7 +51,7 @@ public sealed class LoginCommandHandler(
         return new SessionTokens(
             token.Token,
             token.ExpiresAt,
-            new IssuedRefreshToken(refresh.Value, session.CurrentTokenExpiresAt)
+            new IssuedRefreshToken(refresh.Value, session.CurrentTokenExpiresAt - now)
         );
     }
 }

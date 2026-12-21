@@ -18,13 +18,12 @@ public static class RefreshCookie
     }
 
     /// <summary>Yeni token: ömür, zincirin güncel token'ının geçerli kaldığı süre (hareketsizlik ve mutlak sınır).</summary>
-    public static void Append(HttpResponse response, IssuedRefreshToken token, DateTimeOffset now)
+    public static void Append(HttpResponse response, IssuedRefreshToken token)
     {
         ArgumentNullException.ThrowIfNull(response);
         ArgumentNullException.ThrowIfNull(token);
         var options = Options();
-        var maxAge = token.ExpiresAt - now;
-        options.MaxAge = maxAge > TimeSpan.Zero ? maxAge : TimeSpan.Zero;
+        options.MaxAge = token.MaxAge > TimeSpan.Zero ? token.MaxAge : TimeSpan.Zero;
         response.Cookies.Append(Name, token.Value, options);
     }
 

@@ -83,7 +83,7 @@ public sealed partial class RefreshSessionCommandHandler(
 
                     return Issue(
                         user,
-                        new IssuedRefreshToken(next.Value, session.CurrentTokenExpiresAt)
+                        new IssuedRefreshToken(next.Value, session.CurrentTokenExpiresAt - now)
                     );
                 case RefreshOutcome.Grace:
                     return Issue(user, null);
