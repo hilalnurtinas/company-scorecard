@@ -3,7 +3,7 @@
   "info": {
     "title": "Şirket Karnesi API",
     "version": "0.1.0",
-    "description": "Spec 0004 walking skeleton + spec 0005 müşteri kartı + spec 0006 teklif + spec 0007 durum geçişleri + spec 0008 revizyon zinciri + spec 0011 teklif kazanma + spec 0012 tahsilat sözleşmesi. Önyüz istemcisi bu dosyadan üretilir; backend'in ürettiği OpenAPI bu sözleşmeyi kapsamalıdır (sözleşme testi). + spec 0013 tahsilatı geri alma + spec 0015 aylık hedefler + spec 0019 giderler + spec 0027 teklif PDF'i + spec 0029 müşteri teklif bağlantısı + spec 0030 müşteri onayı/reddi + spec 0031 iş durum geçişleri + spec 0036 teklifsiz doğrudan sözleşme ile iş açma + spec 0037 iş paneli"
+    "description": "Spec 0004 walking skeleton + spec 0005 müşteri kartı + spec 0006 teklif + spec 0007 durum geçişleri + spec 0008 revizyon zinciri + spec 0011 teklif kazanma + spec 0012 tahsilat sözleşmesi. Önyüz istemcisi bu dosyadan üretilir; backend'in ürettiği OpenAPI bu sözleşmeyi kapsamalıdır (sözleşme testi). + spec 0013 tahsilatı geri alma + spec 0015 aylık hedefler + spec 0019 giderler + spec 0027 teklif PDF'i + spec 0029 müşteri teklif bağlantısı + spec 0030 müşteri onayı/reddi + spec 0031 iş durum geçişleri + spec 0036 teklifsiz doğrudan sözleşme ile iş açma + spec 0037 iş paneli + spec 0038 haftalık karne e-posta özeti"
   },
   "paths": {
     "/api/auth/login": {
@@ -5449,6 +5449,159 @@
           }
         }
       }
+    },
+    "/api/me/weekly-summary": {
+      "get": {
+        "operationId": "getWeeklySummaryPreference",
+        "summary": "Oturumdaki kullanıcının haftalık özet tercihi (dört rol; spec 0038 Req 10)",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Tercih ve özetin gideceği adres",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WeeklySummaryPreference"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Oturum yok ya da süresi dolmuş",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "operationId": "setWeeklySummaryPreference",
+        "summary": "Oturumdaki kullanıcının haftalık özet tercihini değiştirir (yalnız kendi; spec 0038 Req 10)",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetWeeklySummaryPreferenceRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Kaydedilen tercih",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WeeklySummaryPreference"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Geçersiz istek",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Oturum yok ya da süresi dolmuş",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/weekly-summary/unsubscribe/preview": {
+      "post": {
+        "operationId": "previewWeeklySummaryUnsubscribe",
+        "summary": "Oturumsuz: e-postadaki kapatma bağlantısının sayfası; tercihi değiştirmez (spec 0038 Req 11)",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WeeklySummaryUnsubscribeRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Kurum adı ve maskeli adres",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WeeklySummaryUnsubscribePreview"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Bağlantı geçersiz ya da süresi dolmuş (aynı yanıt)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/weekly-summary/unsubscribe": {
+      "post": {
+        "operationId": "unsubscribeWeeklySummary",
+        "summary": "Oturumsuz: haftalık özeti kapatır; zaten kapalıysa da başarılı (spec 0038 Req 11)",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WeeklySummaryUnsubscribeRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Özet kapatıldı"
+          },
+          "404": {
+            "description": "Bağlantı geçersiz ya da süresi dolmuş (aynı yanıt)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -8969,6 +9122,62 @@
             "type": "string",
             "format": "uuid",
             "description": "Dönem sırasıyla ilk gelir planı satırı"
+          }
+        }
+      },
+      "WeeklySummaryPreference": {
+        "type": "object",
+        "required": [
+          "enabled",
+          "email"
+        ],
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "description": "Tercih yoksa rol varsayılanı: Sahip açık, diğerleri kapalı"
+          },
+          "email": {
+            "type": "string",
+            "description": "Özetin gideceği adres (oturumdaki kullanıcının kendi adresi)"
+          }
+        }
+      },
+      "SetWeeklySummaryPreferenceRequest": {
+        "type": "object",
+        "required": [
+          "enabled"
+        ],
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          }
+        }
+      },
+      "WeeklySummaryUnsubscribeRequest": {
+        "type": "object",
+        "required": [
+          "token"
+        ],
+        "properties": {
+          "token": {
+            "type": "string",
+            "description": "E-postadaki bağlantının fragment'ındaki imzalı token (saklanmaz)"
+          }
+        }
+      },
+      "WeeklySummaryUnsubscribePreview": {
+        "type": "object",
+        "required": [
+          "organizationName",
+          "maskedEmail"
+        ],
+        "properties": {
+          "organizationName": {
+            "type": "string"
+          },
+          "maskedEmail": {
+            "type": "string",
+            "description": "a***@boreas.example"
           }
         }
       }

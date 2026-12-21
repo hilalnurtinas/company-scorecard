@@ -11,5 +11,12 @@ services:
       - "55432:5432"
     volumes:
       - db-data:/var/lib/postgresql/data
+  # Geliştirmede e-postaları yakalar (spec 0038, ADR-0013): SMTP localhost:1025, arayüz http://localhost:8025.
+  # Testler kullanmaz (FakeEmailSender).
+  mailpit:
+    image: axllent/mailpit:latest
+    ports:
+      - "1025:1025"
+      - "8025:8025"
 volumes:
   db-data:

@@ -1,3 +1,5 @@
+using CompanyScorecard.Domain.Common;
+
 namespace CompanyScorecard.Domain.Organizations;
 
 /// <summary>Kurum: kiracı; tüm verinin sahibi.</summary>
@@ -17,6 +19,12 @@ public sealed class Organization
     public string Name { get; private set; }
 
     public DateTimeOffset CreatedAt { get; private set; }
+
+    /// <summary>
+    /// Kurumun saat dilimi (IANA). v1'de ayar ekranı yok; varsayılan <see cref="OrganizationClock.TimeZoneId"/>.
+    /// Haftalık özetin pazartesi 08:00 penceresi ve haftası buna göredir (spec 0038 Req 1, ADR-0012).
+    /// </summary>
+    public string TimeZoneId { get; private set; } = OrganizationClock.TimeZoneId;
 
     /// <summary>
     /// Sahiplerin sürümü (spec 0024 Req 9): bir sahip düşürülünce ya da erişimi kapanınca artar. İki sahip birbirini

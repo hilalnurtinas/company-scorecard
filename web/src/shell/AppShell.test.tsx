@@ -39,7 +39,7 @@ describe('AppShell', () => {
     expect(banner).toHaveTextContent(`Selim Boreas (${label})`);
   });
 
-  it('yan menüde iken Karne, Teklif Hattı, İş ve Gelir Planı, Giderler ve Hedefler etkin, Ayarlar pasif ve bağlantısızdır', async () => {
+  it('yan menüde iken Karne, Teklif Hattı, İş ve Gelir Planı, Giderler, Hedefler ve Ayarlar etkindir', async () => {
     mockFetch(scorecardApi());
     renderAt('/');
 
@@ -63,11 +63,54 @@ describe('AppShell', () => {
       'href',
       '/giderler',
     );
-    const settings = within(nav).getByText('Ayarlar');
-    expect(settings).toHaveAttribute('aria-disabled', 'true');
-    expect(settings).not.toHaveAttribute('href');
+    // Spec 0038 "Supersedes" 0024 Req 1 (plan 0038 R8): "Ayarlar" artık pasif değildir; dört role açıktır.
     expect(await screen.findByText(ORGANIZATION.organizationName)).toBeInTheDocument();
+    const settings = within(nav).getByRole('link', { name: 'Ayarlar' });
+    expect(settings).not.toHaveAttribute('aria-disabled');
+    expect(settings).toHaveAttribute('href', '/ayarlar/kullanicilar');
   });
+
+  it.each([
+    ['owner', '/ayarlar/kullanicilar'],
+    ['sales', '/ayarlar/eposta-ozeti'],
+    ['finance', '/ayarlar/eposta-ozeti'],
+    ['viewer', '/ayarlar/eposta-ozeti'],
+  ])(
+    "%s rolünde Ayarlar tıklandığında iken %s açılır ve aria-current Ayarlar'a geçer (spec 0038 Req 10)",
+    async (role, path) => {
+      mockFetch((request) => {
+        const url = new URL(request.url).pathname;
+        if (url === '/api/users') return json(200, { users: [] });
+        if (url === '/api/me/weekly-summary') {
+          return json(200, { enabled: false, email: 'deniz.yilmaz@boreas.example' });
+        }
+        return scorecardApi(SCORECARD_FILLED, { ...ORGANIZATION, role })(request);
+      });
+      renderAt('/');
+
+      const nav = screen.getByRole('navigation', { name: 'Ana menü' });
+      expect(await screen.findByText(ORGANIZATION.organizationName)).toBeInTheDocument();
+      const settings = within(nav).getByRole('link', { name: 'Ayarlar' });
+      expect(settings).not.toHaveAttribute('aria-disabled');
+      expect(settings).toHaveAttribute('href', path);
+      expect(settings).not.toHaveAttribute('aria-current');
+
+      await userEvent.setup().click(settings);
+
+      expect(window.location.pathname).toBe(path);
+      const navOnRoute = screen.getByRole('navigation', { name: 'Ana menü' });
+      expect(within(navOnRoute).getByRole('link', { name: 'Ayarlar' })).toHaveAttribute(
+        'aria-current',
+        'page',
+      );
+      expect(
+        await screen.findByRole('heading', {
+          level: 2,
+          name: role === 'owner' ? 'Kullanıcılar' : 'E-posta özeti',
+        }),
+      ).toBeInTheDocument();
+    },
+  );
 
   it("Teklif Hattı tıklandığında iken /teklif-hatti/teklifler açılır ve aria-current Teklif Hattı'na geçer", async () => {
     mockFetch((request) =>

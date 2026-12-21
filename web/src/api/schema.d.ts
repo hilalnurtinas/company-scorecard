@@ -1107,6 +1107,58 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/me/weekly-summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Oturumdaki kullanıcının haftalık özet tercihi (dört rol; spec 0038 Req 10) */
+        get: operations["getWeeklySummaryPreference"];
+        /** Oturumdaki kullanıcının haftalık özet tercihini değiştirir (yalnız kendi; spec 0038 Req 10) */
+        put: operations["setWeeklySummaryPreference"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/weekly-summary/unsubscribe/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Oturumsuz: e-postadaki kapatma bağlantısının sayfası; tercihi değiştirmez (spec 0038 Req 11) */
+        post: operations["previewWeeklySummaryUnsubscribe"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/weekly-summary/unsubscribe": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Oturumsuz: haftalık özeti kapatır; zaten kapalıysa da başarılı (spec 0038 Req 11) */
+        post: operations["unsubscribeWeeklySummary"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -2379,6 +2431,24 @@ export interface components {
              * @description Dönem sırasıyla ilk gelir planı satırı
              */
             firstLineId: string;
+        };
+        WeeklySummaryPreference: {
+            /** @description Tercih yoksa rol varsayılanı: Sahip açık, diğerleri kapalı */
+            enabled: boolean;
+            /** @description Özetin gideceği adres (oturumdaki kullanıcının kendi adresi) */
+            email: string;
+        };
+        SetWeeklySummaryPreferenceRequest: {
+            enabled: boolean;
+        };
+        WeeklySummaryUnsubscribeRequest: {
+            /** @description E-postadaki bağlantının fragment'ındaki imzalı token (saklanmaz) */
+            token: string;
+        };
+        WeeklySummaryUnsubscribePreview: {
+            organizationName: string;
+            /** @description a***@boreas.example */
+            maskedEmail: string;
         };
     };
     responses: never;
@@ -6543,6 +6613,141 @@ export interface operations {
                 };
             };
             /** @description İş yok ya da başka kurumun (aynı yanıt; varlık sızdırılmaz) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    getWeeklySummaryPreference: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Tercih ve özetin gideceği adres */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WeeklySummaryPreference"];
+                };
+            };
+            /** @description Oturum yok ya da süresi dolmuş */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    setWeeklySummaryPreference: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetWeeklySummaryPreferenceRequest"];
+            };
+        };
+        responses: {
+            /** @description Kaydedilen tercih */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WeeklySummaryPreference"];
+                };
+            };
+            /** @description Geçersiz istek */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Oturum yok ya da süresi dolmuş */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    previewWeeklySummaryUnsubscribe: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WeeklySummaryUnsubscribeRequest"];
+            };
+        };
+        responses: {
+            /** @description Kurum adı ve maskeli adres */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WeeklySummaryUnsubscribePreview"];
+                };
+            };
+            /** @description Bağlantı geçersiz ya da süresi dolmuş (aynı yanıt) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    unsubscribeWeeklySummary: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WeeklySummaryUnsubscribeRequest"];
+            };
+        };
+        responses: {
+            /** @description Özet kapatıldı */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bağlantı geçersiz ya da süresi dolmuş (aynı yanıt) */
             404: {
                 headers: {
                     [name: string]: unknown;

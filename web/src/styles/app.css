@@ -2023,3 +2023,106 @@ body {
   display: block;
   margin-top: var(--space-1);
 }
+/* Ayarlar sekmeleri ve E-posta özeti anahtarı — spec 0038 Req 10, mockup 0038 #ayarlar-* (`.ez-*`). */
+.st-tabs {
+  margin-bottom: var(--space-4);
+}
+.ez-skeleton {
+  max-width: 640px;
+  height: 72px;
+}
+.ez-switch {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  background: var(--surface-raised);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  max-width: 640px;
+}
+.ez-track {
+  flex: none;
+  width: 40px;
+  height: 22px;
+  border-radius: var(--radius-pill);
+  background: var(--neutral-soft);
+  border: 1px solid var(--line);
+  position: relative;
+  cursor: pointer;
+  padding: 0;
+}
+.ez-track::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 2px #0003;
+}
+.ez-track[aria-checked='true'] {
+  background: var(--brand);
+  border-color: var(--brand);
+}
+.ez-track[aria-checked='true']::after {
+  left: 20px;
+}
+.ez-track[aria-disabled='true'] {
+  opacity: 0.55;
+  cursor: default;
+}
+.ez-track:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+.ez-label {
+  font-weight: 600;
+}
+.ez-sub {
+  color: var(--ink-muted);
+  font-size: 13px;
+  margin-top: 2px;
+}
+.ez-status {
+  margin-top: var(--space-3);
+  max-width: 640px;
+}
+/* Oturumsuz özet kapatma sayfası — spec 0038 Req 11, mockup 0038 #kapatma-* (`.pub*`). */
+.pub {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  background: var(--surface);
+  padding: var(--space-6);
+}
+.pub-card {
+  width: 100%;
+  max-width: 440px;
+  background: var(--surface-raised);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  padding: 28px;
+}
+.pub-brand {
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  margin-bottom: 18px;
+}
+.pub-brand b {
+  color: var(--brand);
+}
+.pub-card h1 {
+  font-size: 20px;
+  line-height: 28px;
+  margin: 0 0 8px;
+}
+.pub-card h1:focus {
+  outline: none;
+}
+.pub-card p {
+  color: var(--ink-muted);
+  margin: 0 0 18px;
+}

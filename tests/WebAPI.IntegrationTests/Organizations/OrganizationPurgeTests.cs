@@ -4,6 +4,7 @@ using CompanyScorecard.Domain.Common;
 using CompanyScorecard.Domain.Customers;
 using CompanyScorecard.Domain.EventLog;
 using CompanyScorecard.Domain.Jobs;
+using CompanyScorecard.Domain.Notifications;
 using CompanyScorecard.Domain.Organizations;
 using CompanyScorecard.Domain.Quotes;
 using CompanyScorecard.Domain.Targets;
@@ -93,6 +94,24 @@ public sealed class OrganizationPurgeTests : IAsyncLifetime
         (await CountRowsAsync(connection, purged)).ShouldAllBe(pair => pair.Value == 0);
         (await CountRowsAsync(connection, kept)).ShouldBe(keptBefore);
         (await ClosedJobStatusesAsync(connection, kept)).ShouldBe(["Cancelled", "Completed"]);
+    }
+
+    [Fact]
+    public async Task Purge_DeletesWeeklySummaryPreferencesAndDispatches_OtherOrganizationUnchanged()
+    {
+        // Spec 0038 (plan R9, ADR-0007): haftalık özet tercihi ve gönderim kaydı kurum silme yoluna girer.
+        var purged = await SeedWeeklySummaryAsync("Özetli Silinen A.Ş.");
+        var kept = await SeedWeeklySummaryAsync("Özetli Kalan A.Ş.");
+        await using var connection = await OpenAsync();
+        var purgedBefore = await CountRowsAsync(connection, purged);
+        purgedBefore["weekly_summary_preferences"].ShouldBe(1);
+        purgedBefore["weekly_summary_dispatches"].ShouldBe(1);
+        var keptBefore = await CountRowsAsync(connection, kept);
+
+        await PurgeAsync(connection, purged, "KVKK-2026-038");
+
+        (await CountRowsAsync(connection, purged)).ShouldAllBe(pair => pair.Value == 0);
+        (await CountRowsAsync(connection, kept)).ShouldBe(keptBefore);
     }
 
     [Fact]
@@ -758,6 +777,27 @@ public sealed class OrganizationPurgeTests : IAsyncLifetime
         }
 
         return organization.Id;
+    }
+
+    /// <summary><see cref="SeedChainAsync"/> zinciri + Sahip'in haftalık özet tercihi ve bir gönderim kaydı (spec 0038).</summary>
+    private async Task<Guid> SeedWeeklySummaryAsync(string name)
+    {
+        var organizationId = await SeedChainAsync(name);
+        await using var db = CreateContext(organizationId);
+        var userId = await db.Users.Select(u => u.Id).FirstAsync();
+        db.WeeklySummaryPreferences.Add(
+            WeeklySummaryPreference.Create(organizationId, userId, true, Now)
+        );
+        var dispatch = WeeklySummaryDispatch.Start(
+            organizationId,
+            new SummaryWeek(new DateOnly(2026, 12, 7)),
+            userId,
+            Now
+        );
+        dispatch.MarkSent(Now);
+        db.WeeklySummaryDispatches.Add(dispatch);
+        await db.SaveChangesAsync();
+        return organizationId;
     }
 
     /// <summary>

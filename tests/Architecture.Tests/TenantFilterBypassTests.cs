@@ -3,18 +3,20 @@ using System.Text.RegularExpressions;
 namespace CompanyScorecard.Architecture.Tests;
 
 /// <summary>
-/// ADR-0006, ADR-0008 ve ADR-0010: kiracı filtresi yalnız <c>IUserCredentialLookup.FindByEmailAsync</c>,
-/// <c>IInvitationLookup</c> (davet bağlantısı, bekleyen davet e-postası) ve <c>IQuoteShareLinkLookup</c> (müşteri
-/// teklif bağlantısı) içinde atlanır; ham SQL ile filtre atlanmaz (<c>docs/conventions.md</c>, Known traps).
+/// ADR-0006, ADR-0008, ADR-0010 ve ADR-0012: kiracı filtresi yalnız <c>IUserCredentialLookup.FindByEmailAsync</c>,
+/// <c>IInvitationLookup</c> (davet bağlantısı, bekleyen davet e-postası), <c>IQuoteShareLinkLookup</c> (müşteri
+/// teklif bağlantısı) ve <c>IOrganizationDirectory</c> (zamanlanmış haftalık özetin kurum listesi: yalnız kimlik ve saat
+/// dilimi) içinde atlanır; ham SQL ile filtre atlanmaz (<c>docs/conventions.md</c>, Known traps).
 /// </summary>
 public sealed partial class TenantFilterBypassTests
 {
     private const string CredentialFile = "src/Persistence/Repositories/UserCredentialLookup.cs";
     private const string InvitationFile = "src/Persistence/Repositories/InvitationLookup.cs";
     private const string ShareLinkFile = "src/Persistence/Repositories/QuoteShareLinkLookup.cs";
+    private const string DirectoryFile = "src/Persistence/Repositories/OrganizationDirectory.cs";
 
     [Fact]
-    public void IgnoreQueryFilters_UsedOnlyInTheThreeLookups()
+    public void IgnoreQueryFilters_UsedOnlyInTheFourLookups()
     {
         var hits = SourceFiles()
             .Where(f =>
@@ -25,7 +27,7 @@ public sealed partial class TenantFilterBypassTests
             .Order(StringComparer.Ordinal)
             .ToList();
 
-        hits.ShouldBe([InvitationFile, ShareLinkFile, CredentialFile]);
+        hits.ShouldBe([InvitationFile, DirectoryFile, ShareLinkFile, CredentialFile]);
         var credential = File.ReadAllText(Path.Combine(RepositoryRoot(), CredentialFile));
         IgnoreQueryFiltersCall().Count(credential).ShouldBe(1, "ADR-0006 istisnası tek çağrıdır");
         credential.ShouldContain("FindByEmailAsync");
@@ -40,6 +42,14 @@ public sealed partial class TenantFilterBypassTests
             .Count(shareLink)
             .ShouldBe(1, "ADR-0010: müşteri bağlantısı özetiyle tek arama");
         shareLink.ShouldContain("FindByTokenHashAsync");
+        var directory = File.ReadAllText(Path.Combine(RepositoryRoot(), DirectoryFile));
+        IgnoreQueryFiltersCall()
+            .Count(directory)
+            .ShouldBe(1, "ADR-0012: kurum listesi tek çağrıdır");
+        directory.ShouldContain("new OrganizationSchedule(o.Id, o.TimeZoneId)");
+        DirectoryProjection()
+            .Matches(directory)
+            .Count.ShouldBe(1, "ADR-0012: yalnız kimlik ve saat dilimi döner");
     }
 
     [Fact]
@@ -85,6 +95,9 @@ public sealed partial class TenantFilterBypassTests
 
         return directory?.FullName ?? throw new InvalidOperationException("Repo kökü bulunamadı.");
     }
+
+    [GeneratedRegex(@"\.Select\s*\(")]
+    private static partial Regex DirectoryProjection();
 
     [GeneratedRegex(@"\.IgnoreQueryFilters\s*\(")]
     private static partial Regex IgnoreQueryFiltersCall();
