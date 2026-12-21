@@ -69,6 +69,7 @@ Sürümler `global.json`, `Directory.Packages.props` (merkezi paket yönetimi), 
 - **Kiracı:** kiracıya ait her varlıkta `OrganizationId`; global query filter ile süzülür.
 
 ## Known traps
+- Yenileme token'ı, özeti ve cookie değeri loglanmaz, hata yanıtına ve olay kaydına yazılmaz; çalınma iptali yalnız kullanıcı/kurum/zincir kimliğiyle loglanır — from spec 0039
 - E-posta gönderiminde alıcı adresi, ad ve içerik loglanmaz; SMTP hatası yalnız kurum ve kullanıcı kimliğiyle loglanır (KVKK, spec 0038) — from spec 0038
 - MailKit `StartTlsWhenAvailable` TLS'i zorlamaz; üretimde `StartTls`/`SslOnConnect` — from spec 0038, review round 1
 - Npgsql `timestamptz`'e `Kind=Unspecified` `DateTime` yazılamaz — her yerde `DateTimeOffset`/UTC; `EnableLegacyTimestampBehavior` açılmaz — from bootstrap

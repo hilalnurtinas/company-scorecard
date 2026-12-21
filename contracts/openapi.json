@@ -3,7 +3,7 @@
   "info": {
     "title": "Şirket Karnesi API",
     "version": "0.1.0",
-    "description": "Spec 0004 walking skeleton + spec 0005 müşteri kartı + spec 0006 teklif + spec 0007 durum geçişleri + spec 0008 revizyon zinciri + spec 0011 teklif kazanma + spec 0012 tahsilat sözleşmesi. Önyüz istemcisi bu dosyadan üretilir; backend'in ürettiği OpenAPI bu sözleşmeyi kapsamalıdır (sözleşme testi). + spec 0013 tahsilatı geri alma + spec 0015 aylık hedefler + spec 0019 giderler + spec 0027 teklif PDF'i + spec 0029 müşteri teklif bağlantısı + spec 0030 müşteri onayı/reddi + spec 0031 iş durum geçişleri + spec 0036 teklifsiz doğrudan sözleşme ile iş açma + spec 0037 iş paneli + spec 0038 haftalık karne e-posta özeti"
+    "description": "Spec 0004 walking skeleton + spec 0005 müşteri kartı + spec 0006 teklif + spec 0007 durum geçişleri + spec 0008 revizyon zinciri + spec 0011 teklif kazanma + spec 0012 tahsilat sözleşmesi. Önyüz istemcisi bu dosyadan üretilir; backend'in ürettiği OpenAPI bu sözleşmeyi kapsamalıdır (sözleşme testi). + spec 0013 tahsilatı geri alma + spec 0015 aylık hedefler + spec 0019 giderler + spec 0027 teklif PDF'i + spec 0029 müşteri teklif bağlantısı + spec 0030 müşteri onayı/reddi + spec 0031 iş durum geçişleri + spec 0036 teklifsiz doğrudan sözleşme ile iş açma + spec 0037 iş paneli + spec 0038 haftalık karne e-posta özeti + spec 0039 oturum yenileme"
   },
   "paths": {
     "/api/auth/login": {
@@ -22,7 +22,7 @@
         },
         "responses": {
           "200": {
-            "description": "Giriş başarılı",
+            "description": "Giriş başarılı. Yenileme token'ı yalnız Set-Cookie ile (HttpOnly; Secure; SameSite=Strict; Path=/api/auth) döner, gövdede yoktur (spec 0039)",
             "content": {
               "application/json": {
                 "schema": {
@@ -43,6 +43,95 @@
           },
           "401": {
             "description": "E-posta ya da parola hatalı (iki durumda aynı yanıt)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Hız sınırı aşıldı",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/refresh": {
+      "post": {
+        "operationId": "refreshSession",
+        "summary": "Oturumsuz: cookie'deki yenileme token'ıyla yeni erişim token'ı (spec 0039 Req 4–6); gövde yok, token döndürülür (Set-Cookie)",
+        "responses": {
+          "200": {
+            "description": "Yeni erişim token'ı; yenileme token'ı cookie'de döndürüldü",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoginResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Yenileme token'ı yok, geçersiz, süresi dolmuş, iptal edilmiş ya da kullanıcının rolü/erişimi değişmiş (auth.refresh_invalid; aynı yanıt)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "İstek uygulamanın kökünden gelmiyor (Origin)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Hız sınırı aşıldı",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/logout": {
+      "post": {
+        "operationId": "logout",
+        "summary": "Oturumsuz: cookie'deki zinciri iptal eder ve cookie'yi siler (spec 0039 Req 7); cookie yoksa da 204",
+        "responses": {
+          "204": {
+            "description": "Çıkış yapıldı"
+          },
+          "403": {
+            "description": "İstek uygulamanın kökünden gelmiyor (Origin)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Hız sınırı aşıldı",
             "content": {
               "application/problem+json": {
                 "schema": {

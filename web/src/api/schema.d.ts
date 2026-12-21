@@ -21,6 +21,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/auth/refresh": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Oturumsuz: cookie'deki yenileme token'ıyla yeni erişim token'ı (spec 0039 Req 4–6); gövde yok, token döndürülür (Set-Cookie) */
+        post: operations["refreshSession"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auth/logout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Oturumsuz: cookie'deki zinciri iptal eder ve cookie'yi siler (spec 0039 Req 7); cookie yoksa da 204 */
+        post: operations["logout"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/organizations/current": {
         parameters: {
             query?: never;
@@ -2472,7 +2506,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Giriş başarılı */
+            /** @description Giriş başarılı. Yenileme token'ı yalnız Set-Cookie ile (HttpOnly; Secure; SameSite=Strict; Path=/api/auth) döner, gövdede yoktur (spec 0039) */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -2492,6 +2526,98 @@ export interface operations {
             };
             /** @description E-posta ya da parola hatalı (iki durumda aynı yanıt) */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Hız sınırı aşıldı */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    refreshSession: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Yeni erişim token'ı; yenileme token'ı cookie'de döndürüldü */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoginResponse"];
+                };
+            };
+            /** @description Yenileme token'ı yok, geçersiz, süresi dolmuş, iptal edilmiş ya da kullanıcının rolü/erişimi değişmiş (auth.refresh_invalid; aynı yanıt) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description İstek uygulamanın kökünden gelmiyor (Origin) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Hız sınırı aşıldı */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    logout: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Çıkış yapıldı */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description İstek uygulamanın kökünden gelmiyor (Origin) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Hız sınırı aşıldı */
+            429: {
                 headers: {
                     [name: string]: unknown;
                 };

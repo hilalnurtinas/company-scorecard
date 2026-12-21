@@ -37,6 +37,7 @@ Kodda İngilizce karşılık, arayüzde ve belgelerde Türkçe terim kullanılı
 |---|---|---|---|
 | Kurum | `Organization` | Kiracı; tüm verinin sahibi. Saat dilimi (`TimeZoneId`, varsayılan Europe/Istanbul, arayüzü yok; spec 0038) haftalık özetin haftasını ve gönderim penceresini belirler | Müşteri değildir; karne ay sınırı v1'de İstanbul saatiyle kalır |
 | Kullanıcı / Rol | `User` / `Role` | sahip · satış · finans · görüntüleyici | Roller sabit dört değer; müşteri teklif bağlantısı (spec 0029) kullanıcı değildir |
+| Oturum zinciri | `RefreshSession` | Bir girişten doğan, döndürülen yenileme token'larının zinciri: 12 sa hareketsizlik, en çok 7 gün; çıkış, çalınma belirtisi, rol değişikliği ya da erişim kapatma zinciri iptal eder (spec 0039, ADR-0014) | Olay kaydına yazılmaz; IP ve tarayıcı bilgisi tutulmaz |
 | Müşteri | `Customer` | Hafif kart: unvan, iletişim, etiketler | CRM derinliği bilinçli olarak yok |
 | Teklif | `Quote` | `TKF-YYYY-NNN`; sürümlü teklif | Revizyon ayrı teklif değildir |
 | Revizyon | `QuoteRevision` | Teklifin sürümü (R0, R1, …) | Salt ekleme; son sürüm = geçerli |

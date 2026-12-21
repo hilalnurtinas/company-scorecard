@@ -40,8 +40,12 @@
 ## AuthN / AuthZ
 - Giriş: e-posta + parola, Google, Microsoft (nArchitecture altyapısı). SSO v2.
 - Parola hash'i: ASP.NET Core Identity `PasswordHasher` (PBKDF2) — ADR-0001.
-- Erişim token'ı JWT, 15 dk. Yenileme token'ı döndürülür (rotation), `HttpOnly; Secure;
-  SameSite=Strict` cookie'de; localStorage'a token yazılmaz.
+- Erişim token'ı JWT, 15 dk, yalnız bellekte. Yenileme token'ı (spec 0039, ADR-0014) 256 bit rastgele, döndürülür
+  (rotation), yalnız `HttpOnly; Secure; SameSite=Strict; Path=/api/auth` cookie'de; sunucuda yalnız SHA-256 özeti;
+  12 sa hareketsizlik, girişten en çok 7 gün. Bir önceki token 30 sn içinde yeniden gelirse tolerans (yeni token yok),
+  sonra gelirse zincirin tamamı iptal (çalınma belirtisi). Yenileme `sv` ve erişimi denetler; rol değişikliği ve
+  erişim kapatma açık zincirleri iptal eder. `refresh`/`logout` yalnız POST ve `Origin` = `Auth__AllowedOrigin`
+  (Development dışında zorunlu). localStorage ve sessionStorage'a token yazılmaz.
 - **Oturum sürümü** (spec 0024): token kullanıcının oturum sürümünü (`sv`) taşır; kimliği doğrulanmış her istekte
   güncel sürüm ve erişim birincil anahtarla okunur. Rol değişince ya da erişim kapanınca sürüm artar ve eski token
   401 `auth.session_expired` alır — rol düşürme token süresini beklemez. Erişimi kapalı kullanıcının girişi yanlış
@@ -63,8 +67,8 @@
   token'ı denetler.
 - **Kiracı izolasyonu** (hassas alan 1): kurum kimliği yalnız JWT claim'inden; istekteki kurum
   kimliği yok sayılır; `IgnoreQueryFilters()` ve ham SQL yalnız ADR ile (girişte ADR-0006, davet kabulünde
-  ADR-0008, müşteri teklif bağlantısında ADR-0010, zamanlanmış sistem eyleminin kurum dizininde ADR-0012; mimari test
-  dört dosyayı sabitler). Her uç nokta için
+  ADR-0008, müşteri teklif bağlantısında ADR-0010, zamanlanmış sistem eyleminin kurum dizininde ADR-0012, yenileme token'ı kaydında ADR-0014; mimari test
+  beş dosyayı sabitler). Her uç nokta için
   kurumlar arası erişim testi zorunlu (`docs/testing.md`).
 
 ## Dependencies
