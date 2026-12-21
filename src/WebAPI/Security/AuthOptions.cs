@@ -28,10 +28,15 @@ public sealed class AuthRateLimitOptions
     public int LogoutPermitLimit { get; set; } = 30;
 }
 
-/// <summary>Başlangıç doğrulaması (G3): Development dışında izinli kök zorunlu; kök yalnız şema + ana makine (+ port).</summary>
+/// <summary>
+/// Başlangıç doğrulaması (G3): Development (ve yalnız testlerin kullandığı Testing) dışında izinli kök zorunlu; kök
+/// yalnız şema + ana makine (+ port).
+/// </summary>
 public sealed class AuthOptionsValidator(IHostEnvironment environment)
     : IValidateOptions<AuthOptions>
 {
+    public const string TestingEnvironment = "Testing";
+
     public const string MissingOriginMessage =
         "Auth:AllowedOrigin tanımlı değil (Development dışında zorunlu; ör. Auth__AllowedOrigin=https://karne.example).";
 
@@ -41,7 +46,8 @@ public sealed class AuthOptionsValidator(IHostEnvironment environment)
         var failures = new List<string>();
         if (string.IsNullOrWhiteSpace(options.AllowedOrigin))
         {
-            if (!environment.IsDevelopment())
+            // Test ortamı kendi kökünü verir (verilmezse yenileme/çıkış her isteği reddeder); WeeklySummary deseni.
+            if (!environment.IsDevelopment() && !environment.IsEnvironment(TestingEnvironment))
             {
                 failures.Add(MissingOriginMessage);
             }
