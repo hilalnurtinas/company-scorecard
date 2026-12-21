@@ -238,6 +238,7 @@ public sealed class ChangeUserRoleCommandHandler(
     UserBusinessRules rules,
     IUserRepository users,
     IEventLog eventLog,
+    IChainTransaction transaction,
     TimeProvider timeProvider
 ) : IRequestHandler<ChangeUserRoleCommand>
 {
@@ -271,8 +272,37 @@ public sealed class ChangeUserRoleCommandHandler(
             : (Organization?)null;
         target.ChangeRole(request.Role);
         eventLog.Append(EventLogEntry.UserRoleChanged(target, from, userId, now));
-        await SaveWithOwnersAsync(users, owners, cancellationToken, (target, request.Version));
+        await SaveRevokingSessionsAsync(
+            users,
+            transaction,
+            owners,
+            now,
+            cancellationToken,
+            (target, request.Version)
+        );
     }
+
+    /// <summary>
+    /// Spec 0039 Req 6: rol değişikliği ve erişim kapatma, kullanıcının bütün açık oturum zincirlerini AYNI işlemde
+    /// iptal eder; kayıt düşerse (çakışma) iptal de geri alınır.
+    /// </summary>
+    internal static Task SaveRevokingSessionsAsync(
+        IUserRepository users,
+        IChainTransaction transaction,
+        Organization? owners,
+        DateTimeOffset now,
+        CancellationToken cancellationToken,
+        (User Entity, uint Version) target
+    ) =>
+        transaction.ExecuteAsync(
+            async ct =>
+            {
+                await users.RevokeRefreshSessionsAsync(target.Entity.Id, now, ct);
+                await SaveWithOwnersAsync(users, owners, ct, target);
+                return true;
+            },
+            cancellationToken
+        );
 
     /// <summary>
     /// Bir sahip düşecekse önce kurum satırı (bekçi) okunur ve sürümü yakalanır, SONRA etkin sahipler sayılır
@@ -324,6 +354,7 @@ public sealed class DeactivateUserCommandHandler(
     UserBusinessRules rules,
     IUserRepository users,
     IEventLog eventLog,
+    IChainTransaction transaction,
     TimeProvider timeProvider
 ) : IRequestHandler<DeactivateUserCommand>
 {
@@ -349,9 +380,11 @@ public sealed class DeactivateUserCommandHandler(
                 : null;
         target.Deactivate();
         eventLog.Append(EventLogEntry.UserDeactivated(target, userId, now));
-        await ChangeUserRoleCommandHandler.SaveWithOwnersAsync(
+        await ChangeUserRoleCommandHandler.SaveRevokingSessionsAsync(
             users,
+            transaction,
             owners,
+            now,
             cancellationToken,
             (target, request.Version)
         );
