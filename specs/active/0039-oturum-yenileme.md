@@ -1,6 +1,6 @@
 # Spec 0039 — Yenilemede ve süre dolumunda oturumun korunması
 
-- Status: Draft
+- Status: Approved
 - Mode: lite
 - Plan: `specs/plans/0039-plan.md`
 - Self-critique: done
