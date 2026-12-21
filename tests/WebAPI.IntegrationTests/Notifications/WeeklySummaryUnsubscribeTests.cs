@@ -1,3 +1,4 @@
+using System.Buffers.Text;
 using System.Net;
 using System.Text.Json.Nodes;
 using CompanyScorecard.Application.Common.Notifications;
@@ -87,6 +88,10 @@ public sealed class WeeklySummaryUnsubscribeTests(WeeklySummaryFixture fixture)
         string[] invalid =
         [
             tampered,
+            // VERIFY 0038 F-1: içerik (sürüm, kurum, kullanıcı, verilme zamanı) geçerli ve süresi dolmamış, yalnız imza
+            // baytları bozuk — tek başına HMAC doğrulaması reddeder.
+            WithSignatureByteFlipped(link, 0),
+            WithSignatureByteFlipped(link, ^1),
             link + "A",
             link[..^1],
             // Başka kurumun kimliği bu kullanıcıyla: kullanıcı o kurumda yok.
@@ -125,6 +130,16 @@ public sealed class WeeklySummaryUnsubscribeTests(WeeklySummaryFixture fixture)
             tokens.Create(owner.OrganizationId, owner.UserId, now.AddDays(-29))
         );
         fresh.StatusCode.ShouldBe(HttpStatusCode.OK);
+    }
+
+    /// <summary>Token'ın içeriğine dokunmadan 32 baytlık imzanın bir baytını değiştirir.</summary>
+    private static string WithSignatureByteFlipped(string token, Index at)
+    {
+        const int payloadLength = 1 + 16 + 16 + 8;
+        var bytes = Base64Url.DecodeFromChars(token);
+        bytes.Length.ShouldBe(payloadLength + 32);
+        bytes.AsSpan(payloadLength)[at] ^= 0x01;
+        return Base64Url.EncodeToString(bytes);
     }
 
     private static async Task<string> WithoutTraceIdAsync(HttpResponseMessage response)

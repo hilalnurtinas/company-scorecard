@@ -1,3 +1,4 @@
+using CompanyScorecard.Application.Features.Notifications.RunWeeklySummaries;
 using CompanyScorecard.Domain.Targets;
 using CompanyScorecard.WebAPI.IntegrationTests.Collections;
 using CompanyScorecard.WebAPI.IntegrationTests.Customers;
@@ -7,6 +8,8 @@ using CompanyScorecard.WebAPI.IntegrationTests.Jobs;
 using CompanyScorecard.WebAPI.IntegrationTests.Quotes;
 using CompanyScorecard.WebAPI.IntegrationTests.Scorecard;
 using CompanyScorecard.WebAPI.IntegrationTests.Targets;
+using Microsoft.Extensions.DependencyInjection;
+using NArchitecture.Core.Mediator;
 using static CompanyScorecard.WebAPI.IntegrationTests.Notifications.WeeklySummaryRequests;
 
 namespace CompanyScorecard.WebAPI.IntegrationTests.Notifications;
@@ -20,6 +23,8 @@ namespace CompanyScorecard.WebAPI.IntegrationTests.Notifications;
 [Trait("Category", "Integration")]
 public sealed class WeeklySummarySendTests(WeeklySummaryFixture fixture)
 {
+    private const string OpenEnded = "recurring_open_ended";
+
     private ApiFactory Factory => fixture.Factory;
 
     [Fact]
@@ -65,6 +70,67 @@ public sealed class WeeklySummarySendTests(WeeklySummaryFixture fixture)
         html.ShouldNotContain("itibarıyla");
         html.ShouldNotContain("Geçen ayın kapanışı");
         _ = customer;
+    }
+
+    /// <summary>
+    /// VERIFY 0038 F-1 (AC-1, plan R4): süresiz işin plan ufku geçmişken özet, kurum için önce Jobs'un süresiz plan
+    /// uzatmasını gönderir; dört sayı aynı anda okunan karneyle (karne okuması da uzatır) birebir aynıdır. Saat paylaşılan
+    /// saati ilerletmeden, aynı veritabanında kendi saatiyle çalışan uygulamayla ilerletilir.
+    /// </summary>
+    [Fact]
+    public async Task WeeklySummary_OpenEndedPlanLapsed_ExtendedFirst_MatchesScorecard()
+    {
+        using var client = Factory.CreateClient();
+        var (owner, token, customer) = await client.SummaryTenantAsync(Factory, "Süresiz Ufuk");
+        var won = new DateOnly(2026, 12, 1);
+        var sent = await client.SentAsync(token, customer, "Süresiz bakım", won, won, "1.000,00");
+        _ = await client.WinOkAsync(token, sent, won, OpenEnded, null, "2026-12");
+        var jobId = (await client.JobOkAsync(token, sent.GetProperty("id").GetGuid())).JobId();
+        // İlk plan: Aralık 2026 – Kasım 2027.
+        (await Factory.LinesOfJobAsync(owner, jobId)).Count.ShouldBe(12);
+
+        // Pazartesi 06.03.2028 08:00: ufuk Şubat 2029; Aralık 2027 – Şubat 2028 eksik ve geçmiş (GECİKTİ).
+        var lapsed = LocalIstanbul(2028, 3, 6);
+        await using var later = Factory.AtInstant(lapsed);
+        await using (var scope = later.Services.CreateAsyncScope())
+        {
+            _ = await scope
+                .ServiceProvider.GetRequiredService<ISender>()
+                .Send(new RunWeeklySummariesCommand(lapsed));
+        }
+
+        // Özet komutu planı karne okunmadan önce kendisi uzattı: Aralık 2026 – Şubat 2029.
+        var lines = await Factory.LinesOfJobAsync(owner, jobId);
+        lines.Count.ShouldBe(27);
+        lines[^1].Period.ToString().ShouldBe("2029-02");
+
+        using var laterClient = later.CreateClient();
+        var scorecard = await laterClient.ScorecardOkAsync(
+            await laterClient.TokenForAsync(Factory, owner)
+        );
+        var mail = Factory.Mail.SingleTo(owner.Email);
+        mail.Subject.ShouldBe($"Haftalık karne · {owner.OrganizationName} · 6 Mart 2028");
+        var target = scorecard.TargetCard();
+        var pipeline = scorecard.PipelineCard();
+        var income = scorecard.IncomeCard();
+        var overdue = scorecard.OverdueCard();
+        string[] heroes =
+        [
+            $"Bu ay gerçekleşme {Money(target.Text("actualWhole"))} Bu ay için hedef yok",
+            $"Açık teklif hattı {Money(pipeline.Text("openTotalWhole"))} {pipeline.GetProperty("openCount").GetInt32()} teklif",
+            $"Bu ay gelir − gider {Money(income.Text("netWhole"))} gelir {Money(income.Text("incomeWhole"))} · gider {Money(income.Text("expenseWhole"))}",
+            $"Geciken tahsilat {Money(overdue.Text("overdueWhole"))} {overdue.GetProperty("overdueCount").GetInt32()} satır · en eskisi 431 gün",
+        ];
+        var html = mail.VisibleText();
+        foreach (var hero in heroes)
+        {
+            html.ShouldContain(hero, Case.Sensitive);
+        }
+
+        // Bilinen veri: Aralık 2026 – Şubat 2028 arası 15 × ₺1.000 GECİKTİ (uzatılan üç ay dahil).
+        overdue.GetProperty("overdueCount").GetInt32().ShouldBe(15);
+        html.ShouldContain("Geciken tahsilat ₺15.000 15 satır · en eskisi 431 gün");
+        mail.PlainText().ShouldContain("Geciken tahsilat: ₺15.000 · 15 satır · en eskisi 431 gün");
     }
 
     [Fact]
